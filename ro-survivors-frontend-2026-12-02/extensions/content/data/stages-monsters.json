@@ -296,7 +296,7 @@
 {"id":"mastering","name":"波利之王","nameEn":"Mastering","sprite":"mastering","level":8,"boss":"mvp","hp":52000,"damage":44,"exists":"mastering","stages":["prontera"]},
 {"id":"matyr","name":"黑狐","nameEn":"Matyr","sprite":"matyr","level":7,"hp":150,"damage":11,"exists":"matyr","stages":["pyramid"]},
 {"id":"maya","name":"蟻后","nameEn":"Maya","sprite":"maya","level":50,"boss":"mvp","hp":2600000,"damage":120,"exists":"maya","stages":["c5_anthell"]},
-{"id":"maya_purple","name":"狂暴蟻后","nameEn":"Purple Maya","sprite":"maya","level":50,"boss":"mvp","hp":2600000,"damage":120,"exists":"maya","stages":["c5_anthell"]},
+{"id":"maya_purple","name":"狂暴蟻后","nameEn":"Purple Maya","sprite":"maya","level":50,"boss":"mvp","hp":2600000,"damage":120,"tint":11563263,"exists":"maya","stages":["c5_anthell"]},
 {"id":"md_giant_octopus","name":"邪惡章魚","nameEn":"Giant Octopus","sprite":"kraken","tint":12620031,"scale":1.8,"level":99,"boss":"mini","hp":9000000,"damage":200,"exp":2150,"speed":95,"radius":49,"race":"fish","element":"water","size":"large","stages":[]},
 {"id":"md_octopus_leg","name":"章魚腳","nameEn":"Octopus Leg","sprite":"kraken_leg","tint":12620031,"scale":1.1,"level":99,"hp":9000000,"damage":200,"exp":23,"speed":0,"radius":24,"race":"fish","element":"water","size":"large","ranged":{"range":420,"cd":2.8,"warn":1.3,"windup":0.12,"radius":46,"fx":"fx_hydra_atk"},"stages":[]},
 {"id":"medusa","name":"米杜沙","nameEn":"Medusa","sprite":"isis","tint":11591840,"level":91,"hp":5250,"damage":40,"exp":23,"speed":82,"radius":18,"race":"demon","element":"neutral","size":"medium","stages":["c3_gefenia"]},

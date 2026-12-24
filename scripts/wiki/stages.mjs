@@ -91,6 +91,8 @@ const GROWTH = {
 };
 // 來源只有英文名的怪物，中文名自己取。
 const NAMES_ZH = { assaulter_captain: "風靈龜隊長", manananggal_queen: "瑪那能革夜后", engkanto_elder: "昂坎圖長老" };
+// 和同場另一隻怪物共用同一張圖的既有怪物，用染色區分。
+const TINTS = { maya_purple: 0xb070ff };
 const NAMES_EN = {
   c4f_dumpling: "Dumpling Child", c4f_xmas_cookie: "Christmas Cookie", c4f_peach_tree: "Enchanted Peach Tree",
   c5f_seal: "Baby Seal", c5f_new_year_doll: "New Year Doll", kiel_d01: "Kiel-D-01", rsx_0806: "RSX-0806", gemini_s58: "Gemini-S58",
@@ -208,7 +210,7 @@ const monsters = [...wikiMonsters.values()].sort((a, b) => a.id < b.id ? -1 : 1)
   const variantOf = unprefixed(m.id);
   const own = game.monsters[m.id] ?? game.monsters[ALIASES[m.id]];
   if (own && !art.has(m.id)) return { ...base, sprite: own.sprite ?? (game.monsters[m.id] ? m.id : ALIASES[m.id]), level: own.level,
-    ...(own.boss ? { boss: own.boss } : {}), hp: own.hp, damage: own.damage, exists: ALIASES[m.id] ?? m.id, stages: inStages };
+    ...(own.boss ? { boss: own.boss } : {}), hp: own.hp, damage: own.damage, ...(TINTS[m.id] ? { tint: TINTS[m.id] } : {}), exists: ALIASES[m.id] ?? m.id, stages: inStages };
   const look = art.get(m.id);
   if (!look) throw Error(`沒有外觀對照：${m.id} ${m.name}`);
   const like = game.monsters[look.sprite] ?? {}, place = home.get(m.id) ?? { stage: null, level: 99, boss: m.boss || /raid|amdarais|beelz|queen|shadow|memory|ankou|celine|octopus$/.test(m.id) ? "mini" : undefined, hp: 9000000, damage: 200, n: 20 };
