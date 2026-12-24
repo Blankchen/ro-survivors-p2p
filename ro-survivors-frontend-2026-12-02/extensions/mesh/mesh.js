@@ -17,6 +17,10 @@ import { PARTY_LIMIT, validatePartyProfile, validateSharedPartyLoot } from "../.
 // A crash is noticed after at most `silent` plus one beat.
 export const TIMING = { beat: 500, silent: 3500, orphan: 9000, join: 3000, check: 3000 };
 
+// What one member may send to another. A busy battle needs about 30 messages
+// and 15 KB per second; the burst covers a connection that was stuck.
+export const LIMITS = { size: 1 << 20, count: 300, bytes: 2 << 20, burst: 5 };
+
 const text = (v, max = 64) => typeof v === "string" && v.length > 0 && v.length <= max;
 const int = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max;
 const unique = list => new Set(list).size === list.length;
@@ -45,10 +49,11 @@ export function readState(s) {
 }
 
 // `post(key, message)` sends to one linked browser, in order.
-export function createMesh({ self, post, notify = () => {}, onUpdate = () => {}, timing = TIMING, now = Date.now }) {
+export function createMesh({ self, post, notify = () => {}, onUpdate = () => {}, onBlock = () => {}, timing = TIMING, now = Date.now }) {
   const links = new Map(); // key -> { live, heard, gid, epoch, lead, size, up }
   let gid, epoch, lead, state, room = null, endpoints = new Map();
-  let checked = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now();
+  let checked = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now(), awake = -Infinity;
+  const blocked = new Set();
 
   const live = key => links.get(key)?.live === true;
   const send = (key, m) => { if (live(key)) post(key, m); };
@@ -210,13 +215,30 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
     state = room.snapshot();
     send(key, { t: "seat", g: gid, e: epoch, s: state });
   }
+  // A flood would slow this browser down for everybody in the room, so cut
+  // off its sender. The others decide for themselves, from what they receive.
+  function admit(key, link, size) {
+    const t = now();
+    // Everything sent while this tab was suspended arrives at once.
+    if (t - last > timing.beat * 3 || t - awake < 3000) return true;
+    const seconds = (t - (link.since ?? 0)) / 1000;
+    link.since = t;
+    link.count = Math.max(0, (link.count ?? 0) - seconds * LIMITS.count) + 1;
+    link.bytes = Math.max(0, (link.bytes ?? 0) - seconds * LIMITS.bytes) + size;
+    if (size <= LIMITS.size && link.count <= LIMITS.count * LIMITS.burst && link.bytes <= LIMITS.bytes * LIMITS.burst) return true;
+    blocked.add(key);
+    down(key);
+    links.delete(key);
+    notify("有一位成員傳送過多資料，已中斷與他的連線。");
+    onBlock(key);
+    return false;
+  }
   const current = (key, m) => key === lead && m.g === gid && m.e === epoch && orphaned === null;
 
-  function receive(key, m) {
-    if (closed || !m || typeof m !== "object") return;
-    if (m.t === "bye") return down(key);
+  function receive(key, m, size = 0) {
     const link = links.get(key);
-    if (!link) return;
+    if (closed || !link || !admit(key, link, size) || !m || typeof m !== "object") return;
+    if (m.t === "bye") return down(key);
     link.heard = now();
     if (!link.live) { link.live = true; beat(key); }
     switch (m.t) {
@@ -286,7 +308,10 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
   function tick() {
     if (closed) return;
     // After this tab itself was suspended, everybody deserves a fresh chance.
-    if (now() - last > timing.beat * 3) for (const link of links.values()) link.heard = now();
+    if (now() - last > timing.beat * 3) {
+      awake = now();
+      for (const link of links.values()) link.heard = now();
+    }
     last = now();
     for (const [key, link] of links) if (link.live && now() - link.heard > timing.silent) down(key);
     beat();
@@ -304,8 +329,9 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
   return {
     client,
     get info() { return { gid, epoch, lead, size: state.seats.length, orphaned: orphaned !== null }; },
+    blocked: key => blocked.has(key),
     connect(key) {
-      if (closed || key === self) return;
+      if (closed || key === self || blocked.has(key)) return;
       links.set(key, { live: true, heard: now() });
       beat(key);
     },

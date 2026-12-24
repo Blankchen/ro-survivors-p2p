@@ -1,6 +1,6 @@
 import { joinRoom } from "./vendor/trystero.js";
 import config from "./config.js";
-import { createMesh } from "./mesh.js";
+import { createMesh, LIMITS } from "./mesh.js";
 
 // No I, L, O, U, 0 or 1: codes are read aloud and typed on phones.
 const LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -28,12 +28,19 @@ export async function openRoom(code, { notify, onUpdate, onError }) {
   room.onError?.(error => onError(error));
   await room.ready;
   const { peerId: self } = await room.getSelf();
-  const channel = room.makeAction("mesh");
+  const channel = room.makeAction("mesh", { maxPayloadBytes: LIMITS.size });
   const mesh = createMesh({
     self, notify, onUpdate,
-    post: (key, message) => { channel.send(message, { target: key }).catch(() => {}); },
+    post: (key, message) => { channel.send(JSON.stringify(message), { target: key }).catch(() => {}); },
+    onBlock: key => room.getPeers()[key]?.connection?.close(),
   });
-  channel.onMessage((message, { peerId }) => mesh.receive(peerId, message));
+  // Sent as text, so that its size is known before anything is parsed.
+  channel.onMessage((data, { peerId }) => {
+    if (mesh.blocked(peerId)) return; // It may have opened a new connection.
+    let message = null;
+    try { message = JSON.parse(data); } catch { /* Counted, but otherwise ignored. */ }
+    mesh.receive(peerId, message, typeof data === "string" ? data.length : LIMITS.size + 1);
+  });
   room.onPeerJoin(({ peerId }) => mesh.connect(peerId), { replay: true });
   room.onPeerLeave(({ peerId }) => mesh.disconnect(peerId));
   return { mesh, close() { mesh.close(); return room.leave(); } };

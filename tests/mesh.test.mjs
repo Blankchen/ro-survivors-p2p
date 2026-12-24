@@ -1,7 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { PARTY_DEFAULT_TRIP as trip } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
-import { createMesh, readState } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/mesh.js";
+import { createMesh, readState, LIMITS } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/mesh.js";
 
 const avatar = name => ({ name, look: { job: "swordsman", gender: "m" }, x: 1, y: 2, f: 0 });
 mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
@@ -380,6 +380,62 @@ scenario("mesh: a split room lets both battles finish and merges afterwards", as
   await pass(6);
   one(list);
   net.end();
+});
+
+for (const [what, amount, size] of [["messages", 5000, 100], ["bytes", 30, 1 << 19], ["size", 1, LIMITS.size + 1]])
+  scenario(`mesh: a member that exceeds the limit is cut off without affecting the others (${what})`, async () => {
+    const net = network();
+    const { list, lead, rest: [captain, mate, noisy] } = await team(net, ["a", "b", "c", "d"]);
+    await fight(captain, [mate]);
+    const good = [lead, captain, mate], { gid, epoch } = lead.mesh.info;
+    for (const n of good) for (let i = 0; i < amount; i++) n.mesh.receive(noisy.key, { t: "noise" }, size);
+    await settle();
+    assert.equal(one(good), lead);
+    await pass(12);
+    // It stays out, even when its connection is opened again.
+    for (const n of good) n.mesh.connect(noisy.key);
+    await pass(5);
+    assert.equal(one(good), lead);
+    assert.deepEqual([lead.mesh.info.gid, lead.mesh.info.epoch], [gid, epoch]);
+    assert.equal(noisy.mesh.info.size, 1);
+    captain.battle.run.send(win);
+    await settle();
+    assert.deepEqual(mate.battle.data, [[captain.me, win]]);
+    for (const n of good) assert.equal(n.notes.filter(t => t.includes("過多資料")).length, 1);
+    net.end();
+  });
+
+scenario("mesh: a room host that exceeds the limit is replaced", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c"]);
+  for (const n of rest) for (let i = 0; i < 5000; i++) n.mesh.receive(lead.key, { t: "noise" }, 100);
+  await pass(5);
+  one(rest);
+  net.end();
+});
+
+test("mesh: busy members and a tab that wakes up are not mistaken for a flood", () => {
+  let clock = 1e6, blocked = 0;
+  const mesh = createMesh({ self: "a", post() {}, now: () => clock, onBlock: () => blocked++ });
+  // No grace for a room that has just been opened.
+  mesh.connect("x");
+  for (let i = 0; i < 3000; i++) mesh.receive("x", { t: "noise" }, 100);
+  assert.equal(blocked, 1);
+  blocked = 0;
+  mesh.connect("b");
+  // Ten times the traffic measured in a real battle.
+  for (let i = 0; i < 3000; i++) { clock += 1000 / 250; mesh.receive("b", { t: "noise" }, 2300); if (i % 125 === 0) mock.timers.tick(500); }
+  assert.equal(blocked, 0);
+  clock += 120000;
+  for (let i = 0; i < 3000; i++) mesh.receive("b", { t: "noise" }, 2300);
+  mock.timers.tick(500);
+  for (let i = 0; i < 3000; i++) mesh.receive("b", { t: "noise" }, 2300);
+  assert.equal(blocked, 0);
+  // Afterwards the limit applies again.
+  for (let i = 0; i < 8; i++) { clock += 500; mock.timers.tick(500); }
+  for (let i = 0; i < 3000; i++) mesh.receive("b", { t: "noise" }, 2300);
+  assert.equal(blocked, 1);
+  mesh.close();
 });
 
 test("mesh: snapshots from other players are rebuilt from known fields", () => {
