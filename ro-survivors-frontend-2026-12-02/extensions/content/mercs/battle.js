@@ -202,7 +202,11 @@ class Mercenary {
     if (enemy.def.undead || boss) hit *= stats.bossUndeadMult;
     if (enemy.elite || boss) hit *= stats.bossEliteMult;
     if (enemy.guardUntil > game.time) hit *= 1 - enemy.guard;
+    const drops = game.pickups.length;
     game.procDamage(enemy, hit, SOURCE, part, 0xbfe3ff);
+    // Experience from its kills flies to the player, who would otherwise fall behind in
+    // level by having company. Everything else stays on the ground as usual.
+    for (let i = drops; i < game.pickups.length; i++) if (game.pickups[i].kind.startsWith("gem_")) game.pickups[i].magnet = true;
     if (stats.lifesteal > 0) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * Math.min(.02, stats.lifesteal * .1));
   }
   support(dt) {
