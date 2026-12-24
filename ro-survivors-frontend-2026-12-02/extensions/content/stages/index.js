@@ -78,7 +78,9 @@ export function buildContent({ monsters, maps, aliases, chapters = CHAPTERS, eng
   function mob(stage, id, stats = REFERENCE) {
     const m = find(id), def = engine.monsters[own(id)];
     if (!def) return m.boss ? variant(stage, m, newMonster(m), stats) : newMonster(m);
-    return !def.boss && def.hp > stats.hp * .4 && def.hp < stats.hp * 2.2 && !def.hatch ? own(id) : variant(stage, m, own(id), { level: m.level, ...stats });
+    // 新關卡容許差距；補進既有關卡的必須貼著該關平均，才不會改變原本的強度。
+    const [low, high] = stats === REFERENCE ? [.4, 2.2] : [.95, 1.05];
+    return !def.boss && def.hp > stats.hp * low && def.hp < stats.hp * high && !def.hatch ? own(id) : variant(stage, m, own(id), { level: m.level, ...stats });
   }
   function boss(stage, id, stats) {
     const m = find(id), def = engine.monsters[own(id)];

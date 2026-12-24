@@ -83,9 +83,18 @@ export default {
 ```
 export PYTHON=python CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
 node tests/content-stages-browser.mjs c3_amatsu          # 已寫進章節檔的關卡
-node tests/content-stages-browser.mjs --try c3_amatsu    # 還沒開放，用預設招式試跑（取代第三章起的章節檔）
+node tests/content-stages-browser.mjs --try c3_amatsu    # 還沒開放（或前一章還沒開放）也能跑，章節檔寫好的招式照樣使用
 ```
 
 會真的進場，確認起點可走、每種怪物生成且不卡牆、每隻頭目準時出場、每一招都能放、能過關並解鎖下一張；
 截圖在 `test-results/stage-<id>-{start,mobs,boss,mvp,win}.png`，請實際看過色調與大小。
+
+其他測試：
+
+```
+node --test tests/content-stages.test.mjs                # 資料、難度曲線、每章都能組裝
+node tests/content-stages-party-browser.mjs c2_glast     # 兩個瀏覽器用房號連線打同一張
+node tests/content-stages-save-browser.mjs               # 舊存檔、進行中存檔、匯出匯入、選關介面（桌機、直向與橫向手機）
+```
+
 自己寫測試時可直接用 `tests/helpers/stage-lab.mjs` 的 `openStageLab()` 與 `runStage(page, id)`。
