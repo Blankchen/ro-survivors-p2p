@@ -1,0 +1,225 @@
+// A phone and a computer share one save through a fake Google Drive.
+// node tests/drive-browser.mjs
+import { strict as assert } from "node:assert";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { fakeGoogle } from "./fixtures/google-drive.mjs";
+
+const out = new URL("../test-results/", import.meta.url);
+await mkdir(out, { recursive: true });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--allow-google", "--port", "0"], {
+  cwd: new URL("../", import.meta.url), stdio: ["ignore", "pipe", "inherit"],
+});
+const google = fakeGoogle(), errors = [], violations = [];
+let browser;
+const step = text => console.log("ok", text);
+try {
+  const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
+  const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
+  const main = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
+  const hook = main + [
+    'import {progressStorage as testStorage} from "../save-storage.js";',
+    "const testKey='ro-survivors.characters.v1',testList=()=>JSON.parse(testStorage.getItem(testKey)??'[]');",
+    "window.testSave={plaza:()=>ce,list:()=>testList().map(c=>[c.name,c.level]),level(v){const l=testList();l[0].level=v;testStorage.setItem(testKey,JSON.stringify(l));},",
+    "make(name,level){io({...OI('swordsman'),id:'hero',slot:0,name,job:'swordsman',look:{gender:'m',hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level,jobLevel:8});}};",
+  ].join("\n");
+  browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
+  const phoneSize = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  async function device(name, clientId, options = { viewport: { width: 1100, height: 720 } }) {
+    const context = await browser.newContext({ serviceWorkers: "block", locale: "zh-TW", ...options });
+    await google.attach(context);
+    await context.route("**/build/main-B5fPZH1M.js", r => r.fulfill({ contentType: "text/javascript", body: hook }));
+    await context.route("**/google-drive-config.json", r => r.fulfill({ json: { clientId } }));
+    const page = await context.newPage();
+    page.label = name;
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", e => errors.push(name + ": " + e.message));
+    page.on("console", m => { if (/Content Security Policy/.test(m.text()) && /(accounts|www)\.google(apis)?\.com[^']*' violates/.test(m.text())) violations.push(m.text()); });
+    await visit(page);
+    return page;
+  }
+  async function visit(page) {
+    await page.goto(url);
+    await page.waitForFunction(() => window.testSave && !document.querySelector("#sp-play")?.disabled);
+  }
+  const list = page => page.evaluate(() => testSave.list());
+  const shot = (page, name) => page.screenshot({ path: fileURLToPath(new URL(`drive-${name}.png`, out)) });
+  const settled = (page, text) => page.waitForFunction(text => document.querySelector("#sp-drive").textContent === text, text);
+  const synced = page => settled(page, "Google 雲端：已同步");
+  const connect = async page => {
+    await page.click("#sp-drive");
+    if (await page.locator("#ro-drive .primary", { hasText: /登入|繼續同步/ }).count()) await page.click("#ro-drive .primary").catch(() => {});
+  };
+  const close = page => page.click("#drive-close");
+  const now = async page => { await page.click("#sp-drive"); await page.click("#ro-drive .primary >> text=立即同步"); await synced(page); await close(page); };
+
+  const plain = await device("plain", "");
+  assert.equal(await plain.locator("#sp-drive, #save-drive").count(), 0);
+  assert.equal(await plain.evaluate(() => typeof google), "undefined");
+  await plain.context().close();
+  step("without a client ID there is no button and no request to Google");
+
+  const [pc, phone] = await Promise.all([device("pc", "test.apps.googleusercontent.com"), device("phone", "test.apps.googleusercontent.com", phoneSize)]);
+  await pc.evaluate(() => testSave.make("Alice", 12));
+  await pc.click("#sp-drive");
+  await shot(pc, "1-explain");
+  await pc.evaluate(() => { window.denyGoogle = true; });
+  await pc.click("#ro-drive .primary");
+  await pc.locator("#drive-status", { hasText: "登入視窗已關閉" }).waitFor();
+  assert.equal(google.files.size, 0);
+  await pc.evaluate(() => { window.denyGoogle = false; });
+  await pc.click("#ro-drive .primary");
+  await synced(pc);
+  await pc.locator("#drive-status", { hasText: "player@example.com" }).waitFor();
+  assert.deepEqual(google.newest().map(c => [c.name, c.level]), [["Alice", 12]]);
+  assert.equal(await pc.evaluate(() => JSON.stringify(localStorage).includes("player@example.com") || JSON.stringify(localStorage).includes('"test"')), false);
+  await shot(pc, "2-synced");
+  await close(pc);
+  step("the computer uploaded its save; closing the sign-in window first did no harm");
+
+  await connect(phone);
+  await synced(phone);
+  assert.deepEqual(await list(phone), [["Alice", 12]]);
+  await shot(phone, "3-phone");
+  await close(phone);
+  step("a new phone received it");
+
+  await phone.evaluate(() => testSave.level(20));
+  await now(phone);
+  await now(pc);
+  assert.deepEqual(await list(pc), [["Alice", 20]]);
+  step("the computer took over the phone's progress without a question");
+
+  // Both play before either syncs.
+  await phone.evaluate(() => testSave.level(25));
+  await pc.evaluate(() => testSave.level(30));
+  await now(phone);
+  await pc.click("#sp-drive");
+  await pc.click("text=立即同步");
+  await pc.locator(".drive-side").first().waitFor();
+  assert.equal(await pc.locator(".drive-side").count(), 2);
+  assert.match(await pc.locator(".drive-side").first().innerText(), /Alice[^\n]*25/);
+  assert.match(await pc.locator(".drive-side").last().innerText(), /Alice[^\n]*30/);
+  await shot(pc, "4-conflict");
+  assert.deepEqual(await list(pc), [["Alice", 30]]);
+  await pc.click("text=使用這台的");
+  await synced(pc);
+  assert.equal(google.newest()[0].level, 30);
+  const turnedDown = [...google.files.values()].filter(f => f.appProperties.rejected);
+  assert.equal(turnedDown.length, 1);
+  assert.equal(turnedDown[0].appProperties.level, "25");
+  await close(pc);
+  await now(phone);
+  assert.deepEqual(await list(phone), [["Alice", 30]]);
+  step("both had new progress: the player chose, and the other save stayed in the cloud");
+
+  await phone.evaluate(() => testSave.level(31));
+  await pc.evaluate(() => testSave.level(32));
+  await now(phone);
+  await pc.click("#sp-drive");
+  await pc.click("text=立即同步");
+  await pc.click("text=使用雲端的");
+  await synced(pc);
+  assert.deepEqual(await list(pc), [["Alice", 31]]);
+  await close(pc);
+  await pc.click("#sp-play");
+  await pc.locator("#charselect:not(.hidden)").waitFor();
+  await pc.click("#save-history");
+  await pc.locator(".save-history-row", { hasText: "Lv.32" }).waitFor();
+  await pc.click("#npc-options button");
+  await shot(pc, "5-select");
+  step("choosing the cloud save kept the replaced one in this browser's history");
+
+  // An older version can be loaded again, then becomes the newest upload.
+  await pc.click("#save-drive");
+  await pc.locator("#drive-versions > div", { hasText: "Lv 12" }).locator("button").click();
+  await pc.click("#ro-drive .primary");
+  await synced(pc);
+  assert.deepEqual(await list(pc), [["Alice", 12]]);
+  await pc.click("text=立即同步");
+  await synced(pc);
+  assert.equal(google.newest()[0].level, 12);
+  await close(pc);
+  step("an older cloud version was loaded and synced");
+
+  // In the plaza the save must not change under the running game.
+  await pc.click("#btn-play");
+  await pc.waitForFunction(() => testSave.plaza() && document.querySelector("#charselect").matches(".hidden"));
+  await now(phone);
+  await phone.evaluate(() => testSave.level(40));
+  await now(phone);
+  const uploads = google.files.size;
+  const before = await list(pc);
+  await pc.evaluate(() => { const real = Date.now; Date.now = () => real() + 70000; document.dispatchEvent(new Event("visibilitychange")); });
+  await settled(pc, "Google 雲端：尚未同步");
+  assert.deepEqual(await list(pc), before);
+  assert.equal(google.files.size, uploads);
+  assert.equal(await pc.locator("#ro-drive[open]").count(), 0);
+  step("newer cloud progress waits while the computer is in the plaza");
+
+  google.offline = true;
+  await phone.evaluate(() => testSave.level(41));
+  await phone.click("#sp-drive");
+  await phone.click("text=立即同步");
+  await phone.locator("#drive-status", { hasText: "這次沒有同步成功" }).waitFor();
+  assert.deepEqual(await list(phone), [["Alice", 41]]);
+  google.offline = false;
+  await phone.click("text=立即同步");
+  await synced(phone);
+  assert.equal(google.newest()[0].level, 41);
+  google.expired = true;
+  await phone.click("text=立即同步");
+  await settled(phone, "連上 Google 雲端存檔");
+  google.expired = false;
+  await phone.click("#ro-drive .primary");
+  await synced(phone);
+  await close(phone);
+  step("offline and expired sessions keep local progress and recover");
+
+  await phone.evaluate(async () => { testSave.level(42); await (await import("./save-storage.js")).progressStorage.flush(); });
+  await visit(phone);
+  assert.equal(await phone.innerText("#sp-drive"), "連上 Google 雲端存檔");
+  await phone.waitForFunction(() => globalThis.google);
+  await phone.click("#sp-drive");
+  await synced(phone);
+  assert.equal(await phone.evaluate(() => signIns), 1);
+  assert.equal(google.newest()[0].level, 42);
+  step("after reopening the page one press continues the sync");
+
+  // Nobody presses anything here: progress is sent once a minute has passed.
+  await phone.evaluate(() => { testSave.level(43); const real = Date.now; Date.now = () => real() + 70000; });
+  for (let i = 0; google.newest()[0].level !== 43; i++) { assert.ok(i < 100, "no automatic upload"); await phone.waitForTimeout(100); }
+  await synced(phone);
+  step("new progress was uploaded by itself");
+
+  const damaged = [...google.files.values()].find(f => f.appProperties.level === "12");
+  damaged.appProperties.digest = "0".repeat(64);
+  await phone.click("text=立即同步");
+  await synced(phone);
+  await phone.locator("#drive-versions > div", { hasText: "Lv 12" }).locator("button").click();
+  await phone.click("#ro-drive .primary");
+  await phone.locator("#drive-status", { hasText: "已損毀" }).waitFor();
+  assert.deepEqual(await list(phone), [["Alice", 43]]);
+  await phone.click("text=中斷連線");
+  assert.deepEqual(await list(phone), [["Alice", 43]]);
+  step("a damaged cloud save is never loaded");
+
+  assert.ok(!google.log.some(line => /supabase/.test(line)));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(violations, []);
+  console.log("PASS drive");
+} catch (error) {
+  let i = 0;
+  for (const context of browser?.contexts() ?? []) for (const page of context.pages()) {
+    console.error(page.label, await page.evaluate(() => [document.querySelector("#sp-drive")?.textContent, document.querySelector("#ro-drive")?.innerText]).catch(() => null));
+    await page.screenshot({ path: fileURLToPath(new URL(`drive-fail-${i++}.png`, out)) }).catch(() => {});
+  }
+  console.error(errors, violations);
+  throw error;
+} finally {
+  await browser?.close();
+  server.kill();
+}
