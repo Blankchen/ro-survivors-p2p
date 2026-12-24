@@ -5,6 +5,7 @@ import {guestPrefix, savePrefix, writeSaveJSON} from "./save-slots.js";
 
 import {installCloudSave} from "./cloud-save.js";
 import {sameProgress} from "./cloud-save-sync.js";
+import {createSaveGuard} from "./save-guard.js";
 
 const format = "ro-survivors-save";
 const version = 1;
@@ -492,6 +493,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
     const file = prepareDownload(save, "save");
     try {
       download(file.link);
+      guard.backedUp();
     } finally {
       setTimeout(() => URL.revokeObjectURL(file.url), 60_000);
     }
@@ -628,7 +630,8 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
   } catch { /* The legacy keys remain untouched when storage is unavailable. */ }
   window.addEventListener("ro-lang", updateLabels);
   actions.classList.remove("hidden");
-  void installCloudSave({
+  const guard = createSaveGuard(actions, () => hasProgress([...readProgress(progressStorage).values()].map(value => JSON.parse(value))));
+  const saves = {
     friendGame,
     translate,
     setPlayBlocked,
@@ -659,7 +662,21 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
         writing = false;
       }
     },
-  });
+  };
+  void installCloudSave(saves);
+  void installDriveSave(saves);
+  // Offered only when the owner of this site has set a Google client ID.
+  async function installDriveSave(saves) {
+    try {
+      const response = await fetch(new URL("./google-drive-config.json", import.meta.url));
+      const {clientId} = await response.json();
+      if (!clientId) return;
+      const {installDrive} = await import("./extensions/drive/index.js");
+      installDrive({clientId, saves: {...saves, onBackup: guard.backedUp}});
+    } catch (error) {
+      console.warn("[drive]", error.message);
+    }
+  }
   const codeActions = document.getElementById("save-code-actions");
   codeActions.classList.remove("hidden");
   // The character selector also binds Enter to start the game.
@@ -688,6 +705,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       if (button === copyButton) {
         const save = checkedSave(JSON.stringify(makeSave(readProgress(progressStorage))));
         await showCopyCode(panel, save, translate);
+        guard.backedUp();
       } else {
         showPasteCode(panel, previewText, translate);
       }
