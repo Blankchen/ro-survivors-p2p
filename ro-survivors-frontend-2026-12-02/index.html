@@ -181,6 +181,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/card-exchange.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/card-pity.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/drop-rates.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/enhance.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/index.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/refine.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/wiki.js" />
@@ -789,6 +790,18 @@
       </div>
     </div>
 
+    <div id="enhance" class="overlay hidden">
+      <div class="ro-window enhance-window">
+        <div class="ro-title" id="en-title"></div>
+        <div class="ro-body" id="en-body"></div>
+        <div class="btn-row pad">
+          <span id="en-note" role="status"></span>
+          <span class="spacer"></span>
+          <button class="ro-btn" id="en-close" type="button"></button>
+        </div>
+      </div>
+    </div>
+
     <div id="run-skills" class="overlay hidden">
       <div class="ro-window stages-window">
         <div class="ro-title" id="rs-title"></div>
@@ -999,6 +1012,7 @@
         </div>
         <div class="btn-row pad smith-actions">
           <button class="ro-btn" id="smith-close">Cerrar</button>
+          <button class="ro-btn" type="button" id="smith-enhance"></button>
           <span class="spacer"></span>
           <div id="smith-batch">
             <label for="smith-target"></label>
