@@ -9,6 +9,7 @@ import { createPanel, THIRD_TAB } from "./panel.js";
 const at = path => new URL(path, import.meta.url).href;
 let kit, panel;
 const text = (en, zh) => kit ? kit.text(en, zh) : zh;
+const title = (def, look) => { const t = def && state.jobTitle(def, look?.gender); return t && text(t.en, t.zh); };
 
 async function load(native) {
   const data = await (await fetch(at("../data/jobs.json"))).json();
@@ -36,8 +37,8 @@ async function load(native) {
 export const thirdJobs = Object.freeze({
   ...state, load, describeNode, TAB: THIRD_TAB,
   /** 職業名稱；沒有三轉時回傳 undefined，讓原本的名稱照舊。 */
-  name(character) { const def = state.thirdState(character)?.def; return def && text(def.en, def.zh); },
-  lookName(look) { const def = state.thirdOfLook(look); return def && text(def.en, def.zh); },
+  name(character) { return title(state.thirdState(character)?.def, character?.look); },
+  lookName(look) { return title(state.thirdOfLook(look), look); },
   loadout(character, parts) { applyThird(character, { ...parts, text }); },
   /** 查看隊友資料時帶過去的三轉狀態。 */
   profile(character) { const s = state.thirdState(character); return s ? { thirdJob: character.thirdJob } : {}; },

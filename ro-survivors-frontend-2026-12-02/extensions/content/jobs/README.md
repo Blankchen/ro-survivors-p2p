@@ -22,6 +22,7 @@
 export default {
   outfit: { hue: 208, saturation: 0.9, light: 1.02 }, // 沿用進階二轉圖集時衣服的色相；膚色與金屬色不動
   // requires: { stage: "geffen_dungeon", jobLevel: 50 }, // 選填，預設：原職業 Job 滿級＋進階二轉＋通過 geffen_dungeon
+  // names: { m: { en: "Kagerou", zh: "影狼" }, f: { en: "Oboro", zh: "朧" } }, // 選填，男女名稱不同時才寫
   // hp: 0.1,                    // 選填，額外最大 HP 比例
   // grants: ["native_skill"],   // 選填，轉職就能用的現有技能
   // hooks: { hit(game, enemy, dealt, hit) {}, cast(game, weapon) {}, kill(game, enemy) {}, tick(game, dt) {} }, // 選填
@@ -69,7 +70,7 @@ export default {
 - 輔助：`buff({ damage, speed, crit, reduction, haste, castHaste, regen, armor, flee, lifesteal, trueSight }, { seconds, party })`、
   `heal(最大 HP 比例)`、`status(敵人, 狀態)`。`party: true` 只會分享 `blessing castHaste haste regen`；`haste` 的單位是百分點（10 = 10%）
 - 狀態：`knock, stun+stunChance, slow, blind, freeze, bleed, mark+markTime, weaken+weakenTime, critDmg, critBonus`
-- 畫面：`ring decal str sheet sparks impact beam slash shake sound`。`str(名稱, 位置, 倍率)` 用現有 `str_*`，`sheet` 用 `fx_*`，`sparks` 用 `tex_*`；不要新增圖檔
+- 畫面：`ring decal str sheet sparks impact beam slash fan shake sound`。`str(名稱, 位置, 倍率)` 用現有 `str_*`，`sheet` 用 `fx_*`，`sparks` 用 `tex_*`；不要新增圖檔
 
 `visualOnly` 是播放隊友的施放：上面所有工具都已處理，自己直接改 `game` 狀態前要先判斷它。
 

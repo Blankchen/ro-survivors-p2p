@@ -160,7 +160,7 @@ function lab() {
   }
 
   Object.assign(window, { jobsLab: { hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
-    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io,
+    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(),
     captain: () => OV("jobs-lab"), play() { Es.ticker.start(); } } });
 }
@@ -168,7 +168,7 @@ function lab() {
 export async function openLab({ route, viewport = { width: 1180, height: 800 }, locale = "zh-TW" } = {}) {
   await mkdir(out, { recursive: true });
   const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo), stdio: ["ignore", "pipe", "ignore"] });
-  const browsers = [], errors = [];
+  const browsers = [], pages = [], errors = [];
   const close = async () => { await Promise.all(browsers.map(b => b.close())); server.kill(); };
   try {
     const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
@@ -178,6 +178,8 @@ export async function openLab({ route, viewport = { width: 1180, height: 800 }, 
       const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
       browsers.push(browser);
       const page = await (await browser.newContext({ serviceWorkers: "block", locale, bypassCSP: true, viewport })).newPage();
+      page.name = name;
+      pages.push(page);
       page.setDefaultTimeout(60000);
       page.on("pageerror", e => { errors.push(`${name}: ${e.message}`); console.error(name, e.stack); });
       page.on("console", m => { if (/\[(jobs|lab|extensions)\]/.test(m.text())) { console.warn(name, m.text().slice(0, 300)); if (/\[jobs\]/.test(m.text())) errors.push(m.text()); } });
@@ -188,6 +190,6 @@ export async function openLab({ route, viewport = { width: 1180, height: 800 }, 
       await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled, null, { timeout: 120000 });
       return page;
     };
-    return { person, errors, close, url, shot: (page, name) => page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) }) };
+    return { person, pages, errors, close, url, shot: (page, name) => page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) }) };
   } catch (error) { await close(); throw error; }
 }
