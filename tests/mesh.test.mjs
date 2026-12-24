@@ -2,6 +2,8 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { PARTY_DEFAULT_TRIP as trip } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 import { createMesh, readState, LIMITS } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/mesh.js";
+import { createProblems, explain, PATIENCE } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/problems.js";
+import { runningVersion, latestVersion, sameVersion } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/version.js";
 
 const avatar = name => ({ name, look: { job: "swordsman", gender: "m" }, x: 1, y: 2, f: 0 });
 mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
@@ -30,9 +32,9 @@ function network() {
   const nodes = new Map(), cut = new Set(), queues = new Map(), slow = new Set();
   const pair = (a, b) => [a, b].sort().join("|");
   const linked = (a, b) => nodes.has(a) && nodes.has(b) && !nodes.get(a).frozen && !nodes.get(b).frozen && !cut.has(pair(a, b));
-  function add(key, name = "Player " + key) {
+  function add(key, name = "Player " + key, version = "build 1") {
     const node = { key, frozen: false, events: [], notes: [], battles: [] };
-    node.mesh = createMesh({ self: key, notify: t => node.notes.push(t), post(to, m) {
+    node.mesh = createMesh({ self: key, version, notify: t => node.notes.push(t), post(to, m) {
       const copy = JSON.stringify(m);
       let hops = 1 + (parseInt(crypto.randomUUID().slice(0, 4), 16) % 12) + (slow.has(key + to) ? 100 : 0);
       travelling++;
@@ -497,4 +499,116 @@ test("mesh: snapshots from other players are rebuilt from known fields", () => {
   for (const bad of [null, {}, { ...good, sequence: 1 }, { ...good, seats: [seat(1, "a"), seat(1, "b")] },
     { ...good, teams: [{ leader: 3, members: [1, 2] }] }, { ...good, runs: [{ id: "x", host: 9, members: [1], ready: [] }] }])
     assert.equal(readState(bad), null);
+});
+
+scenario("mesh: members with another build get their own room and disturb nobody", async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["b", "d", "f"]);
+  await fight(lead, rest);
+  // Smaller and larger keys, so that either side could have been preferred.
+  const others = [net.add("a", undefined, "build 2"), net.add("g", undefined, "build 2")];
+  await pass(8);
+  assert.equal(one(list), lead);
+  one(others);
+  for (const n of list) assert.deepEqual(n.mesh.members, { linked: 2, strangers: 2 });
+  for (const n of others) assert.deepEqual(n.mesh.members, { linked: 1, strangers: 3 });
+  for (const n of others) n.enter();
+  // Not even a message made by hand gets through.
+  lead.mesh.receive("a", { t: "join" }, 10);
+  lead.mesh.receive("a", { t: "quit", g: lead.mesh.info.gid }, 10);
+  rest[0].mesh.receive("a", { t: "battle", kind: "packet", g: lead.mesh.info.gid, run: "x", d: win }, 10);
+  await pass(2);
+  assert.equal(one(list), lead);
+  // The room still replaces its host, although strangers are listening.
+  net.crash(lead);
+  await pass(6);
+  one(rest); one(others);
+  // Reloading brings the newer build under a new key.
+  net.leave(others[0]);
+  net.leave(others[1]);
+  for (const n of rest) assert.deepEqual(n.mesh.members, { linked: 1, strangers: 0 });
+  const back = net.add("h");
+  await pass(4);
+  one([...rest, back]);
+  net.end();
+});
+
+scenario("mesh: a build without a version check never learns about the room", async () => {
+  const sent = [], mesh = createMesh({ self: "b", version: "build 2", post: (key, m) => sent.push([key, m]) });
+  mesh.connect("old");
+  mesh.receive("old", { t: "hb", g: "0", e: 1, lead: "old", size: 5, up: true }, 80);
+  mesh.receive("old", { t: "seat", g: "0", e: 1, s: {} }, 80);
+  mesh.receive("old", { t: "join" }, 10);
+  await pass(5);
+  assert.deepEqual(mesh.members, { linked: 0, strangers: 1 });
+  assert.equal(mesh.info.lead, "b");
+  assert.ok(sent.length > 5);
+  for (const [, m] of sent) assert.deepEqual(m, { t: "hb", v: "build 2" });
+  mesh.disconnect("old");
+  assert.equal(mesh.members.strangers, 0);
+  mesh.close();
+});
+
+test("mesh: 直連失敗時回報連線錯誤，成功後清除", () => {
+  let clock = 1e6, online = true, relays = true, members = { linked: 0, strangers: 0 }, shown = [], reports = 0;
+  const p = createProblems({ online: () => online, relays: () => relays, members: () => members, now: () => clock, onChange: list => { shown = list; reports++; } });
+  const reasons = () => shown.map(s => s.reason);
+  p.check();
+  assert.equal(reports, 0);
+  p.unreachable("x");
+  assert.deepEqual(shown, [{ reason: "direct", count: 1, linked: 0 }]);
+  assert.match(explain(shown[0]), /找到 1 位成員.*無法直連.*換個網路.*手機熱點/);
+  p.unreachable("x");
+  assert.equal(reports, 1);
+  p.reached("x");
+  assert.deepEqual(shown, []);
+  // Only one of two members is unreachable.
+  p.unreachable("x"); p.unreachable("y");
+  members = { linked: 1, strangers: 0 };
+  p.reached("y");
+  assert.deepEqual(shown, [{ reason: "direct", count: 1, linked: 1 }]);
+  assert.match(explain(shown[0]), /已連上 1 位成員，但另有 1 位無法直連/);
+  // It left without ever getting through.
+  clock += PATIENCE.direct + 1;
+  p.check();
+  assert.deepEqual(shown, []);
+  // A short interruption of the relays is not worth mentioning.
+  relays = false; p.check(); clock += PATIENCE.relay - 1; p.check();
+  assert.deepEqual(shown, []);
+  clock += 2; p.check();
+  assert.deepEqual(reasons(), ["relay"]);
+  assert.match(explain(shown[0]), /配對伺服器.*已連上的成員不受影響/);
+  relays = true; p.check();
+  assert.deepEqual(shown, []);
+  relays = false; members = { linked: 0, strangers: 0 }; p.noRelay();
+  assert.match(explain(shown[0]), /連不上配對伺服器，所以找不到朋友/);
+  // Without any network, only that matters, and nothing stale remains afterwards.
+  p.unreachable("x"); online = false; p.check();
+  assert.deepEqual(reasons(), ["offline"]);
+  assert.match(explain(shown[0]), /你的裝置目前沒有網路/);
+  online = relays = true; members = { linked: 1, strangers: 1 }; p.check();
+  assert.deepEqual(shown, [{ reason: "version", count: 1 }]);
+  assert.match(explain(shown[0], true), /你的遊戲是舊版.*重新整理到最新版/);
+  assert.match(explain(shown[0], false), /請對方重新整理到最新版/);
+  assert.match(explain(shown[0]), /請雙方都重新整理到最新版/);
+});
+
+test("mesh: the build comes from the worker in charge, otherwise from sw.js", async () => {
+  const requests = [], old = "ro-shell-0123456789ab", now = "ro-shell-ba9876543210";
+  mock.method(globalThis, "fetch", async url => { requests.push(String(url)); return new Response(`const SHELL = '${now}';`); });
+  const container = {};
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { serviceWorker: container } });
+  // A worker from before this check does not name its build: unknown, not newest.
+  container.controller = { postMessage: (m, [port]) => port.postMessage({ t: "release", release: "1" }) };
+  assert.equal(await runningVersion(), "");
+  container.controller = { postMessage: (m, [port]) => port.postMessage({ t: "release", release: "1", shell: old }) };
+  assert.equal(await runningVersion(), "0123456789ab");
+  assert.equal(requests.length, 0);
+  // Another worker takes over: this page still runs what it has loaded.
+  container.controller = null;
+  assert.equal(await runningVersion(), "0123456789ab");
+  assert.equal(await latestVersion(), "ba9876543210");
+  assert.match(requests[0], /\/ro-survivors-frontend-2026-12-02\/sw\.js$/);
+  assert.equal(sameVersion("a", "a") && sameVersion("a", "") && sameVersion("", "a"), true);
+  assert.equal(sameVersion("a", "b") || sameVersion("a", undefined) || sameVersion("", undefined), false);
 });

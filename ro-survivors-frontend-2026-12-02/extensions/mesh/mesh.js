@@ -1,5 +1,6 @@
 import { createRoom, position, stats, expedition, MAX_PLAYERS } from "../p2p/room.js";
 import { createClient } from "../p2p/client.js";
+import { sameVersion } from "./version.js";
 import { PARTY_LIMIT, validatePartyProfile, validateSharedPartyLoot } from "../../standalone-party-protocol.js";
 
 // Every browser is linked to every other one. At any moment a single member,
@@ -11,6 +12,10 @@ import { PARTY_LIMIT, validatePartyProfile, validateSharedPartyLoot } from "../.
 // gid   identifies a room, and survives a change of lead.
 // epoch grows by one for each lead of the same room, so that a lead that was
 //       only frozen notices that it has been replaced.
+//
+// Members with another build of the game know other jobs, monsters and maps.
+// Every heartbeat names the build, and until both match a link carries nothing
+// else: each build gets its own room, and the panel tells why.
 //
 // A lead may stall for 2.5 s (loading, garbage collection) without being
 // replaced: `silent` also covers one beat before the stall and some delay.
@@ -49,8 +54,8 @@ export function readState(s) {
 }
 
 // `post(key, message)` sends to one linked browser, in order.
-export function createMesh({ self, post, notify = () => {}, onUpdate = () => {}, onBlock = () => {}, timing = TIMING, now = Date.now }) {
-  const links = new Map(); // key -> { live, heard, gid, epoch, lead, size, up }
+export function createMesh({ self, version = "", post, notify = () => {}, onUpdate = () => {}, onBlock = () => {}, timing = TIMING, now = Date.now }) {
+  const links = new Map(); // key -> { live, heard, same, stranger, gid, epoch, lead, size, up }
   let gid, epoch, lead, state, room = null, endpoints = new Map();
   let checked = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now(), awake = -Infinity;
   const blocked = new Set();
@@ -91,9 +96,10 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
   const client = createClient(command, notify);
 
   function beat(key) {
-    const m = { t: "hb", g: gid, e: epoch, lead, size: state.seats.length, up: lead === self || orphaned === null && live(lead) };
+    const hello = { t: "hb", v: version };
+    const m = { ...hello, g: gid, e: epoch, lead, size: state.seats.length, up: lead === self || orphaned === null && live(lead) };
     // Silent links are included: that is how both sides discover a recovery.
-    for (const k of key ? [key] : links.keys()) post(k, m);
+    for (const k of key ? [key] : links.keys()) post(k, links.get(k)?.same ? m : hello);
   }
   function replicate() {
     if (scheduled || !room) return;
@@ -240,6 +246,11 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
     if (closed || !link || !admit(key, link, size) || !m || typeof m !== "object") return;
     if (m.t === "bye") return down(key);
     link.heard = now();
+    if (m.t === "hb" && !link.same && !link.stranger) {
+      if (sameVersion(version, m.v)) { link.same = true; beat(key); }
+      else { link.stranger = true; down(key); }
+    }
+    if (!link.same) return;
     if (!link.live) { link.live = true; beat(key); }
     switch (m.t) {
       case "hb":
@@ -329,6 +340,10 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
   return {
     client,
     get info() { return { gid, epoch, lead, size: state.seats.length, orphaned: orphaned !== null }; },
+    get members() {
+      const list = [...links.values()];
+      return { linked: list.filter(l => l.live && l.same).length, strangers: list.filter(l => l.stranger).length };
+    },
     blocked: key => blocked.has(key),
     connect(key) {
       if (closed || key === self || blocked.has(key)) return;

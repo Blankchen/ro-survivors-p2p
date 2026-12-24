@@ -1,6 +1,7 @@
 import { createRoom, MAX_PLAYERS } from "./room.js";
 import { createClient } from "./client.js";
 import { createTransport } from "./transport.js";
+import { runningVersion, sameVersion } from "../mesh/version.js";
 
 export function createPanel(entry) {
   const css = document.createElement("link");
@@ -85,6 +86,8 @@ export function createPanel(entry) {
     let transport;
     try {
       if (!globalThis.RTCPeerConnection || !crypto.subtle) throw Error("請使用支援 WebRTC 的瀏覽器，並透過 HTTPS 或本機開啟。");
+      const version = await runningVersion();
+      if (pending || disposed || !dialog.open) return;
       transport = createTransport({
         open(send) {
           if (pending !== transport) return;
@@ -105,6 +108,17 @@ export function createPanel(entry) {
           clear();
           update();
           note("已連線。可以關閉視窗，連線會保留。");
+          // Both sides first name their build. Older ones do not, so do not wait long.
+          send({ t: "version", v: version });
+          const { receive } = endpoint;
+          let same = false;
+          const refuse = () => { if (!same) transport.stop("雙方的遊戲版本不同，無法一起玩。請雙方都重新整理到最新版，再重新連線。"); };
+          setTimeout(refuse, 5000);
+          endpoint.receive = m => {
+            if (same) return receive(m);
+            same = m.t === "version" && sameVersion(version, m.v);
+            refuse();
+          };
           return endpoint;
         },
         close(reason) {

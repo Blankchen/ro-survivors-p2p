@@ -1,8 +1,8 @@
 import { WebSocketServer } from "ws";
 
 // The few Nostr messages that browser pairing needs, for offline tests only.
-export function startRelay() {
-  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 }), subs = new Map(), recent = [];
+export function startRelay(port = 0) {
+  const server = new WebSocketServer({ host: "127.0.0.1", port }), subs = new Map(), recent = [];
   const matches = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) &&
     Object.entries(f).every(([k, v]) => k[0] !== "#" || e.tags.some(t => t[0] === k.slice(1) && v.includes(t[1])));
   server.on("connection", socket => {

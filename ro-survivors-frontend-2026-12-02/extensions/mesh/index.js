@@ -1,8 +1,11 @@
+import { runningVersion } from "./version.js";
+
 let panel;
 export const mesh = {
   id: "mesh", apiVersion: 1,
   hooks: {
     ready() {
+      if (globalThis.navigator?.serviceWorker?.controller) void runningVersion();
       const entry = document.createElement("button");
       entry.type = "button";
       entry.id = "sp-mesh";
