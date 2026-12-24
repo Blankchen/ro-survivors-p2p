@@ -244,6 +244,11 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     await fighting(fresh);
     await fresh.waitForFunction(() => testGame.world().mercenary);
     await fresh.waitForTimeout(2500);
+    // Nothing may cover the two buttons on a narrow screen.
+    for (const stance of ["guard", "hunt", "guard"]) {
+      await fresh.click(`#merc-hud [data-stance="${stance}"]`, { timeout: 10000 });
+      assert.equal(await fresh.evaluate(() => testGame.world().mercenary.stance), stance);
+    }
     await fresh.shot("8-phone-battle");
     say("the exported save brings the mercenary and its gear to another browser");
     await Promise.all(browsers.splice(0).map(b => b.close()));

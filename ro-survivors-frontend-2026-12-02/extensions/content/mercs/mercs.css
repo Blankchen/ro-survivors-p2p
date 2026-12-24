@@ -51,3 +51,5 @@
   border: 1px solid rgb(255 255 255 / 25%); border-radius: 5px; }
 .merc-hud-stance button[aria-pressed=true] { color: #1c2a44; background: #ffe08a; border-color: #ffe08a; }
 #merc-hud.down { opacity: .7; }
+/* 窄畫面的加速與自動面板在左側，往右讓開 */
+@media (max-width: 620px) { #merc-hud { left: 72px; } }
