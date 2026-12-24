@@ -14,6 +14,7 @@ const modules = {};
 for (const n of [3, 4, 5]) modules[`extensions/content/stages/chapter${n}.js`] =
   `export default ${JSON.stringify({ id: "chapter" + n, stages: stages.filter(s => s.chapter === n).map(s => s.id) })};`;
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : endless.stages;
+const HEALS = ["以血養咒", "啃食", "果樹庇蔭", "大天使祝福", "不死王令", "願望成真", "時光倒流"];
 const lab = await openStageLab({ modules });
 let failed = 0;
 try {
@@ -68,6 +69,8 @@ try {
         return { report, healed: [...healed] };
       }, { id, bosses: r.script.bosses.map(b => b.id) });
       assert.deepEqual(casts.report, []);
+      const heals = r.bosses.flatMap(b => b.skills).filter(name => HEALS.includes(name));
+      assert.deepEqual(casts.healed.filter(name => HEALS.includes(name)).sort(), [...new Set(heals)].sort(), "補血招式要真的補到血");
       assert.deepEqual(errors.slice(seen), []);
       console.log(`ok  ${id}  ${((Date.now() - begun) / 1000).toFixed(0)}s  怪物 ${Object.keys(r.mobs.list).length}  頭目 ${r.bosses.map(b => `${b.name}(${b.skills.length}招)`).join("、")}  會補血：${casts.healed.join("、") || "無"}`);
     } catch (error) {
