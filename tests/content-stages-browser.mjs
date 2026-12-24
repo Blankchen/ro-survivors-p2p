@@ -1,7 +1,7 @@
 // 給關卡 ID 就能在真瀏覽器跑完整張：進場、每種怪物、每隻頭目與每一招、過關、解鎖下一張。
 //   node tests/content-stages-browser.mjs                 已開放的全部新關卡與補過怪物的既有關卡
 //   node tests/content-stages-browser.mjs c2_glast c2_nif 指定關卡
-//   node tests/content-stages-browser.mjs --try c3_thor   還沒寫進章節檔的關卡，也能先用預設招式試跑
+//   node tests/content-stages-browser.mjs --try c3_thor   還沒開放（或前一章還沒開放）的關卡也能跑；章節檔寫好的招式照樣使用
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -14,10 +14,11 @@ const { stages, additions } = JSON.parse(await readFile(new URL("stages-maps.jso
 const modules = {};
 if (attempt) { // 依難度順序把到這一關為止的關卡都掛上，前置條件才接得起來
   const last = Math.max(...ids.map(id => stages.findIndex(s => s.id === id)));
-  const list = stages.slice(0, last + 1).filter(s => s.chapter !== 2).map(s => s.id);
-  modules["extensions/content/stages/endless.js"] = `export default { id: "endless", stages: ${JSON.stringify(list)} };`;
-  for (const name of ["chapter3", "chapter4", "chapter5"]) modules[`extensions/content/stages/${name}.js`] = `export { default } from "./chapter1.js"; `.replace("chapter1.js", "empty.js");
-  modules["extensions/content/stages/empty.js"] = `export default { id: "empty" };`;
+  for (const [name, chapter] of [["chapter3", 3], ["chapter4", 4], ["chapter5", 5], ["endless", 60]]) {
+    const path = `extensions/content/stages/${name}.js`, list = stages.slice(0, last + 1).filter(s => s.chapter === chapter).map(s => s.id);
+    const source = await readFile(new URL(`../ro-survivors-frontend-2026-12-02/${path}`, import.meta.url), "utf8");
+    modules[path] = source.replace("export default {", "const chapter = {") + `\nexport default { ...chapter, stages: ${JSON.stringify(list)} };`;
+  }
 }
 const lab = await openStageLab({ modules });
 let failed = 0;
@@ -38,7 +39,8 @@ try {
       assert.ok(r.mobs.stuck.length <= r.mobs.alive * .03, "怪物卡在牆裡：" + r.mobs.stuck);
       for (const b of r.bosses) {
         assert.deepEqual(b.errors, [], b.id);
-        assert.ok(b.skills.length >= 2 && b.brain && !b.inWall && b.drops && b.name !== b.id, JSON.stringify(b));
+        assert.ok(b.brain && !b.inWall && b.name !== b.id, JSON.stringify(b));
+        if (fresh || r.script.guests.some(g => g.id === b.id)) assert.ok(b.skills.length >= 2 && b.drops, JSON.stringify(b)); // 既有頭目有些本來就沒有招式或裝備
         assert.ok(b.skills.every(name => /[\u4e00-\u9fff]/.test(name) || !fresh), b.skills.join());
       }
       assert.ok(r.after.defeated && r.after.cleared, "過關紀錄");
@@ -48,7 +50,6 @@ try {
       failed++;
       console.error(`FAIL ${id}: ${error.stack}\n${errors.slice(seen).join("\n").slice(0, 3000)}`);
       await page.screenshot({ path: fileURLToPath(new URL(`stage-${id}-fail.png`, out)) });
-      await page.reload(); await page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await page.evaluate(() => lab.hide());
     }
   }
 } finally { await lab.close(); }
