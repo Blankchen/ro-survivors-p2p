@@ -133,7 +133,7 @@ function lab() {
       if (skill.heals) game.hp = game.stats.maxHp * 0.5;
       const before = { hp: game.hp }, hits = [], native = game.damageEnemy, status = game.applyStatus, applied = new Set();
       const cast = game.weapons.find(w => w.id === skill.id);
-      if (!cast) throw Error(`${skill.id} was not granted`);
+      if (!cast || !game.loadout.learned.includes(skill.id)) throw Error(`${skill.id} was not granted`);
       game.damageEnemy = function (e, d, o) { const hp = e.hp, r = native.call(this, e, d, o); if (o.src === skill.id) { hits.push(hp - e.hp); for (const k in o) if (o[k] && !["src", "src", "power", "fromX", "fromY", "part", "final", "markTime", "weakenTime", "stunChance"].includes(k)) applied.add(k); } return r; };
       game.applyStatus = function (e, o) { if (o.src === skill.id) for (const k in o) if (o[k] && !["src", "fromX", "fromY"].includes(k)) applied.add(k); return status.call(this, e, o); };
       const buffs = new Set(), wait = 1 + (skill.castTime ?? 0) + Math.min(6, skill.duration ?? 0);
