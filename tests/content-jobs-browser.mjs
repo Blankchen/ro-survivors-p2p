@@ -42,6 +42,9 @@ try {
   assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
   say("a knight became a rune knight in the character panel");
 
+  // 一轉直接轉三轉的角色，城堡結局不能再把他轉成二轉。
+  assert.deepEqual(await page.evaluate(() => [{}, { thirdJob: { id: "super_novice" } }].map(x => jobsLab.awaitsPromotion({ job: "swordsman", ...x }, "prt_castle"))), [true, false]);
+
   // ── 專精與配點 ──
   await page.evaluate(() => { const c = jobsLab.read(); c.thirdJob.level = 70; jobsLab.save(c); return jobsLab.enter(c); });
   await talents();

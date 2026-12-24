@@ -4,7 +4,7 @@ export default {
   skills: {
     ignition_break: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], self: true, range: 190, radius: 195, count: 1,
-      power: 0.42, color: 0xff7a32, sound: "ef_magnumbreak",
+      power: 0.28, color: 0xff7a32, sound: "ef_magnumbreak",
       text: ["Slams a rune into the ground: a wide fire blast around you that throws enemies back. Extra hits blast again.",
         "把符文砸進地面，以自己為中心炸開大範圍火焰並擊退敵人。攻擊次數增加時會連續引爆。"],
       cast({ origin, radius, count, area, repeat, ring, str, sparks, shake, visualOnly, game }) {
@@ -61,7 +61,7 @@ export default {
     },
     hundred_spear: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 300, radius: 95, count: 5, swing: true,
-      damage: 17, power: 1, color: 0xffe08a, sound: "ef_bash",
+      damage: 17, power: 0.85, color: 0xffe08a, sound: "ef_bash",
       text: ["Five lightning-fast thrusts at the strongest enemy in reach. Every thrust also deals half damage to enemies beside it.",
         "對範圍內最強的敵人瞬間連刺五槍，每一槍都波及旁邊的敵人，造成一半傷害。"],
       cast({ enemy, point, origin, count, radius, hit, area, repeat, beam, impact, sound, visualOnly }) {
@@ -77,7 +77,7 @@ export default {
     },
     wind_cutter: {
       type: "aoe", tags: ["physical", "melee", "area", "wind"], self: true, range: 150, radius: 160, count: 1, swing: true,
-      power: 0.28, color: 0x8effc4, sound: "sonicblow",
+      power: 0.18, color: 0x8effc4, sound: "sonicblow",
       text: ["Spins once with a wind-wrapped weapon, cutting everyone around you.", "揮舞纏繞著風的武器旋轉一圈，砍中身邊所有敵人。"],
       cast({ game, origin, radius, count, area, repeat, slash, str, random, visualOnly }) {
         repeat(count, 0.22, i => {

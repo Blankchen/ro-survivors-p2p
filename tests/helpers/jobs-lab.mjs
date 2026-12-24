@@ -156,11 +156,12 @@ function lab() {
       const next = [...set.slice(0, -1), id], value = measure(game, next, seconds);
       if (value > dps) { dps = value; set = next.sort((a, b) => solo[b] - solo[a]); }
     }
+    dps = measure(game, set, seconds * 4);
     return { dps: Math.round(dps), base: Math.round(base), set, solo };
   }
 
   Object.assign(window, { jobsLab: { hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
-    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io, profile: WA, inspect: QG, closeInspect: Ru,
+    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(),
     captain: () => OV("jobs-lab"), play() { Es.ticker.start(); } } });
 }
