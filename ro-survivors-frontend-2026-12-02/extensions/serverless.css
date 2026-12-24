@@ -1,5 +1,14 @@
 /* This edition has no server of its own. Hide the ways into features that need
    the original site: the South Gate, its quick party and the two hourly bosses.
-   Private rooms replace them. Their addresses are in standalone-*-config.json. */
+   Private rooms replace them. Their addresses are in standalone-*-config.json.
+   Accounts, cloud saves, friends and guilds need it too: without a key in
+   cloud-save-config.json they never load, so only their old buttons are left. */
+#splash .sp-tabs, #pb-register, [data-legacy-account-copy], #lobby-friends,
 #sp-town, #btn-town, #lobby-town, #lobby-place #lobby-quick,
 #sd-list [data-stage="shared_boss"], #sd-list [data-stage="ant_nest"] { display: none !important; }
+
+/* The phone dock had five columns; chat, character and switch remain. */
+.phone-ui body:not(.in-south-gate-town) #lobby-ui #lobby-actions { grid-template-columns: repeat(3, 1fr); }
+.phone-ui #lobby-ui #lobby-actions #lobby-char { grid-column: 2; }
+.phone-ui #lobby-ui #lobby-actions #lobby-switch { grid-column: 3; }
+.phone-ui body:not(.in-south-gate-town) #lobby-ui #chat-toggle#chat-toggle { width: calc(var(--dock) / 3); }

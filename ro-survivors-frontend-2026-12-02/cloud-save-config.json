@@ -1,6 +1,6 @@
 {
-  "supabaseUrl": "https://supabase.xaidating.com",
-  "publishableKey": "sb_publishable_GipzhP-6N6as-mxHtWwe29_kuYPg_rf",
+  "supabaseUrl": "https://disabled.invalid",
+  "publishableKey": "",
   "emailSender": "RO Survivors",
   "allowedOrigins": [
     "https://ro.philforge.com",

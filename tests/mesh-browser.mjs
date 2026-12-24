@@ -48,12 +48,66 @@ try {
     await page.locator("#mesh-form").waitFor();
     return page;
   }
+  // A phone on a public address, unlike 127.0.0.1, used to open on the login tab.
+  async function guest() {
+    const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
+    browsers.push(browser);
+    const context = await browser.newContext({ serviceWorkers: "block", locale: "zh-TW", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage(), site = "https://game.example/";
+    page.setDefaultTimeout(45000);
+    page.on("pageerror", e => errors.push("guest: " + e.message));
+    page.on("request", r => { if (/^http/.test(r.url())) hosts.add(new URL(r.url()).hostname); });
+    await page.route(/^https:/, async r => {
+      const from = r.request().url();
+      if (!from.startsWith(site)) return r.abort();
+      const response = await r.fetch({ url: url + from.slice(site.length) });
+      if (!from.includes("/build/main-B5fPZH1M.js")) return r.fulfill({ response });
+      return r.fulfill({ response, body: main + [
+        'import {progressStorage as guestStorage} from "../save-storage.js";',
+        "window.testGuest = {plaza:()=>ce, level(value){const key='ro-survivors.characters.v1',list=JSON.parse(guestStorage.getItem(key));",
+        "if(value){list[0].level=value;guestStorage.setItem(key,JSON.stringify(list));} return list[0].level;}, make(){",
+        "io({...OI('swordsman'),id:'guest',slot:0,name:'Guest',job:'swordsman',look:{gender:'m',hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level:12,jobLevel:8});",
+        "window.dispatchEvent(new Event('ro-local-save-imported'));}};",
+      ].join("\n") });
+    });
+    const hidden = async (...ids) => { for (const id of ids) assert.equal(await page.locator(id).evaluateAll(list => list.some(e => e.checkVisibility())), false, id); };
+    const shot = name => page.screenshot({ path: new URL(`mesh-${mode}-${name}.png`, out).pathname.slice(process.platform === "win32" ? 1 : 0) });
+    await page.goto(site);
+    await page.waitForFunction(() => window.testGuest && !document.querySelector("#sp-play")?.disabled && document.querySelector("#sp-mesh")?.checkVisibility());
+    await hidden(".sp-tabs", "#sp-cloud", ".sp-account-pane", "[data-legacy-account-copy]");
+    await shot("guest-1-title");
+    await page.click("#sp-play");
+    await page.locator("#charselect:not(.hidden)").waitFor();
+    await page.evaluate(() => testGuest.make());
+    await hidden("#pb-register", "#save-cloud", "#save-friends", "#save-guild");
+    // The phone keeps these in a menu; the handlers are the same.
+    const press = id => page.locator(id).evaluate(e => e.click());
+    await press("#save-export");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#npc-options .primary")]);
+    const saved = await readFile(await file.path());
+    assert.equal(await page.evaluate(() => testGuest.level(20)), 20);
+    await page.locator("#save-import-file").setInputFiles({ name: "save.json", mimeType: "application/json", buffer: saved });
+    await page.click("#npc-options .primary");
+    await page.locator("#npc-text").filter({ hasText: "存檔已匯入" }).waitFor();
+    assert.equal(await page.evaluate(() => testGuest.level()), 12);
+    await page.click("#npc-options button:first-of-type");
+    await page.click("#btn-play");
+    await page.waitForFunction(() => testGuest.plaza() && document.querySelector("#charselect").matches(".hidden") && document.querySelector("#lobby-char")?.checkVisibility());
+    await hidden("#lobby-friends", "#lobby-guild", "#lobby-town", "#game-friends", "#game-guild");
+    // Chat, character and switch share the dock without a gap or an overlap.
+    const dock = await page.evaluate(() => ["#chat-toggle", "#lobby-char", "#lobby-switch"].map(id => { const b = document.querySelector(id).getBoundingClientRect(); return [b.left, b.right]; }));
+    await shot("guest-2-plaza");
+    for (const i of [0, 1]) assert.ok(Math.abs(dock[i][1] - dock[i + 1][0]) < 6, "dock " + JSON.stringify(dock));
+    await browser.close();
+    say("guest: no account, friends or guild buttons; an exported save was imported again");
+  }
   const join = async (page, code) => {
     await page.fill("#mesh-code", code);
     await page.click("#mesh-join");
   };
   const count = n => page => page.waitForFunction(n => document.querySelector("#mesh-status").textContent.includes(`房間 ${n}/8`), n, { timeout: 30000 });
   const isHost = page => page.evaluate(() => document.querySelector("#mesh-status").textContent.includes("由你的瀏覽器"));
+  await guest();
   people = await Promise.all(["Alice", "Bobby", "Carol"].map(person));
   say("three browsers loaded");
   await people[0].click("#mesh-new");
@@ -143,7 +197,7 @@ try {
   await people[1].waitForFunction(() => document.querySelector("#chat-log").textContent.includes("StillHere"));
   say("the plaza also survived a change of host, and chat still works");
   assert.deepEqual([...sockets].map(s => s.replace(/\/$/, "")), [relay.url]);
-  assert.deepEqual([...hosts].filter(h => /philforge|disabled\.invalid/.test(h)), []);
+  assert.deepEqual([...hosts].filter(h => /philforge|xaidating|disabled\.invalid/.test(h)), []);
   assert.deepEqual(errors, []);
   say("PASS: battle finished, party intact, newcomer in the plaza, no other server contacted");
 } catch (error) {
