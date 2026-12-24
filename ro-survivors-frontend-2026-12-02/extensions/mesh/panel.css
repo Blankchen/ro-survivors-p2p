@@ -22,3 +22,6 @@
 #mesh-note:not(:empty) { margin: 12px 0 0; color: #355984; font-weight: 600; }
 #mesh-note:empty { display: none; }
 #lobby-place #mesh-manage { pointer-events: auto; margin: 4px 0 0; }
+#mesh-problem { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #d9a36a; border-radius: 8px; background: #fff4e3; color: #6d3a10; }
+#mesh-problem p { margin: 0; white-space: pre-line; }
+#mesh-problem button { width: 100%; margin: 10px 0 0; min-height: 42px; }

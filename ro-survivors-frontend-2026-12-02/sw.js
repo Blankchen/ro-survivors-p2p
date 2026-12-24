@@ -84,7 +84,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   const d = e.data;
   if (d === 'skip-waiting') self.skipWaiting();
-  else if (d && d.t === 'release?') e.ports[0]?.postMessage({ t: 'release', release: RELEASE });
+  else if (d && d.t === 'release?') e.ports[0]?.postMessage({ t: 'release', release: RELEASE, shell: SHELL });
 });
 
 // ignoreVary: el servidor puede mandar "Vary: Origin" y los módulos JS/CSS se piden con cabecera Origin
