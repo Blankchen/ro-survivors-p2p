@@ -1,0 +1,5 @@
+/* This edition has no server of its own. Hide the ways into features that need
+   the original site: the South Gate, its quick party and the two hourly bosses.
+   Private rooms replace them. Their addresses are in standalone-*-config.json. */
+#sp-town, #btn-town, #lobby-town, #lobby-place #lobby-quick,
+#sd-list [data-stage="shared_boss"], #sd-list [data-stage="ant_nest"] { display: none !important; }

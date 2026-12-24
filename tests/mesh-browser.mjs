@@ -14,7 +14,7 @@ await mkdir(out, { recursive: true });
 const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], {
   cwd: new URL("../", import.meta.url), stdio: ["ignore", "pipe", "inherit"],
 });
-const relay = await startRelay(), browsers = [], errors = [], sockets = new Set();
+const relay = await startRelay(), browsers = [], errors = [], sockets = new Set(), hosts = new Set();
 let people = [];
 const all = fn => Promise.all(people.map(fn));
 try {
@@ -31,6 +31,7 @@ try {
     page.on("pageerror", e => { errors.push(name + ": " + e.message); console.error(name, e.stack); });
     page.on("console", m => { if (/mesh/.test(m.text())) console.warn(name, m.text().slice(0, 200)); });
     page.on("websocket", s => sockets.add(s.url()));
+    page.on("request", r => { if (/^http/.test(r.url())) hosts.add(new URL(r.url()).hostname); });
     await page.route("https://**", r => r.abort());
     await page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
       body: `export default { appId: "mesh-test", relays: ["${relay.url}"], turn: [] };` }));
@@ -42,6 +43,7 @@ try {
     ].join("\n") }));
     await page.goto(url);
     await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled);
+    assert.doesNotMatch(await page.innerText("#splash"), /南門組隊聊天/);
     await page.click("#sp-mesh");
     await page.locator("#mesh-form").waitFor();
     return page;
@@ -67,6 +69,9 @@ try {
   const host = people[hosting.indexOf(true)], rest = people.filter(p => p !== host);
   for (const p of people) { await p.click("#mesh-done"); await p.evaluate(n => testGame.enter(n), p.name); }
   await all(p => p.waitForFunction(() => testGame.plaza()?.others.size === 2));
+  for (const p of people) for (const id of ["sp-town", "btn-town", "lobby-town", "lobby-quick"])
+    assert.equal(await p.evaluate(id => getComputedStyle(document.getElementById(id)).display, id), "none", id);
+  assert.doesNotMatch(await people[0].innerText("#lobby-ui"), /南門組隊|快速組隊/);
   say("plaza: everybody sees the other two; host is", host.name);
   for (const p of rest) {
     await host.evaluate(n => { const l = testGame.plaza(); const id = [...l.others].find(([, o]) => JSON.stringify([o.name, o.info?.name, o.avatar?.name]).includes(n))?.[0]; if (!id) throw Error("no " + n); l.openMenu({ id, name: n }, { x: 400, y: 320 }); }, p.name);
@@ -138,6 +143,7 @@ try {
   await people[1].waitForFunction(() => document.querySelector("#chat-log").textContent.includes("StillHere"));
   say("the plaza also survived a change of host, and chat still works");
   assert.deepEqual([...sockets].map(s => s.replace(/\/$/, "")), [relay.url]);
+  assert.deepEqual([...hosts].filter(h => /philforge|disabled\.invalid/.test(h)), []);
   assert.deepEqual(errors, []);
   say("PASS: battle finished, party intact, newcomer in the plaza, no other server contacted");
 } catch (error) {
