@@ -124,7 +124,7 @@ export default {
       power: 0.26, color: 0xff5232, sound: "ef_fireball",
       text: ["Launches homing missiles at up to three marked enemies, each blast dealing 40% to everyone around it. Without a mark, one missile hits the strongest enemy for 60%.",
         "對最多三個被標記的敵人發射追蹤飛彈，爆炸波及周圍造成 40% 傷害。沒有標記時只朝最強的敵人發射一枚，威力 60%。"],
-      cast({ game, enemy, point, origin, radius, area, after, targets, ring, str, sheet, impact, sound, shake, visualOnly }) {
+      cast({ game, enemy, point, origin, radius, area, after, targets, ring, str, impact, sparks, sound, shake, visualOnly }) {
         const locked = visualOnly ? [] : targets(60, "strongest").filter(e => marked(game, e)).slice(0, 3);
         const volley = locked.length ? locked : [enemy ?? point], power = locked.length ? 1 : 0.6;
         volley.forEach((foe, i) => {
@@ -138,8 +138,8 @@ export default {
             const at = { ...where() };
             ring(at, radius, 0xff5232, 320);
             impact(at, 30, 1.6);
-            sheet("fx_blast", at, { scale: 1.1 });
             for (let k = 0; k < 3; k++) str(`str_firehit${1 + k}`, move(at, k * 2.1, radius * 0.4), 0.9);
+            sparks(at, "tex_pok1", { n: 10, tint: 0xff8a4a, size: 0.5 });
             sound("ef_firehit");
             shake(0.1, 3);
             area(at, e => e === foe ? power : power * 0.4, { knock: 80 });
@@ -181,7 +181,7 @@ export default {
       power: 0.19, color: FIRE, sound: "ef_trapon",
       text: ["Shoots mines that stick to three random enemies and slow them. A moment later each howls and explodes, wherever its carrier has walked.",
         "把地雷射到三個隨機敵人身上並使其緩速；地雷跟著目標移動，片刻後發出尖嘯爆炸，炸傷周圍所有敵人。"],
-      cast({ game, enemy, point, origin, radius, count, area, after, targets, status, ring, str, sheet, sparks, sound, shake, visualOnly }) {
+      cast({ game, enemy, point, origin, radius, count, area, after, targets, status, ring, str, sparks, sound, shake, visualOnly }) {
         const foes = visualOnly ? [] : targets(count, "random"), list = [];
         for (let i = 0; i < count; i++) list.push(foes[i] ?? (foes.length ? foes[i % foes.length] : enemy ?? point));
         list.forEach((foe, i) => {
@@ -196,7 +196,6 @@ export default {
           after(fuse, () => {
             const at = where();
             ring(at, radius, FIRE, 340);
-            sheet("fx_blast", at, { scale: 1 });
             for (let k = 0; k < 4; k++) str(`str_firehit${1 + k % 3}`, move(at, k * 1.571, radius * 0.45), 0.95);
             sparks(at, "tex_pok1", { n: 8, tint: 0xffa04a, size: 0.4 });
             sound("ef_firehit");

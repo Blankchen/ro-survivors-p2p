@@ -78,7 +78,7 @@ export default {
   skills: {
     swirling_petal: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 340, radius: 135, count: 5,
-      power: 0.08, color: PINK, sound: "nj_throw",
+      power: 0.07, color: PINK, sound: "nj_throw",
       text: ["Throws a giant Huuma shuriken that circles five times over the largest group. The last lap cuts twice as deep.",
         "把巨大的風魔手裏劍擲向敵人最密集處，在上空迴旋五圈切割底下所有敵人，最後一圈傷害加倍。"],
       cast({ game, point, origin, radius, count, area, repeat, decal, sparks, slash, sound, random }) {
@@ -101,9 +101,9 @@ export default {
     },
     spirit_charm: {
       type: "buff", tags: ["buff", "physical", "hybrid", "area", "fire"], self: true, range: 300, radius: 145, duration: 12,
-      damage: 3, power: 1, color: FIRE, sound: "ef_firewall",
-      text: ["Fire charms burst around you and keep circling, burning nearby enemies every 2 s. +15% damage for you and +10% haste for the party while they last.",
-        "火符在身邊炸開後持續環繞，每 2 秒灼燒靠近的敵人。期間自己傷害 +15%，自己與附近隊友冷卻加速 +10%。"],
+      damage: 2.5, power: 1, color: FIRE, sound: "ef_firewall",
+      text: ["Fire charms burst around you and keep circling, burning nearby enemies every 2 s. +10% damage for you and +10% haste for the party while they last.",
+        "火符在身邊炸開後持續環繞，每 2 秒灼燒靠近的敵人。期間自己傷害 +10%，自己與附近隊友冷卻加速 +10%。"],
       cast({ game, origin, radius, duration, area, repeat, buff, ring, str, visualOnly }) {
         const color = female(game) ? 0xff5f8f : FIRE, player = game.player, cast = {};
         // 重新施放會換掉舊的符咒，不會疊加。
@@ -123,7 +123,7 @@ export default {
           str("str_firehit2", move(at, i * 2.4, radius * 0.55), 0.7);
           area(at, 1);
         }, 2);
-        buff({ damage: 0.15 });
+        buff({ damage: 0.1 });
         buff({ haste: 10 }, { party: true });
       },
     },
@@ -177,7 +177,7 @@ export default {
     },
     cross_slash: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 260, count: 1, swing: true,
-      power: 0.28, color: 0xff5c7a, sound: "sonicblow",
+      power: 0.24, color: 0xff5c7a, sound: "sonicblow",
       text: ["Two crossing cuts on the strongest enemy. The cross wound raises damage it takes by 15% for 5 s, and hitting a wounded enemy again deals 30% more.",
         "對最強的敵人斬出十字兩刀，留下 5 秒的十字傷，受到的傷害 +15%。再次斬中帶有十字傷的敵人時，本招傷害 +30%。"],
       cast({ game, enemy, point, count, hit, repeat, slash, str, impact, mod, sound, visualOnly }) {
@@ -185,10 +185,10 @@ export default {
         repeat(count * 2, 0.11, i => {
           const at = visualOnly || !enemy || enemy.dead ? point : { x: enemy.x, y: enemy.y }, side = i % 2 ? 1 : -1;
           // 兩道交叉的長刀光。
-          flyer(game, { ms: 260, fade: 0.7, lift: 34, path: () => at, draw: g => {
-            const x = 58 * side;
-            g.poly([-x, -46, -x * 0.1, -5 * 1, x, 46, x * 0.1, 5]).fill({ color: 0xff5c7a, alpha: 0.85 });
-            g.moveTo(-x, -46).lineTo(x, 46).stroke({ width: 3, color: 0xffffff });
+          flyer(game, { ms: 380, fade: 0.6, lift: 34, path: () => at, draw: g => {
+            const x = 62 * side;
+            g.poly([-x, -46, 7 * side, -9, x, 46, -7 * side, 9]).fill({ color: 0xff3d63, alpha: 0.9 });
+            g.moveTo(-x, -46).lineTo(x, 46).stroke({ width: 4, color: 0xffffff, cap: "round" });
           } });
           if (i % 2) { str("str_setsudan", at, 0.7); impact(at, 34, 1.1); sound("hit_sword"); }
           hit(enemy, deep * (i > 1 ? 0.6 : 1), { mark: 0.15 + (mod.hit.mark ?? 0), markTime: 5 });
@@ -198,7 +198,7 @@ export default {
     },
     shadow_warrior: {
       type: "single", tags: ["physical", "melee", "single", "neutral"], pick: "strongest", range: 330, radius: 95, count: 1, duration: 8,
-      damage: 10, power: 1, color: SHADE, sound: "cloaking",
+      damage: 8.5, power: 1, color: SHADE, sound: "cloaking",
       text: ["Your shadow slashes the strongest enemy three times, then strikes again every 2 s. Critical chance +10% while it lasts. Oboro's moonlit shadow cuts wide arcs instead: fewer cuts, but they hit everyone nearby.",
         "影分身出現在最強的敵人身旁連斬三刀，之後每 2 秒再次現身突襲，期間暴擊率 +10%。朧召喚的是月影，改斬兩道月弧，刀數較少但能波及周圍敵人。"],
       cast({ game, enemy, point, count, radius, duration, hit, area, after, repeat, buff, slash, sparks, targets, sound, visualOnly }) {
