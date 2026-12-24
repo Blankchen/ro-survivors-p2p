@@ -96,7 +96,7 @@ export default {
     },
     vulcan_arm: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], pick: "nearest", range: 330, count: 3, countCards: 2,
-      power: 0.7, color: 0xffe27a, sound: "gs_rapidshower",
+      power: 0.52, color: 0xffe27a, sound: "gs_rapidshower",
       text: ["A rotary cannon burst at the nearest enemy. Bullets punch through and hit one more enemy behind it for 60%.",
         "機關砲朝最近的敵人連射，子彈會貫穿，並打中後方另一名敵人造成 60% 傷害。"],
       cast({ origin, enemy, point, count, repeat, targets, around, hit, beam, impact }) {
