@@ -9,9 +9,9 @@ export default {
   skills: {
     prominence_kick: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], pick: "cluster", range: 170, radius: 130, count: 1, swing: true,
-      power: 1.25, color: 0xff8f2e, sound: "hit_fist3",
-      text: ["A blazing kick at close range. Enemies beside the target take 25%, then a solar flare erupts around it for another 50% (15% to the rest).",
-        "近身踢出灼熱的一腳，旁邊的敵人受到 25% 傷害；0.25 秒後目標身上噴出日珥，再造成 50% 傷害（旁邊 15%）。"],
+      power: 1.4, color: 0xff8f2e, sound: "hit_fist3",
+      text: ["A blazing kick at close range. Enemies beside the target take 10%, then a solar flare erupts around it for another 50% (10% to the rest).",
+        "近身踢出灼熱的一腳，旁邊的敵人受到 10% 傷害；0.25 秒後目標身上噴出日珥，再造成 50% 傷害（旁邊 10%）。"],
       cast({ game, enemy, point, origin, radius, count, repeat, after, area, slash, ring, sheet, impact, sparks, sound, shake, visualOnly }) {
         repeat(count, 0.36, i => {
           const at = !visualOnly && enemy && !enemy.dead ? { x: enemy.x, y: enemy.y } : point;
@@ -19,14 +19,14 @@ export default {
           slash(from, 95, Math.atan2(at.y - from.y, at.x - from.x), 0xffb347, Math.PI * 1.1, 260);
           impact(at, 34, 1.2);
           if (i) sound("hit_fist4");
-          area(at, e => (e === enemy ? 1 : 0.25) * (i ? 0.6 : 1), { knock: 60 });
+          area(at, e => (e === enemy ? 1 : 0.1) * (i ? 0.6 : 1), { knock: 60 });
           const flare = () => {
             ring(at, radius, 0xff8f2e, 380);
             for (let k = 0; k < 5; k++) sheet("fx_firepillar", near(at, k * 1.257 + i, radius * 0.6), { scale: 0.75, ms: 520 });
             sparks(at, "tex_pok1", { n: 12, tint: 0xffc060, size: 0.55 });
             sound("ef_firehit");
             shake(0.1, 3);
-            area(at, e => (e === enemy ? 0.5 : 0.15) * (i ? 0.6 : 1));
+            area(at, e => (e === enemy ? 0.5 : 0.1) * (i ? 0.6 : 1));
           };
           if (visualOnly) flare(); else after(0.25, flare);
         });
@@ -35,8 +35,8 @@ export default {
     universe_stance: {
       type: "buff", tags: ["buff", "physical", "neutral"], self: true, range: 340, duration: 15,
       color: 0xb89bff, sound: "monk_fury",
-      text: ["Sun, moon and star together for 15 s: +12% damage, +5% critical chance, 6% less damage taken and 8% haste. Allies share the haste.",
-        "太陽、月亮、星星同時加護 15 秒：傷害 +12%、暴擊率 +5%、受到傷害 −6%、冷卻加速 +8%，加速會分享給隊友。"],
+      text: ["Sun, moon and star together for 15 s: +8% damage, +5% critical chance, 6% less damage taken and 8% haste. Allies share the haste.",
+        "太陽、月亮、星星同時加護 15 秒：傷害 +8%、暴擊率 +5%、受到傷害 −6%、冷卻加速 +8%，加速會分享給隊友。"],
       cast({ origin, buff, ring, str, sparks }) {
         ring(origin, 110, 0xffb347, 420);
         ring(origin, 85, 0x9fd0ff, 540);
@@ -44,17 +44,17 @@ export default {
         str("str_concentration", origin, 1.2);
         for (const [k, [texture, tint]] of [["tex_ring_yellow", 0xffc860], ["tex_ring_blue", 0x9fd0ff], ["tex_ring_white", 0xe8c8ff]].entries())
           sparks(near(origin, k * 2.094, 46), texture, { n: 5, tint, size: 0.55, ms: 1000 });
-        buff({ damage: 0.12, crit: 0.05, reduction: 0.06 });
+        buff({ damage: 0.08, crit: 0.05, reduction: 0.06 });
         buff({ haste: 8 }, { party: true });
       },
     },
     star_emperor_advent: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 330, radius: 165, count: 4,
-      power: 2, color: 0xffe37a, sound: "ef_beginspell",
-      text: ["Four stars home in on the toughest enemy in the area, then the Star Emperor lands on it for double damage. Others take 20%, and regular enemies are stunned for 1 s.",
-        "四顆星星接連砸向範圍內最強的敵人，最後星帝降臨，造成雙倍傷害。其他敵人受到 20%，一般敵人暈眩 1 秒。"],
+      power: 2.3, color: 0xffe37a, sound: "ef_beginspell",
+      text: ["Four stars home in on the toughest enemy in the area, then the Star Emperor lands on it for double damage. Others take 10%, and regular enemies are stunned for 1 s.",
+        "四顆星星接連砸向範圍內最強的敵人，最後星帝降臨，造成雙倍傷害。其他敵人受到 10%，一般敵人暈眩 1 秒。"],
       cast({ point, radius, count, repeat, after, area, around, random, decal, str, sheet, ring, impact, sparks, sound, shake, visualOnly }) {
-        const chief = visualOnly ? null : around(point).sort((a, b) => b.maxHp - a.maxHp)[0], share = e => e === chief ? 1 : 0.2;
+        const chief = visualOnly ? null : around(point).sort((a, b) => b.maxHp - a.maxHp)[0], share = e => e === chief ? 1 : 0.1;
         const spin = random() * Math.PI * 2, end = visualOnly ? 0 : count * 0.16 + 0.22;
         decal({ kind: "circle", ...point, r: radius }, end + 0.4);
         repeat(count, 0.16, i => {
