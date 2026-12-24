@@ -87,7 +87,7 @@ import { createCardExchange } from "../extensions/content/items/card-exchange.js
 import { bossTilt, pickBossGear, towerLoot } from "../extensions/content/items/boss-loot.js";
 import { createPacks } from "../extensions/content/stages/packs.js";
 import { createStandaloneCollectionStore, showStandaloneCollection, createStandaloneWikiSection } from "../standalone-content.js";
-import { battlePrefsHtml, changeBattlePref, mountBattleControls, mountMinimapToggle, resetBattlePrefs, pickSkillDeity, wantsAutoDeity, wantsAutoSell } from "../standalone-battle-controls.js";
+import { battlePrefsHtml, changeBattlePref, mountBattleControls, mountMinimapToggle, resetBattlePrefs, pickSkillDeity, wantsAutoDeity, wantsAutoSell, writeBattlePrefs } from "../standalone-battle-controls.js";
 installPartyPickerTaps();
 function gearSkillOptions(character) {
   return {
@@ -10212,11 +10212,22 @@ async function enterStandaloneSouthGate(characterId, onBack, options = {}) {
   } finally { southGateOpening = false; }
 }
 
+// Auto switches flipped during a run carry into the next one, whether from the battle strip or a picker.
+function rememberAuto(game,key,on) {
+  if (W!==game||!isStandaloneGame()||game.endless||game.isStory||game.isSkillTest) return;
+  writeBattlePrefs({[key]:on},undefined,Ue.length);
+  // Characters with starting skills keep their own "pick cards for me" switch: keep both in step.
+  const hero=key==="autoPick"&&Ht&&st(Ht.id);
+  if (hero&&savedSkills(hero).length) {hero.runAuto=on;io(hero)}
+}
+
 function mountStandaloneBattleShortcuts(game,hud) {
   return mountBattleControls({
     game, enabled:isStandaloneGame() && !game.isSkillTest, text:S,
     getSpeed:()=>qc,
-    setSpeed:speed=>{if(W===game&&!Ot&&!Ko)oW(speed)},
+    // The next run starts at the speed last used, in battle or in the difficulty dialog.
+    setSpeed:speed=>{if(W===game&&!Ot&&!Ko){oW(speed);OT({...Nr(),pace:qc})}},
+    onAuto:(key,on)=>rememberAuto(game,key,on),
     pickLevel:dE, pickChest:uE,
     closePicker:()=>{rf();ve("skill-tip")},
     checkpoint:()=>{if(W===game)Ts()},
@@ -10320,7 +10331,7 @@ function expeditionProgressionEvents() {
     Gw(q, T, (j) => {
       q.pickShield(cE), q.choose(j);
     }, void 0, () => {
-      q.autoPick = true, rf(), ve("skill-tip");
+      q.autoPick = true, rememberAuto(q, "autoPick", true), rf(), ve("skill-tip");
       const j = q.hand && "level" in q.hand ? q.hand.level : T;
       q.choose(dE(q, j)), q.state !== "levelup" && Ts();
     }), Ts();
@@ -10337,7 +10348,7 @@ function expeditionProgressionEvents() {
     const j = WE(q.level);
     ml({ bar: [{ label: S("Auto Deity", "Auto deity", "自動神祇", "Deity auto", "神格自動"), title: S("Elige esta y las siguientes Deity sola, en la skill con más mejoras, sin parar la partida.", "Pick this and later deities on its own, on your most-upgraded skill, without pausing.", "自動選擇本次及之後的神祇（升級次數最多的技能），遊戲不會暫停。", "Escolhe esta e as próximas Deity sozinha, na skill mais melhorada, sem pausar.", "今回以降の神格を、最も強化したスキルに自動で付けます。ゲームは止まりません。"), run: () => {
       if (W !== q || !q.needsSkillDeity()) return;
-      q.autoDeity = true, rf(), ve("skill-tip");
+      q.autoDeity = true, rememberAuto(q, "autoDeity", true), rf(), ve("skill-tip");
       const N = pickSkillDeity(q, q.skillDeitySkills());
       N && q.chooseSkillDeity(N), Ts();
     } }], title: d("Elige tu Deity"), subtitle: d("Solo una: sube un rango cada {n} niveles", { n: Hu.every }), cards: T.map((N) => {
@@ -10364,6 +10375,7 @@ function expeditionProgressionEvents() {
       j.pickShield(cE), j.chooseChest(B);
     }, R = () => {
       j.autoChest = true;
+      rememberAuto(j, "autoChest", true);
       const B = j.hand && "chest" in j.hand ? j.hand.chest : T, U = N(B);
       if (!U.length) return void _b(j, B, q, D, { fresh: [] });
       rf(), ve("skill-tip"), j.chooseChest(uE(j, U)), j.state !== "levelup" && Ts();

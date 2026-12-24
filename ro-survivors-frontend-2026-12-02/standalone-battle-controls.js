@@ -198,7 +198,7 @@ export function mountMinimapToggle(root, endless, text) {
 }
 
 export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
-  pickLevel, pickChest, closePicker, checkpoint, dropName, toast, qualities = [],
+  pickLevel, pickChest, closePicker, checkpoint, dropName, toast, onAuto, qualities = [],
   root = document.getElementById("battle-controls"), storage }) {
   if (!root || !enabled || game.standaloneParty?.room?.pvpRules === "duel" || game.endless || game.isStory || game.coop && !game.standaloneParty) return null;
   // The auto group starts open on desktop and collapsed on phones (touch or narrow screens),
@@ -299,6 +299,8 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
         try { settingsStorage?.setItem(COMPACT_KEY, compact ? "1" : "0"); } catch { /* Session-only setting. */ }
       } else {
         game[key] = !game[key];
+        // 由主程式記下來，下一場沿用；和 ⚙ 設定「掉落」分頁是同一份。
+        onAuto?.(key, game[key]);
         resolveBattleAutoChoice(game, key, { pickLevel, pickChest, closePicker });
       }
       checkpoint();

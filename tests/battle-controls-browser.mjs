@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const artifacts = new URL("../test-results/battle-controls/", import.meta.url);
 await mkdir(artifacts, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: repo });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: repo });
 const url = await new Promise((resolve, reject) => {
   let output = "";
   const timeout = setTimeout(() => reject(new Error("Local server did not start")), 10000);
@@ -384,7 +384,10 @@ try {
   await page.evaluate(saved => window.__battleTest.start(saved), saved);
   assert.equal(await control("autoDeity").getAttribute("aria-pressed"), "true");
 
+  // The picker's own button is remembered too; switch it off to leave the next deity waiting.
   await page.evaluate(() => window.__battleTest.start());
+  assert.equal(await control("autoDeity").getAttribute("aria-pressed"), "true");
+  await control("autoDeity").click();
   const waiting = await topSkills();
   await page.evaluate(() => window.__battleTest.hud().update());
   assert.equal((await deityState()).slot, true, "A missing deity shows the slot's pick button");
@@ -393,8 +396,9 @@ try {
   assert.deepEqual([filled.state, filled.picker, filled.auto], ["playing", false, true], JSON.stringify(filled));
   assert.ok(waiting.includes(filled.deity), JSON.stringify({waiting,filled}));
 
+  // The switch carries into the next run.
   await page.evaluate(() => window.__battleTest.start());
-  await control("autoDeity").click();
+  assert.equal(await control("autoDeity").getAttribute("aria-pressed"), "true");
   const top = await topSkills();
   assert.equal(await page.evaluate(() => window.__battleTest.world().askSkillDeity()), true);
   await page.evaluate(() => new Promise(resolve => queueMicrotask(resolve)));
@@ -413,7 +417,7 @@ try {
     assert.equal(await activeSpeed.getAttribute("data-speed"), String(expected), stage);
     assert.equal(await page.locator("#npc-text .diff-t3").isVisible(), true, stage);
   }
-  await openDifficulty(firstStage, 1);
+  await openDifficulty(firstStage, 2); // Set with the keyboard above.
   await page.locator('#npc-text [data-speed="3"]').click();
   await page.locator('#npc-text [data-easy="1"]').click();
   assert.equal(await activeSpeed.getAttribute("data-speed"), "3");
@@ -434,7 +438,7 @@ try {
   await page.evaluate(saved => window.__battleTest.start(saved, saved.stage), checkpoint);
   await checkSpeed(2);
   for (const stage of otherStages) {
-    await openDifficulty(stage, 3);
+    await openDifficulty(stage, 2); // The speed last used in battle.
     await page.locator("#npc-options button:not(.primary)").click();
   }
 
@@ -444,7 +448,7 @@ try {
     if(!document.querySelector("#battle-controls").hidden)throw Error("Controls remained after exit");
   });
   await page.evaluate(() => window.__battleTest.start());
-  await control("autoPick").click();
+  assert.equal(await control("autoPick").getAttribute("aria-pressed"), "true", "Still on from the earlier run");
   await control("speed").click();
   for (const [name,width,height] of [["desktop",1280,900],["large-desktop",3840,2160],["retina-desktop",1920,1000],["tablet",768,1024],["mobile",390,844],["small-mobile",320,568],["short-mobile",320,480],["landscape",844,390],["small-landscape",568,320]]) {
     if(name === "mobile" || name === "retina-desktop") {

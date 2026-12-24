@@ -445,6 +445,10 @@ html:not(.phone-ui) #minimap .ro-title {
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
+/* The damage panel opens to the left of the strip, so its numbers are never covered. */
+@media (min-width: 721px) and (min-height: 501px) {
+  #hud.has-battle-controls #dps { right: calc(var(--col-r, 12px) + var(--col-w, 160px) + 8px + 56px + 8px); }
+}
 #battle-controls::-webkit-scrollbar { display: none; }
 #battle-controls[hidden] { display: none; }
 /* The run-stats window is opened on purpose, so it sits above the battle strip and the
