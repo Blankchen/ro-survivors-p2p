@@ -6,13 +6,13 @@ export const HEAVY = Object.freeze({
   every: .35, first: 1.5, cooldown: 5, near: 60, far: 300,
   charge: { windup: .85, width: 58, reach: 90, speed: 900 },
   slam: { windup: 1, radius: 105 },
-  damage: 1.6, active: 5,
+  damage: 1.6, active: 3,
 });
 
 export const packable = enemy => !!enemy && !enemy.dead && !enemy.elite && !enemy.merged && !enemy.def.boss && !enemy.def.t3 &&
   !enemy.def.sprout && !enemy.def.hatch && !enemy.def.fuse && !enemy.def.flee && !enemy.trap;
 
-// 開場只有兩個預告，之後每兩分鐘多一個，最多五個。
+// 開場只有兩個預告，之後每兩分鐘多一個，最多三個。
 export const activeLimit = time => Math.min(HEAVY.active, 2 + Math.floor(time / 120));
 
 export function heavyShape(enemy, player) {

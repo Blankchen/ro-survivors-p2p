@@ -9,7 +9,7 @@ import { verifyKnightsCards } from "./knights-cards-browser.mjs";
 const root = new URL("../", import.meta.url);
 const output = fileURLToPath(new URL("test-results/knights/", root));
 await mkdir(output, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
 let browser;
 try {
   const url = await new Promise((resolve, reject) => {

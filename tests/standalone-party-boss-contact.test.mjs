@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { swing } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 
 const bundle = readFileSync(new URL(
   "../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url,
@@ -26,7 +27,7 @@ function replicaGame(def) {
     ge: () => 0.5,
     H: { play() {} },
     ze() {},
-    canPyramidMeleeHit: () => true,
+    canPyramidMeleeHit: () => true, swing,
     // No Mirror Image clone is out in these checks.
     mirrorDecoyFor$: () => null,
   };
@@ -34,6 +35,7 @@ function replicaGame(def) {
   const game = {
     time: 10, hiddenUntil: 0, fx: [], walk: null,
     player: { x: 0, y: 0, dead: false },
+    schedule: (wait, run) => run(),
     hurtPlayer: (damage, source) => hits.push({ damage, source }),
   };
   const enemy = {

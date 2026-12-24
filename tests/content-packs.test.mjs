@@ -89,7 +89,7 @@ test("衝撞沿著預告線走完，不會多走", () => {
 });
 
 test("同時的預告數有上限，隨時間增加", () => {
-  assert.deepEqual([0, 119, 120, 360, 900].map(activeLimit), [2, 2, 3, 5, 5]);
+  assert.deepEqual([0, 119, 120, 360, 900].map(activeLimit), [2, 2, 3, 3, 3]);
   const enemies = Array.from({ length: 12 }, () => mob()), game = world(enemies), casts = [];
   const packs = createPacks({ random: () => 0, warn: (...args) => casts.push(args) });
   for (const enemy of enemies) { packs.pack(enemy, game); enemy.heavyAt = 0; }

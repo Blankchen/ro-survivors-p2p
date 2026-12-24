@@ -15,7 +15,7 @@ const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], by
   biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, still, arrive, grown }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown }) => {
   const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
   if (arrive && !thirdLevel) third = undefined;
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
@@ -66,7 +66,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
   const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
   g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
-  const out = { stage: stageId, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], lost: 0, byBoss: {}, bosses: {}, minute: [] };
+  const out = { stage: stageId, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], kinds: {}, lost: 0, byBoss: {}, bosses: {}, minute: [] };
   // 血量：先墊高再扣，歸零就記一次死亡並補滿。
   const hurt = g.hurtPlayer;
   g.hurtPlayer = function (n, from, ...rest) {
@@ -74,13 +74,14 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     hurt.call(this, n, from, ...rest);
     const loss = before + 1e7 - this.hp; this.hp = before - loss;
     if (loss > 0) { out.lost += loss; const key = from?.def?.boss ? from.def.id : "mobs"; out.byBoss[key] = (out.byBoss[key] ?? 0) + loss; }
+    if (loss > 0) { const kind = !from ? "ground" : from.def.boss ? "boss" : this.hitKind ?? (from.def.ranged && from.attackCd !== 1.4 ? "ranged" : from.attackCd === 1.4 ? "touch" : "heavy"); const share = loss / this.stats.maxHp, k = out.kinds[kind] ??= { lives: 0, hits: 0, max: 0 }; k.lives += share; k.hits++; k.max = Math.max(k.max, share); if (kind === "boss" || kind === "ground") { const at = new Error().stack.split(String.fromCharCode(10)).slice(2, 5).map(s => s.replace(/^.*?at /, "").replace(/http[^ ]*[/]/, "")).join(" < "); const w = (out.where ??= {})[at] ??= [0, 0]; w[0]++; w[1] = +(w[1] + share).toFixed(2); } }
     if (this.hp <= 0) { out.deaths.push([Math.round(this.time), from?.def?.id]); this.hp = this.stats.maxHp; }
   };
   const damage = g.damageEnemy;
   g.damageEnemy = function (e, n, ...rest) { const hp = e.hp; const r = damage.call(this, e, n * power, ...rest); this.dealt = (this.dealt ?? 0) + Math.max(0, hp - e.hp); return r; };
   // 危險區：記下每個預警貼花，結束就移除。
   const zones = new Set(), native = g.zoneDecal;
-  g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); const end = z.dispose; z.dispose = function () { zones.delete(item); return end.call(this); }; return z; };
+  g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); if (inside(item, this.player.x, this.player.y)) item.caught = true; const end = z.dispose; z.dispose = function () { zones.delete(item); if (z.w > 0) { const w = out.warned ??= {}; const k = w[kind] ??= [0, 0, 0]; k[0]++; if (inside(item, g.player.x, g.player.y)) k[1]++; k[2] += g.time - item.born; } return end.call(this); }; return z; };
   const inside = ({ z, kind, arg }, x, y) => {
     const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy), pad = 22;
     if (kind === "circle") return d < z.w / 2 + pad;
@@ -101,7 +102,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
         const x = p.x + Math.cos(a) * reach * r, y = p.y + Math.sin(a) * reach * r;
         if (g.walk && !g.walk.walkable(x, y)) cost += 30;
         for (const q of live) if (inside(q, x, y)) cost += reach === 55 ? 9 : 5;
-        for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee ? .5 : 1.6); }
+        for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee && !dodge ? .5 : 1.6); }
         if (boss) cost += Math.abs(Math.hypot(boss.x - x, boss.y - y) - want) / 130;
         else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
       }
@@ -121,9 +122,9 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
       const cards = offer ?? g.rollChoices(); offer = null;
       if (g.pendingLevelUps > 0) { g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); out.picks = (out.picks ?? 0) + 1; } else g.state = "playing";
     } else if (g.state !== "playing") g.state = "playing";
-    if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
+    const px = g.player.x, py = g.player.y; if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
     if ((think -= 1) <= 0) { think = 6; if (!still) steer(); }
-    g.step(1 / 60);
+    g.step(1 / 60); out.speed = Math.max(out.speed ?? 0, i % 60 ? 0 : Math.round(Math.hypot(g.player.x - px, g.player.y - py) * 60));
     if (i % 60 === 0) { const n = g.enemies.filter(e => !e.dead).length; out.mobs = Math.max(out.mobs ?? 0, n); alive.push(n); out.items = Math.max(out.items ?? 0, g.pickups.length); }
     for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, 1); out.bosses[b.def.id] = { at: Math.round(g.time), hp: b.maxHp }; }
     for (const b of seen.keys()) if (b.dead && seen.get(b)) { seen.set(b, 0); const o = out.bosses[b.def.id]; o.took = Math.round(g.time - o.at); }
@@ -148,7 +149,7 @@ try {
     const grown = args.includes("--grown"), names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
     if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), still: args.includes("--still"), arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
     console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }
