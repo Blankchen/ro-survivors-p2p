@@ -42,10 +42,10 @@ test("Fatal Menace punishes debuffed enemies and slips away only when surrounded
   assert.deepEqual([walled.player.x, walled.player.y], [0, 0], "never through a wall");
 });
 
-test("Fatal Menace and Reproduce hit 3 or fewer enemies 120% harder", () => {
-  for (const key of ["fatal_menace", "reproduce"]) {
+test("Fatal Menace, Feint Bomb and Reproduce hit 3 or fewer enemies 120% harder", () => {
+  for (const key of ["fatal_menace", "feint_bomb", "reproduce"]) {
     const [few, many] = [3, 4].map(n => fakeGame(chaser, Array.from({ length: n }, (_, i) => [70 + i, i])));
-    few.cast(key); many.cast(key);
+    for (const game of [few, many]) { game.cast(key); game.pass(1); }
     near(few.hits[0].amount, many.hits[0].amount * 2.2);
   }
 });

@@ -81,7 +81,7 @@ export default {
   skills: {
     triangle_shot: {
       type: "projectile", tags: ["physical", "ranged", "projectile", "pierce", "neutral"], range: 400, length: 470, width: 46, count: 3, swing: true,
-      power: 0.13, color: 0xffb0d0, sound: "ef_firearrow",
+      power: 0.115, color: 0xffb0d0, sound: "ef_firearrow",
       text: ["Three arrows from three corners cross on the nearest enemy and fly on into the next one behind it. Your pierce chance may carry them further.",
         "從三個角落同時放箭，箭線在最近的敵人身上交會，再各自射穿後面一名敵人。投射物貫穿率越高，越有機會繼續穿過更多敵人。"],
       cast({ game, point, origin, count, scale, skill, hit, around, beam, impact, ring, sparks, sound, random }) {
@@ -126,7 +126,7 @@ export default {
     },
     fatal_menace: {
       type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 170, radius: 180, swing: true,
-      damage: 92, power: 0.25, color: 0xff5a7a, sound: "ef_hit4",
+      damage: 92, power: 0.32, color: 0xff5a7a, sound: "ef_hit4",
       text: ["Slashes everyone around you; slowed, stunned, blinded or weakened enemies take 25% more, and 3 or fewer enemies take 120% more. If surrounded or below half HP, you slip to a safer spot nearby, untouchable for 0.4 s.",
         "砍中身邊所有敵人，被緩速、暈眩、致盲或削弱的敵人多受 25% 傷害；範圍內只有 3 名以下敵人時威力再 +120%。被包圍或 HP 低於一半時，會閃到附近較安全的位置，並有 0.4 秒打不到。"],
       cast({ game, id, origin, radius, around, area, slash, ring, sheet, sparks, beam, sound, shake, visualOnly }) {
@@ -149,10 +149,10 @@ export default {
     },
     feint_bomb: {
       type: "aoe", tags: ["physical", "melee", "ground", "area", "fire"], self: true, range: 210, radius: 195, count: 1,
-      damage: 125, power: 0.31, color: 0xff8a3c, sound: "ef_hiding",
-      text: ["Leaves a shadow decoy that lures enemies in while you stay hidden for 1.2 s, then it explodes. Extra decoys go off beside other enemies for 60%.",
-        "原地留下一具魅影分身引誘敵人靠近，自己隱身 1.2 秒，隨後分身引爆。追加的分身會在其他敵人身旁爆炸，威力 60%。"],
-      cast({ game, id, origin, radius, count, area, after, targets, ring, sheet, str, sparks, decal, impact, sound, shake, visualOnly }) {
+      damage: 125, power: 0.36, color: 0xff8a3c, sound: "ef_hiding",
+      text: ["Leaves a shadow decoy that lures enemies in while you stay hidden for 1.2 s, then it explodes, 120% stronger against 3 or fewer enemies. Extra decoys go off beside other enemies for 60%.",
+        "原地留下一具魅影分身引誘敵人靠近，自己隱身 1.2 秒，隨後分身引爆；範圍內只有 3 名以下敵人時威力 +120%。追加的分身會在其他敵人身旁爆炸，威力 60%。"],
+      cast({ game, id, origin, radius, count, area, around, after, targets, ring, sheet, str, sparks, decal, impact, sound, shake, visualOnly }) {
         const others = targets(count, "random");
         for (let i = 0; i < count; i++) {
           const near = i && others[i % Math.max(1, others.length)], at = near ? { x: near.x, y: near.y } : origin;
@@ -168,7 +168,8 @@ export default {
             sparks(at, "tex_pok1", { n: 14, tint: 0xff8a3c, size: 0.6 });
             sound("ef_magnumbreak");
             shake(0.22, 6);
-            area(at, i ? 0.6 : 1, { knock: 150 }, radius * (i ? 0.8 : 1));
+            const size = radius * (i ? 0.8 : 1);
+            area(at, (i ? 0.6 : 1) * focus(around(at, size)), { knock: 150 }, size);
           });
         }
         if (!visualOnly) game.hidePlayer(1.2, id);
