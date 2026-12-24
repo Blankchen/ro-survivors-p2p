@@ -950,3 +950,16 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 /* Many chapters: let the page buttons wrap instead of overflowing the side panel. */
 #stages .stg-toolbar { flex-wrap: wrap; }
 #stg-pages:not([hidden]) { flex-wrap: wrap; }
+
+/* 每週挑戰：選關入口的說明與結算 */
+.weekly { display: grid; gap: 8px; }
+.weekly p { margin: 0; }
+.weekly-stage { display: flex; align-items: center; gap: 10px; }
+.weekly-stage img { width: 56px; height: 56px; object-fit: contain; }
+.weekly-stage b, .weekly-stage small { display: block; }
+.weekly-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.weekly-rules li { padding: 6px 8px; border-left: 3px solid #c0533a; background: rgba(192, 83, 58, .1); }
+.weekly-rules b { margin-right: 8px; }
+.weekly-locked { color: #b3261e; }
+.weekly-result p { margin: 0 0 4px; }
+.weekly-new { color: #c0533a; }

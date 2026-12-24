@@ -59,6 +59,8 @@ function validAccount(account) {
   return isRecord(account) && ["cards", "materials", "jewels", "cardPity"].every(key =>
     account[key] === undefined || isNumberMap(account[key]))
     && ["kafra", "dust"].every(key => account[key] === undefined || Number.isFinite(account[key]))
+    && (account.weekly === undefined || isRecord(account.weekly) && Object.entries(account.weekly).every(([week, best]) =>
+      /^\d+$/.test(week) && isRecord(best) && isCount(best.time) && isCount(best.clears) && typeof best.name === "string"))
     && (account.inventory === undefined || Array.isArray(account.inventory) && account.inventory.every(validGear))
     && (account.unlocks === undefined || Array.isArray(account.unlocks));
 }

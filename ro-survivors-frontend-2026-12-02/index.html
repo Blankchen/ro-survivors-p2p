@@ -173,6 +173,8 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./cloud-save.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/builtins.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-equip.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/challenge/view.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/challenge/weekly.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/data/pets.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/fairness.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/boss-loot.js" />
@@ -760,6 +762,7 @@
         </div>
         <div class="btn-row pad">
           <button class="ro-btn" id="stg-close">Cerrar</button>
+          <button class="ro-btn hidden" id="stg-weekly"></button>
           <span class="spacer"></span>
           <button class="ro-btn stg-go hidden" id="stg-skip">Saltar historia</button>
           <button class="ro-btn stg-go hidden" id="stg-story">Historia</button>
