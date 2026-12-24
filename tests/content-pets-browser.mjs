@@ -165,6 +165,7 @@ try {
   // 一次把全部排開，用眼睛確認沒有破圖。
   const parade = () => page.evaluate(ids => {
     const scene = lab.plaza(), { x, y } = scene.player;
+    scene.setPet(null); // 銀月魔女頭上有半透明的靈體，會擋住後面的
     window.parade = ids.map((id, i) => {
       const pet = new lab.M1(id, 0, 0);
       pet.view.position.set(x - 330 + i % 8 * 94, y - 170 + Math.floor(i / 8) * 95);
@@ -182,8 +183,6 @@ try {
   const bonus = await page.evaluate(() => { const w = lab.world(); w.god = true; return { id: w.pet.sprite.sheet.id, armor: w.stats.armor }; });
   assert.equal(bonus.id, "golem_pet");
   assert.deepEqual(await follow("battle"), []);
-  await page.evaluate(() => { const w = lab.world(); w.pet.x = w.player.x - 40; w.pet.y = w.player.y; });
-  await shot("battle");
   await page.evaluate(() => lab.world().events.onGameOver(true));
   console.log(`ok  ${PETS.length} 隻寵物都能裝備，廣場與戰鬥中會跟隨`);
 
