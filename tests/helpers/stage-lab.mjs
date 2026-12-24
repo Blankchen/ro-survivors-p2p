@@ -52,10 +52,18 @@ export async function openStageLab({ viewport = { width: 1280, height: 860 }, mo
   }
 }
 
+// Back to a clean title screen. The local save stays.
+export async function freshPage(page) {
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 });
+  await page.evaluate(() => lab.hide());
+}
+
 // Play one expedition from the front door to the result screen, quickly:
 // every pool monster, every boss (and guest boss), every skill, then the win.
 // Returns plain data; the caller decides what to assert. `shot(name)` may take screenshots.
-export async function runStage(page, stageId, { shot, bossUp = 0, party = false } = {}) {
+export async function runStage(page, stageId, { shot, bossUp = 0 } = {}) {
+  await freshPage(page);
   const before = await page.evaluate(async ({ stageId, bossUp }) => {
     const { We, pt } = lab, index = We.findIndex(s => s.id === stageId), stage = We[index];
     const need = stage.after ? We.find(s => s.id === stage.after) : We[index - 1];
@@ -95,6 +103,7 @@ export async function runStage(page, stageId, { shot, bossUp = 0, party = false 
   for (const [at, entry] of schedule.entries()) {
     await page.evaluate(t => { const w = lab.world(); if (w.time < t - .3) w.time = t - .3; }, entry.t);
     await page.waitForFunction(id => lab.world().bosses.some(b => b.def.id === id && !b.dead), entry.id, { timeout: 20000 });
+    const inWall = await page.evaluate(id => { const w = lab.world(), b = w.bosses.find(b => b.def.id === id); return !w.walk.walkable(b.x, b.y); }, entry.id);
     const result = await page.evaluate(async id => {
       const w = lab.world(), wait = ms => new Promise(r => setTimeout(r, ms)), b = w.bosses.find(b => b.def.id === id), errors = [], names = [];
       for (const skill of lab.Ec[id] ?? []) {
@@ -105,9 +114,9 @@ export async function runStage(page, stageId, { shot, bossUp = 0, party = false 
         } catch (error) { errors.push(skill.name + ": " + error.stack); }
         await wait(350);
       }
-      return { id, name: lab.uu(id), boss: b.def.boss, hp: b.maxHp, damage: b.damage, skills: names, errors, drops: lab.qi[id]?.length ?? 0, inWall: !w.walk.walkable(b.x, b.y), brain: w.bossBrains.has(b) };
+      return { id, name: lab.uu(id), boss: b.def.boss, hp: b.maxHp, damage: b.damage, skills: names, errors, drops: lab.qi[id]?.length ?? 0, brain: w.bossBrains.has(b) };
     }, entry.id);
-    bosses.push(result);
+    bosses.push({ ...result, inWall });
     if (at === schedule.length - 1 || at === 0) await shot?.(at ? "mvp" : "boss");
     await page.waitForTimeout(900);
     await page.evaluate(id => {
@@ -116,7 +125,7 @@ export async function runStage(page, stageId, { shot, bossUp = 0, party = false 
       if (w.state === "levelup") w.state = "playing";
     }, entry.id);
   }
-  await page.waitForFunction(() => { const w = lab.world(); if (w && w.closeAt > w.time + 1) w.closeAt = w.time + 1; return document.querySelector("#gameover:not(.hidden)"); }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const w = lab.world(); for (const b of w?.bosses ?? []) if (!b.dead) { b.hiddenUntil = 0; w.killEnemy(b); } /* 機率出現的稀有頭目 */ if (w?.state === "levelup") w.state = "playing"; if (w && w.closeAt > w.time + 1) w.closeAt = w.time + 1; return document.querySelector("#gameover:not(.hidden)"); }, null, { timeout: 30000 });
   await shot?.("win");
   const after = await page.evaluate(id => {
     const hero = lab.st("lab-" + id), stage = lab.We.find(s => s.id === id);
@@ -124,7 +133,5 @@ export async function runStage(page, stageId, { shot, bossUp = 0, party = false 
     return { defeated: hero.mvpsDefeated.includes(stage.mvp.id), cleared: (hero.stagesCleared ?? []).includes(id),
       next: next.map(([s, i]) => ({ id: s.id, open: lab.Ff(hero, s.gsMin).includes(i) })) };
   }, stageId);
-  await page.evaluate(() => { for (const b of document.querySelectorAll("#npc-dialog:not(.hidden) #npc-options button")) b.click(); document.querySelector("#btn-restart")?.click(); });
-  await page.waitForFunction(() => !lab.world(), null, { timeout: 30000 });
   return { ...before, mobs, bosses, after };
 }
