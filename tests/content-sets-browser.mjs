@@ -1,6 +1,6 @@
 // 真實遊戲中逐一套用每套套裝與每張特殊卡：數值改變、效果實際觸發、沒有例外；說明視窗在桌面與手機都看得到。
 // node tests/content-sets-browser.mjs            全部
-// node tests/content-sets-browser.mjs cards|sets|ui
+// node tests/content-sets-browser.mjs cards[1-6]|sets|ui   分開跑（cards2 = 特殊卡的第二個六分之一；全部一次跑約需 10 分鐘）
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -8,7 +8,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { CARD_SPECIALS, SETS } from "../ro-survivors-frontend-2026-12-02/extensions/content/data/sets-rules.js";
 
-const only = process.argv[2];
+const [, only, shard] = /^([a-z]+)([1-6])?$/.exec(process.argv[2] ?? "") ?? [];
 const results = new URL("../test-results/content-sets/", import.meta.url);
 await mkdir(results, { recursive: true });
 const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: new URL("../", import.meta.url), stdio: ["ignore", "pipe", "inherit"] });
@@ -75,7 +75,8 @@ try {
         const hero = window.hero("trial", wear);
         const loadout = t.yg(hero);
         g.loadout = loadout; g.recomputeStats();
-        g.time += 200; g.buffs.clear(); g.player.dead = false; g.god = false; g.hp = g.stats.maxHp;
+        g.time += 200; g.buffs.clear(); g.player.dead = false; g.hp = g.stats.maxHp;
+        g.god = true; // 只收下面主動給的傷害，木樁自己的碰撞不算
         for (const enemy of g.enemies) enemy.dead = true;
         g.tick(.05);
         const state = window.engine.state(g);
@@ -153,7 +154,7 @@ try {
     }
     const naked = await page.evaluate(() => window.sheet({}));
     const changed = sheet => Object.keys(sheet).filter(key => Math.abs(sheet[key] - (naked[key] ?? 0)) > 1e-9);
-    if (only !== "sets") await each("特殊卡", Object.entries(CARD_SPECIALS), ([id]) => ({ cards: [Number(id)] }), ([id, card], out) => {
+    if (only !== "sets") await each("特殊卡", Object.entries(CARD_SPECIALS).filter((_, i) => !shard || i % 6 === shard - 1), ([id]) => ({ cards: [Number(id)] }), ([id, card], out) => {
       check(`${id} ${card.name}`, out);
       if (card.parts.some(part => part.stat)) assert.ok(changed(out.sheet).length, `${id} 數值沒有改變`);
     });
@@ -188,6 +189,24 @@ try {
       assert.equal(credit.theirs, 0, "隊友的擊殺觸發了自己的效果");
       assert.ok(credit.mine > 0);
 
+      // 走遊戲自己的受傷與迴避流程，確認接點真的有接上。
+      const real = await page.evaluate(() => {
+        const g = window.setsTest.world();
+        window.play({ cards: [4128, 4983, 4197] }, .1);
+        const state = window.engine.state(g), biter = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y });
+        biter.hp = biter.maxHp = 1e6;
+        g.god = false; g.buffs.clear(); state.cd = {}; state.ward = null; state.fatalLock = 0;
+        const flee = g.stats.flee;
+        g.stats.flee = 1; g.hp = 50; g.hurtPlayer(20, biter);
+        const dodged = { hp: g.hp, fired: state.fired["c4983.0"] };
+        g.stats.flee = 0; g.hurtPlayer(9999, biter);
+        const saved = { hp: g.hp, dead: g.player.dead, fired: state.fired["c4197.0"] };
+        g.stats.flee = flee; g.god = true;
+        return { dodged, saved };
+      });
+      assert.ok(real.dodged.fired > 0 && real.dodged.hp > 50, JSON.stringify(real));
+      assert.deepEqual([real.saved.dead, real.saved.fired > 0, real.saved.hp], [false, true, 1], JSON.stringify(real));
+
       // 存進度再續玩：冷卻與計數跟著存檔走。
       const resumed = await page.evaluate(() => {
         const g = window.setsTest.world();
@@ -216,9 +235,7 @@ try {
       const slots = { armor: "u0", shoes: "u1", shield: "u2", weapon: "weapon" };
       hero.equipped = slots;
       t.io(hero);
-      const stash = t.Pt(); stash.cards[4121] = 1; t.Yo(stash);
-      const c = t.st(hero.id);
-      c.inventory = hero.inventory; c.equipped = slots;
+      const stash = t.Pt(); stash.inventory = hero.inventory; stash.cards[4121] = 1; t.Yo(stash);
       return { gear: t.gl(hero.inventory[0], "", hero), card: t.rd(4121), plain: t.rd(4002) };
     }, { gear: [2355, 2420, 2116, 5125] });
     assert.match(tips.gear, /天使套裝.*3\/4/s);

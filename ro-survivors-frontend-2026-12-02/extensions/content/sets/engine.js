@@ -281,6 +281,8 @@ export function createEngine(data, { random = Math.random } = {}) {
       const on = rule.part.on;
       if (event === "quake" && !rule.members.includes(ctx.from)) continue;
       if (!matches(game, s, on, ctx)) continue;
+      // 陷阱、毒這類沒有攻擊者的傷害沒有對象可以反彈，不浪費冷卻。
+      if (event === "hurt" && !ctx.enemy && rule.part.do[0].a === "reflect") continue;
       if (on.chance && (cooling(game, s, rule) || random() >= Math.min(1, on.chance * (s.mods.chance.get(rule.card) ?? 1)))) continue;
       const fast = (s.mods.count.get(rule.card) ?? 1) * (s.clockUntil > game.time ? .5 : 1);
       if (on.points) {

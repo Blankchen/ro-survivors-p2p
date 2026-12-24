@@ -81,11 +81,11 @@ export function whenText(on) {
     case "move": return `連續移動 ${on.secs} 秒時，`;
     case "step": return `每移動 ${on.dist} 距離，`;
     case "low": return `HP 低於 ${pct(on.hp)} 時，`;
-    case "fatal": return "受到致命傷害時保留 1 HP，並";
+    case "fatal": return "受到致命傷害時保留 1 HP，";
     case "store": return `受到傷害的 ${pct(on.absorb)} 會存起來，存滿最大 HP 的 ${pct(on.cap)} 時，`;
   }
   let text = name;
-  if (on.when === "lowHp") text = `HP 低於 ${pct(on.hp)} 時${name}`;
+  if (on.when === "lowHp") text = `HP 低於 ${pct(on.hp)} 且${name}`;
   else if (on.when) text = `${name}${WHEN[on.when]}`;
   if (on.elite) text = `${name}菁英或首領`;
   if (on.points) return `擊殺累積狂氣（菁英與首領 ${on.eliteWorth} 點、其他 1 點），滿 ${on.points} 點時，`;
@@ -129,7 +129,7 @@ export function partText(part) {
   }
   if (part.on) {
     const cd = part.on.cd ? `（冷卻 ${part.on.cd} 秒）` : "";
-    return `${whenText(part.on)}${part.do.map(actText).join("，並")}${cd}`;
+    return `${whenText(part.on)}${part.do.map(actText).join("；")}${cd}`;
   }
   throw Error(`未知的規則：${JSON.stringify(part)}`);
 }
