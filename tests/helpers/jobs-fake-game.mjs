@@ -36,7 +36,7 @@ export function fakeGame(job, spots, skills = [...job.def.skills.keys()]) {
     player, enemies, hits: [], statuses: [], scheduled: [], pulled: [], hidden: 0, time: 100, hp: 1000, buffs: new Map(), passives: new Map(),
     stats: { maxHp: 1000, areaMult: 1, pierceChance: 0, ext: { thirdJob: job.def.id } }, loadout: { mods: {} }, weapons: [],
     enemiesInRadius: (x, y, r) => enemies.filter(e => !e.dead && Math.hypot(e.x - x, e.y - y) <= r + 12),
-    fxRoom: () => true, screenPos: (x, y) => ({ x, y }), fx: [], fxLayer: { constructor: stub() }, addFx() {}, shake() {}, healPlayer() {}, shareParty() {},
+    fxRoom: () => true, screenPos: (x, y) => ({ x, y }), fx: [], fxLayer: { constructor: stub() }, entityLayer: stub(), addFx() {}, shake() {}, healPlayer() {}, shareParty() {},
     schedule(seconds, run) { game.scheduled.push([game.time + seconds, run]); },
     damageEnemy(enemy, amount, hit) { game.hits.push({ enemy, amount, hit }); for (const run of [job.module.hooks?.hit].filter(Boolean)) run(game, enemy, amount, hit); },
     applyStatus(enemy, effect) { game.statuses.push({ enemy, effect }); },
