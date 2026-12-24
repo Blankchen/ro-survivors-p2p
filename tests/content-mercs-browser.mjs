@@ -26,7 +26,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
     page.on("pageerror", e => { errors.push(name + ": " + e.message); console.error(name, e.stack); });
-    page.on("console", m => { if (/\[mercenary\]|\[frame\]/.test(m.text())) { errors.push(m.text()); console.warn(name, m.text().slice(0, 400)); } });
+    page.on("console", m => { if (/^dialog/.test(m.text())) console.log(m.text()); if (/\[mercenary\]|\[frame\]/.test(m.text())) { errors.push(m.text()); console.warn(name, m.text().slice(0, 400)); } });
     await page.route("https://**", r => r.abort());
     await page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
       body: `export default { appId: "mesh-test", relays: ["${relay.url}"], turn: [] };` }));
@@ -75,7 +75,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
    if(i%250===0)await new Promise(r=>setTimeout(r));if(performance.now()-t0>100000)break;}
   const sum=m=>[...(m??new Map()).values()].reduce((a,b)=>a+b,0),merc=sum(g.dmgLog.get("mercenary")),all=[...g.dmgLog.values()].reduce((n,m)=>n+sum(m),0);
   return {time:Math.round(g.time),level:g.level,kills:g.kills,merc,player:all-merc,power:g.mercenary?.power,falls:g.mercenary?.falls,peak,bodies:Math.round(real/Math.max(1,ticks/25)),stepMs:+(ms/ticks).toFixed(2)};},
- leave:()=>os('mod-test'),finish:()=>W.events.onGameOver(true),run:()=>st('mod-test').record.runs};
+ leave:()=>os('mod-test'),resume:run=>Zi(st('mod-test'),run,run.difficulty,run.stage),finish:()=>W.events.onGameOver(true),run:()=>st('mod-test').record.runs};
 ` }));
     await page.goto(url, { timeout: 90000 });
     await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled, null, { timeout: 90000 });
@@ -191,6 +191,19 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     assert.ok(fall.back > .4 && fall.back <= 1, `back with ${fall.back}`);
     assert.equal(fall.saved.falls, 1);
     say("it fell and came back after 30 s", JSON.stringify(fall.saved));
+    // Leaving and resuming the run: same health, falls and stance.
+    const resumed = await page.evaluate(async () => {
+      const run = JSON.parse(JSON.stringify(testGame.world().snapshot()));
+      run.mercenary.hp = .37;
+      await testGame.leave();
+      await testGame.resume(run);
+      for (let i = 0; !testGame.world().mercenary && i < 200; i++) await new Promise(r => setTimeout(r, 50));
+      const m = testGame.world().mercenary, dialog = document.querySelector("#npc-dialog:not(.hidden)");
+      if (dialog) { console.log("dialog", dialog.textContent.trim().slice(0, 200)); dialog.classList.add("hidden"); }
+      return [Math.round(m.hp / m.maxHp * 100), m.falls, m.stance, document.querySelectorAll("#merc-hud").length];
+    });
+    assert.ok(resumed[0] >= 37 && resumed[0] <= 60, `resumed with ${resumed[0]}% health`);
+    assert.deepEqual(resumed.slice(1), [1, "hunt", 1]);
     await page.evaluate(() => testGame.finish());
     await page.locator("#gameover:not(.hidden)").waitFor({ timeout: 15000 });
     await page.click("#btn-restart");
@@ -223,6 +236,12 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     await fresh.locator(".merc-slots").waitFor();
     await fresh.waitForTimeout(600);
     await fresh.shot("6-phone");
+    await fresh.click(".merc-close");
+    await depart(fresh);
+    await fighting(fresh);
+    await fresh.waitForFunction(() => testGame.world().mercenary);
+    await fresh.waitForTimeout(2500);
+    await fresh.shot("8-phone-battle");
     say("the exported save brings the mercenary and its gear to another browser");
     await Promise.all(browsers.splice(0).map(b => b.close()));
   }

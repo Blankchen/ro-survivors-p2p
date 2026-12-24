@@ -1,8 +1,8 @@
 // A mercenary on a solo expedition: moves, fights, gets hurt, comes back.
 // `kit` is what the engine lends (see mercenaryKit in the main module).
 import {
-  KINDS, BAND, HP_SHARE, REVIVES, REVIVE_HP, REVIVE_SECONDS, FIELD,
-  mercenaryOf, levelGrowth, bandFor, adjustPower, fieldOf, chooseTarget, restoreState,
+  KINDS, BAND, HP_SHARE, TAKEN, REVIVES, REVIVE_HP, REVIVE_SECONDS, FIELD,
+  mercenaryOf, levelGrowth, bandFor, adjustPower, limitHit, fieldOf, chooseTarget, restoreState,
 } from "./rules.js";
 import { mercenaryLook, loadStyle } from "./look.js";
 import { shot } from "./fx.js";
@@ -46,13 +46,18 @@ class Mercenary {
     for (const [source, parts] of this.game.dmgLog) for (const amount of parts.values()) source === SOURCE ? own += amount : player += amount;
     return { player, own };
   }
-  // Follow what the player really deals, looking back about half a minute.
+  // Follow what the player really deals, looking back about fifteen seconds.
   balance() {
     const now = this.totals();
     this.played = this.played * BAND.keep + now.player - this.seen.player;
     this.dealt = this.dealt * BAND.keep + now.own - this.seen.own;
     this.seen = now;
     if (this.game.time > BAND.warmup) this.power = adjustPower(this.power, this.played, this.dealt, this.band);
+  }
+  // How much more it may deal right now before it would do more than half of the player's.
+  budget() {
+    const now = this.totals();
+    return this.band[1] * (this.played + now.player - this.seen.player) - (this.dealt + now.own - this.seen.own);
   }
   snapshot() {
     return { mercenary: { hp: clamp(this.hp / this.maxHp, 0, 1), down: Math.round(this.down * 10) / 10, falls: this.falls, power: this.power,
@@ -202,6 +207,11 @@ class Mercenary {
     if (enemy.def.undead || boss) hit *= stats.bossUndeadMult;
     if (enemy.elite || boss) hit *= stats.bossEliteMult;
     if (enemy.guardUntil > game.time) hit *= 1 - enemy.guard;
+    if (game.time > BAND.warmup) {
+      if (this.roomAt !== game.ticks) { this.roomAt = game.ticks; this.room = this.budget(); }
+      hit = limitHit(hit, this.room);
+      this.room -= hit;
+    }
     const drops = game.pickups.length;
     game.procDamage(enemy, hit, SOURCE, part, 0xbfe3ff);
     // Experience from its kills flies to the player, who would otherwise fall behind in
@@ -234,7 +244,7 @@ class Mercenary {
     const { stats, avatar, game } = this;
     this.calmFor = 0;
     if (Math.random() < stats.flee) return;
-    const taken = Math.max(1, Math.round((damage - stats.armor) * (1 - clamp(stats.damageReduction, 0, .6)) * (1 - stats.def / (stats.def + 80))));
+    const taken = Math.max(1, Math.round((damage * TAKEN - stats.armor) * (1 - clamp(stats.damageReduction, 0, .6)) * (1 - stats.def / (stats.def + 80))));
     this.hp -= taken;
     avatar.hurtFlash = 120;
     game.addNumber(taken, avatar.x, avatar.y, 90, 0xff9a9a, 1.2);

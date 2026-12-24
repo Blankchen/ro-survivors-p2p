@@ -78,13 +78,14 @@ export const REVIVE_SECONDS = 30, REVIVES = 2, REVIVE_HP = .5;
 // A run-level grows a player's damage and health; the mercenary follows the same curve.
 export const levelGrowth = level => ({ dmg: 1 + .03 * Math.max(0, level - 1), hp: 1 + .005 * Math.max(0, level - 1) });
 // Its sheet has no talents, pet or run items, so in full it is about half a player's.
-export const HP_SHARE = 1;
+// It can't dodge telegraphed attacks or drink potions, so it takes less from each hit.
+export const HP_SHARE = 1, TAKEN = .6;
 
 // A player's damage also comes from the skills picked during the run, which no sheet
 // shows. Damage is therefore kept inside a band of what the player really deals:
 // at most 50%, at least 35% when its own sheet (gear, attributes) is as good as can be
 // expected from half a player, less when it is badly equipped.
-export const BAND = { min: .35, max: .5, floor: .4, step: 1.12, low: .2, high: 60, every: 2, keep: .95, warmup: 8 };
+export const BAND = { min: .38, max: .5, floor: .4, step: 1.08, fast: 1.2, spare: .15, low: .2, high: 60, every: 2, keep: .85, warmup: 8 };
 export function bandFor(kind, sheetRatio) {
   const quality = Math.min(1, Math.max(BAND.floor, (Number.isFinite(sheetRatio) ? sheetRatio : 0) / .5));
   return [BAND.min * quality * KINDS[kind].share, BAND.max * KINDS[kind].share];
@@ -93,13 +94,16 @@ export function adjustPower(power, player, merc, [low, high]) {
   if (!(player > 0)) return power;
   const share = merc / player;
   // Down quickly, up slowly: a lucky area hit must not carry it above the band for long.
-  const next = share > high ? power * Math.max(.7, high / share) : share < low ? power * (share < low * .6 ? 1.3 : BAND.step) : power;
+  const next = share > high ? power * Math.max(.8, high / share) : share < low ? power * (share < low * .6 ? BAND.fast : BAND.step) : power;
   return Math.min(BAND.high, Math.max(BAND.low, next));
 }
 
+// A lucky area hit stops at the top of the band; a little always gets through.
+export const limitHit = (hit, room) => Math.min(hit, Math.max(hit * BAND.spare, room));
+
 export const FIELD = {
   guard: { search: 270, leash: 300, rest: 80 },
-  hunt: { search: 650, leash: 760, rest: 220 },
+  hunt: { search: 480, leash: 560, rest: 200 },
   hurt: { search: 170, leash: 180, rest: 55 },
   lost: 1000,
 };

@@ -70,6 +70,7 @@ test("damage settles between 35 and 50% of the player's, whatever the player's b
   }
   assert.ok(rules.bandFor("warrior", .1)[0] < .16, "bad gear lowers the guarantee");
   assert.equal(rules.adjustPower(1.3, 0, 50, [.3, .5]), 1.3);
+  assert.deepEqual([rules.limitHit(100, 900), rules.limitHit(100, 60), rules.limitHit(100, -5)], [100, 60, 15]);
 });
 
 test("guard fights around the player, hunt around itself", () => {
