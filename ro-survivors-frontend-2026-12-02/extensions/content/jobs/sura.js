@@ -33,7 +33,7 @@ export default {
   skills: {
     skynet_blow: {
       type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 165, radius: 170, count: 3, swing: true,
-      power: 0.35, color: 0xffc46b, sound: "hit_fist3",
+      power: 0.27, color: 0xffc46b, sound: "hit_fist3",
       text: ["Three waves of blows hit everyone around you. The last wave releases your spirit spheres: +20% damage each.",
         "朝四面八方連打三波，每一波都打中身邊所有敵人。最後一波放出所有氣彈，每顆讓該波傷害 +20%。氣彈每 3 秒凝聚一顆，最多 5 顆。"],
       cast(ctx) {

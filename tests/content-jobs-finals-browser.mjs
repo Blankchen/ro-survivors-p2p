@@ -46,7 +46,7 @@ try {
           case "field": once(5); return hits.filter(h => h.part === "Zona").length;
           case "leech": { game.hp = 1; cast.timer = 0; jobsLab.run(game, 0.5, false); return game.hp; }
           case "execute": { for (const e of game.labMobs) e.hp = e.maxHp * 0.15; cast.timer = 0; jobsLab.run(game, 0.5, false); return game.labMobs.filter(e => e.dead).length; }
-          case "refresh": { for (const e of game.labMobs) e.hp = 10; cast.timer = 0; jobsLab.run(game, 0.5, false); return 10 / Math.max(0.3, cast.timer); }
+          case "refresh": { for (const e of game.labMobs) e.hp = 10; cast.timer = 0; const before = cast.casts; jobsLab.run(game, 0.8, false); return cast.casts - before; } // 冷卻完成就會立刻再放一次
           default: throw Error(node.kind);
         }
       } finally { delete game.damageEnemy; delete game.recomputeStats; }

@@ -30,7 +30,7 @@ export default {
     },
     cross_ripper_slasher: {
       type: "aoe", tags: ["physical", "melee", "ranged_strike", "area", "neutral"], range: 330, radius: 78, count: 4, swing: true,
-      power: 0.27, color: 0xff7ab0, sound: "ef_dancingknife",
+      power: 0.25, color: 0xff7ab0, sound: "ef_dancingknife",
       text: ["Throws four crossing blades at four enemies; each also cuts those beside its target for 40%. Uses all stored rotations: +12% damage each. Spare blades strike again for 40%.",
         "向 4 名敵人各擲出一道十字刃，並波及目標身旁的敵人，造成 40% 傷害。會用掉所有迴旋層數，每層傷害 +12%。敵人不足時，多出的刀刃會再砍一次，威力 40%。"],
       cast({ game, point, origin, radius, count, area, targets, repeat, beam, slash, impact, visualOnly }) {
@@ -49,7 +49,7 @@ export default {
     },
     cross_impact: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 210, count: 7, swing: true,
-      power: 0.17, color: 0xff4a5e, sound: "sonicblow",
+      power: 0.15, color: 0xff4a5e, sound: "sonicblow",
       text: ["Seven cross slashes on the strongest enemy nearby. Poisoned enemies take 25% more and the final slash hits twice as hard.",
         "對身邊最強的敵人瞬間劃出七道十字斬。目標中毒時每一斬傷害 +25%，最後一斬威力加倍。"],
       cast({ game, enemy, point, count, hit, targets, repeat, beam, ring, impact, sparks, shake, sound, visualOnly }) {
@@ -67,7 +67,7 @@ export default {
     },
     dark_claw: {
       type: "control", tags: ["physical", "melee", "single", "neutral"], pick: "strongest", range: 230, count: 2, swing: true,
-      power: 0.25, color: 0x8a5cff, sound: "ef_hit2",
+      power: 0.22, color: 0x8a5cff, sound: "ef_hit2",
       text: ["Rends the two strongest enemies with three dark claws: they take 15% more damage from everything for 6 s. A spare claw rends the same enemy for 40%.",
         "以暗黑之爪連撕最強的 2 名敵人各三下，6 秒內他們受到的所有傷害 +15%。敵人不足時，多出的爪擊會落在同一目標，威力 40%。"],
       cast({ point, count, hit, targets, repeat, beam, sparks, sound, visualOnly }) {
