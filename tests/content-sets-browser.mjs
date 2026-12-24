@@ -1,6 +1,6 @@
 // 真實遊戲中逐一套用每套套裝與每張特殊卡：數值改變、效果實際觸發、沒有例外；說明視窗在桌面與手機都看得到。
 // node tests/content-sets-browser.mjs            全部
-// node tests/content-sets-browser.mjs cards[1-6]|sets|ui   分開跑（cards2 = 特殊卡的第二個六分之一；全部一次跑約需 10 分鐘）
+// node tests/content-sets-browser.mjs cards[1-6]|sets|ui   分開跑（cards2 = 特殊卡的第二個六分之一；機器忙時全部一次跑會超過 4 分鐘）
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -30,7 +30,11 @@ try {
     await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: main + hook }));
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.setsTest && !document.querySelector("#sp-play").disabled, undefined, { timeout: 120000 });
-    await page.waitForFunction(async () => (await window.setsTest.bridge()).contentSets(), undefined, { timeout: 60000 });
+    // 規則在標題畫面後才下載；waitForFunction 會把 Promise 當成已成立，所以在頁面裡自己等。
+    await page.evaluate(async () => {
+      const { contentSets } = await window.setsTest.bridge(), limit = Date.now() + 60000;
+      while (!contentSets()) { if (Date.now() > limit) throw Error("套裝規則沒有載入"); await new Promise(done => setTimeout(done, 50)); }
+    });
     await page.evaluate(() => {
       const t = window.setsTest;
       t.app.ticker.stop(); t.hide();
@@ -67,9 +71,10 @@ try {
       const g = t.world();
       await g.world3d.whenReady();
       g.spawnHold = true;
+      g.meteorAcc = -1e9; // 關卡後段的流星雨會直接擊倒木樁
       window.engine = (await t.bridge()).contentSets();
       window.bridgeErrors = (await t.bridge()).errors;
-      window.plain = g.loadout;
+      const home = { x: g.player.x, y: g.player.y };
       // 每一輪都是新的規則狀態：換上配裝、三隻打不死的木樁，走過各種觸發條件。
       window.play = (wear, seconds = 12) => {
         const hero = window.hero("trial", wear);
@@ -77,6 +82,7 @@ try {
         g.loadout = loadout; g.recomputeStats();
         g.time += 200; g.buffs.clear(); g.player.dead = false; g.hp = g.stats.maxHp;
         g.god = true; // 只收下面主動給的傷害，木樁自己的碰撞不算
+        Object.assign(g.player, home); // 每輪都會往前走，不回原點會走到地圖邊界
         for (const enemy of g.enemies) enemy.dead = true;
         g.tick(.05);
         const state = window.engine.state(g);
@@ -86,12 +92,11 @@ try {
         const [x, y] = [g.player.x, g.player.y];
         const dummy = (dx, dy, elite) => { const e = g.spawnEnemy("poring", 1, elite, { x: x + dx, y: y + dy }); if (e) { e.maxHp = e.hp = 1e9; } return e; };
         const dummies = [dummy(60, 0, true), dummy(80, 25), dummy(75, -25)];
-        const start = dummies.map(e => e.hp);
         dummies[0].burnUntil = Infinity;
         const crit = g.stats.critChance;
         const random = Math.random;
-        let n = 0; Math.random = () => (n = (n + .137) % 1) * .3; // 機率型觸發平均化，不必打上千下
-        const seen = { mult: false, taken: false, moved: false };
+        let n = 1; Math.random = () => ((n = n * 48271 % 2147483647) / 2147483647) ** 3 * .3; // 固定種子、偏向小數值，5% 的觸發也不必打上千下
+        const seen = { mult: false, taken: false, reap: false };
         try {
           hurryUp();
           for (let i = 0; i < seconds * 20; i++) {
@@ -102,6 +107,7 @@ try {
             if (second >= 2 && second < 5) { g.player.x += 5; for (const e of dummies) e.x += 5; }
             if (i % 2 === 0) { g.stats.critChance = i % 4 ? crit : 1; g.damageEnemy(target, 50, { src: g.basicAttack }); g.stats.critChance = crit; }
             if (window.engine.damageMult(g, dummies[0], {}) !== 1) seen.mult = true;
+            if (i === 100) { const { hp } = dummies[0]; dummies[0].hp = dummies[0].maxHp * .1; seen.reap = window.engine.damageMult(g, dummies[0], {}) > 1; dummies[0].hp = hp; }
             if (i % 5 === 0 && (second < 5 || second > 8)) {
               if (g.stats.maxHp > g.hp && second < 9) g.hp = g.stats.maxHp;
               const before = g.hp, plain = 40;
@@ -116,13 +122,25 @@ try {
             if (second === 10 && i % 20 === 0) { g.hp = 5; const left = window.engine.hurt(g, 9999, dummies[0]); if (left < 9999) seen.taken = true; g.hp = Math.max(1, g.hp - left); }
             g.time += .0001;
             g.tick(.05);
-            for (const [at, e] of dummies.entries()) { e.dead = false; e.x = g.player.x + 60 + at * 10; e.y = g.player.y + (at - 1) * 20; }
+            for (let at = 0; at < 3; at++) {
+              // 關卡事件可能清掉木樁，補一隻新的。
+              if (dummies[at].dead || dummies[at].removed || !g.enemies.includes(dummies[at])) dummies[at] = dummy(60, 0, !at);
+              const e = dummies[at];
+              if (!at) e.burnUntil = Infinity;
+              if (at === 2 && !e.def.undead) e.def = { ...e.def, undead: true }; // 只對首領或不死系生效的規則
+              e.x = g.player.x + 60 + at * 10; e.y = g.player.y + (at - 1) * 20; }
           }
         } finally { Math.random = random; }
-        return { active: true, fired: state.fired, dealt: state.dealt, seen, hurt: dummies.reduce((sum, e, i) => sum + start[i] - e.hp, 0), rules: state.active.rules.map(r => ({ key: r.key, part: r.part })) };
+        return { active: true, fired: state.fired, dealt: state.dealt, seen, rules: state.active.rules.map(r => ({ key: r.key, part: r.part })) };
       };
       window.sheet = wear => { const s = t.K5(window.hero("sheet", wear)); return Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === "number")); };
     }, { cards: allCards, gear: allGear });
+
+    // 戰鬥畫面：召喚物、區域與範圍光圈。最先拍，後面的回合會把時間推到首領與流星雨出場。
+    await page.evaluate(() => { const g = window.setsTest.world(); g.time -= 200; window.play({ cards: [4488, 4687, 4677, 4236, 4472] }, 2.5); g.state = "playing"; window.setsTest.app.ticker.start(); });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: new URL("battle.png", results).pathname.replace(/^\/([A-Z]:)/, "$1") });
+    await page.evaluate(() => window.setsTest.app.ticker.stop());
 
     const damaging = part => (part.do ?? []).some(act => act.p || act.pct || act.hp || ["echo", "tether", "reflect"].includes(act.a));
     function check(label, out) {
@@ -131,7 +149,8 @@ try {
         if (part.stat) continue;
         if (part.if) {
           // 時間型要打滿一分鐘；屬性與陷阱要特定怪物，單元測試另外涵蓋。
-          if (!["time", "element", "ground", "bigHit"].includes(part.if)) assert.ok(part.dmg ? out.seen.mult : out.seen.taken, `${label} 條件加成沒有作用 ${key}`);
+          if (part.if === "reap") assert.ok(out.seen.reap, `${label} 收割`);
+          else if (!["time", "element", "ground", "bigHit"].includes(part.if)) assert.ok(part.dmg ? out.seen.mult : out.seen.taken, `${label} 條件加成沒有作用 ${key}`);
         } else if (part.echo) assert.ok(out.dealt[key] > 0, `${label} ${key}`);
         else if (part.exec) assert.ok(true);
         else if (!part.on.points && !part.on.full) {
@@ -156,7 +175,8 @@ try {
     const changed = sheet => Object.keys(sheet).filter(key => Math.abs(sheet[key] - (naked[key] ?? 0)) > 1e-9);
     if (only !== "sets") await each("特殊卡", Object.entries(CARD_SPECIALS).filter((_, i) => !shard || i % 6 === shard - 1), ([id]) => ({ cards: [Number(id)] }), ([id, card], out) => {
       check(`${id} ${card.name}`, out);
-      if (card.parts.some(part => part.stat)) assert.ok(changed(out.sheet).length, `${id} 數值沒有改變`);
+      // 4688 的代價是自然回復減半，測試角色沒有自然回復，數值本來就是 0；減半由單元測試涵蓋。
+      if (card.parts.some(part => part.stat && !part.stat.regenMult)) assert.ok(changed(out.sheet).length, `${id} 數值沒有改變`);
     });
     if (only !== "cards") {
       await each("套裝", SETS, set => {
@@ -216,10 +236,6 @@ try {
         return { keys: Object.keys(saved.cd), lock: saved.lock };
       });
       assert.ok(resumed.keys.includes("c4197.0") && resumed.lock > 0);
-
-      // 戰鬥畫面：召喚物、區域與範圍光圈。
-      await page.evaluate(() => { const g = window.setsTest.world(); window.play({ cards: [4488, 4687, 4677, 4236, 4472] }, 6); g.world3d.render?.(); window.setsTest.app.render(); });
-      await page.screenshot({ path: new URL("battle.png", results).pathname.replace(/^\/([A-Z]:)/, "$1") });
     }
     await page.context().close();
   }

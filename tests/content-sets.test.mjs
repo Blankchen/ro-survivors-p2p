@@ -221,6 +221,10 @@ test("保留 1 HP 的能力共用鎖定時間", () => {
   assert.equal(b.game.hp, 1);
 });
 
+test("4688 的代價是自然回復減半", () => {
+  assert.equal(battle(wear(4688)).game.stats.regen, stats().regen / 2);
+});
+
 test("增傷與減傷疊加後有上限", () => {
   const b = battle(wear(4263, 4441, 4989, 4985, 4137, 4128, 4363, 4143), { enemies: [mob(400)] });
   b.game.hp = 10; b.game.enemies[0].hp = 1;

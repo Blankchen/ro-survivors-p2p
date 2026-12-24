@@ -7,7 +7,7 @@ const DAMAGE_CAP = .6, TAKEN_CAP = .5, FATAL_LOCK = 30, FLUSH = .5, REFRESH_MAX 
 const EVENT = new Set(["hit", "basic", "crit", "cast", "kill", "hurt", "dodge", "quake"]);
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
-export function createEngine(data, { random = Math.random } = {}) {
+export function createEngine(data, { random = () => Math.random() } = {}) {
   const states = new WeakMap();
 
   const alive = (game, enemy) => !!enemy && !enemy.dead && !enemy.removed && enemy.hp > 0 && !(enemy.hiddenUntil > game.time) && !enemy.trap;
