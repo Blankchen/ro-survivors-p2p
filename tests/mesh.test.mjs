@@ -27,14 +27,14 @@ const pass = async seconds => { for (let i = 0; i < seconds * 4; i++) { mock.tim
 // An in-memory network. Messages are copied and stay in order on each link,
 // while every link has its own, changing delay.
 function network() {
-  const nodes = new Map(), cut = new Set(), queues = new Map();
+  const nodes = new Map(), cut = new Set(), queues = new Map(), slow = new Set();
   const pair = (a, b) => [a, b].sort().join("|");
   const linked = (a, b) => nodes.has(a) && nodes.has(b) && !nodes.get(a).frozen && !nodes.get(b).frozen && !cut.has(pair(a, b));
   function add(key, name = "Player " + key) {
     const node = { key, frozen: false, events: [], notes: [], battles: [] };
     node.mesh = createMesh({ self: key, notify: t => node.notes.push(t), post(to, m) {
       const copy = JSON.stringify(m);
-      let hops = 1 + (parseInt(crypto.randomUUID().slice(0, 4), 16) % 12);
+      let hops = 1 + (parseInt(crypto.randomUUID().slice(0, 4), 16) % 12) + (slow.has(key + to) ? 100 : 0);
       travelling++;
       queues.set(key + to, (queues.get(key + to) ?? Promise.resolve()).then(async () => {
         while (hops--) await 0;
@@ -55,7 +55,7 @@ function network() {
         const battle = { room, host: room.leader, data: [], loot: [], mates: new Set() };
         battle.run = link.createRunLink({
           welcome: (me, host, mates) => { battle.online = true; for (const p of mates) battle.mates.add(p.id); },
-          status() {}, join: p => battle.mates.add(p.id), leave: id => battle.mates.delete(id),
+          status() {}, join: p => { battle.mates.add(p.id); node.onJoin?.(battle.run); }, leave: id => battle.mates.delete(id),
           host: id => { battle.host = id; }, data: (from, d) => battle.data.push([from, d]),
           loot: d => battle.loot.push(d), chat() {}, fatal: t => { battle.fatal = t; },
         });
@@ -67,7 +67,7 @@ function network() {
     return node;
   }
   return {
-    add, nodes, cut: (a, b) => cut.add(pair(a, b)), heal: () => cut.clear(),
+    add, nodes, slow: (from, to) => slow.add(from.key + to.key), cut: (a, b) => cut.add(pair(a, b)), heal: () => cut.clear(),
     // The tab is gone without a word: only silence tells the others.
     crash(node) { nodes.delete(node.key); node.mesh.close(); },
     // The tab is closed normally and the channel reports it at once.
@@ -174,6 +174,79 @@ scenario("mesh: losing the room host does not disturb a battle hosted by somebod
   rest[0].battle.run.send({ k: "over", win: true });
   await settle();
   assert.equal(rest[1].battle.data.length, 1);
+  net.end();
+});
+
+const win = { k: "win", secs: 1 }, hits = { k: "hits", h: [[1, 10]] };
+const drop = n => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, kind: "loot", ref: 501, quality: 0, src: "", value: 1 });
+scenario("mesh: battle packets still arrive while nobody has noticed that the room host crashed", async () => {
+  const net = network();
+  const { lead, rest: [captain, mate] } = await team(net, ["a", "b", "c"]);
+  await fight(captain, [mate]);
+  net.crash(lead);
+  captain.battle.run.shareLoot(drop(1));
+  captain.battle.run.send(win);
+  mate.battle.run.send(hits);
+  await settle();
+  assert.equal(captain.mesh.info.orphaned || mate.mesh.info.orphaned, false);
+  assert.deepEqual(mate.battle.data, [[captain.me, win]]);
+  assert.deepEqual(captain.battle.data, [[mate.me, hits]]);
+  assert.deepEqual(mate.battle.loot.map(d => d.id), [drop(1).id]);
+  net.end();
+});
+
+scenario("mesh: packets in somebody else's name are discarded", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c", "d"]);
+  const [captain, mate, stranger] = rest;
+  await fight(captain, [mate]);
+  const run = mate.battle.room.run, g = lead.mesh.info.gid;
+  const forged = { g, run, from: captain.me, key: captain.key, d: win };
+  for (const kind of ["packet", "loot"]) mate.mesh.receive(stranger.key, { ...forged, t: "battle", kind, d: kind === "loot" ? drop(1) : win });
+  mate.mesh.receive(stranger.key, { t: "ev", g, e: lead.mesh.info.epoch, m: { t: "packet", run, from: captain.me, d: win } });
+  lead.mesh.receive(stranger.key, { ...forged, t: "relay", to: mate.key });
+  // A mate who is not the battle host cannot speak for the host either.
+  captain.mesh.receive(mate.key, { ...forged, t: "battle", kind: "packet" });
+  captain.mesh.receive(mate.key, { ...forged, t: "battle", kind: "loot", d: drop(2) });
+  await pass(1);
+  for (const n of [captain, mate]) { assert.deepEqual(n.battle.data, []); assert.deepEqual(n.battle.loot, []); }
+  captain.battle.run.send(win);
+  await settle();
+  assert.deepEqual(mate.battle.data, [[captain.me, win]]);
+  net.end();
+});
+
+scenario("mesh: the room host forwards battle packets between mates without a link", async () => {
+  const net = network();
+  const { lead, rest: [captain, mate] } = await team(net, ["a", "b", "c"]);
+  await fight(captain, [lead, mate]);
+  net.cut(captain.key, mate.key);
+  await pass(6);
+  captain.battle.run.send(win);
+  mate.battle.run.send(hits);
+  await settle();
+  for (const n of [mate, lead]) assert.deepEqual(n.battle.data, [[captain.me, win]], n.key);
+  assert.deepEqual(captain.battle.data, [[mate.me, hits]]);
+  net.end();
+});
+
+scenario("mesh: packets that overtake the notices of the room host are kept", async () => {
+  const net = network(), go = secs => ({ k: "go", secs });
+  const { lead, rest: [captain, first, second] } = await team(net, ["a", "b", "c", "d"]);
+  // The game's host greets everybody who joins, and so does its successor.
+  net.slow(lead, second);
+  captain.onJoin = run => run.send(go(1));
+  await fight(captain, [first, second]);
+  assert.deepEqual(second.battle.data.at(-1), [captain.me, go(1)]);
+  for (const n of [first, second]) {
+    const battle = n.battle;
+    battle.data.length = 0;
+    Object.defineProperty(battle, "host", { get: () => battle.now ?? captain.me, set(id) { battle.now = id; if (id === n.me) battle.run.send(go(2)); } });
+  }
+  net.crash(captain);
+  await pass(5);
+  const next = [first, second].find(n => n.me === n.battle.host), other = next === first ? second : first;
+  assert.deepEqual(other.battle.data, [[next.me, go(2)]]);
   net.end();
 });
 

@@ -56,7 +56,21 @@ function partyView(m, me) {
 
 function battleClient(room, me, send, release) {
   const mates = new Map(room.members.filter(p => p.id !== me).map(p => [p.id, p]));
-  let handlers, online = false, closed = false, host = room.leader;
+  let handlers, online = false, closed = false, host = room.leader, early = [];
+  const here = new Set(); // Mates whose battle has loaded.
+  const looted = new Set();
+  // The room-code mesh sends packets directly, so one may overtake the room's
+  // notice that its sender joined or became the host. Keep it for that notice.
+  const fresh = ([, at]) => Date.now() - at < 10000;
+  function hold(m, at) {
+    early = early.filter(fresh);
+    if (early.length < 256) early.push([m, at]);
+  }
+  function replay() {
+    const list = early.filter(fresh);
+    early = [];
+    for (const [m, at] of list) receive(m, at);
+  }
   const write = data => !closed && send({ ...data, run: room.run });
   function close() {
     if (closed) return;
@@ -67,6 +81,9 @@ function battleClient(room, me, send, release) {
   }
   return {
     me, close, get closed() { return closed; },
+    // Who should get this packet, for a transport that delivers it directly.
+    targets: d => !online ? [] : (PARTY_TO_HOST.has(d?.k) ? [host] : [...here])
+      .filter(i => i !== me && here.has(i) && (d?.k !== "got" || i === d.to)),
     backToLobby: () => false,
     // The room has a new host. Only an unanswered request must be repeated.
     retry() { if (!online && !closed && handlers) write({ t: "loaded" }); },
@@ -86,42 +103,59 @@ function battleClient(room, me, send, release) {
         close,
       };
     },
-    receive(m) {
-      if (closed || !handlers || room.run !== m.run) return;
-      const mate = mates.get(m.from);
-      switch (m.t) {
-        case "welcomeRun":
-          if (online || m.host !== host || !Array.isArray(m.ids) || m.ids.length >= PARTY_LIMIT) return;
-          online = true;
-          handlers.welcome(me, host, [...new Set(m.ids)].map(i => mates.get(i)).filter(Boolean));
-          handlers.status("online");
-          break;
-        case "joined": if (online && mate) handlers.join(mate); break;
-        case "left":
-          if (!mate) return;
-          mates.delete(m.from);
-          if (online) handlers.leave(m.from);
-          if (host === m.from && (m.host === me || mates.has(m.host))) {
-            host = m.host;
-            if (online) handlers.host(host, "left");
-          }
-          break;
-        case "packet":
-          if (online && mate && battleData(m.d, host === m.from) && (!PARTY_TO_HOST.has(m.d.k) || host === me))
-            handlers.data(m.from, m.d);
-          break;
-        case "loot": {
-          const loot = validateSharedPartyLoot(m.d);
-          if (online && loot) handlers.loot?.(loot);
-          break;
-        }
-        case "chat": {
-          const member = room.members.find(p => p.id === m.id);
-          if (online && member) handlers.chat({ name: member.name, text: partyText(m.text, 160) });
-        }
-      }
-    },
+    receive: m => receive(m, Date.now()),
   };
+  function receive(m, at) {
+    if (closed || !handlers || room.run !== m.run) return;
+    const mate = mates.get(m.from);
+    switch (m.t) {
+      case "welcomeRun":
+        if (online || m.host !== host || !Array.isArray(m.ids) || m.ids.length >= PARTY_LIMIT) return;
+        online = true;
+        for (const i of m.ids) if (mates.has(i)) here.add(i);
+        handlers.welcome(me, host, [...here].map(i => mates.get(i)));
+        handlers.status("online");
+        replay();
+        break;
+      case "joined":
+        if (!online || !mate) return;
+        here.add(m.from);
+        handlers.join(mate);
+        replay();
+        break;
+      case "left":
+        if (!mate) return;
+        mates.delete(m.from);
+        here.delete(m.from);
+        if (online) handlers.leave(m.from);
+        if (host === m.from && (m.host === me || mates.has(m.host))) {
+          host = m.host;
+          if (online) handlers.host(host, "left");
+          replay();
+        }
+        break;
+      case "packet":
+        if (!mate || !battleData(m.d, true)) return;
+        if (online && here.has(m.from) && battleData(m.d, host === m.from) && (!PARTY_TO_HOST.has(m.d.k) || host === me))
+          handlers.data(m.from, m.d);
+        else hold(m, at);
+        break;
+      case "loot": {
+        // Directly from a mate, or without `from` when the room confirms it.
+        const loot = validateSharedPartyLoot(m.d);
+        if (!loot || m.from !== undefined && !mate) return;
+        if (!online || m.from !== undefined && m.from !== host) return hold(m, at);
+        if (looted.has(loot.id)) return;
+        looted.add(loot.id);
+        handlers.loot?.(loot);
+        break;
+      }
+      case "chat": {
+        const member = room.members.find(p => p.id === m.id);
+        if (online && member) handlers.chat({ name: member.name, text: partyText(m.text, 160) });
+      }
+    }
+  }
 }
 
 export function createClient(send, notify) {
@@ -245,6 +279,7 @@ export function createClient(send, notify) {
       });
     },
     get busy() { return !!battle; },
+    targets: d => battle?.targets(d) ?? [],
     retry() { if (battle) battle.retry(); else view?.retry(); },
     rejoin() { view?.rejoin(); },
     receive(m) {

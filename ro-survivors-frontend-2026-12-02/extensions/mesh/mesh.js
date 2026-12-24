@@ -57,9 +57,26 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
   const sendTo = key => key === self ? local(room) : m => send(key, { t: "ev", g: gid, e: epoch, m });
   const update = () => onUpdate({ size: state.seats.length, lead, isLead: lead === self, orphaned: orphaned !== null });
 
+  const keyOf = id => state.seats.find(p => p.id === id)?.key;
+  const idOf = key => state.seats.find(p => p.key === key)?.id;
+  // Battle traffic goes straight to the mates, so that a battle does not
+  // depend on the lead. The lead only forwards it where a link is missing.
+  function direct({ t, run, d }, to) {
+    for (const key of to.map(keyOf)) {
+      if (live(key)) post(key, { t: "battle", kind: t, g: gid, run, d });
+      else if (t === "packet" && key && lead !== self && orphaned === null) send(lead, { t: "relay", g: gid, to: key, run, d });
+    }
+  }
+
   // Commands of this browser's own player.
   function command(m) {
     if (closed) return false;
+    if (m.t === "packet" && m.d?.k !== "bye" || m.t === "loot") {
+      const to = client.targets(m.d);
+      // In the same order as everything that the room itself sends.
+      queueMicrotask(() => { if (!closed) direct(m, to); });
+      if (m.t === "packet") return true; // The room also has to record loot.
+    }
     if (lead === self) queueMicrotask(() => endpoints.get(self)?.receive(m));
     else if (orphaned === null && live(lead)) send(lead, { t: "cmd", g: gid, m });
     else if (!["move", "packet"].includes(m.t) && backlog.length < 64) backlog.push(m);
@@ -235,6 +252,18 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
         if (!peer) return send(key, { t: "noseat", g: gid });
         if (m.t === "cmd") peer.receive(m.m);
         else if (m.check !== true) send(key, { t: "rep", g: gid, e: epoch, s: room.snapshot() });
+        return;
+      }
+      // The sender is whoever owns this link; no message can claim otherwise.
+      case "battle":
+        if (m.g === gid && idOf(key) && ["packet", "loot"].includes(m.kind))
+          client.receive({ t: m.kind, run: m.run, from: idOf(key), d: m.d });
+        return;
+      case "relay": {
+        if (lead !== self || m.g !== gid) return;
+        const from = idOf(key), to = idOf(m.to);
+        if (state.runs.some(r => r.id === m.run && r.ready.includes(from) && r.ready.includes(to)))
+          sendTo(m.to)({ t: "packet", run: m.run, from, d: m.d });
         return;
       }
       case "noseat": if (key === lead && m.g === gid) join(key, gid); return;
