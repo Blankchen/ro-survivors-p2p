@@ -73,6 +73,29 @@ try {
     assert.ok(r.charm <= 30 / 2 + 6, "符咒不可疊加");
   }
 
+  if (!shots && list.includes("kagerou")) assert.deepEqual(await page.evaluate(() => ["m", "f"].map(gender => jobsLab.name(jobsLab.hero("kagerou", { third: 0, gender })))), ["影狼", "朧"]);
+
+  // 六個一轉職業都能轉超級初心者，並拿到六系技能與自己的兩招。
+  if (!shots && list.includes("super_novice")) for (const from of ["swordsman", "mage", "archer", "acolyte", "thief", "merchant"]) {
+    const r = await page.evaluate(async from => {
+      const def = jobsLab.jobs.thirdDefs.get("super_novice"), hero = jobsLab.hero("super_novice"), adapter = { cap: () => 50, stageName: id => id };
+      Object.assign(hero, { job: from, talents: {}, equipped: {}, inventory: [], jobLevel: 50, stagesCleared: [] });
+      // 弓箭手沒有弓時，遊戲本來就不讓任何技能施放。
+      if (from === "archer") Object.assign(hero, { inventory: [{ uid: "lab-bow", itemId: 1701, quality: 0, affixes: [], cards: [] }], equipped: { weapon: "lab-bow" } });
+      const early = jobsLab.jobs.changeToThird(hero, def, adapter);
+      hero.stagesCleared = ["payon_cave"];
+      const ok = jobsLab.jobs.changeToThird(hero, def, adapter);
+      hero.thirdJob.level = 20;
+      jobsLab.jobs.chooseSpec(hero, 0);
+      for (const n of def.branches[0].nodes.filter(n => n.kind === "learn" || n.row < 3 && !n.path)) for (let i = 0; i < n.maxRank; i++) jobsLab.jobs.addTalent(hero, n, 1);
+      const game = await jobsLab.battle(hero, 3), learned = game.loadout.learned;
+      return { early, ok, missing: game.loadout.missingWeapon, name: jobsLab.name(hero), grants: def.grants.every(id => learned.includes(id)),
+        hits: trace(game, "third_sn_breakthrough", { seconds: 1 }).parts.hit?.n ?? 0, buff: trace(game, "third_sn_limit_break", { seconds: 1 }).damage };
+    }, from);
+    console.log(from, JSON.stringify(r));
+    assert.ok(!r.early && r.ok && r.name === "超級初心者" && r.grants && r.hits > 0 && r.buff >= 0.2, from);
+  }
+
   if (shots) for (const job of list) for (const gender of job === "kagerou" ? ["m", "f"] : ["m"]) {
     const branches = await page.evaluate(id => jobsLab.jobs.thirdDefs.get(id).branches.map(b => b.skills.map(s => s.id)), job);
     for (const [third, ids] of branches.entries()) {

@@ -78,7 +78,7 @@ export default {
     },
     round_trip: {
       type: "projectile", tags: ["physical", "ranged", "projectile", "area", "neutral"], self: true, range: 270, radius: 285, count: 12, countCards: 4,
-      power: 0.1, color: 0xffe9a8, sound: "gs_rapidshower",
+      power: 0.085, color: 0xffe9a8, sound: "gs_rapidshower",
       text: ["Fires 12 bullets all around; each pierces one enemy. At the end of their range they turn back, hit again for 60% and drag enemies toward you.",
         "朝四周射出 12 發子彈，每發貫穿一個敵人；飛到盡頭後折返再打一次，造成 60% 傷害並把敵人拖向自己。"],
       cast({ game, origin, radius, scale, count, around, hit, after, impact, targets, random, visualOnly }) {
@@ -121,7 +121,7 @@ export default {
     },
     dragon_tail: {
       type: "single", tags: ["physical", "ranged", "single", "area", "fire"], pick: "strongest", range: 430, radius: 110,
-      power: 0.26, color: 0xff5232, sound: "ef_fireball",
+      power: 0.2, color: 0xff5232, sound: "ef_fireball",
       text: ["Launches homing missiles at up to three marked enemies, each blast dealing 40% to everyone around it. Without a mark, one missile hits the strongest enemy for 60%.",
         "對最多三個被標記的敵人發射追蹤飛彈，爆炸波及周圍造成 40% 傷害。沒有標記時只朝最強的敵人發射一枚，威力 60%。"],
       cast({ game, enemy, point, origin, radius, area, after, targets, ring, str, impact, sparks, sound, shake, visualOnly }) {
@@ -178,7 +178,7 @@ export default {
     },
     howling_mine: {
       type: "aoe", tags: ["physical", "ranged", "area", "fire"], pick: "random", range: 380, radius: 115, count: 3,
-      power: 0.19, color: FIRE, sound: "ef_trapon",
+      power: 0.14, color: FIRE, sound: "ef_trapon",
       text: ["Shoots mines that stick to three random enemies and slow them. A moment later each howls and explodes, wherever its carrier has walked.",
         "把地雷射到三個隨機敵人身上並使其緩速；地雷跟著目標移動，片刻後發出尖嘯爆炸，炸傷周圍所有敵人。"],
       cast({ game, enemy, point, origin, radius, count, area, after, targets, status, ring, str, sparks, sound, shake, visualOnly }) {
