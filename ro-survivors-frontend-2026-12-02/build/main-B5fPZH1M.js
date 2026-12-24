@@ -293,8 +293,8 @@ function B_(a){
   const tier=Math.min(Math.max(4,En(a)),En(a)+(Du(a.itemId)?1:0));
   return equipmentBaseStats(item,tier,a.quality??0);
 }
-// 裝備倍率：精煉與升星相加。
-function gearPower(a,refine=a.refine){return ed(refine)+enhance.starBonus(a)}
+// 裝備倍率＝精煉倍率 × 升星倍率。
+function gearPower(a,refine=a.refine){return ed(refine)*enhance.starPower(a)}
 function kn(a,e=a.refine??0){const t=B_(a),s=gearPower(a,e);return{atk:Math.round(t.atk*s),matk:Math.round(t.matk*s),def:Math.round(t.def*s*10)/10}}function au(a){return R5(a)}function ed(a){return 1+P_.slice(0,Math.max(0,Math.min(zs,a??0))).reduce((e,t)=>e+t,0)}function Ri(a){var t;const e=gearPower(a);return[...((t=Ae[a.itemId])==null?void 0:t.bonuses)??[],...ng(a.itemId,En(a)),...Vv(a.affixes)].map(s=>vL(s,e))}function ea(a){const e=to(a.itemId,vh(a.affixes));const n=enhance.stars(a);return(a.refine?`+${a.refine} `:"")+(n?`★${n} `:"")+e}function D_(a){return!au(Ae[a.itemId])||(a.refine??0)>=zs?!1:refining.attempt(a)}const bw="ro-survivors.pets.v1",Fo=[];function Ft(a,e,t,s,n,o){Fo.push({id:a,egg:e,acc:t,bonuses:s,from:n,...o})}Ft("poring",9001,10013,[eg(3),ar(.01)]);Ft("lunatic",9004,10007,[ar(.02),wh(.02)]);Ft("drops",9002,10013,[wh(.04)]);Ft("picky",9005,10012,[sg(2),wh(.02)]);Ft("savage_babe",9009,10015,[ag(2),Zf(40)]);Ft("baby_desert_wolf",9010,10003,[dl(2),Uv(.02)]);Ft("rocker",9011,10014,[Gv(.5),Zf(25)]);Ft("familiar",9138,10031,[dl(3)]);Ft("mastering",9069,void 0,[eg(4),ar(.02),Wv(.02)],"poring");Ft("whisper",9045,10027,[Wv(.05)]);Ft("spore",9012,10017,[tg(3)]);Ft("poison_spore",9013,10017,[sg(2),dl(2)]);Ft("poporing",9003,10013,[eg(2),Hv(.03)]);Ft("smokie",9015,10019,[Kv(2),Wv(.02)]);Ft("dokebi",9019,10005,[dl(2),kL(.03)]);Ft("nine_tail",9095,10040,[ar(.02),tg(2)]);Ft("willow",9103,10023,[dl(3)]);Ft("angeling",9088,void 0,[xL(.05),SL(.15)],"mastering");Ft("munak",9018,10008,[ML(2),dl(2)]);Ft("bon_gun",9025,10020,[ag(3),Zf(20)]);Ft("sohee",9020,10016,[sg(2),tg(2)]);Ft("hyegun",9093,void 0,[ag(4),Hv(.04)],"bon_gun");Ft("cat_o_nine_tail",9096,void 0,[ar(.04),Gv(.6)],"nine_tail");Ft("moonlight",9112,void 0,[ar(.04),$L(.6),SE(.03)]);Ft("petite",9022,10011,[Kv(2),Uv(.02)]);Ft("goblin_leader",9046,10028,[wh(.05)]);Ft("dark_snake_lord",9148,void 0,[wh(.04),ar(.03),SE(.03)],void 0,{secret:!0,scale:.55});
 if(isStandaloneGame())Ft("maya",9149,void 0,[ML(3),xL(.08),Gv(8)],void 0,MAYA_PET);
 if(isStandaloneGame()){
@@ -3535,7 +3535,7 @@ dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1,fly=!1){if(e==="egg")this.partyEggs?.dropp
   // Direct ranged attacks can be in flight when stealth starts. Keep boss
   // skills and ground hazards on their separate area-hit paths.
   if(this.hiddenUntil>this.time||!this.deterministic&&this.fx.length>=160)return;
-  const r=Ne(s-e.y,t-e.x),l=ee(r)*n,c=Q(r)*n,u=i==="fx_arrow",h=new cs(re.sheet(i),u?"a2":"a0");h.scale.set(u?.9:1.3);const m=u?Math.PI:Math.PI/2,f=new be;f.addChild(h);let g=e.x,y=e.y,p=0;const b=e.damage,v={view:f,upright:!0,lift:mr,anchor:{x:g,y},update:x=>{const k=x/1e3;g+=l*k,y+=c*k,p+=n*k,v.anchor={x:g,y};const M=this.world3d.project(g,y),E=this.world3d.project(g+l*.05,y+c*.05);h.rotation=Ne(E.y-M.y,E.x-M.x)+m,u||h.update(x);const $=this.player;return!$.dead&&ye($.x-g,$.y-y)<26?(this.hiddenUntil<=this.time&&this.hurtPlayer(b,e,false,e.def.ranged?.fx==="fx_fireball"||e.def.ranged?.fx==="fx_magicbullet"),!0):p>o||!!this.walk&&!this.walk.walkable(g,y)}};this.addFx(v)}updateMapFires(){const e=this.player;for(const t of this.mapFires){const s=ye(t.x-e.x,t.y-e.y)<1700;if(s&&!t.fx){const n=AP(.5);if(!n)continue;n.anchor={x:t.x,y:t.y},t.fx=n,this.addFx(n)}t.fx&&(t.fx.lift=t.h/this.world3d.spriteLift(1)),!s&&t.fx&&(t.fx.off=!0,t.fx=null)}}fxRoom(e=!1){const t=Be.fxQuality;return!(e&&t==="low")&&this.fx.length<Q8[t]}addFx(e,t=!1){this.fx.push(e),(t?this.warnLayer:this.fxLayer).addChild(e.view)}critFx(e){if(this.critFxCount>=Z8[Be.fxQuality])return;const t=LP("fx_crit",e.x,e.y,.9*(e.def.scale??1));if(!t)return;this.critFxCount++;const s=t.update.bind(t);t.update=n=>{const o=s(n);return o&&this.critFxCount--,o},this.addFx(t),H.play(oa()<.5?"ef_hit2":"ef_hit4",.5,3)}addNumber(e,t,s,n,o,i=1.6,r=!1){if(this.numbers.length>=e7[Be.fxQuality]||!Be.damageNumbers)return;const l=new jP(e,t,s,n,o,i,r);return this.numbers.push(l),this.numberLayer.addChild(l.view),l}comboEcho(e,t,s){if(!(!t.num||t.num.dead||t.last<=0)&&(t.total+=Math.max(1,Math.round(t.last*(.9+oa()*.2))),t.num.setValue(t.total,t.crit?16769126:s.numColor??16777215,t.crit),s.sound&&H.play(s.sound,.3,3),s.hitFx&&this.fxRoom())){const n=s.hitFx(e.x,e.y);n&&this.addFx(n)}}schedule(e,t){this.scheduled.push({t:e,fn:t})}};w(Co,"STORY_ITEM_LEVEL",5),w(Co,"STEP",1/60);let Is=Co;function MM(a,e,t,s){const n=e==="mvp"?84:66,o=e==="mvp"?9:8,i=10,r=-n/2+i;a.roundRect(r-3,-3,n+6,o+6,5).fill({color:16777215,alpha:.95}),a.roundRect(r-1,-1,n+2,o+2,3).fill({color:1053468,alpha:.9}),s>0&&(a.roundRect(r,0,n*s,o,2).fill(t),a.rect(r+1,1,Math.max(0,n*s-2),o*.35).fill({color:16777215,alpha:.4}));const l=r-3-i+2,c=o/2;a.circle(l,c,i).fill(16777215),a.circle(l,c,i-1.8).fill(t),a.circle(l,c-1.2,4.6).fill(16777215),a.roundRect(l-3,c+1.5,6,3.8,1).fill(16777215),a.circle(l-1.8,c-1.2,1.4).fill(t),a.circle(l+1.8,c-1.2,1.4).fill(t),a.rect(l-.5,c+2.6,1,2.7).fill(t)}function gr(a,e){return(Math.floor(a/e)+1)*e}function vo(a,e,t){return a<e?e:a>t?t:a}const q7=420,_7=1e3;function c0(a,e){return(a+32768)*65536+(e+32768)}A6(Is.prototype.springTrap);let $M=null,EM=new Set;const CA=()=>`<span class="untradable-tag" title="${d("No se puede dar en un intercambio")}">${d("No comerciable")}</span>`;function I7(a){var e;return Math.max(0,Math.min(a,((e=_h())==null?void 0:e.kafra)??0))}const CM=()=>d("Los Puntos Kafra comerciables son los que ganas desde que llegó el comercio equitativo: se pueden dar en un comercio. Los de antes no, y se gastan primero en la tienda, el herrero y la torre.");function Xc(a,e,t=!1){const s=I7(a),n=o=>t?`<b>${e(o)}</b>`:e(o);return s?s>=a?`<span title="${CM()}">${n(a)} ${d("Puntos Kafra")} <span class="kafra-trade">${d("(todos comerciables)")}</span></span>`:`<span title="${CM()}">${n(a-s)} ${d("Puntos Kafra")} + <span class="kafra-trade">${d("{n} comerciables",{n:n(s)})}</span></span>`:`${n(a)} ${d("Puntos Kafra")}`}function TA(a){var t;if((t=Ae[a.itemId])!=null&&t.starter||a.owner)return!0;const e=_h();return e!=null&&e.bound?(e!==$M&&($M=e,EM=new Set(e.bound)),EM.has(a.uid)):!1}function wv(a){return TA(a)?CA():""}function TM(a){return TA(a)?`<span class="nt-mark" title="${d("No comerciable")}"></span>`:""}function AM(a,e){const t=_h();if(!t||e<=0)return"";const s=Math.min(e,t.cards[a]??0);return s>=e?"":s?`<span class="untradable-tag" title="${d("No se puede dar en un intercambio")}">${d("{n} comerciables",{n:s})}</span>`:CA()}const Tc=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),R7=a=>a.length?`<ul class="bon-list">${wn(a).flatMap(line=>line.split("\n")).map(e=>`<li>${e}</li>`).join("")}</ul>`:"";function Am(a,character){var t;const e=wn(Ri(a)).map(s=>`<li>${s}</li>`);for(const s of activeCardSlots(a,character)){const n=s?Zt[s]:void 0;if(!n)continue;const o=Tc(jt(s));e.push(`<li class="bon-card" title="${o}"><img src="${menuCard(s)}" alt="">${wn(n.bonuses).join(" · ")}${contentCardHtml(s)}</li>`)}for(let s=0;s<ub(a.tier,a.quality);s++){const n=(t=a.jewels)!=null&&t[s]?na(a.jewels[s]):null;e.push(n?`<li class="bon-card bon-jewel" title="${Tc(Yn(n))}"><img src="${re.icons.get(_s[n.color].icon)??""}" alt="">${Tc(yi(n,Eh(a.itemId)))}</li>`:`<li class="bon-card bon-jewel empty">${d("Hueco de gema vacío")}</li>`)}return (e.length?`<ul class="bon-list">${e.join("")}</ul>`:"")+contentTip(a,character)}function LM(a){var n;const e=new Map;if(!a)return e;const t=kn(a);t.atk&&e.set("atk",{v:t.atk,text:o=>`+${o} ATK`}),t.matk&&e.set("matk",{v:t.matk,text:o=>`+${o} MATK`}),t.def&&e.set("def",{v:t.def,text:o=>`DEF ${Qe(o,1)}`});const s=o=>{const i=o.group,r=i?i.id:"t:"+o.text(1),l=e.get(r);l?l.v=i?i.add(l.v,i.value):l.v+1:e.set(r,i?{v:i.value,text:i.text}:{v:1,text:()=>o.text(1),count:!0})};for(const o of Ri(a))s(o);for(const o of activeCardSlots(a))if(o)for(const i of((n=Zt[o])==null?void 0:n.bonuses)??[])s(i);for(const o of a.jewels??[]){const i=o?na(o):null,r=i&&i.color!=="r"&&i.color!=="y"?bc[i.what]:void 0;i&&r&&s(r(pg(i,Eh(a.itemId))))}return e}function B7(a,e){var r;const t=LM(a),s=LM(e),n=[],o=[],i=(l,c)=>{if(Math.abs(c)<1e-6)return;const u=c>0?n:o;if(l.count)for(let h=Math.abs(c);h>0;h--)u.push(l.text(1));else u.push(l.text(Math.abs(c)))};for(const[l,c]of s)i(c,c.v-(((r=t.get(l))==null?void 0:r.v)??0));for(const[l,c]of t)s.has(l)||i(c,-c.v);return{gain:n,lose:o}}const D7={weapon:"Arma",armor:"Armadura",shield:"Escudo",garment:"Capa",shoes:"Calzado",headgear:"Casco",accessory:"Accesorio"},AA='<span class="safe-tag" aria-hidden="true">🔒</span>',kv=a=>Vo(a)?`<span class="two-hand-tag" title="${d("No se puede llevar escudo con esta arma")}">${d("Dos manos")}</span>`:"";function gl(a,e="",character){const t=Ae[a.itemId];if(!t)return"";const s=kn(a),n=[s.atk?`+${s.atk} ATK`:"",s.matk?`+${s.matk} MATK`:"",s.def?`DEF ${Qe(s.def,1)}`:""].filter(Boolean),o=[a.refine?d("Refinado +{n}: ×{m}",{n:a.refine,m:Qe(ed(a.refine),2)}):"",enhance.stars(a)?glastText(`${enhance.stars(a)} stars: +${Math.round(enhance.starBonus(a)*100)}%`,`${enhance.stars(a)} 星：能力 +${Math.round(enhance.starBonus(a)*100)}%`,`${enhance.stars(a)} estrelas: +${Math.round(enhance.starBonus(a)*100)}%`):""].filter(Boolean),i=ua.find(l=>l.gear===t.slot).name,r=a.cards.filter(l=>!!l);return`<div class="tip-item"><img class="tip-icon" src="${Ee(a.itemId)}" alt=""><div>
+  const r=Ne(s-e.y,t-e.x),l=ee(r)*n,c=Q(r)*n,u=i==="fx_arrow",h=new cs(re.sheet(i),u?"a2":"a0");h.scale.set(u?.9:1.3);const m=u?Math.PI:Math.PI/2,f=new be;f.addChild(h);let g=e.x,y=e.y,p=0;const b=e.damage,v={view:f,upright:!0,lift:mr,anchor:{x:g,y},update:x=>{const k=x/1e3;g+=l*k,y+=c*k,p+=n*k,v.anchor={x:g,y};const M=this.world3d.project(g,y),E=this.world3d.project(g+l*.05,y+c*.05);h.rotation=Ne(E.y-M.y,E.x-M.x)+m,u||h.update(x);const $=this.player;return!$.dead&&ye($.x-g,$.y-y)<26?(this.hiddenUntil<=this.time&&this.hurtPlayer(b,e,false,e.def.ranged?.fx==="fx_fireball"||e.def.ranged?.fx==="fx_magicbullet"),!0):p>o||!!this.walk&&!this.walk.walkable(g,y)}};this.addFx(v)}updateMapFires(){const e=this.player;for(const t of this.mapFires){const s=ye(t.x-e.x,t.y-e.y)<1700;if(s&&!t.fx){const n=AP(.5);if(!n)continue;n.anchor={x:t.x,y:t.y},t.fx=n,this.addFx(n)}t.fx&&(t.fx.lift=t.h/this.world3d.spriteLift(1)),!s&&t.fx&&(t.fx.off=!0,t.fx=null)}}fxRoom(e=!1){const t=Be.fxQuality;return!(e&&t==="low")&&this.fx.length<Q8[t]}addFx(e,t=!1){this.fx.push(e),(t?this.warnLayer:this.fxLayer).addChild(e.view)}critFx(e){if(this.critFxCount>=Z8[Be.fxQuality])return;const t=LP("fx_crit",e.x,e.y,.9*(e.def.scale??1));if(!t)return;this.critFxCount++;const s=t.update.bind(t);t.update=n=>{const o=s(n);return o&&this.critFxCount--,o},this.addFx(t),H.play(oa()<.5?"ef_hit2":"ef_hit4",.5,3)}addNumber(e,t,s,n,o,i=1.6,r=!1){if(this.numbers.length>=e7[Be.fxQuality]||!Be.damageNumbers)return;const l=new jP(e,t,s,n,o,i,r);return this.numbers.push(l),this.numberLayer.addChild(l.view),l}comboEcho(e,t,s){if(!(!t.num||t.num.dead||t.last<=0)&&(t.total+=Math.max(1,Math.round(t.last*(.9+oa()*.2))),t.num.setValue(t.total,t.crit?16769126:s.numColor??16777215,t.crit),s.sound&&H.play(s.sound,.3,3),s.hitFx&&this.fxRoom())){const n=s.hitFx(e.x,e.y);n&&this.addFx(n)}}schedule(e,t){this.scheduled.push({t:e,fn:t})}};w(Co,"STORY_ITEM_LEVEL",5),w(Co,"STEP",1/60);let Is=Co;function MM(a,e,t,s){const n=e==="mvp"?84:66,o=e==="mvp"?9:8,i=10,r=-n/2+i;a.roundRect(r-3,-3,n+6,o+6,5).fill({color:16777215,alpha:.95}),a.roundRect(r-1,-1,n+2,o+2,3).fill({color:1053468,alpha:.9}),s>0&&(a.roundRect(r,0,n*s,o,2).fill(t),a.rect(r+1,1,Math.max(0,n*s-2),o*.35).fill({color:16777215,alpha:.4}));const l=r-3-i+2,c=o/2;a.circle(l,c,i).fill(16777215),a.circle(l,c,i-1.8).fill(t),a.circle(l,c-1.2,4.6).fill(16777215),a.roundRect(l-3,c+1.5,6,3.8,1).fill(16777215),a.circle(l-1.8,c-1.2,1.4).fill(t),a.circle(l+1.8,c-1.2,1.4).fill(t),a.rect(l-.5,c+2.6,1,2.7).fill(t)}function gr(a,e){return(Math.floor(a/e)+1)*e}function vo(a,e,t){return a<e?e:a>t?t:a}const q7=420,_7=1e3;function c0(a,e){return(a+32768)*65536+(e+32768)}A6(Is.prototype.springTrap);let $M=null,EM=new Set;const CA=()=>`<span class="untradable-tag" title="${d("No se puede dar en un intercambio")}">${d("No comerciable")}</span>`;function I7(a){var e;return Math.max(0,Math.min(a,((e=_h())==null?void 0:e.kafra)??0))}const CM=()=>d("Los Puntos Kafra comerciables son los que ganas desde que llegó el comercio equitativo: se pueden dar en un comercio. Los de antes no, y se gastan primero en la tienda, el herrero y la torre.");function Xc(a,e,t=!1){const s=I7(a),n=o=>t?`<b>${e(o)}</b>`:e(o);return s?s>=a?`<span title="${CM()}">${n(a)} ${d("Puntos Kafra")} <span class="kafra-trade">${d("(todos comerciables)")}</span></span>`:`<span title="${CM()}">${n(a-s)} ${d("Puntos Kafra")} + <span class="kafra-trade">${d("{n} comerciables",{n:n(s)})}</span></span>`:`${n(a)} ${d("Puntos Kafra")}`}function TA(a){var t;if((t=Ae[a.itemId])!=null&&t.starter||a.owner)return!0;const e=_h();return e!=null&&e.bound?(e!==$M&&($M=e,EM=new Set(e.bound)),EM.has(a.uid)):!1}function wv(a){return TA(a)?CA():""}function TM(a){return TA(a)?`<span class="nt-mark" title="${d("No comerciable")}"></span>`:""}function AM(a,e){const t=_h();if(!t||e<=0)return"";const s=Math.min(e,t.cards[a]??0);return s>=e?"":s?`<span class="untradable-tag" title="${d("No se puede dar en un intercambio")}">${d("{n} comerciables",{n:s})}</span>`:CA()}const Tc=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),R7=a=>a.length?`<ul class="bon-list">${wn(a).flatMap(line=>line.split("\n")).map(e=>`<li>${e}</li>`).join("")}</ul>`:"";function Am(a,character){var t;const e=wn(Ri(a)).map(s=>`<li>${s}</li>`);for(const s of activeCardSlots(a,character)){const n=s?Zt[s]:void 0;if(!n)continue;const o=Tc(jt(s));e.push(`<li class="bon-card" title="${o}"><img src="${menuCard(s)}" alt="">${wn(n.bonuses).join(" · ")}${contentCardHtml(s)}</li>`)}for(let s=0;s<ub(a.tier,a.quality);s++){const n=(t=a.jewels)!=null&&t[s]?na(a.jewels[s]):null;e.push(n?`<li class="bon-card bon-jewel" title="${Tc(Yn(n))}"><img src="${re.icons.get(_s[n.color].icon)??""}" alt="">${Tc(yi(n,Eh(a.itemId)))}</li>`:`<li class="bon-card bon-jewel empty">${d("Hueco de gema vacío")}</li>`)}return (e.length?`<ul class="bon-list">${e.join("")}</ul>`:"")+contentTip(a,character)}function LM(a){var n;const e=new Map;if(!a)return e;const t=kn(a);t.atk&&e.set("atk",{v:t.atk,text:o=>`+${o} ATK`}),t.matk&&e.set("matk",{v:t.matk,text:o=>`+${o} MATK`}),t.def&&e.set("def",{v:t.def,text:o=>`DEF ${Qe(o,1)}`});const s=o=>{const i=o.group,r=i?i.id:"t:"+o.text(1),l=e.get(r);l?l.v=i?i.add(l.v,i.value):l.v+1:e.set(r,i?{v:i.value,text:i.text}:{v:1,text:()=>o.text(1),count:!0})};for(const o of Ri(a))s(o);for(const o of activeCardSlots(a))if(o)for(const i of((n=Zt[o])==null?void 0:n.bonuses)??[])s(i);for(const o of a.jewels??[]){const i=o?na(o):null,r=i&&i.color!=="r"&&i.color!=="y"?bc[i.what]:void 0;i&&r&&s(r(pg(i,Eh(a.itemId))))}return e}function B7(a,e){var r;const t=LM(a),s=LM(e),n=[],o=[],i=(l,c)=>{if(Math.abs(c)<1e-6)return;const u=c>0?n:o;if(l.count)for(let h=Math.abs(c);h>0;h--)u.push(l.text(1));else u.push(l.text(Math.abs(c)))};for(const[l,c]of s)i(c,c.v-(((r=t.get(l))==null?void 0:r.v)??0));for(const[l,c]of t)s.has(l)||i(c,-c.v);return{gain:n,lose:o}}const D7={weapon:"Arma",armor:"Armadura",shield:"Escudo",garment:"Capa",shoes:"Calzado",headgear:"Casco",accessory:"Accesorio"},AA='<span class="safe-tag" aria-hidden="true">🔒</span>',kv=a=>Vo(a)?`<span class="two-hand-tag" title="${d("No se puede llevar escudo con esta arma")}">${d("Dos manos")}</span>`:"";function gl(a,e="",character){const t=Ae[a.itemId];if(!t)return"";const s=kn(a),n=[s.atk?`+${s.atk} ATK`:"",s.matk?`+${s.matk} MATK`:"",s.def?`DEF ${Qe(s.def,1)}`:""].filter(Boolean),o=[a.refine?d("Refinado +{n}: ×{m}",{n:a.refine,m:Qe(ed(a.refine),2)}):"",enhance.stars(a)?glastText(`${enhance.stars(a)} stars: ×${Qe(enhance.starPower(a),2)}`,`${enhance.stars(a)} 星：×${Qe(enhance.starPower(a),2)}`,`${enhance.stars(a)} estrelas: ×${Qe(enhance.starPower(a),2)}`):""].filter(Boolean),i=ua.find(l=>l.gear===t.slot).name,r=a.cards.filter(l=>!!l);return`<div class="tip-item"><img class="tip-icon" src="${Ee(a.itemId)}" alt=""><div>
     <b style="color:${a.quality?ia(a.quality):"inherit"}">${Tc(ea(a))}</b>
     <div class="muted">${a.quality?`${Ue[a.quality].name} · `:""}${t.starter?"":`Tier ${En(a)} · `}${i}${t.rare?` · ★ ${d("raro")}`:""}${t.starter?` · ${d("equipo inicial")}`:""}${t.season?` · ${d("Festival")}`:""}</div>${kv(t)}${wv(a)}${a.safe?`<span class="safe-chip">${d("Protegido")}</span>`:""}
   </div></div>
@@ -5305,7 +5305,7 @@ function WU(a,e){
   xo("smith-close").onclick = closeSmith;
   const enhanceButton = xo("smith-enhance");
   enhanceButton.hidden = !isStandaloneGame();
-  enhanceButton.textContent = glastText("Stars & sockets", "升星／打洞", "Estrelas e espaços");
+  enhanceButton.textContent = glastText("Stars & sockets", "升星／打洞／洗鍊", "Estrelas e espaços");
   enhanceButton.onclick = () => {
     if (!i || Bl || batch || !r(s)) return;
     openEnhance(a, s, () => { if (i) { n = ""; reloadSmith(); } });
@@ -5486,11 +5486,12 @@ function nativeTowerSkills(character,manual){
   const rank=awakenRank$(job.rank,{awakened:awakened$(character)});
   return towerSkillSelection(available,starts,manual,GE(rank)+extraSlots(thirdJobs.thirdState(character)));
 }
-// 裝備強化視窗：衝裝、升星、打洞放在一起。每次強化後與關閉時都呼叫 done，讓底下的畫面重讀存檔。
+// 裝備強化視窗：衝裝、升星、打洞、洗鍊放在一起。每次強化後與關閉時都呼叫 done，讓底下的畫面重讀存檔。
 function openEnhance(id,uid,done){
   const box=document.getElementById("enhance"),part=name=>document.getElementById(`en-${name}`),key=saveKey(Ir);
   const words={
     refine:glastText("Refine","衝裝","Refino"),star:glastText("Star up","升星","Estrelas"),holes:glastText("Add socket","打洞","Abrir espaço"),
+    reforge:glastText("Reforge","洗鍊","Reforjar"),
   };
   let note="",failed=false;
   const close=()=>{box.classList.add("hidden");done?.()};
@@ -5500,7 +5501,7 @@ function openEnhance(id,uid,done){
   function plan(item,kind){
     const def=Ae[item.itemId];
     if(kind!=="refine"){
-      const step=enhance.next(item,kind,def);
+      const step=kind==="star"?enhance.nextStar(item,def):kind==="holes"?enhance.nextHole(item,def,Vo(def)):!def.starter&&item.affixes?.length?{...enhance.REFORGE,chance:100}:null;
       return step&&{...step,material:def.slot==="weapon"?Ut.oridecon:Ut.elunium};
     }
     const type=au(def),level=(item.refine??0)+1;
@@ -5509,7 +5510,7 @@ function openEnhance(id,uid,done){
     return{level,chance:refining.chance(level,lost),triesLeft:refining.triesLeft(level,lost),kafra:0,ore:1,material:pb(type,level)};
   }
   const affordable=(stash,step)=>(stash.kafra??0)>=step.kafra&&(stash.materials[step.material]??0)>=step.ore;
-  function run(kind,expected){
+  function run(kind,expected,index){
     if(box.classList.contains("hidden"))return;
     const{character,stash,item}=load();
     // 其他分頁或還原存檔可能已經改過這件裝備。
@@ -5520,8 +5521,11 @@ function openEnhance(id,uid,done){
     stash.kafra=(stash.kafra??0)-step.kafra;
     if((stash.materials[step.material]-=step.ore)<=0)delete stash.materials[step.material];
     character.inventory=stash.inventory;character.cards=stash.cards;
-    const success=kind==="refine"?D_(item):enhance.attempt(item,kind,Ae[item.itemId]);
-    // 升星或打洞過的裝備自動保護，避免被大量賣掉。
+    const success=kind==="refine"?D_(item):kind==="star"?enhance.starUp(item,Ae[item.itemId]):kind==="holes"?enhance.punch(item,Ae[item.itemId],Vo(Ae[item.itemId]))
+      :!!enhance.reforge(item,index,()=>Sh(item.quality??0,En(item),item.itemId,character.job));
+    // 洗鍊抽不出別的種類時不扣材料。
+    if(kind==="reforge"&&!success){failed=true;note=glastText("No other bonus is available for this line.","這一條沒有別的種類可以換，沒有扣材料。","Não há outro bônus para esta linha.");return draw()}
+    // 升星、打洞或洗鍊過的裝備自動保護，避免被大量賣掉。
     if(success&&kind!=="refine")item.safe=true;
     const result=JSON.stringify(item);
     saveCharacterWithStash(character,stash);
@@ -5531,11 +5535,12 @@ function openEnhance(id,uid,done){
     }else{
       H.ui(success?"bs_refinesuccess":"bs_refinefailed",.6);
       const after=plan(item,kind);
-      note=success?glastText(`${words[kind]}: success!`,`${words[kind]}成功！`,`${words[kind]}: sucesso!`)
+      note=success&&kind==="reforge"?glastText(`New bonus: ${line(item,index)}`,`洗鍊完成：${line(item,index)}`,`Novo bônus: ${line(item,index)}`):success?glastText(`${words[kind]}: success!`,`${words[kind]}成功！`,`${words[kind]}: sucesso!`)
         :glastText(`${words[kind]} failed. The gear is intact. Next try: ${after.chance}%.`,`${words[kind]}失敗，裝備沒有損壞。下次成功率 ${after.chance}%。`,`${words[kind]} falhou. O equipamento está intacto. Próxima tentativa: ${after.chance}%.`);
     }
     done?.();draw();
   }
+  const line=(item,index)=>Vv([item.affixes[index]]).map(bonus=>vL(bonus,gearPower(item)).text(1)).join("");
   function base(item){
     const s=kn(item);
     return[s.atk?["ATK",s.atk]:0,s.matk?["MATK",s.matk]:0,s.def?["DEF",Qe(s.def,1)]:0].filter(Boolean);
@@ -5547,6 +5552,11 @@ function openEnhance(id,uid,done){
     return base(item).map(([name,value],i)=>row(name,value,next[i][1])).join("")
       +row(glastText("All bonuses","全部能力倍率","Todos os bônus"),`×${Qe(gearPower(item),2)}`,`×${Qe(gearPower(after),2)}`);
   }
+  function cost(step,stash){
+    const have=stash.materials[step.material]??0,points=stash.kafra??0;
+    return`<div class="en-cost">${step.kafra?`<span class="${points<step.kafra?"error":""}">${glastText("Kafra points","卡普拉點","Pontos Kafra")} ${fs(step.kafra)}／${fs(points)}</span>`:""}
+        <span class="${have<step.ore?"error":""}"><img src="${Ee(step.material)}" alt="">${Ns(kt(step.material))} ${step.ore}／${fs(have)}</span></div>`;
+  }
   function section(item,stash,kind){
     const step=plan(item,kind),starter=Ae[item.itemId].starter;
     const now=kind==="refine"?`+${item.refine??0}`:kind==="star"?`<span class="en-stars">${"★".repeat(enhance.stars(item))}<i>${"★".repeat(enhance.STARS.length-enhance.stars(item))}</i></span>`
@@ -5555,13 +5565,19 @@ function openEnhance(id,uid,done){
     if(!step)return`<section class="en-row" data-kind="${kind}">${head}<div class="muted">${starter?glastText("Starting gear can’t be upgraded.","起始裝備不能強化。","Equipamento inicial não pode ser melhorado.")
       :kind==="refine"&&!au(Ae[item.itemId])?glastText("This type can’t be refined, but it can gain stars and sockets.","這類裝備不能衝裝，但可以升星、打洞。","Este tipo não pode ser refinado, mas aceita estrelas e espaços.")
       :glastText("Already at the maximum.","已經到上限。","Já está no máximo.")}</div></section>`;
-    const have=stash.materials[step.material]??0,points=stash.kafra??0;
     return`<section class="en-row" data-kind="${kind}">${head}
       <div class="en-gain">${gain(item,kind,step)}</div>
-      <div class="en-cost">${step.kafra?`<span class="${points<step.kafra?"error":""}">${glastText("Kafra points","卡普拉點","Pontos Kafra")} ${fs(step.kafra)}／${fs(points)}</span>`:""}
-        <span class="${have<step.ore?"error":""}"><img src="${Ee(step.material)}" alt="">${Ns(kt(step.material))} ${step.ore}／${fs(have)}</span></div>
+      ${cost(step,stash)}
       <div class="en-go"><span>${glastText("Success","成功率","Sucesso")} <b>${step.chance}%</b>${step.chance<100?` <small>${glastText(`guaranteed within ${step.triesLeft} tries`,`最多 ${step.triesLeft} 次必定成功`,`garantido em até ${step.triesLeft} tentativas`)}</small>`:""}</span>
         <button class="ro-btn primary" type="button" data-go="${kind}"${affordable(stash,step)?"":" disabled"}>${words[kind]}</button></div></section>`;
+  }
+  // 每條詞綴各一個按鈕；換掉就拿不回來，所以先確認。
+  function reforgeSection(item,stash){
+    const step=plan(item,"reforge");
+    if(!step)return"";
+    const ok=affordable(stash,step);
+    return`<section class="en-row" data-kind="reforge"><div class="en-head"><b>${words.reforge}</b><span class="muted">${glastText("Changes one bonus to another type","重抽一條詞綴，一定換成別的種類","Troca um bônus por outro tipo")}</span></div>
+      ${cost(step,stash)}${item.affixes.map((_,i)=>`<div class="en-go"><span>${Ns(line(item,i))}</span><button class="ro-btn" type="button" data-line="${i}"${ok?"":" disabled"}>${words.reforge}</button></div>`).join("")}</section>`;
   }
   function draw(){
     const{character,stash,item}=load();
@@ -5570,9 +5586,13 @@ function openEnhance(id,uid,done){
     body.innerHTML=`<div class="eq-item"><img class="big" src="${Ee(item.itemId)}" alt=""><div class="eq-info">
         <div class="eq-name"><b style="color:${item.quality?ia(item.quality):"inherit"}">${Ns(ea(item))}</b></div>
         <span class="muted">${glastText("A failure only costs materials. Each failure adds +10% to the next try.","失敗只會消耗材料，裝備不會壞；每失敗一次，下次成功率 +10%。","Uma falha só gasta materiais. Cada falha soma +10% à próxima tentativa.")}</span></div></div>
-      ${["refine","star","holes"].map(kind=>section(item,stash,kind)).join("")}`;
+      ${["refine","star","holes"].map(kind=>section(item,stash,kind)).join("")}${reforgeSection(item,stash)}`;
     body.scrollTop=top;
     body.querySelectorAll("[data-go]").forEach(button=>{button.onclick=()=>run(button.dataset.go,snapshot)});
+    body.querySelectorAll("[data-line]").forEach(button=>{button.onclick=()=>{
+      const index=Number(button.dataset.line);
+      ga(words.reforge,glastText(`Replace <b>${Ns(line(item,index))}</b> with a random bonus of another type? The old one is lost.`,`要把 <b>${Ns(line(item,index))}</b> 換成隨機的別種詞綴嗎？原本這條會消失。`,`Trocar <b>${Ns(line(item,index))}</b> por um bônus aleatório de outro tipo? O antigo será perdido.`),words.reforge,()=>run("reforge",snapshot,index));
+    }});
     part("note").textContent=note;part("note").classList.toggle("bad",failed);
   }
   part("title").textContent=glastText("Upgrade gear","裝備強化","Melhorar equipamento");

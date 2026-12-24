@@ -978,13 +978,14 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .drop-sources { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--ro-line); }
 .drop-sources > div:not(.muted) { display: flex; justify-content: space-between; gap: 10px; }
 
-/* 裝備強化視窗：衝裝、升星、打洞 */
-#enhance { z-index: 60; }
+/* 裝備強化視窗：衝裝、升星、打洞、洗鍊 */
+#enhance { z-index: 14; } /* 蓋住角色面板，但在確認視窗（15）之下 */
+.card-slots { flex-wrap: wrap; }
 .enhance-window { display: flex; flex-direction: column; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); }
 #en-body { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
 .en-row { display: grid; gap: 6px; padding: 8px 10px; background: #fff; border: 1px solid #b9c9e6; border-radius: 6px; }
 .en-head, .en-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.en-stars { color: #d98a00; font-size: 16px; letter-spacing: 1px; }
+.en-stars { color: #d98a00; font-size: 14px; }
 .en-stars i { color: #c9d1de; font-style: normal; }
 .en-gain, .en-cost { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .en-gain b { color: #2f7d45; }

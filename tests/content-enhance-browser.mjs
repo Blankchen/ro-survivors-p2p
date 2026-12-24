@@ -8,7 +8,7 @@ const hook = `;window.enhanceTest = {
   seed(kafra = 100000) {
     const id = "enhance", hero = {...OI("swordsman"), id, name:"Smith", job:"swordsman", level:99, starterGiven:true, slot:0, look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:II(), createdAt:Date.now()};
     hero.equipped = {weapon:"sword"}; sd([hero]);
-    Yo({...Pt(), kafra, inventory:[{...Lh(1105,4), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, affixes:[], cards:[4115,null,null,null]},
+    Yo({...Pt(), kafra, inventory:[{...Lh(1105,4), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, star:3, affixes:Sh(5,4,1105,"swordsman"), cards:[4115,null,null,null]},
       {...Lh(2601,1), uid:"ring", quality:3, tier:4, ilvl:40, affixes:[], cards:[null]}], cards:{4115:1}, materials:{[Ut.oridecon]:100,[Ut.elunium]:100,[Ut.emveretarcon]:3}});
   },
   town: () => { Gt.hide(); return os("enhance"); }, plaza: () => ce, panel: () => document.querySelector("#lobby-char").click(),
@@ -40,34 +40,47 @@ try {
 
   const before = await T("stats", "sword");
   await roll("star", .999999);
-  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [1, { kafra: 99000, ori: 98, elu: 100 }]);
+  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [4, { kafra: 99990, ori: 98, elu: 100 }], "第 4 星必成");
   const after = await T("stats", "sword");
-  assert.ok(after.atk > before.atk && after.gs > before.gs && Math.abs(after.power - before.power - .05) < 1e-9);
-  assert.match(after.name, /^\+7 ★1 /);
+  assert.ok(after.atk > before.atk && after.gs > before.gs && Math.abs(after.power / before.power - 1.05) < 1e-9);
+  assert.match(after.name, /^\+7 ★4 /);
   assert.equal((await T("item", "sword")).safe, true);
   await roll("star", .999999);
-  assert.match(await page.locator("#en-note").innerText(), /升星失敗，裝備沒有損壞。下次成功率 90%/);
-  assert.deepEqual([(await T("item", "sword")).star, (await T("item", "sword")).starFails, (await T("bag")).ori], [1, 1, 94]);
-  await roll("star", 0);
-  assert.equal((await T("item", "sword")).star, 2);
+  assert.match(await page.locator("#en-note").innerText(), /升星失敗，裝備沒有損壞。下次成功率 100%/);
+  assert.deepEqual([(await T("item", "sword")).star, (await T("item", "sword")).starFails, (await T("bag")).ori], [4, 1, 96], "失敗不掉星");
+  await roll("star", .999999);
+  assert.equal((await T("item", "sword")).star, 5);
 
   await roll("holes", .999999);
-  assert.equal((await T("item", "sword")).holeFails, 1);
-  await roll("holes", 0);
   let sword = await T("item", "sword");
   assert.deepEqual([sword.holes, sword.cards], [1, [4115, null, null, null, null]]);
   assert.match(await row("holes").innerText(), /已經到上限/);
+
+  // 洗鍊：先確認才扣材料，只換選定的那一條，而且一定是別的種類。
+  const old = await T("item", "sword"), money = await T("bag");
+  await row("reforge").locator('[data-line="1"]').click();
+  await page.locator("#npc-text").filter({ hasText: "原本這條會消失" }).waitFor();
+  await page.waitForTimeout(400);
+  await lab.shot(page, "enhance-reforge");
+  assert.deepEqual(await T("item", "sword"), old);
+  await page.locator("#npc-options button.primary").click();
+  sword = await T("item", "sword");
+  assert.notDeepEqual([sword.affixes[1].stat, sword.affixes[1].skill], [old.affixes[1].stat, old.affixes[1].skill]);
+  assert.deepEqual({ ...sword, affixes: 0 }, { ...old, affixes: 0 });
+  sword.affixes.forEach((affix, i) => { if (i !== 1) assert.deepEqual(affix, old.affixes[i]); });
+  assert.deepEqual(await T("bag"), { ...money, kafra: money.kafra - 2300, ori: money.ori - 2 });
+  assert.match(await page.locator("#en-note").innerText(), /洗鍊完成：.+/);
   await roll("refine", .999999);
   assert.equal((await T("item", "sword")).refineFails, 1);
   await lab.shot(page, "enhance-after");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /★2/, "鐵匠畫面要跟著更新");
+  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /★5/, "鐵匠畫面要跟著更新");
   assert.equal(await T("card", "sword"), null);
 
   // 重新載入不會把多打的孔收回。
   await load();
   sword = await T("item", "sword");
-  assert.deepEqual([sword.cards.length, sword.cards[4], sword.star, sword.holes], [5, 4115, 2, 1]);
+  assert.deepEqual([sword.cards.length, sword.cards[4], sword.star, sword.holes], [5, 4115, 5, 1]);
 
   // 匯出、改掉本機、再匯入。
   const select = async () => { await page.locator("#sp-play").click(); await page.locator("#charselect:not(.hidden)").waitFor(); };
@@ -78,7 +91,7 @@ try {
   await load(); await T("seed"); await select();
   await page.locator("#save-import-file").setInputFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(text) });
   await page.locator("#npc-options .primary").click();
-  await page.waitForFunction(() => window.enhanceTest?.item("sword")?.star === 2);
+  await page.waitForFunction(() => window.enhanceTest?.item("sword")?.star === 5);
   assert.deepEqual(await T("item", "sword"), sword);
 
   // 角色面板：裝備頁與背包都能打開，強化後畫面跟著更新；手機不可左右捲動。
@@ -91,12 +104,12 @@ try {
   await page.locator('#charpanel [data-slot="weapon"]').click();
   await page.locator("#cp-cur-enhance").click();
   await roll("star", 0);
-  assert.equal((await T("item", "sword")).star, 3);
+  assert.equal((await T("item", "sword")).star, 6);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
   await page.waitForTimeout(400); // 等淡入動畫結束
   await lab.shot(page, "enhance-phone");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /★3/);
+  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /★6/);
   await lab.shot(page, "enhance-gear");
   await page.locator('#charpanel [data-tab="inv"]').click();
   await page.locator('#cp-inventory [data-uid="ring"]').click();
@@ -107,7 +120,7 @@ try {
   await page.locator("#en-close").click();
 
   // 材料不夠時按鈕停用。
-  await T("seed", 10); await T("open", "sword");
+  await T("seed", 5); await T("open", "sword");
   assert.ok(await go("star").isDisabled()); assert.ok(await go("holes").count() === 0 || await go("holes").isDisabled());
   assert.deepEqual(lab.errors, []);
   console.log("content enhance browser: ok");

@@ -1,50 +1,70 @@
-// 升星與打洞：和精煉一樣，失敗只消耗材料，裝備、卡片、寶石與等級都不變。
-// 每失敗一次，這件裝備同一項的下次成功率 +10 個百分點，成功後歸零。舊存檔沒有這些欄位就當 0。
+// 升星、打洞、洗鍊。規則參考漢斯版，手續費依兩邊礦石的價差換算成五分之一。
+// 和漢斯版不同：升星失敗不掉星，改成每失敗一次下次成功率 +10 個百分點，成功後歸零；裝備、卡片與寶石都不會損壞。
+// 舊存檔沒有這些欄位就當 0。
 export const PITY = 10;
-/** 第 1～5 星：累計增加的裝備倍率、基本成功率（%）、卡普拉點、神之金屬／鋁的數量。 */
+export const STAR_POWER = 1.05; // 每星 ×1.05，逐星相乘，再和精煉倍率相乘
+/** 第 1～10 星：基本成功率（%）、卡普拉點、神之金屬（武器）／鋁（其他）的數量。 */
 export const STARS = Object.freeze([
-  { bonus: .05, rate: 100, kafra: 1000, ore: 2 },
-  { bonus: .10, rate: 80, kafra: 2500, ore: 4 },
-  { bonus: .16, rate: 60, kafra: 5000, ore: 6 },
-  { bonus: .23, rate: 40, kafra: 9000, ore: 8 },
-  { bonus: .30, rate: 30, kafra: 15000, ore: 10 },
+  ...[100, 100, 100, 100].map(rate => ({ rate, kafra: 10, ore: 2 })),
+  { rate: 90, kafra: 200, ore: 2 },
+  ...[80, 60].map(rate => ({ rate, kafra: 200, ore: 5 })),
+  ...[40, 30, 20].map(rate => ({ rate, kafra: 2300, ore: 5 })),
 ]);
-/** 多打的第 1、2 個卡片孔。 */
-export const HOLES = Object.freeze([
-  { rate: 70, kafra: 3000, ore: 5 },
-  { rate: 40, kafra: 12000, ore: 15 },
-]);
-/** 一件裝備的卡片孔總上限（原有＋多打的）。 */
-export const socketCap = slot => slot === "weapon" ? 5 : 3;
+export const REFORGE = Object.freeze({ kafra: 2300, ore: 2 });
+export const MAX_HOLES = 6;
 
-const KINDS = { star: { steps: STARS, fails: "starFails" }, holes: { steps: HOLES, fails: "holeFails" } };
+/** 卡片孔總上限（品質自帶＋打的）。 */
+export const socketCap = (slot, twoHanded = false) => slot === "weapon" ? twoHanded ? 6 : 5 : slot === "shield" ? 4 : 3;
+
 const whole = (value, max) => Number.isInteger(value) ? Math.min(max, Math.max(0, value)) : 0;
-
 export const stars = item => whole(item?.star, STARS.length);
-export const holes = item => whole(item?.holes, HOLES.length);
-export const starBonus = item => STARS[stars(item) - 1]?.bonus ?? 0;
-export const level = (item, kind) => kind === "star" ? stars(item) : holes(item);
-export const fails = (item, kind) => whole(item?.[KINDS[kind].fails], 9);
-export const enhanced = item => stars(item) > 0 || holes(item) > 0;
+export const holes = item => whole(item?.holes, MAX_HOLES);
+export const starFails = item => whole(item?.starFails, 9);
+export const starPower = item => STAR_POWER ** stars(item);
 
-/** 下一步的費用與實際成功率；已經到頂時回傳 null。def 是裝備定義。 */
-export function next(item, kind, def) {
-  if (!item || !def || def.starter) return null;
-  if (kind === "holes" && item.cards.length >= socketCap(def.slot)) return null;
-  const step = KINDS[kind].steps[level(item, kind)];
+/** 下一星的費用與實際成功率；到頂或不能升時回傳 null。 */
+export function nextStar(item, def) {
+  const step = def && !def.starter && STARS[stars(item)];
   if (!step) return null;
-  const chance = Math.min(100, step.rate + PITY * fails(item, kind));
-  return { ...step, level: level(item, kind) + 1, chance, triesLeft: 1 + Math.ceil((100 - chance) / PITY) };
+  const chance = Math.min(100, step.rate + PITY * starFails(item));
+  return { ...step, level: stars(item) + 1, chance, triesLeft: 1 + Math.ceil((100 - chance) / PITY) };
+}
+/** 下一個孔的費用，一定成功；孔越多越貴。 */
+export function nextHole(item, def, twoHanded = false) {
+  const count = item.cards.length + 1;
+  if (!def || def.starter || holes(item) >= MAX_HOLES || count > socketCap(def.slot, twoHanded)) return null;
+  return { kafra: 3000 * count, ore: 5 * count, level: count, chance: 100, triesLeft: 1 };
 }
 
-/** 做一次並直接改 item，回傳是否成功。材料由呼叫端檢查與扣除。 */
-export function attempt(item, kind, def, random = Math.random) {
-  const step = next(item, kind, def);
+/** 升星一次並直接改 item，回傳是否成功。材料由呼叫端檢查與扣除。 */
+export function starUp(item, def, random = Math.random) {
+  const step = nextStar(item, def);
   if (!step) return false;
-  const key = KINDS[kind].fails;
-  if (random() * 100 >= step.chance) { item[key] = fails(item, kind) + 1; return false; }
-  item[kind] = step.level;
-  delete item[key];
-  if (kind === "holes") item.cards = [...item.cards, null];
+  if (random() * 100 >= step.chance) { item.starFails = starFails(item) + 1; return false; }
+  item.star = step.level;
+  delete item.starFails;
   return true;
+}
+export function punch(item, def, twoHanded = false) {
+  if (!nextHole(item, def, twoHanded)) return false;
+  item.holes = holes(item) + 1;
+  item.cards = [...item.cards, null];
+  return true;
+}
+
+const key = affix => `${affix.stat}:${affix.skill ?? ""}`;
+/** 重抽第 index 條詞綴：roll() 產生一組同品質同階級的新詞綴，取同一個位置，一定換成別的種類，也不和其他條重複。
+    找不到就回傳 null，不改裝備。 */
+export function reforge(item, index, roll) {
+  const old = item.affixes?.[index];
+  if (!old) return null;
+  const taken = new Set(item.affixes.map(key));
+  for (let n = 0; n < 300; n++) {
+    const affix = roll()[index];
+    if (affix && !taken.has(key(affix))) {
+      item.affixes = item.affixes.map((entry, i) => i === index ? affix : entry);
+      return affix;
+    }
+  }
+  return null;
 }

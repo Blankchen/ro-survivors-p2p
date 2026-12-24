@@ -1,47 +1,61 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { attempt, HOLES, holes, next, socketCap, STARS, starBonus, stars } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
+import { holes, nextHole, nextStar, punch, reforge, socketCap, STARS, starPower, stars, starUp } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
 import { sanitizeInspectProfile } from "../ro-survivors-frontend-2026-12-02/standalone-town-inspect-protocol.js";
 
-const weapon = { slot: "weapon" }, ring = { slot: "acc" }, worst = () => .999999, best = () => 0;
+const weapon = { slot: "weapon" }, ring = { slot: "acc" }, worst = () => .999999;
 const piece = more => ({ uid: "a", itemId: 1101, cards: [4001, null], jewels: ["x"], quality: 3, refine: 7, ...more });
 
-test("the worst rolls still succeed exactly when the counter reaches 100%, and only the counter changes", () => {
-  for (const [kind, steps, key] of [["star", STARS, "starFails"], ["holes", HOLES, "holeFails"]]) steps.forEach((_, done) => {
-    const start = piece(done ? { [kind]: done } : {}), item = structuredClone(start), most = next(item, kind, weapon).triesLeft;
+test("the worst rolls still gain a star exactly when the counter reaches 100%, and a failure only moves the counter", () => {
+  STARS.forEach((_, done) => {
+    const start = piece({ star: done }), item = structuredClone(start), most = nextStar(item, ring).triesLeft;
     for (let k = 1; k < most; k++) {
-      assert.equal(attempt(item, kind, weapon, worst), false);
-      assert.deepEqual(item, { ...start, [key]: k });
+      assert.equal(starUp(item, ring, worst), false);
+      assert.deepEqual(item, { ...start, starFails: k });
     }
-    assert.equal(next(item, kind, weapon).chance, 100);
-    assert.equal(attempt(item, kind, weapon, worst), true);
-    assert.deepEqual(item, { ...start, [kind]: done + 1, ...(kind === "holes" ? { cards: [4001, null, null] } : {}) });
+    assert.equal(starUp(item, ring, worst), true);
+    assert.deepEqual(item, { ...start, star: done + 1 });
   });
+  assert.equal(nextStar(piece({ star: 10 }), ring), null);
+  assert.ok(Math.abs(starPower(piece({ star: 10 })) - 1.05 ** 10) < 1e-12);
 });
 
-test("stars stop at five; sockets stop at two extra or the slot's total", () => {
-  const item = piece();
-  for (let k = 0; k < 9; k++) attempt(item, "star", ring, best);
-  assert.equal(stars(item), 5); assert.equal(starBonus(item), .3); assert.equal(next(item, "star", ring), null);
-  for (const [def, from, to] of [[weapon, 0, 2], [weapon, 3, 5], [weapon, 4, 5], [ring, 0, 2], [ring, 2, 3]]) {
-    const gear = piece({ cards: Array(from).fill(null) });
-    for (let k = 0; k < 9; k++) attempt(gear, "holes", def, best);
-    assert.equal(gear.cards.length, to); assert.equal(holes(gear), to - from); assert.ok(to <= socketCap(def.slot));
+test("sockets always open, up to the total for the slot", () => {
+  for (const [def, two, cap] of [[weapon, true, 6], [weapon, false, 5], [{ slot: "shield" }, false, 4], [ring, false, 3]]) {
+    assert.equal(socketCap(def.slot, two), cap);
+    for (let from = 0; from <= cap; from++) {
+      const gear = piece({ cards: Array(from).fill(4001) });
+      while (punch(gear, def, two));
+      assert.equal(gear.cards.length, cap); assert.equal(holes(gear), cap - from);
+      assert.deepEqual(gear.cards.slice(0, from), Array(from).fill(4001));
+    }
   }
+  assert.ok(nextHole(piece({ cards: [null, null] }), weapon).kafra > nextHole(piece({ cards: [] }), weapon).kafra);
+});
+
+test("reforging swaps only the chosen line for a type the piece does not have", () => {
+  const item = piece({ affixes: [{ stat: "str", value: 1 }, { stat: "crit", value: 2 }, { stat: "skill", skill: "bash", value: 3 }] }), start = structuredClone(item);
+  const rolls = [["str", "crit"], ["agi", "str"], ["agi", "hp"]].map(list => list.map(stat => ({ stat, value: 9 })));
+  assert.deepEqual(reforge(item, 1, () => rolls.shift()), { stat: "hp", value: 9 });
+  assert.deepEqual(item.affixes, [start.affixes[0], { stat: "hp", value: 9 }, start.affixes[2]]);
+  const same = structuredClone(start);
+  assert.equal(reforge(same, 2, () => start.affixes), null); assert.equal(reforge(same, 7, () => start.affixes), null);
+  assert.deepEqual(same, start, "抽不到別的種類時不改裝備");
+  start.affixes[2].skill = "magnum";
+  assert.equal(reforge(same, 2, () => start.affixes).skill, "magnum", "技能詞綴可以換成別的技能");
 });
 
 test("starting gear is refused; missing or broken values count as zero", () => {
-  const item = piece();
-  assert.equal(attempt(item, "star", { slot: "weapon", starter: true }, best), false);
+  const item = piece(), def = { slot: "weapon", starter: true };
+  assert.equal(starUp(item, def, () => 0), false); assert.equal(punch(item, def), false);
   assert.deepEqual(item, piece());
-  for (const star of [undefined, null, -1, 1.5, "3", NaN]) assert.equal(starBonus(piece({ star })), 0);
-  assert.equal(stars(piece({ star: 99 })), 5);
+  for (const star of [undefined, null, -1, 1.5, "3", NaN]) assert.equal(starPower(piece({ star })), 1);
+  assert.equal(stars(piece({ star: 99 })), 10);
 });
 
-test("another player can inspect a five-socket weapon with its stars", () => {
-  const gear = { slot: "weapon", itemId: 1101, cards: [4001, null, null, null, 4002], star: 4, refine: 10 };
-  const profile = gear => sanitizeInspectProfile({ level: 99, jobLevel: 70, stats: {}, talents: {}, gear: [gear] });
-  const shown = profile(gear)?.gear?.[0];
-  assert.equal(shown.star, 4); assert.equal(shown.cards.length, 5);
-  assert.equal(profile({ ...gear, star: 6 })?.gear?.[0]?.star, undefined);
+test("another player can inspect a six-socket weapon with its stars", () => {
+  const gear = { slot: "weapon", itemId: 1101, cards: [4001, null, null, null, null, 4002], star: 10, refine: 10 };
+  const shown = gear => sanitizeInspectProfile({ level: 99, jobLevel: 70, stats: {}, talents: {}, gear: [gear] })?.gear?.[0];
+  assert.equal(shown(gear).star, 10); assert.equal(shown(gear).cards.length, 6);
+  assert.equal(shown({ ...gear, star: 11 })?.star, undefined);
 });
