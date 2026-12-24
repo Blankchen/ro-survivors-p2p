@@ -92,7 +92,9 @@ try {
   if (crash) { host.goto("chrome://crash").catch(() => {}); } else await host.close({ runBeforeUnload: false });
   people = rest;
   await all(p => p.waitForFunction(() => testGame.world().coop.mates.size === 1, null, { timeout: 25000 }));
-  say(`host ${mode}d; the others noticed after ${Date.now() - gone} ms`);
+  const delay = Date.now() - gone;
+  say(`host ${mode}d; the others noticed after ${delay} ms`);
+  assert.ok(delay < 4500, `the change of host took ${delay} ms`);
   const after = await all(view);
   console.log(JSON.stringify(after));
   assert.equal(after.filter(v => v.host).length, 1);

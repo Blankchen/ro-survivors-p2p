@@ -22,7 +22,7 @@ const scenario = (name, run) => test(name, async () => {
 // Wait until every message has arrived and nobody has anything left to say.
 let travelling = 0;
 const settle = async () => { for (let quiet = 0; quiet < 20; quiet = travelling ? 0 : quiet + 1) await 0; };
-const pass = async seconds => { for (let i = 0; i < seconds; i++) { mock.timers.tick(1000); await settle(); } };
+const pass = async seconds => { for (let i = 0; i < seconds * 4; i++) { mock.timers.tick(250); await settle(); } };
 
 // An in-memory network. Messages are copied and stay in order on each link,
 // while every link has its own, changing delay.
@@ -174,6 +174,36 @@ scenario("mesh: losing the room host does not disturb a battle hosted by somebod
   rest[0].battle.run.send({ k: "over", win: true });
   await settle();
   assert.equal(rest[1].battle.data.length, 1);
+  net.end();
+});
+
+scenario("mesh: a host that stalls for 2.5 seconds keeps the room", async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(lead, rest);
+  await pass(Math.abs(random % 4) / 4); // Stall at any moment between two beats.
+  const { gid, epoch } = lead.mesh.info;
+  lead.frozen = true;
+  for (let i = 0; i < 10; i++) {
+    await pass(0.25);
+    for (const n of rest) assert.equal(n.mesh.info.orphaned, false, n.key);
+  }
+  lead.frozen = false;
+  await pass(5);
+  assert.equal(one(list), lead);
+  assert.deepEqual([lead.mesh.info.gid, lead.mesh.info.epoch], [gid, epoch]);
+  for (const n of list) { assert.equal(n.battle.host, lead.me); assert.equal(n.battle.mates.size, 2); }
+  net.end();
+});
+
+scenario("mesh: a crashed host is replaced within 4.5 seconds", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c"]);
+  await pass(Math.abs(random % 4) / 4);
+  net.crash(lead);
+  await pass(4.25);
+  one(rest);
+  for (const n of rest) assert.equal(n.mesh.info.orphaned, false, n.key);
   net.end();
 });
 

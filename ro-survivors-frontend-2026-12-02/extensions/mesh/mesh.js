@@ -11,7 +11,11 @@ import { PARTY_LIMIT, validatePartyProfile, validateSharedPartyLoot } from "../.
 // gid   identifies a room, and survives a change of lead.
 // epoch grows by one for each lead of the same room, so that a lead that was
 //       only frozen notices that it has been replaced.
-export const TIMING = { beat: 1000, silent: 6000, orphan: 9000, join: 3000 };
+//
+// A lead may stall for 2.5 s (loading, garbage collection) without being
+// replaced: `silent` also covers one beat before the stall and some delay.
+// A crash is noticed after at most `silent` plus one beat.
+export const TIMING = { beat: 500, silent: 3500, orphan: 9000, join: 3000, check: 3000 };
 
 const text = (v, max = 64) => typeof v === "string" && v.length > 0 && v.length <= max;
 const int = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -44,7 +48,7 @@ export function readState(s) {
 export function createMesh({ self, post, notify = () => {}, onUpdate = () => {}, timing = TIMING, now = Date.now }) {
   const links = new Map(); // key -> { live, heard, gid, epoch, lead, size, up }
   let gid, epoch, lead, state, room = null, endpoints = new Map();
-  let beats = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now();
+  let checked = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now();
 
   const live = key => links.get(key)?.live === true;
   const send = (key, m) => { if (live(key)) post(key, m); };
@@ -257,7 +261,10 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
     for (const [key, link] of links) if (link.live && now() - link.heard > timing.silent) down(key);
     beat();
     // Make sure that the lead still has a seat for this browser.
-    if (++beats % 3 === 0 && lead !== self && orphaned === null) send(lead, { t: "here", g: gid, check: true });
+    if (now() - checked >= timing.check && lead !== self && orphaned === null) {
+      checked = now();
+      send(lead, { t: "here", g: gid, check: true });
+    }
     for (const key of links.keys()) consider(key);
     elect();
   }
