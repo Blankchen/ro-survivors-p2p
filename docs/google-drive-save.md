@@ -10,7 +10,7 @@
 2. 在 **Google Auth Platform** 填 **Branding**：App 名稱、支援信箱、開發者聯絡信箱。首頁填遊戲網址，隱私權政策填 `<遊戲網址>google-drive-privacy.html`。
 3. **Audience** 選 **External**。
 4. **Data Access** 加入 `https://www.googleapis.com/auth/drive.appdata`，不要加其他權限。
-5. **Clients** 建立 **Web application**。**Authorized JavaScript origins** 只填網域，例如 `https://<帳號>.github.io`，不含後面的路徑。不需要填 redirect URI。
+5. **Clients** 建立 **Web application**。**Authorized JavaScript origins** 只填網域，例如 `https://<帳號>.github.io`，不含後面的路徑。**Authorized redirect URIs** 填完整的遊戲網址，例如 `https://<帳號>.github.io/<repo>/`，結尾的斜線不能少；加到主畫面的版本靠它跳回遊戲。
 6. 把用戶端 ID 填進 `google-drive-config.json` 的 `clientId`。它是公開資訊；**client secret 不要放進來**，用不到。
 7. 自己測試時，在 Audience 把帳號加入 **Test users**。測試模式最多 100 人、授權 7 天到期；要給更多人用，按 **Publish app**。
 
@@ -27,7 +27,7 @@
 
 ## 限制
 
-- 加到手機主畫面的版本，Google 登入視窗能不能正常返回要在實機確認。LINE、Facebook 等 App 的內建瀏覽器不能登入 Google，請改用 Safari 或 Chrome。
+- 加到手機主畫面的版本會整頁跳到 Google，登入後跳回遊戲，不另開視窗。它和 Safari 的登入狀態分開，第一次要輸入帳號。LINE、Facebook 等 App 的內建瀏覽器不能登入 Google，請改用 Safari 或 Chrome。
 - 同一網域下的其他網頁讀得到這個遊戲的本機存檔（瀏覽器的規則），但讀不到只在記憶體裡的 Google 授權。
 
 ## 測試

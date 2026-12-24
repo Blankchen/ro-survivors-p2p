@@ -1,7 +1,9 @@
 // Optional: keep the save in the player's own Google Drive. The copy in this
 // browser stays the one the game uses; see sync.js for how the two are compared.
 import {progressDigest} from "../../cloud-save-sync.js";
-import {createDrive, loadGoogle, signIn} from "./google.js";
+import {progressSaved} from "../../save-storage.js";
+import {createDrive, loadGoogle, scope, signIn} from "./google.js";
+import {inApp, leaveForGoogle, returned} from "./redirect.js";
 import {decide, outdated, sortFiles} from "./sync.js";
 
 const stateKey = "ro-survivors.drive.v1";
@@ -94,21 +96,35 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     if (canRestore() || dialog.open) open(); else update();
   }
 
+  async function leave(prompt) {
+    message = "正在前往 Google…";
+    update();
+    if (!await progressSaved()) {
+      message = "進度還沒存好，請稍候再按一次。";
+      return update();
+    }
+    leaveForGoogle(clientId, scope, prompt ?? (saved.used ? "" : "select_account"));
+  }
+  async function start(granted) {
+    token = granted;
+    generation++;
+    pending = null;
+    email = "";
+    drive.email().then(value => { email = value; update(); }).catch(() => {});
+    await sync(true);
+  }
+
   async function connect(prompt) {
     message = "";
     try {
+      if (inApp()) return await leave(prompt);
       if (!globalThis.google?.accounts?.oauth2) {
         message = "正在載入 Google 登入…";
         update();
         await loadGoogle();
         message = "";
       }
-      token = await signIn(clientId, prompt);
-      generation++;
-      pending = null;
-      email = "";
-      drive.email().then(value => { email = value; update(); }).catch(() => {});
-      await sync(true);
+      await start(await signIn(clientId, prompt));
     } catch (error) {
       console.warn("[drive] sign-in", error.message);
       message = problems[error.message] ?? "無法連上 Google，請檢查網路後再試一次。";
@@ -268,14 +284,18 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   window.addEventListener("online", () => { retryAt = 0; });
 
   const pressed = () => {
-    const ready = globalThis.google?.accounts?.oauth2;
+    const ready = inApp() || globalThis.google?.accounts?.oauth2;
     open();
     if (!connected() && saved.used && ready) void connect();
-    else if (!connected()) loadGoogle().catch(() => {});
+    else if (!connected() && !inApp()) loadGoogle().catch(() => {});
   };
   entry.onclick = select.onclick = pressed;
   // Loaded early so that one click can open the window. Nobody else contacts Google.
-  if (saved.used) loadGoogle().catch(() => {});
-  update();
+  if (saved.used && !inApp()) loadGoogle().catch(() => {});
+  // Coming back from Google. Show the panel, so that the result is visible.
+  const denied = returned && (returned.error ?? (returned.scope.split(" ").includes(scope) ? null : "scope_missing"));
+  if (denied) message = problems[denied] ?? "沒有連上 Google，請再試一次。";
+  if (returned) open(); else update();
+  if (returned && !denied) void start(returned);
   return () => { clearInterval(timer); dialog.remove(); entry.remove(); select.remove(); css.remove(); };
 }

@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 
 export function fakeGoogle() {
   const files = new Map(), log = [];
-  const google = { files, log, offline: false, expired: false, async attach(context) {
+  const google = { files, log, visits: [], deny: false, state: null, offline: false, expired: false, async attach(context) {
     await context.route(/^https:/, async route => {
       const request = route.request(), url = new URL(request.url()), method = request.method();
       if (url.href.startsWith("https://accounts.google.com/gsi/client")) return route.fulfill({ contentType: "text/javascript", body: `
@@ -11,6 +11,12 @@ export function fakeGoogle() {
           hasGrantedAllScopes: (r, s) => r.scope.includes(s),
           initTokenClient: o => ({ requestAccessToken() { window.signIns = (window.signIns ?? 0) + 1; setTimeout(() => window.denyGoogle ? o.error_callback({ type: "popup_closed" })
             : o.callback({ access_token: "test", expires_in: 3600, scope: o.scope }), 20); } }) } } };` });
+      if (url.href.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) {
+        google.visits.push(Object.fromEntries(url.searchParams));
+        const answer = google.deny ? { error: "access_denied" } : { access_token: "test", token_type: "Bearer", expires_in: 3600, scope: url.searchParams.get("scope") };
+        const back = url.searchParams.get("redirect_uri") + "#" + new URLSearchParams({ state: google.state ?? url.searchParams.get("state"), ...answer });
+        return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
+      }
       if (url.hostname !== "www.googleapis.com" || google.offline) return route.abort();
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
       const json = (body, status = 200) => route.fulfill({ status, headers: cors, json: body });

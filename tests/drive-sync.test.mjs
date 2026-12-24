@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { continues, decide, outdated, sortFiles } from "../ro-survivors-frontend-2026-12-02/extensions/drive/sync.js";
+import { readAnswer } from "../ro-survivors-frontend-2026-12-02/extensions/drive/redirect.js";
 import { backupReminder } from "../ro-survivors-frontend-2026-12-02/save-guard.js";
 
 const file = (n, digest, parent, more) => ({ id: "f" + n, digest, parent, createdTime: new Date(Date.UTC(2026, 11, 1) + n * 60000).toISOString(), ...more });
@@ -85,4 +86,13 @@ test("the backup reminder stays quiet for two weeks", () => {
   assert.match(backupReminder(0, now), /還沒有備份過/);
   assert.equal(backupReminder(now - 13 * day, now), "");
   assert.match(backupReminder(now - 15 * day, now), /15 天/);
+});
+
+test("only a recent answer to this browser's own request is accepted", () => {
+  const pending = { state: "s1", at: 1000 }, good = "#state=s1&access_token=t&expires_in=3600&scope=a%20b";
+  assert.deepEqual(readAnswer(good, pending, 2000), { value: "t", expires: 2000 + 3540000, scope: "a b" });
+  for (const [hash, asked, now] of [[good, null, 2000], [good, { state: "s2", at: 1000 }, 2000], [good, pending, 1000 + 16 * 60000], ["#access_token=t&expires_in=3600", {}, 2000]])
+    assert.equal(readAnswer(hash, asked, now), null);
+  assert.deepEqual(readAnswer("#state=s1&error=access_denied", pending, 2000), { error: "access_denied" });
+  assert.deepEqual(readAnswer("#state=s1&access_token=t", pending, 2000), { error: "unknown" });
 });
