@@ -35,6 +35,16 @@ function gear(value) {
   return item;
 }
 
+// The third job is one nested record; the viewer checks its talents again (extensions/content/jobs/state.js).
+function inspectThirdJob(value) {
+  if (!record(value) || typeof value.id !== "string" || !/^[a-z][a-z_]{0,31}$/.test(value.id)) return {};
+  const level = int(value.level, 1, 70), spec = int(value.spec, 0, 2), talents = {};
+  if (!level) return {};
+  for (const [key, rank] of Object.entries(record(value.talents) ? value.talents : {}).slice(0, 40))
+    if (/^[a-z_]{1,32}\.[0-2]\.[a-z0-9]{2,4}$/.test(key) && int(rank, 1, 5)) talents[key] = rank;
+  return { thirdJob: { id: value.id, level, exp: 0, ...(spec === undefined ? {} : { spec }), talents } };
+}
+
 export function sanitizeInspectProfile(value) {
   if (!record(value) || !record(value.stats) || !record(value.talents) || !Array.isArray(value.gear) || value.gear.length > INSPECT_SLOTS.length) return null;
   const level = int(value.level, 1, 999), jobLevel = int(value.jobLevel, 1, 999);
@@ -56,6 +66,7 @@ export function sanitizeInspectProfile(value) {
   const profile = {level, jobLevel, stats, talents, gear:items,
     record:{stage:int(source.stage, 0, 999) ?? 0, bestLevel:count(source.bestLevel), wins:count(source.wins), runs:count(source.runs), totalKills:count(source.totalKills), mvps:count(source.mvps)},
     ...(advancedJob ? {advancedJob} : {}),
+    ...inspectThirdJob(value.thirdJob),
     ...(typeof value.gs === "number" && Number.isFinite(value.gs) && value.gs >= 0 ? {gs:Math.min(Math.round(value.gs), 1e9)} : {})};
   return JSON.stringify(profile).length <= MAX_INSPECT_JSON ? profile : null;
 }
