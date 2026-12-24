@@ -3,7 +3,7 @@ const mood = (tint, fog, fogAmount, wisp, extra = {}) => ({ tint, fog, fogAmount
   void: fog.reduce((n, c) => n * 256 + Math.round(c * 90), 0), lightRadius: 420, lightBoost: 1.3, noVignette: true, ...extra });
 export const MOODS = {
   dusk: mood([.72, .66, .9], [.13, .1, .24], .42, 0x7b6bb8),
-  nether: mood([.58, .74, .86], [.06, .14, .2], .5, 0x5fa8b8, { wispAlpha: .6 }),
+  nether: mood([.92, .58, 1.12], [.12, .14, .24], .56, 0x7fa8c8, { wispAlpha: .7 }),
   violet: mood([.78, .66, .98], [.16, .08, .28], .36, 0xa070d8),
   rose: mood([.98, .7, .92], [.3, .1, .26], .34, 0xe080c0),
   ember: mood([1.08, .72, .56], [.34, .1, .03], .42, 0xff7a38),
