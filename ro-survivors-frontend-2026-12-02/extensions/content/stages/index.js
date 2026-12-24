@@ -207,6 +207,7 @@ export async function installStages(engine) {
     plan,
     // 進入戰鬥：套用色調。
     enter(game) {
+      if (game.script?.guests) game.stageTick = () => this.tick(game); // 主程式每次更新波次時呼叫
       const mood = game.script?.mood;
       if (!mood || typeof mood !== "object" || game.gloom || game.endless) return;
       game.gloom = new engine.Gloom(game.world3d, mood, game.map.fires);

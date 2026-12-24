@@ -2931,7 +2931,7 @@ tick(e){var t;hm(this.runCtx);const pyramidX=this.player.x,pyramidY=this.player.
       this.events.onAnnounce("★ " + d("¡{name} ha aparecido!", { name: d(Xe[rareMob.id].name) }));
     }
   }
-  stageContent?.tick(this);
+  this.stageTick?.();
   // A horde can coincide with the 6:00 wave. Keep both MVP names visible.
   if (labPair) announceBiolabPair(this, labPair[0].def.id);
   if(this.bossArena&&!this.script.keepWaves||this.spawnHold||this.time<this.lullUntil)return;const i=this.enemies.reduce((h,m)=>h+(m.dead?0:1),0),r=this.waveTime<rM&&!this.script.arena&&!this.script.fullStart?lM+(1-lM)*(this.waveTime/rM):1,l=this.difficulty.count*((this.raid?.scale??this.coop?.partyScale())?.count??1);const escortElapsed=this.glastStory?.phase==="escort" ? this.time-(this.glastStory.escortDeadline-180) : Infinity;
