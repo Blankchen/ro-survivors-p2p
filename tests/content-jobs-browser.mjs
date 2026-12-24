@@ -89,6 +89,22 @@ try {
   say("ignition break dps", damage);
   assert.ok(damage.full > damage.bare * 1.5);
 
+  // 擊倒時重置冷卻：施放當下就擊倒也要有效。
+  const cooldown = await page.evaluate(async () => {
+    const game = await jobsLab.battle(jobsLab.hero("rune_knight", { third: 0 }), 3), id = "third_ignition_break", left = [];
+    for (const flag of [0, 1]) {
+      jobsLab.reset(game, [id], 0);
+      game.stats.ext["third.refresh." + id] = flag;
+      for (const e of game.labMobs) e.hp = 1;
+      const w = game.weapons.find(w => w.id === id);
+      w.timer = 0;
+      for (let i = 0; i < 4; i++) { game.state = "playing"; game.step(0.05); }
+      left.push(w.timer);
+    }
+    return left;
+  });
+  assert.ok(cooldown[0] > 3 && cooldown[1] <= 0.3, JSON.stringify(cooldown));
+
   // ── 六招 ──
   for (const i of [0, 1, 2]) for (const row of await page.evaluate(i => jobsLab.castAll("rune_knight", i), i))
     assert.ok(row.casts > 0 && (row.damage > 0 || row.buffs.length > 0), JSON.stringify(row));
