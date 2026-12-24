@@ -32,7 +32,8 @@ export default {
   tune: {
     c4_biolab: { mood: "sick" },
     // 原本四種有三種是遠程，補兩種近戰實驗體，最後一波才不會只剩彈幕。
-    c4_biolab3: { monsters: ["howard_alt_eisen", "margaretha_sorin", "wickebine_tres", "cecil_damon", "kathryne_keyron", "egnigem_cenia"] },
+    // 這張地圖套紅色調會變成一片秋天草地，實驗體也看不清楚，改用冷色。
+    c4_biolab3: { mood: "nether", monsters: ["howard_alt_eisen", "margaretha_sorin", "wickebine_tres", "cecil_damon", "kathryne_keyron", "egnigem_cenia"] },
     c4f_dongzhi: { mood: "moon" },
   },
   skills: k => ({
