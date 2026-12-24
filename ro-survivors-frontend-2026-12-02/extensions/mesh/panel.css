@@ -1,0 +1,24 @@
+#ro-mesh {
+  width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); box-sizing: border-box;
+  border: 1px solid var(--ro-border, #506a95); border-radius: 12px; padding: 0; margin: auto;
+  color: var(--ro-text, #243959); background: #f8faff; box-shadow: 0 12px 40px #12274760;
+  font: 15px/1.55 system-ui, sans-serif; user-select: text;
+}
+#ro-mesh::backdrop { background: #11213c99; }
+#ro-mesh [hidden] { display: none !important; }
+#ro-mesh header { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; }
+#mesh-close { border: 0; font-size: 24px; color: inherit; background: none; cursor: pointer; width: 36px; }
+#ro-mesh section { padding: 14px 18px 18px; }
+#ro-mesh p { margin: 0 0 12px; }
+#ro-mesh label { display: block; font-weight: 600; }
+#ro-mesh input {
+  display: block; width: 100%; box-sizing: border-box; border-radius: 6px; padding: 8px; margin: 5px 0 10px;
+  border: 1px solid #90a5c4; background: white; color: #1f345a; font: 20px/1.4 monospace; text-transform: uppercase;
+}
+#ro-mesh small { display: block; margin-bottom: 12px; font-size: 13px; color: #774018; }
+#mesh-shown { font: 700 22px/1.3 monospace; margin-left: 6px; }
+#ro-mesh .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#ro-mesh .actions button { flex: 1; margin: 0; white-space: nowrap; min-height: 42px; }
+#mesh-note:not(:empty) { margin: 12px 0 0; color: #355984; font-weight: 600; }
+#mesh-note:empty { display: none; }
+#lobby-place #mesh-manage { pointer-events: auto; margin: 4px 0 0; }

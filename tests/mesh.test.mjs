@@ -1,0 +1,232 @@
+import { test, mock } from "node:test";
+import assert from "node:assert/strict";
+import { PARTY_DEFAULT_TRIP as trip } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
+import { createMesh, readState } from "../ro-survivors-frontend-2026-12-02/extensions/mesh/mesh.js";
+
+const avatar = name => ({ name, look: { job: "swordsman", gender: "m" }, x: 1, y: 2, f: 0 });
+mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
+// Room ids decide which room wins, so every scenario runs with many of them.
+let random = 1;
+mock.method(crypto, "randomUUID", () => {
+  const hex = () => { random = Math.imul(random ^ random >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((random ^ random >>> 13) >>> 0).toString(16).padStart(8, "0"); };
+  const s = hex() + hex() + hex() + hex();
+  return [s.slice(0, 8), s.slice(8, 12), s.slice(12, 16), s.slice(16, 20), s.slice(20)].join("-");
+});
+const SEEDS = Number(process.env.MESH_SEEDS ?? 100);
+const scenario = (name, run) => test(name, async () => {
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    random = seed * 7919;
+    try { await run(); } catch (error) { error.message = `seed ${seed}: ${error.message}`; throw error; }
+  }
+});
+// Wait until every message has arrived and nobody has anything left to say.
+let travelling = 0;
+const settle = async () => { for (let quiet = 0; quiet < 20; quiet = travelling ? 0 : quiet + 1) await 0; };
+const pass = async seconds => { for (let i = 0; i < seconds; i++) { mock.timers.tick(1000); await settle(); } };
+
+// An in-memory network. Messages are copied and stay in order on each link,
+// while every link has its own, changing delay.
+function network() {
+  const nodes = new Map(), cut = new Set(), queues = new Map();
+  const pair = (a, b) => [a, b].sort().join("|");
+  const linked = (a, b) => nodes.has(a) && nodes.has(b) && !nodes.get(a).frozen && !nodes.get(b).frozen && !cut.has(pair(a, b));
+  function add(key, name = "Player " + key) {
+    const node = { key, frozen: false, events: [], notes: [], battles: [] };
+    node.mesh = createMesh({ self: key, notify: t => node.notes.push(t), post(to, m) {
+      const copy = JSON.stringify(m);
+      let hops = 1 + (parseInt(crypto.randomUUID().slice(0, 4), 16) % 12);
+      travelling++;
+      queues.set(key + to, (queues.get(key + to) ?? Promise.resolve()).then(async () => {
+        while (hops--) await 0;
+        travelling--;
+        if (linked(key, to)) nodes.get(to).mesh.receive(key, JSON.parse(copy));
+      }));
+    } });
+    const log = type => (...args) => node.events.push([type, ...args]);
+    node.enter = () => node.mesh.client.attach(Network => {
+      node.view = new Network(() => avatar(name), {
+        welcome: (me, players) => { node.me = me; node.others = new Set(players.map(p => p.id)); },
+        join: p => node.others.add(p.id), leave: id => node.others.delete(id),
+        party: team => { node.team = team; }, status: log("status"), partyAsk: () => node.view.send({ t: "partyReply", ok: true }),
+        partyCheck: () => node.view.send({ t: "partyReady", ok: true }), partyCheckEnd: log("cancel"),
+        moves: log("moves"), look: log("look"), chat: log("chat"), emote: log("emote"),
+      });
+      return { blocked: () => null, start(link, room) {
+        const battle = { room, host: room.leader, data: [], loot: [], mates: new Set() };
+        battle.run = link.createRunLink({
+          welcome: (me, host, mates) => { battle.online = true; for (const p of mates) battle.mates.add(p.id); },
+          status() {}, join: p => battle.mates.add(p.id), leave: id => battle.mates.delete(id),
+          host: id => { battle.host = id; }, data: (from, d) => battle.data.push([from, d]),
+          loot: d => battle.loot.push(d), chat() {}, fatal: t => { battle.fatal = t; },
+        });
+        node.battle = battle;
+      } };
+    });
+    for (const other of nodes.values()) { other.mesh.connect(key); node.mesh.connect(other.key); }
+    nodes.set(key, node);
+    return node;
+  }
+  return {
+    add, nodes, cut: (a, b) => cut.add(pair(a, b)), heal: () => cut.clear(),
+    // The tab is gone without a word: only silence tells the others.
+    crash(node) { nodes.delete(node.key); node.mesh.close(); },
+    // The tab is closed normally and the channel reports it at once.
+    leave(node) { node.mesh.close(); nodes.delete(node.key); for (const n of nodes.values()) n.mesh.disconnect(node.key); },
+    end() { for (const n of nodes.values()) n.mesh.close(); },
+  };
+}
+const leads = list => new Set(list.map(n => n.mesh.info.lead));
+const one = list => {
+  assert.equal(leads(list).size, 1, JSON.stringify(list.map(n => [n.key, n.mesh.info])));
+  assert.equal(new Set(list.map(n => n.mesh.info.gid)).size, 1);
+  for (const n of list) assert.equal(n.mesh.info.size, list.length);
+  return list.find(n => n.mesh.info.lead === n.key);
+};
+async function team(net, names) {
+  const list = names.map(n => net.add(n));
+  await pass(5);
+  const lead = one(list);
+  for (const n of list) n.enter();
+  await pass(1);
+  for (const n of list) assert.equal(n.others.size, list.length - 1);
+  return { list, lead, rest: list.filter(n => n !== lead) };
+}
+async function fight(captain, mates) {
+  for (const m of mates) { captain.view.send({ t: "partyInvite", id: m.me }); await pass(1); }
+  assert.equal(captain.team?.members.length, mates.length + 1);
+  captain.view.send({ t: "partyGo", trip });
+  await pass(1);
+  for (const n of [captain, ...mates]) assert.ok(n.battle?.online, n.key);
+}
+
+scenario("mesh: browsers that open the same code at once end up in a single room", async () => {
+  const net = network();
+  const list = [..."hbfaecgd"].map(k => net.add(k));
+  await pass(8);
+  one(list);
+  const extra = net.add("z");
+  await pass(8);
+  assert.equal(extra.mesh.info.size, 1);
+  assert.match(extra.notes[0], /已滿/);
+  net.end();
+});
+
+for (const how of ["leave", "crash"]) scenario(`mesh: the plaza and the battle survive when the host disappears (${how})`, async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(lead, rest);
+  lead.battle.run.send({ k: "win", secs: 1 });
+  await settle();
+  assert.equal(rest[0].battle.data.length, 1);
+  net[how](lead);
+  await pass(how === "leave" ? 1 : 8);
+  const next = one(rest);
+  // The battle may be led by either of them, as long as both agree.
+  const fighter = rest.find(n => n.me === rest[0].battle.host), mate = rest.find(n => n !== fighter);
+  assert.ok(fighter);
+  for (const n of rest) {
+    assert.equal(n.battle.host, fighter.me);
+    assert.equal(n.battle.mates.has(lead.me), false);
+    assert.equal(n.battle.fatal, undefined);
+  }
+  fighter.battle.run.send({ k: "over", win: true });
+  mate.battle.run.send({ k: "hits", h: [[1, 10]] });
+  await settle();
+  assert.deepEqual(mate.battle.data.at(-1), [fighter.me, { k: "over", win: true }]);
+  assert.deepEqual(fighter.battle.data.at(-1), [mate.me, { k: "hits", h: [[1, 10]] }]);
+  // The code still admits people after its creator has gone.
+  const fourth = net.add("d");
+  await pass(4);
+  fourth.enter();
+  for (const n of rest) { n.mesh.client.busy && n.battle.run.close(); }
+  for (const n of rest) n.enter();
+  await pass(2);
+  one([...rest, fourth]);
+  assert.equal(fourth.others.size, 2);
+  assert.equal(next.team.members.length, 2);
+  net.end();
+});
+
+scenario("mesh: hosts can disappear one after another until a single player is left fighting", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(lead, rest);
+  net.crash(lead);
+  await pass(9);
+  const next = one(rest), last = rest.find(n => n !== next);
+  net.crash(next);
+  await pass(9);
+  one([last]);
+  assert.equal(last.battle.host, last.me);
+  assert.equal(last.battle.mates.size, 0);
+  assert.equal(last.battle.fatal, undefined);
+  net.end();
+});
+
+scenario("mesh: losing the room host does not disturb a battle hosted by somebody else", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(rest[0], [rest[1]]);
+  net.crash(lead);
+  await pass(8);
+  one(rest);
+  assert.equal(rest[1].battle.host, rest[0].me);
+  rest[0].battle.run.send({ k: "over", win: true });
+  await settle();
+  assert.equal(rest[1].battle.data.length, 1);
+  net.end();
+});
+
+scenario("mesh: a host that was only frozen returns as an ordinary member", async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c"]);
+  lead.frozen = true;
+  await pass(8);
+  assert.notEqual(one(rest), lead);
+  lead.frozen = false;
+  await pass(8);
+  assert.notEqual(one(list), lead);
+  for (const n of list) assert.equal(n.others.size, 2, n.key);
+  net.end();
+});
+
+scenario("mesh: a member that loses only its link to the host does not steal the room", async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c"]);
+  net.cut(lead.key, rest[0].key);
+  await pass(8);
+  assert.equal(rest[1].mesh.info.lead, lead.key);
+  await pass(8);
+  net.heal();
+  await pass(12);
+  one(list);
+  for (const n of list) assert.equal(n.others.size, 2, n.key);
+  net.end();
+});
+
+scenario("mesh: a split room lets both battles finish and merges afterwards", async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(lead, rest);
+  for (const n of rest) net.cut(lead.key, n.key);
+  await pass(9);
+  one(rest); one([lead]);
+  net.heal();
+  await pass(5);
+  assert.ok(lead.mesh.client.busy);
+  assert.equal(lead.mesh.info.size, 1);
+  lead.battle.run.close();
+  lead.enter();
+  await pass(6);
+  one(list);
+  net.end();
+});
+
+test("mesh: snapshots from other players are rebuilt from known fields", () => {
+  const seat = (id, key) => ({ id, key, present: true, stats: {}, profile: avatar("Al" + id), position: { x: 1, y: 1, f: 0 }, secret: 1 });
+  const good = { sequence: 2, seats: [seat(1, "a"), seat(2, "b")], teams: [{ leader: 1, members: [1, 2] }], runs: [] };
+  assert.equal(JSON.stringify(readState(good)).includes("secret"), false);
+  for (const bad of [null, {}, { ...good, sequence: 1 }, { ...good, seats: [seat(1, "a"), seat(1, "b")] },
+    { ...good, teams: [{ leader: 3, members: [1, 2] }] }, { ...good, runs: [{ id: "x", host: 9, members: [1], ready: [] }] }])
+    assert.equal(readState(bad), null);
+});

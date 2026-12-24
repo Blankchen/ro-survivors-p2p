@@ -1,0 +1,116 @@
+import { MAX_PLAYERS } from "../p2p/room.js";
+import { openRoom, newCode, readCode, showCode, CODE_LENGTH } from "./network.js";
+
+export function createPanel(entry) {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("./panel.css", import.meta.url).href;
+  document.head.append(css);
+  const dialog = document.createElement("dialog");
+  dialog.id = "ro-mesh";
+  dialog.lang = "zh-Hant";
+  dialog.setAttribute("aria-labelledby", "mesh-title");
+  // Fixed, local markup. Codes, errors and player data never become HTML.
+  dialog.innerHTML = [
+    '<header class="ro-title"><strong id="mesh-title">房號連線</strong><button type="button" aria-label="關閉" id="mesh-close">×</button></header>',
+    '<section><p id="mesh-status" role="status"></p>',
+    '<form id="mesh-form">',
+    `<label>房號<input id="mesh-code" maxlength="${CODE_LENGTH + 6}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+    '<small>⚠️ 房內成員可能取得你的 IP，請只把房號給信任的朋友。配對會使用公開的 Nostr 中繼站與 STUN，遊戲資料則直接互傳。</small>',
+    '<div class="actions"><button class="ro-btn primary" id="mesh-join">加入房間</button><button type="button" class="ro-btn" id="mesh-new">建立新房間</button></div></form>',
+    '<div id="mesh-room" hidden><p>房號 <strong id="mesh-shown"></strong></p>',
+    '<div class="actions"><button class="ro-btn" id="mesh-copy">複製房號</button><button class="ro-btn" id="mesh-leave">離開房間</button><button class="ro-btn primary" id="mesh-done">完成</button></div></div>',
+    '<p id="mesh-note" aria-live="polite"></p></section>',
+  ].join("");
+  document.body.append(dialog);
+  const get = key => dialog.querySelector("#mesh-" + key);
+  let net, info, code, opening = 0, plazaButton;
+  const note = text => { get("note").textContent = text; };
+  const notify = text => { note(text); if (!dialog.open) dialog.showModal(); };
+  function update() {
+    const busy = opening > 0 && !net;
+    const title = !net ? "房號連線（免主機）" : info?.orphaned ? "更換主機中…" : `房間 ${info.size}/${MAX_PLAYERS} 人`;
+    entry.textContent = title;
+    if (plazaButton) plazaButton.textContent = net ? title : "房間已關閉";
+    get("form").hidden = busy || !!net || !!plazaButton;
+    get("room").hidden = !net;
+    get("shown").textContent = code ? showCode(code) : "";
+    get("status").textContent = busy ? "正在開啟…"
+      : net ? title + (info.isLead ? "。目前由你的瀏覽器擔任主機" : "。目前由其他成員擔任主機") + "，任何人離線都會自動換人接手。"
+      : plazaButton ? "已離開房間，請回首頁重新連線。" : "輸入朋友給的房號，或建立新房間。";
+  }
+  function leave() {
+    opening = 0;
+    const old = net;
+    net = info = code = null;
+    old?.close();
+    update();
+  }
+  async function enter(value) {
+    if (net || opening) return;
+    if (!globalThis.RTCPeerConnection || !crypto.subtle) return note("請使用支援 WebRTC 的瀏覽器，並透過 HTTPS 或本機開啟。");
+    const turn = opening = Date.now();
+    note(""); update();
+    try {
+      const opened = await openRoom(value, {
+        notify,
+        onUpdate(next) {
+          const lost = info && !info.isLead && next.isLead && next.size < info.size;
+          info = next;
+          if (lost) note("原本的主機離線，已由你的瀏覽器接手。");
+          if (net) update();
+        },
+        onError(error) {
+          console.warn("[mesh]", error.code);
+          if (error.code === "peer-connect-failed") note("找到一位成員，但雙方網路無法直連。可換個網路再試。");
+        },
+      });
+      if (opening !== turn) return void opened.close();
+      net = opened;
+      code = value;
+      const { size, lead, orphaned } = net.mesh.info;
+      info ??= { size, orphaned, isLead: true, lead };
+      note("把房號傳給朋友即可加入。按「完成」後開始遊戲，在噴泉廣場會合。");
+    } catch (error) {
+      console.warn("[mesh]", error);
+      note("無法開啟房間，請檢查網路後再試。");
+    }
+    opening = 0;
+    update();
+  }
+  get("form").onsubmit = e => {
+    e.preventDefault();
+    const value = readCode(get("code").value);
+    if (value) enter(value); else note(`房號是 ${CODE_LENGTH} 個英文或數字，請檢查是否打錯。`);
+  };
+  get("new").onclick = () => enter(newCode());
+  get("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(showCode(code)); note("已複製房號。"); }
+    catch { note("無法自動複製，請手動抄下房號。"); }
+  };
+  get("leave").onclick = () => { leave(); dialog.close(); };
+  get("close").onclick = get("done").onclick = () => dialog.close();
+  dialog.onkeydown = dialog.onkeyup = e => e.stopPropagation();
+  const open = () => { note(""); update(); dialog.showModal(); };
+  window.addEventListener("pagehide", leave);
+  update();
+  return {
+    open,
+    get info() { return net?.mesh.info; },
+    attach(usePlaza) {
+      if (!net) return;
+      net.mesh.client.attach(usePlaza);
+      plazaButton = document.createElement("button");
+      plazaButton.className = "ro-btn small";
+      plazaButton.id = "mesh-manage";
+      plazaButton.onclick = open;
+      document.getElementById("lobby-place").append(plazaButton);
+      update();
+      return () => { dialog.close(); plazaButton.remove(); plazaButton = null; update(); };
+    },
+    destroy() {
+      window.removeEventListener("pagehide", leave);
+      leave(); dialog.remove(); css.remove();
+    },
+  };
+}

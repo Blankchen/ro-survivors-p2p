@@ -108,6 +108,8 @@ class OfflineHandler(SimpleHTTPRequestHandler):
             origin = f"{parsed.scheme}://{parsed.netloc}"
             websocket = origin.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
             policy = policy.replace("connect-src 'self'", f"connect-src 'self' {origin} {websocket}", 1)
+        if getattr(self.server, "allow_relays", False):
+            policy = policy.replace("connect-src 'self'", "connect-src 'self' wss:", 1)
         self.send_header("Content-Security-Policy", policy)
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("X-DNS-Prefetch-Control", "off")
@@ -203,6 +205,7 @@ def main():
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="本機連接埠，預設為 8765")
     parser.add_argument("--no-browser", action="store_true", help="只啟動伺服器")
     parser.add_argument("--rooms-url", help="允許指定的 loopback 聊天室服務供本機開發")
+    parser.add_argument("--allow-relays", action="store_true", help="允許連線到公開中繼站，供「房號連線」配對")
     parser.add_argument("--party-server", help="本機測試用的獨立組隊服務網址")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
@@ -236,6 +239,7 @@ def main():
         server = OfflineServer((HOST, args.port), handler)
         server.rooms_origin = rooms_origin
         server.party_server_url = args.party_server
+        server.allow_relays = args.allow_relays
         server.service_worker = service_worker
     except OSError as error:
         url = f"http://{HOST}:{args.port}/"

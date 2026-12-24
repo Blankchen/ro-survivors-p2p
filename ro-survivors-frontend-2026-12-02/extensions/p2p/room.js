@@ -18,7 +18,9 @@ export const battleData = (data, leader) => validateBattleData(data)
 
 // A seat belongs to a single authenticated data channel. Names are display
 // data only. A dropped channel loses its seat, even during an expedition.
-export function createRoom() {
+// `onChange` and `onLoot` let the room-code mesh replicate the room to every
+// member, so any of them can `restore` it when the current host disappears.
+export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
   const seats = new Map();
   let sequence = 0, closed = false;
   const active = () => [...seats.values()].filter(p => p.present);
@@ -88,8 +90,10 @@ export function createRoom() {
     const run = p.run;
     if (m.run !== run.id) return;
     if (m.t === "return") return endRun(p);
-    if (m.t === "loaded" && !run.ready.has(p)) {
-      p.send({ t: "welcomeRun", run: run.id, host: run.host.id, ids: [...run.ready].map(q => q.id) });
+    if (m.t === "loaded") {
+      // Repeated after a host change, in case the first answer was lost.
+      p.send({ t: "welcomeRun", run: run.id, host: run.host.id, ids: [...run.ready].filter(q => q !== p).map(q => q.id) });
+      if (run.ready.has(p)) return;
       broadcast(run.ready, { t: "joined", run: run.id, from: p.id });
       run.ready.add(p);
       for (const d of run.loot.values()) p.send({ t: "loot", run: run.id, d });
@@ -105,6 +109,7 @@ export function createRoom() {
       const d = validateSharedPartyLoot(m.d);
       if (!d || run.loot.has(d.id) || run.loot.size >= 4096) return;
       run.loot.set(d.id, d);
+      onLoot(run.id, d);
       broadcast(run.ready, { t: "loot", run: run.id, d });
     } else if (m.t === "chat") chat(p, m, run.ready);
   }
@@ -115,9 +120,20 @@ export function createRoom() {
     broadcast(recipients, { t: "chat", id: p.id, name: p.profile.name, ch: p.run ? "party" : m.ch, text, run: p.run?.id });
   }
   function receive(p, m) {
+    handle(p, m);
+    if (m && !["move", "chat", "emote", "packet", "loot"].includes(m.t)) onChange();
+  }
+  function handle(p, m) {
     if (!m || closed || !seats.has(p.id)) return;
+    // Entering the plaza means the battle is over, even if "return" was lost.
+    if (p.run && m.t === "enter") endRun(p);
     if (p.run) return battle(p, m);
-    if (m.t === "enter" && !p.present) {
+    if (m.t === "enter" && p.present) {
+      p.send({ t: "welcome", id: p.id, players: active().filter(q => q !== p).map(publicPlayer) });
+      if (p.team) publish(p.team); else p.send({ t: "party", members: [] });
+      return;
+    }
+    if (m.t === "enter") {
       const profile = validatePartyProfile(m), pos = position(m);
       if (!profile || !pos) return p.send({ t: "invalid" });
       if ([...seats.values()].some(q => q !== p && q.profile?.name.toLowerCase() === profile.name.toLowerCase()))
@@ -205,18 +221,63 @@ export function createRoom() {
         checkReady(team);
     }
   }
+  const endpoint = p => ({
+    receive: m => receive(p, m),
+    drop() {
+      if (!seats.delete(p.id)) return;
+      hide(p); endRun(p); leave(p);
+      onChange();
+    },
+  });
   return {
-    add(send) {
+    add(send, key) {
       if (closed || seats.size >= MAX_PLAYERS) throw Error("房間已滿或已關閉。");
-      const p = { id: ++sequence, send, present: false, lastChat: 0, stats: stats() };
+      const p = { id: ++sequence, key, send, present: false, lastChat: 0, stats: stats() };
       seats.set(p.id, p);
+      onChange();
+      return endpoint(p);
+    },
+    // Everything a successor needs, as plain data. Pending invitations and
+    // ready checks are short-lived and are simply cancelled on a host change.
+    snapshot() {
+      const list = [...seats.values()], ids = set => [...set].map(p => p.id);
+      const teams = new Set(list.map(p => p.team).filter(Boolean));
+      const runs = new Set(list.map(p => p.run).filter(Boolean));
       return {
-        receive: m => receive(p, m),
-        drop() {
-          if (!seats.delete(p.id)) return;
-          hide(p); endRun(p); leave(p);
-        },
+        sequence,
+        seats: list.map(({ id, key, present, profile, position, stats }) => ({ id, key, present, profile, position, stats })),
+        teams: [...teams].map(t => ({ leader: t.leader.id, members: ids(t.members) })),
+        runs: [...runs].map(r => ({ id: r.id, host: r.host.id, members: ids(r.members), ready: ids(r.ready), loot: [...r.loot.values()] })),
       };
+    },
+    // Rebuild a snapshot. `sendFor(key)` returns null for a member that is no
+    // longer reachable; that seat is dropped, which tells everybody else and
+    // hands its battle and team to a remaining member.
+    restore(state, sendFor) {
+      if (closed || seats.size) throw Error("房間已經有成員。");
+      const result = new Map(), missing = [];
+      sequence = state.sequence;
+      for (const { id, key, present, profile, position, stats } of state.seats) {
+        const send = sendFor(key);
+        const p = { id, key, present, profile, position, stats, send: send ?? (() => {}), lastChat: 0 };
+        seats.set(id, p);
+        if (send) result.set(key, endpoint(p)); else missing.push(endpoint(p));
+      }
+      const find = list => list.map(id => seats.get(id));
+      for (const t of state.teams) {
+        const team = { members: find(t.members), leader: seats.get(t.leader) };
+        for (const p of team.members) p.team = team;
+      }
+      for (const r of state.runs) {
+        const run = { id: r.id, members: new Set(find(r.members)), host: seats.get(r.host),
+          ready: new Set(find(r.ready)), loot: new Map(r.loot.map(d => [d.id, d])) };
+        for (const p of run.members) p.run = run;
+      }
+      for (const peer of missing) peer.drop();
+      for (const team of new Set([...seats.values()].map(p => p.team).filter(Boolean)))
+        broadcast(team.members, { t: "cancel" });
+      onChange();
+      return result;
     },
     close() {
       closed = true;

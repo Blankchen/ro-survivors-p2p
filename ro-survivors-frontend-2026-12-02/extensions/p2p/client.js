@@ -68,6 +68,8 @@ function battleClient(room, me, send, release) {
   return {
     me, close, get closed() { return closed; },
     backToLobby: () => false,
+    // The room has a new host. Only an unanswered request must be repeated.
+    retry() { if (!online && !closed && handlers) write({ t: "loaded" }); },
     disconnected() {
       close();
       handlers?.fatal("私人房間連線已中斷。");
@@ -144,6 +146,22 @@ export function createClient(send, notify) {
             on.party(null);
             on.partyCheckEnd("cancel");
             on.status("offline");
+          };
+          // The room has a new host, whose copy may be slightly older than what
+          // this player has seen. Enter again to get the current plaza.
+          this.retry = () => {
+            if (disposed) return;
+            this.online = false;
+            const packet = command({ ...presence(), t: "enter" });
+            if (packet) send(packet);
+          };
+          // Moved to another room: same plaza, new identity.
+          this.rejoin = () => {
+            this.online = false;
+            team = approved = offered = null;
+            on.party(null);
+            on.partyCheckEnd("cancel");
+            this.retry();
           };
           this.send = action => {
             if (!this.online || disposed || closed) return false;
@@ -226,6 +244,9 @@ export function createClient(send, notify) {
         }
       });
     },
+    get busy() { return !!battle; },
+    retry() { if (battle) battle.retry(); else view?.retry(); },
+    rejoin() { view?.rejoin(); },
     receive(m) {
       if (closed || !m) return;
       if (battle) battle.receive(m);
