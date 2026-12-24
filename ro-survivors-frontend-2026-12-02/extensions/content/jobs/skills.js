@@ -100,6 +100,7 @@ export function createThirdSkills(kit) {
         impact(at, lift = 30, size = 1) { effect(() => fx.impact(at.x, at.y, lift, size)); },
         beam(from, to, color = skill.color, width = 6, ms = 260) { effect(() => fx.beam(game, from, to, color, width, ms)); },
         slash(at, size, angle = 0, color = skill.color, sweep = Math.PI * 1.4, ms = 300) { effect(() => fx.slash(game, at, size, angle, sweep, color, ms)); },
+        fan(angle, length, degrees, color = skill.color) { effect(() => fx.cone(game, origin.x, origin.y, length, angle, degrees * Math.PI / 360, color)); },
         shake(seconds = 0.12, power = 3) { if (!visualOnly) game.shake(seconds, power); },
         sound(name) { sound(name); },
         // ── 時間 ──
