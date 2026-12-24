@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { verifyClockTowerCards } from "./clock-tower-cards-browser.mjs";
 
 await mkdir("test-results", {recursive:true});
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], {
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], {
   cwd: fileURLToPath(new URL("../", import.meta.url)),
 });
 let browser;

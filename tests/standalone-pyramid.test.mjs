@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { damageEase } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { restoreBossFury } from "../ro-survivors-frontend-2026-12-02/standalone-boss-fury.js";
 import { restorePyramidCombat } from "../ro-survivors-frontend-2026-12-02/standalone-stage-state.js";
 import { PYRAMID_MONSTERS, PYRAMID_WAVES } from "../ro-survivors-frontend-2026-12-02/standalone-pyramid.js";
@@ -22,7 +23,7 @@ function fixture({ stage = "pyramid", mobDmg = 1, t3Boss = false } = {}) {
   const definitions = {};
   const context = {
     Q: def => { definitions[def.id] = def; }, Xe: definitions,
-    pyO: PYRAMID_WAVES,
+    pyO: PYRAMID_WAVES, damageEase, We: [],
     tb: 120, fr: 1e12, rM: 0, lM: 1, H: { music() {} }, d: text => text,
     qj: () => ({ hp: 1, damage: 1, gems: 1 }),
     restoreBossFury, restorePyramidCombat, pyramidStateAdapters: {},

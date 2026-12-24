@@ -1,0 +1,40 @@
+// 走位要有用：小怪近身攻擊有起手時間，離開就打不到；受傷後有短暫保護，不會同時被好幾隻疊著打。
+export const SWING = Object.freeze({ windup: .5, reach: 26 });
+export const GRACE = Object.freeze({ seconds: .7 });
+
+/** 小怪碰到玩家：先揮擊，時間到了人還在旁邊才算打中。 */
+export function swing(game, enemy) {
+  game.schedule(SWING.windup, () => {
+    const { player } = game;
+    if (enemy.dead || enemy.removed || player.dead || enemy.stopped(game.time) || enemy.blindUntil > game.time || game.hiddenUntil > game.time) return;
+    if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < enemy.def.radius + SWING.reach) game.hurtPlayer(enemy.damage, enemy);
+  });
+}
+
+/**
+ * 保護時間內再受傷，只扣比前一下多出來的部分，所以被小怪輕輕碰一下不能拿來擋大招。
+ * 對戰與討伐戰有自己的規則，不套用。
+ */
+export function afterGrace(game, loss) {
+  if (game.pvp || game.raid || !(loss > 0)) return loss;
+  if (game.graceUntil > game.time) {
+    const extra = Math.max(0, loss - game.graceLoss);
+    if (extra) game.graceLoss = loss;
+    return extra;
+  }
+  game.graceUntil = game.time + GRACE.seconds;
+  game.graceLoss = loss;
+  return loss;
+}
+
+/** 好幾隻首領同時在場時輪流出招，預告才看得完。討伐戰有自己的節奏，不套用。 */
+export const TURN = 2.4;
+const turns = new WeakMap();
+export function waitsTurn(game, boss) {
+  const last = turns.get(game);
+  return !game.raid && !!last && last.boss !== boss && !last.boss.dead && game.time - last.at < TURN && game.time >= last.at;
+}
+export function tookTurn(game, boss) { turns.set(game, { boss, at: game.time }); }
+
+/** 裝備分數剛達到門檻的角色也要撐得住：後段關卡的怪物傷害打折。 */
+export const damageEase = gsMin => gsMin >= 1000 ? .55 : gsMin >= 490 ? .65 : 1;

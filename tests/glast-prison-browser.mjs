@@ -12,7 +12,7 @@ const root = new URL("../", import.meta.url);
 const output = fileURLToPath(new URL("test-results/prison/", root));
 const preview = fileURLToPath(new URL("ro-survivors-frontend-2026-12-02/assets/stages/gl_prison1.jpg", root));
 await mkdir(output, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
 let browser;
 try {
   const url = await new Promise((resolve, reject) => {
