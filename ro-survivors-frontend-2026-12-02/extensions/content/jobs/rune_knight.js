@@ -4,7 +4,7 @@ export default {
   skills: {
     ignition_break: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], self: true, range: 190, radius: 195, count: 1,
-      power: 0.42, color: 0xff7a32, sound: "ef_magnumbreak",
+      power: 0.28, color: 0xff7a32, sound: "ef_magnumbreak",
       text: ["Slams a rune into the ground: a wide fire blast around you that throws enemies back. Extra hits blast again.",
         "把符文砸進地面，以自己為中心炸開大範圍火焰並擊退敵人。攻擊次數增加時會連續引爆。"],
       cast({ origin, radius, count, area, repeat, ring, str, sparks, shake, visualOnly, game }) {
@@ -35,13 +35,14 @@ export default {
       damage: 74, power: 1, color: 0xff5a26, sound: "ef_fireball",
       text: ["Breathes a cone of fire at the largest group. The healthier you are, the hotter it burns, up to +30% at full HP.",
         "朝敵人最密集的方向噴出扇形火焰。自己的 HP 越滿威力越高，滿血時 +30%。"],
-      cast({ game, point, origin, radius, cone, str, beam, sparks }) {
+      cast({ game, point, origin, radius, cone, fan, str, sparks }) {
         const vigor = 1 + 0.3 * Math.min(1, game.hp / game.stats.maxHp);
         const angle = cone(point, radius, 80, vigor);
-        for (let k = -2; k <= 2; k++) {
-          const a = angle + k * 0.3, tip = { x: origin.x + Math.cos(a) * radius, y: origin.y + Math.sin(a) * radius };
-          beam(origin, tip, k % 2 ? 0xffa03c : 0xff4a1e, 20, 460);
-          for (const r of [0.4, 0.75]) str(`str_firehit${1 + (k + 2) % 3}`, { x: origin.x + Math.cos(a) * radius * r, y: origin.y + Math.sin(a) * radius * r }, 0.7 + r * 0.6);
+        fan(angle, radius, 80, 0xff5a26);
+        // 越遠火焰越大、越散，看起來才像從口中噴出。
+        for (let step = 1; step <= 4; step++) for (let k = 0; k < step; k++) {
+          const a = angle + (k - (step - 1) / 2) * 0.36, r = radius * step * 0.23;
+          str(`str_firehit${1 + (step + k) % 3}`, { x: origin.x + Math.cos(a) * r, y: origin.y + Math.sin(a) * r }, 0.45 + step * 0.17);
         }
         sparks({ x: origin.x + Math.cos(angle) * radius * 0.6, y: origin.y + Math.sin(angle) * radius * 0.6 }, "tex_pok1", { n: 12, tint: 0xff8a3c, size: 0.6 });
       },
@@ -51,16 +52,16 @@ export default {
       color: 0xc9a2ff, sound: "baphomet_breath",
       text: ["A dragon's roar throws nearby enemies back, freezes regular ones in fear for 1 s and cuts their damage by 20% for 5 s.",
         "以龍的咆哮震開周圍敵人，一般敵人嚇得動彈不得 1 秒，5 秒內造成的傷害 −20%。"],
-      cast({ origin, radius, area, ring, str, mod, shake }) {
+      cast({ origin, radius, area, ring, sparks, mod, shake }) {
         for (const [k, color] of [0xc9a2ff, 0xffffff, 0x9f6cff].entries()) ring(origin, radius * (1 - k * 0.22), color, 380 + k * 120);
-        str("str_loud", origin, 1.2);
+        sparks(origin, "tex_alpha_center", { n: 14, tint: 0xc9a2ff, ms: 700, size: 0.5 });
         shake(0.2, 4);
         area(origin, 1, { stun: 1, stunChance: 1, weaken: Math.max(0.2, mod.hit.weaken ?? 0), weakenTime: 5, knock: 200 });
       },
     },
     hundred_spear: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 300, radius: 95, count: 5, swing: true,
-      damage: 17, power: 1, color: 0xffe08a, sound: "ef_bash",
+      damage: 17, power: 0.78, color: 0xffe08a, sound: "ef_bash",
       text: ["Five lightning-fast thrusts at the strongest enemy in reach. Every thrust also deals half damage to enemies beside it.",
         "對範圍內最強的敵人瞬間連刺五槍，每一槍都波及旁邊的敵人，造成一半傷害。"],
       cast({ enemy, point, origin, count, radius, hit, area, repeat, beam, impact, sound, visualOnly }) {
@@ -76,7 +77,7 @@ export default {
     },
     wind_cutter: {
       type: "aoe", tags: ["physical", "melee", "area", "wind"], self: true, range: 150, radius: 160, count: 1, swing: true,
-      power: 0.28, color: 0x8effc4, sound: "sonicblow",
+      power: 0.18, color: 0x8effc4, sound: "sonicblow",
       text: ["Spins once with a wind-wrapped weapon, cutting everyone around you.", "揮舞纏繞著風的武器旋轉一圈，砍中身邊所有敵人。"],
       cast({ game, origin, radius, count, area, repeat, slash, str, random, visualOnly }) {
         repeat(count, 0.22, i => {
