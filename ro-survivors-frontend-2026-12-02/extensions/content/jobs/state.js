@@ -19,7 +19,7 @@ export function defineJob(id, data, layout, module = {}) {
   const names = module.talents ?? [];
   const def = {
     id, zh: data.zh, en: data.en, from: data.from, stage: DEFAULT_STAGE, hp: 0, ready: !!module.skills,
-    ...module.requires, outfit: module.outfit, grants: module.grants ?? [], hooks: module.hooks ?? {},
+    ...module.requires, outfit: module.outfit, names: module.names, grants: module.grants ?? [], hooks: module.hooks ?? {},
     skills: new Map(), branches: [], nodes: [],
   };
   for (const [key, wiki] of Object.entries(data.skills)) {
@@ -46,6 +46,9 @@ export function defineJob(id, data, layout, module = {}) {
   });
   return def;
 }
+
+/** 依性別的職業名稱；多數職業男女同名，不必寫 names。 */
+export const jobTitle = (def, gender) => def.names?.[gender] ?? def;
 
 export function registerJob(def) {
   defs.set(def.id, def);
