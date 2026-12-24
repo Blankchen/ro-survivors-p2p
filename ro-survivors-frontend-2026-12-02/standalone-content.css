@@ -935,3 +935,7 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
   #dark-lord-raid > div { gap:2px 6px }
 }
 #dark-lord-raid progress[hidden] { display:none }
+
+/* Many chapters: let the page buttons wrap instead of overflowing the side panel. */
+#stages .stg-toolbar { flex-wrap: wrap; }
+#stg-pages:not([hidden]) { flex-wrap: wrap; }
