@@ -86,7 +86,7 @@ try {
     return { got, run: [...w.runEggs] };
   });
   assert.ok(Object.values(eggs.got).every(Boolean), JSON.stringify(eggs));
-  assert.equal(eggs.run.length, before.shown.length + 1);
+  assert.equal(eggs.run.length, new Set([...before.shown, "medusa"]).size);
 
   // 3. 寶箱道具：每一種都從寶箱選取，能力真的改變，圖示不破。
   const items = await page.evaluate(async ids => {
