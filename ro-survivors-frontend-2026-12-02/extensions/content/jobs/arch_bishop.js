@@ -26,9 +26,9 @@ export default {
   skills: {
     adoramus: {
       type: "aoe", tags: ["magic", "area", "holy"], pick: "cluster", ground: true, range: 340, radius: 135, count: 4,
-      power: 0.24, color: 0xfff0a0, sound: "ef_signum",
-      text: ["Four columns of holy light fall on the largest group, blinding and slowing it. The enemy at the center takes full damage, others 35%. Each column burns hotter than the last; undead take +40%.",
-        "四道聖光接連降在最密集的敵群，使其致盲並緩速，後面的光柱威力逐道提高。中央的敵人承受全額傷害，其餘 35%。不死系受到的傷害 +40%。"],
+      power: 0.2, color: 0xfff0a0, sound: "ef_signum",
+      text: ["Four columns of holy light fall on the largest group, blinding and slowing it. The enemy at the center takes full damage, others 30%. Each column burns hotter than the last; undead take +40%.",
+        "四道聖光接連降在最密集的敵群，使其致盲並緩速，後面的光柱威力逐道提高。中央的敵人承受全額傷害，其餘 30%。不死系受到的傷害 +40%。"],
       cast(ctx) {
         const { point, radius, count, mod, area, repeat, ring, decal, sheet, random } = ctx;
         decal({ kind: "circle", x: point.x, y: point.y, r: radius }, count * 0.28 + 0.3);
@@ -37,15 +37,15 @@ export default {
           const a = random() * Math.PI * 2;
           pillar(ctx, { x: point.x + Math.cos(a) * radius * 0.35, y: point.y + Math.sin(a) * radius * 0.35 }, 30);
           ring(point, radius, i % 2 ? 0xffffff : 0xffe680, 340);
-          if (!ctx.visualOnly) area(point, focus(ctx, point, radius, i < 4 ? 0.85 + i * 0.1 : 0.7, 0.35), { ...UNDEAD, blind: 1 + (mod.hit.blind ?? 0), slow: 1 });
+          if (!ctx.visualOnly) area(point, focus(ctx, point, radius, i < 4 ? 0.85 + i * 0.1 : 0.7, 0.3), { ...UNDEAD, blind: 1 + (mod.hit.blind ?? 0), slow: 1 });
         });
       },
     },
     lauda_ramus: {
       type: "buff", tags: ["buff", "magic", "holy"], self: true, range: 420, duration: 12,
       color: 0xffe9a8, sound: "ef_angelus",
-      text: ["A hymn for the whole party: +13% damage and 25% faster casting for 12 s. You also gain +4% critical chance and shake off slows.",
-        "為全隊獻唱 12 秒：傷害 +13%、詠唱加快 25%。自己另外獲得暴擊率 +4%，並解除緩速。"],
+      text: ["A hymn for the whole party: +13% damage and 25% faster casting for 12 s. You also take 6% less damage and shake off slows.",
+        "為全隊獻唱 12 秒：傷害 +13%、詠唱加快 25%。自己受到的傷害 −6%，並解除緩速。"],
       cast(ctx) {
         const { game, origin, buff, ring, str, sheet, sparks, visualOnly } = ctx;
         ring(origin, 150, 0xffe9a8, 700);
@@ -55,12 +55,12 @@ export default {
         if (visualOnly) return;
         game.buffs.delete("slow");
         shareBuff(ctx, { blessing: 0.13, castHaste: 0.25 });
-        buff({ crit: 0.04 });
+        buff({ reduction: 0.06 });
       },
     },
     judex: {
       type: "single", tags: ["magic", "single", "burst", "holy"], pick: "strongest", range: 380, radius: 100, count: 3,
-      power: 0.23, color: 0xfff6c8, sound: "ef_signum",
+      power: 0.17, color: 0xfff6c8, sound: "ef_signum",
       text: ["Three rays of judgement strike the strongest enemy and deal half damage around it. When the target falls, the next ray judges another. Undead take +40%.",
         "三道審判之光劈向最強的敵人，並對周圍造成一半傷害。目標倒下後，剩下的光會改審判下一個。不死系受到的傷害 +40%。"],
       cast(ctx) {
@@ -78,7 +78,7 @@ export default {
     },
     oratio: {
       type: "control", tags: ["magic", "area", "holy"], pick: "cluster", ground: true, range: 340, radius: 175,
-      damage: 25, power: 1, color: 0xd9c8ff, sound: "ef_blessing",
+      damage: 18, power: 1, color: 0xd9c8ff, sound: "ef_blessing",
       text: ["A prayer over the largest group: for 6 s they take 10% more damage from everyone, and they are slowed for 2 s.",
         "對最密集的敵群祈禱：6 秒內任何人對他們造成的傷害 +10%，並緩速 2 秒。"],
       cast({ point, radius, mod, area, ring, decal, str, beam, sparks }) {

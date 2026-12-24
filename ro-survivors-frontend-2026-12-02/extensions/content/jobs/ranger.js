@@ -41,8 +41,8 @@ export default {
     arrow_storm: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], pick: "cluster", ground: true, range: 340, radius: 140, count: 3, swing: true,
       power: 1, color: 0xbdf07a, sound: "arrowstorm",
-      text: ["Three volleys of arrows. Each volley re-aims at the largest group, and the last one throws enemies back. The enemy at the center takes full damage, others 20%.",
-        "連射三波箭雨。每一波都會重新瞄準當下最密集的敵群，最後一波把敵人震退。落點中央的敵人承受全額傷害，其餘 20%。"],
+      text: ["Three volleys of arrows. Each volley re-aims at the largest group, and the last one throws enemies back. The enemy at the center takes full damage, others 12%.",
+        "連射三波箭雨。每一波都會重新瞄準當下最密集的敵群，最後一波把敵人震退。落點中央的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
         const { point, radius, count, area, repeat, ring, targets, visualOnly, shake } = ctx;
         repeat(count, 0.32, i => {
@@ -51,26 +51,26 @@ export default {
           arrowRain(ctx, at, radius, last ? 12 : 8, 0xc8f58a);
           if (last) shake(0.12, 3);
           // 天賦與升級卡追加的波次威力較低。
-          if (!visualOnly) area(at, focus(ctx, at, radius, i < 3 ? 1 : 0.6, 0.2), last ? { knock: 110 } : {});
+          if (!visualOnly) area(at, focus(ctx, at, radius, i < 3 ? 1 : 0.6, 0.12), last ? { knock: 110 } : {});
         });
       },
     },
     fear_breeze: {
       type: "buff", tags: ["buff", "physical", "neutral"], self: true, range: 380, duration: 12,
       color: 0x9dffb0, sound: "wx_wind1",
-      text: ["Wind guides your arrows for 12 s: +8% damage, +6% critical chance, and ranged physical hits have a 30% chance to loose an extra arrow for 45% damage.",
-        "風替你引導箭矢 12 秒：傷害 +8%、暴擊率 +6%，遠距物理攻擊命中時有 30% 機率再補一箭，造成 45% 傷害。"],
+      text: ["Wind guides your arrows for 12 s: +5% damage, +6% critical chance, and ranged physical hits have a 30% chance to loose an extra arrow for 45% damage.",
+        "風替你引導箭矢 12 秒：傷害 +5%、暴擊率 +6%，遠距物理攻擊命中時有 30% 機率再補一箭，造成 45% 傷害。"],
       cast({ origin, buff, ring, slash, str, sparks }) {
         ring(origin, 110, 0x9dffb0, 600);
         for (let k = 0; k < 3; k++) slash(origin, 60 + k * 24, k * 2.1, k % 2 ? 0xe6ffe0 : 0x7fe39a, Math.PI * 2, 480 + k * 120);
         str("str_windhit2", origin, 1.1);
         sparks(origin, "tex_agi_up", { n: 6, tint: 0xb9ffca, ms: 900, size: 0.4 });
-        buff({ damage: 0.08, crit: 0.06 });
+        buff({ damage: 0.05, crit: 0.06 });
       },
     },
     cluster_bomb: {
       type: "aoe", tags: ["physical", "ranged", "area", "fire"], pick: "cluster", range: 330, radius: 135, count: 1, swing: true,
-      power: 1.8, color: 0xff9440, sound: "ef_trapon",
+      power: 1.35, color: 0xff9440, sound: "ef_trapon",
       text: ["Throws a bomb at the largest group. The enemy at the center takes full damage, others 12%. Then four bomblets scatter, each dealing 8%. Extra bombs seek other groups.",
         "把炸彈丟進最密集的敵群，中央的敵人承受全額傷害，其餘 12% 並被炸飛；接著散出四顆子炸彈，各造成 8% 傷害。追加的炸彈會找別的敵群。"],
       cast(ctx) {
@@ -103,7 +103,7 @@ export default {
     },
     electric_shocker: {
       type: "control", tags: ["physical", "ranged", "area", "wind"], pick: "cluster", ground: true, range: 320, radius: 150, duration: 4,
-      damage: 14, power: 1.6, color: 0xffe75a, sound: "ef_trapon",
+      damage: 14, power: 1.5, color: 0xffe75a, sound: "ef_trapon",
       text: ["Plants an electric trap under the largest group. It holds regular enemies for 1.5 s, then shocks and slows everyone inside every half second for 4 s. The enemy nearest the coil takes full damage, others 12%.",
         "在最密集的敵群腳下埋設電網：先定住一般敵人 1.5 秒，之後 4 秒內每半秒電擊並緩速網內所有敵人。離線圈最近的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
@@ -120,7 +120,7 @@ export default {
     },
     warg_strike: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], pick: "strongest", range: 420, radius: 90, count: 2,
-      damage: 90, power: 0.52, color: 0xd9c8a4, sound: "wolf_attack",
+      damage: 90, power: 0.62, color: 0xd9c8a4, sound: "wolf_attack",
       text: ["Your warg pounces on the strongest enemy and bites twice. Bites have a 20% chance to stun and deal 75% beside the prey. Basic hits shorten its cooldown by 0.15 s.",
         "座狼撲向最強的敵人連咬兩口，20% 機率暈眩，並波及旁邊的敵人造成 75% 傷害。普通攻擊命中會讓冷卻縮短 0.15 秒。"],
       cast({ enemy, point, origin, count, mod, area, repeat, targets, beam, sheet, slash, impact, sound, visualOnly }) {
@@ -143,7 +143,7 @@ export default {
     },
     aimed_bolt: {
       type: "projectile", tags: ["physical", "ranged", "pierce", "neutral"], pick: "strongest", range: 440, castTime: 0.4, count: 1, swing: true,
-      power: 1, color: 0xfff1b0, sound: "hit_arrow",
+      power: 1.1, color: 0xfff1b0, sound: "hit_arrow",
       text: ["A heavy bolt through up to 3 enemies in line. Deals double damage to stunned or frozen enemies and +30% to slowed ones.",
         "瞄準後射出重箭，貫穿直線上最多 3 名敵人。目標暈眩或凍結時傷害加倍，緩速時 +30%。"],
       cast({ game, point, origin, count, repeat, around, hit, beam, impact, ring, shake }) {

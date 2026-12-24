@@ -52,7 +52,7 @@ test("arrow storm re-aims at the crowd and focuses its damage on the center", ()
   use("arrow_storm", game);
   assert.equal(game.hits.filter(h => h.e === c).length, 2);
   const first = game.hits.filter(h => h.at === 1);
-  near(Math.min(...first.map(h => h.damage)) / Math.max(...first.map(h => h.damage)), 0.2);
+  near(Math.min(...first.map(h => h.damage)) / Math.max(...first.map(h => h.damage)), 0.12);
 });
 
 test("cluster bomb scatters bomblets after the blast", () => {

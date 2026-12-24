@@ -32,7 +32,7 @@ export default {
   skills: {
     severe_rainstorm: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], pick: "cluster", ground: true, range: 340, radius: 115, count: 10, swing: true,
-      power: 0.27, color: 0xffd76a, sound: "arrowstorm",
+      power: 0.21, color: 0xffd76a, sound: "arrowstorm",
       text: ["Ten quick waves of arrows pour from a storm cloud that drifts after the nearest enemies. The enemy at its center takes full damage, others 20%.",
         "召來一團箭雨雲，連續降下十波箭矢；雨雲會慢慢飄向最近的敵人。雲心下的敵人承受全額傷害，其餘 20%。"],
       cast(ctx) {
@@ -116,7 +116,7 @@ export default {
     },
     reverberation: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], pick: "cluster", ground: true, range: 340, radius: 140, count: 2,
-      damage: 60, power: 1, color: 0xc8a0ff, sound: "bell_ding",
+      damage: 60, power: 0.85, color: 0xc8a0ff, sound: "bell_ding",
       text: ["Plants a humming instrument in the largest group. Its first burst drags enemies in and may stun them (20%); the last one deals +40% and blows them away. The enemy beside it takes full damage, others 35%.",
         "在最密集的敵群中放下共鳴樂器。前面的音爆把敵人拉進中心，20% 機率暈眩；最後一次傷害 +40% 並把敵人炸開。離樂器最近的敵人承受全額傷害，其餘 35%。"],
       cast(ctx) {
@@ -138,7 +138,7 @@ export default {
     },
     metallic_sound: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], pick: "strongest", range: 380, count: 2,
-      power: 0.31, color: 0xe6e6ff, sound: "ef_lightbolt",
+      power: 0.27, color: 0xe6e6ff, sound: "ef_lightbolt",
       text: ["Two piercing metal notes at the strongest enemy, each louder than the last. Stunned enemies take +50%, and the target deals 10% less damage for 5 s.",
         "對最強的敵人彈出兩個刺耳的金屬音，後一個比前一個更響。目標暈眩時傷害 +50%；5 秒內目標造成的傷害 −10%。"],
       cast(ctx) {
