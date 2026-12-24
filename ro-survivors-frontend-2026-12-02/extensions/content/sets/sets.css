@@ -1,0 +1,16 @@
+/* 說明視窗與裝備面板裡的套裝件數、卡片特殊能力。 */
+.content-special { margin-top: 3px; line-height: 1.4; white-space: normal; }
+.content-special b { color: #b5651d; margin-right: 4px; }
+.content-special b::before { content: "★ "; }
+.content-special span { display: block; }
+.content-set { margin-top: 6px; padding: 5px 7px; border-radius: 5px; background: rgba(90, 120, 190, .13); line-height: 1.4; font-size: 12px; white-space: normal; }
+.content-set-count { font-weight: 700; }
+.content-set i { font-style: normal; font-weight: 700; }
+.content-set .on { color: #1f7a34; }
+.content-set .off { opacity: .62; }
+/* 卡片那一列原本是圖示加單行文字，能力說明換到下一行。 */
+.bon-card:has(.content-special) { flex-wrap: wrap; }
+.bon-card .content-special { flex-basis: 100%; }
+@media (max-width: 700px) {
+  .content-special, .content-set { font-size: 13px; }
+}

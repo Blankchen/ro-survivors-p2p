@@ -87,3 +87,12 @@ const mods = [p2p, fullarea, fieldStudy];
 - 以 `RO_STARTUP_RUNS=3 RO_STARTUP_MBPS=20 npm run test:startup` 重複量測。報告在 `test-results/startup.json`，單位為毫秒與位元組。量測階段預設停用 Service Worker，使用 Resource Timing 的 `encodedBodySize`，不含 HTTP 標頭及背景安裝流量。時間受機器負載影響，CI 只對資料量、請求數和載入階段設限。
 
 設定 `RO_STARTUP_WORKER=1` 可同時驗證首次安裝和接管。舊版的數據與量測條件見[冷啟動驗收](verification/startup.md)。
+
+## 套裝與卡片特殊能力
+
+規則資料在 [sets-rules.js](../ro-survivors-frontend-2026-12-02/extensions/content/data/sets-rules.js)，由 `node scripts/wiki/sets.mjs` 產生，請改 [sets-map.mjs](../scripts/wiki/sets-map.mjs) 後重跑，不要手改。執行時需以 `HANS_DATA`、`HANS_WIKI_JS` 指定原始資料的位置。
+
+- 規則只用物品 ID 對應。卡片或裝備登錄進遊戲的卡片表、裝備表後就會自動生效，不必另外接線。ID 不存在時該規則不作用。
+- 每張卡的 `parts`、每套的 `tiers[].parts` 是效果清單：`stat` 為固定數值，`if` 為條件加成，`on` 加 `do` 為觸發與效果，`mod` 強化其他成員卡。說明文字由同一份規則產生。
+- 效果由擁有者的遊戲計算，傷害走 `cardCounterDamage`，不會再觸發暴擊、吸血或其他卡片，組隊時只送出一次。玩家對戰與公會戰只套用固定數值。
+- 網址加上 `?nomod=sets` 可停用。
