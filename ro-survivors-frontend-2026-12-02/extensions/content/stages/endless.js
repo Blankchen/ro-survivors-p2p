@@ -85,6 +85,12 @@ const veil = (secs, strike) => (game, boss, ctx) => {
   return secs + 1;
 };
 
+// ---- 本章專用的波次 ----
+// rate 是出怪速度的倍率，要和 tune 的 hpMult 相抵；名單裡重複的怪物出現得比較多。
+// 時間分段與其他關卡相同：開場、暖身、中段、頭目前、MVP。
+const waves = (rate, ...pools) => [[0, 90, 1.5, 66], [90, 180, 2.2, 104], [180, 360, 3, 150], [360, 480, 3.9, 205], [480, 720, 4.5, 230]]
+  .map(([from, to, perSecond, maxAlive], i) => ({ from, to, pool: pools[i], perSecond: Number((perSecond * rate).toFixed(2)), maxAlive: Math.min(260, Math.round(maxAlive * rate)) }));
+
 const VIOLET = [.6, .3, .95], MOON = [.4, .55, 1], GREEN = [.4, .95, .45], GOLD = [1, .85, .35], RED = [1, .3, .25], STONE = [.75, .65, .45], TEAL = [.3, .9, .9];
 
 export default {
@@ -336,4 +342,31 @@ export default {
       ["時光倒流", "Rewind", 26, 640, mend(3, .04, VIOLET, k.pillars(6, 88, 1150, .35, 220, .24))],
     ],
   }),
+  // 每張關卡的怪群節奏。hpMult 是資料檔的數值乘上 1 ÷ rate 左右，整關的總血量不變。
+  tune: {
+    // 小波利與小妖精成群引路，馬妖和鱷魚人深入後才現身
+    bd1_ma_fild: { script: { waves: waves(1,
+      ["jejeling", "jejeling", "gremlin"], ["jejeling", "gremlin", "tiyanak"], ["jejeling", "tiyanak", "tikbalang", "gremlin", "alligator"],
+      ["tikbalang", "tikbalang", "alligator", "gremlin"], ["tikbalang", "alligator", "tiyanak", "gremlin", "gremlin"]) } },
+    // 重甲龜兵慢慢圍上來，風靈龜從外圈切入
+    bd1_ma_turtle: { hpMult: 3.03, script: { waves: waves(.85,
+      ["permeter", "solider"], ["permeter", "solider", "heater"], ["solider", "heater", "assaulter", "alligator"],
+      ["solider", "heater", "assaulter", "assaulter", "gremlin"], ["heater", "assaulter", "assaulter", "alligator", "solider"]) } },
+    // 病房裡先聽見嬰兒哭聲，之後才輪到會飛的
+    bd1_ma_hosp: { script: { waves: waves(1,
+      ["tiyanak", "tiyanak", "gremlin"], ["tiyanak", "wakwak", "gremlin"], ["tiyanak", "wakwak", "manananggal", "alligator"],
+      ["wakwak", "manananggal", "manananggal", "wakwak_giant_e"], ["wakwak", "manananggal", "wakwak_giant_e", "tiyanak", "tiyanak"]) } },
+    // 蟲潮：數量多三成，單隻較脆
+    bd1_marsh_b: { hpMult: 2.24, script: { waves: waves(1.3,
+      ["anopheles", "anopheles", "hunter_fly_b1"], ["anopheles", "hunter_fly_b1", "breeze"], ["anopheles", "hunter_fly_b1", "breeze", "demon_pungus", "wind_ghost_b1"],
+      ["anopheles", "hunter_fly_b1", "hunter_fly_b1", "harpy", "wind_ghost_b1"], ["anopheles", "anopheles", "hunter_fly_b1", "harpy", "demon_pungus", "wind_ghost_b1"]) } },
+    // 屍潮：慢而密，天使波利混在裡面
+    bd1_relic_f1: { hpMult: 2.47, script: { waves: waves(1.2,
+      ["ragged_zombie", "orc_zombie_b1", "ragged_zombie"], ["ragged_zombie", "orc_zombie_b1", "skel_worker"], ["orc_zombie_b1", "ragged_zombie", "skel_worker", "zombie_master", "angeling_b1"],
+      ["zombie_master", "ragged_zombie", "wraith_dead_b1", "skel_worker"], ["ragged_zombie", "orc_zombie_b1", "zombie_master", "wraith_dead_b1", "skel_worker", "angeling_b1"]) } },
+    // 停住的機關：會動的魔書與廢氣少，不會動的蛋與摩艾佔住走位
+    bd1_phant_f1: { script: { waves: waves(1,
+      ["deathword", "eggyra_b1", "noxious"], ["deathword", "noxious", "eggyra_b1", "megalith"], ["deathword", "noxious", "noxious", "stalactic_golem", "megalith"],
+      ["deathword", "deathword", "noxious", "stalactic_golem", "stalactic_golem"], ["deathword", "deathword", "noxious", "stalactic_golem", "eggyra_b1"]) } },
+  },
 };
