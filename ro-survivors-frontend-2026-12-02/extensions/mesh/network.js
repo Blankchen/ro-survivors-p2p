@@ -17,6 +17,7 @@ globalThis.WebSocket = new Proxy(globalThis.WebSocket, {
   },
 });
 const relays = () => [...sockets].some(s => s.readyState === 1);
+void runningVersion(); // Usually known before a room is opened.
 
 // No I, L, O, U, 0 or 1: codes are read aloud and typed on phones.
 const LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";

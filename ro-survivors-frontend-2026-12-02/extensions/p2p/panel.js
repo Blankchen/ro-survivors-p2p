@@ -33,6 +33,10 @@ export function createPanel(entry) {
   const get = key => dialog.querySelector("#p2p-" + key);
   let room, client, pending, joining, plazaButton, disposed = false;
   const peers = new Set();
+  // Known long before two people have exchanged their codes; "" until then.
+  let version = "";
+  const learn = () => { runningVersion().then(v => { version = v; }); };
+  learn();
   const note = text => { get("note").textContent = text; };
   const notify = text => { note(text); if (!dialog.open) dialog.showModal(); };
   function update() {
@@ -86,8 +90,7 @@ export function createPanel(entry) {
     let transport;
     try {
       if (!globalThis.RTCPeerConnection || !crypto.subtle) throw Error("請使用支援 WebRTC 的瀏覽器，並透過 HTTPS 或本機開啟。");
-      const version = await runningVersion();
-      if (pending || disposed || !dialog.open) return;
+      learn();
       transport = createTransport({
         open(send) {
           if (pending !== transport) return;
