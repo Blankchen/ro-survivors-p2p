@@ -75,6 +75,7 @@ import { towerSkillSelection } from "../standalone-tower-skills.js";
 import { createStandaloneTowerStore, StandaloneTowerError } from "../standalone-tower.js";
 import { createStandaloneTowerRuntime } from "../standalone-tower-runtime.js";
 import { battlePace } from "../standalone-battle-pace.js";
+import * as refining from "../extensions/content/items/refine.js";
 import { createPacks } from "../extensions/content/stages/packs.js";
 import { createStandaloneCollectionStore, showStandaloneCollection, createStandaloneWikiSection } from "../standalone-content.js";
 import { battlePrefsHtml, changeBattlePref, mountBattleControls, mountMinimapToggle, resetBattlePrefs, pickSkillDeity, wantsAutoDeity, wantsAutoSell } from "../standalone-battle-controls.js";
@@ -274,14 +275,14 @@ function applyEquippedJewels(keys, multiplier, character, mods, stats, descripti
     (descriptions[id] ??= []).push({ name: Yn(jewel), text: yi(jewel, multiplier) });
   }
 }
-const Ut={phracon:1010,emveretarcon:1011,oridecon:984,elunium:985,enrichedOridecon:7620,enrichedElunium:7619},hb={[Ut.phracon]:15,[Ut.emveretarcon]:40,[Ut.oridecon]:350,[Ut.elunium]:250},k_=[1101,1601,1701,1501,1201,1301,13101,1801],Ml=60,x_=[1,2,4,8,16,24],S_=1.35,q5=a=>S_**Math.max(0,Math.floor(a??1)-1);function M_(a){return!a||a.starter?0:(20+10*a.bonuses.length)*(a.rare?3:1)}function $_(a,e,t="weapon"){var n;if(!a)return 0;const s=(a*x_[e.quality??0]+15*(((n=e.affixes)==null?void 0:n.length)??0)+10*e.cards.length)*q5(e.tier);return Math.round(s*(1+E_(e.refine??0)))+C_(t,e.refine??0)}function E_(a){let e=0;for(let t=5;t<=Math.min(a,zs);t++)e+=t<=7?.08:.2;return e}function C_(a,e){let t=0;for(let s=1;s<=Math.min(e,zs);s++)t+=Math.floor(hb[pb(a,s)]/2);return t}const T_={normal:150,mini:3400,mvp:9e3};function A_(a,e){return Math.round(T_[a??"normal"]*q5(e))}const _5=.9,L_=(a,e)=>Math.min(a,e)>=Math.max(a,e)*_5-1e-9,zs=10,I5=[100,100,100,100,90,80,60,40,30,20];function R5(a){return!a||a.starter||a.slot==="acc"||a.slot==="head_mid"||a.slot==="head_low"?null:a.slot==="weapon"?"weapon":"armor"}function pb(a,e){return e<=4?Ut.phracon:e<=7?Ut.emveretarcon:a==="weapon"?Ut.oridecon:Ut.elunium}function ic(a){return I5[a-1]??0}function j_(){return I5.lastIndexOf(100)+1}const mb={[Ut.phracon]:"Refina cualquier pieza de +1 a +4",[Ut.emveretarcon]:"Refina cualquier pieza de +5 a +7",[Ut.oridecon]:"Refina armas de +8 a +10",[Ut.elunium]:"Refina armaduras, escudos, capas, calzado y cascos de +8 a +10",[Ut.enrichedOridecon]:"El herrero ya no lo usa",[Ut.enrichedElunium]:"El herrero ya no lo usa"},P_=[.04,.04,.04,.04,.06,.06,.06,.12,.12,.12];
+const Ut={phracon:1010,emveretarcon:1011,oridecon:984,elunium:985,enrichedOridecon:7620,enrichedElunium:7619},hb={[Ut.phracon]:15,[Ut.emveretarcon]:40,[Ut.oridecon]:350,[Ut.elunium]:250},k_=[1101,1601,1701,1501,1201,1301,13101,1801],Ml=60,x_=[1,2,4,8,16,24],S_=1.35,q5=a=>S_**Math.max(0,Math.floor(a??1)-1);function M_(a){return!a||a.starter?0:(20+10*a.bonuses.length)*(a.rare?3:1)}function $_(a,e,t="weapon"){var n;if(!a)return 0;const s=(a*x_[e.quality??0]+15*(((n=e.affixes)==null?void 0:n.length)??0)+10*e.cards.length)*q5(e.tier);return Math.round(s)+C_(t,e.refine??0)}function C_(a,e){let t=0;for(let s=1;s<=Math.min(e,zs);s++)t+=Math.floor(hb[pb(a,s)]/2);return t}const T_={normal:150,mini:3400,mvp:9e3};function A_(a,e){return Math.round(T_[a??"normal"]*q5(e))}const _5=.9,L_=(a,e)=>Math.min(a,e)>=Math.max(a,e)*_5-1e-9,zs=10,I5=refining.RATES;function R5(a){return!a||a.starter||a.slot==="acc"||a.slot==="head_mid"||a.slot==="head_low"?null:a.slot==="weapon"?"weapon":"armor"}function pb(a,e){return e<=4?Ut.phracon:e<=7?Ut.emveretarcon:a==="weapon"?Ut.oridecon:Ut.elunium}function ic(a){return I5[a-1]??0}function j_(){return I5.lastIndexOf(100)+1}const mb={[Ut.phracon]:"Refina cualquier pieza de +1 a +4",[Ut.emveretarcon]:"Refina cualquier pieza de +5 a +7",[Ut.oridecon]:"Refina armas de +8 a +10",[Ut.elunium]:"Refina armaduras, escudos, capas, calzado y cascos de +8 a +10",[Ut.enrichedOridecon]:"El herrero ya no lo usa",[Ut.enrichedElunium]:"El herrero ya no lo usa"},P_=[.04,.04,.04,.04,.06,.06,.06,.12,.12,.12];
 function B_(a){
   const item=Ae[a.itemId];
   if(!item||item.starter)return {atk:0,matk:0,def:0};
   const tier=Math.min(Math.max(4,En(a)),En(a)+(Du(a.itemId)?1:0));
   return equipmentBaseStats(item,tier,a.quality??0);
 }
-function kn(a,e=a.refine??0){const t=B_(a),s=ed(e);return{atk:Math.round(t.atk*s),matk:Math.round(t.matk*s),def:Math.round(t.def*s*10)/10}}function au(a){return R5(a)}function ed(a){return 1+P_.slice(0,Math.max(0,Math.min(zs,a??0))).reduce((e,t)=>e+t,0)}function Ri(a){var t;const e=ed(a.refine);return[...((t=Ae[a.itemId])==null?void 0:t.bonuses)??[],...ng(a.itemId,En(a)),...Vv(a.affixes)].map(s=>vL(s,e))}function ea(a){const e=to(a.itemId,vh(a.affixes));return a.refine?`+${a.refine} ${e}`:e}function D_(a){const e=a.refine??0;if(!au(Ae[a.itemId])||e>=zs)return!1;const t=Math.random()*100<ic(e+1);return t&&(a.refine=e+1),t}const bw="ro-survivors.pets.v1",Fo=[];function Ft(a,e,t,s,n,o){Fo.push({id:a,egg:e,acc:t,bonuses:s,from:n,...o})}Ft("poring",9001,10013,[eg(3),ar(.01)]);Ft("lunatic",9004,10007,[ar(.02),wh(.02)]);Ft("drops",9002,10013,[wh(.04)]);Ft("picky",9005,10012,[sg(2),wh(.02)]);Ft("savage_babe",9009,10015,[ag(2),Zf(40)]);Ft("baby_desert_wolf",9010,10003,[dl(2),Uv(.02)]);Ft("rocker",9011,10014,[Gv(.5),Zf(25)]);Ft("familiar",9138,10031,[dl(3)]);Ft("mastering",9069,void 0,[eg(4),ar(.02),Wv(.02)],"poring");Ft("whisper",9045,10027,[Wv(.05)]);Ft("spore",9012,10017,[tg(3)]);Ft("poison_spore",9013,10017,[sg(2),dl(2)]);Ft("poporing",9003,10013,[eg(2),Hv(.03)]);Ft("smokie",9015,10019,[Kv(2),Wv(.02)]);Ft("dokebi",9019,10005,[dl(2),kL(.03)]);Ft("nine_tail",9095,10040,[ar(.02),tg(2)]);Ft("willow",9103,10023,[dl(3)]);Ft("angeling",9088,void 0,[xL(.05),SL(.15)],"mastering");Ft("munak",9018,10008,[ML(2),dl(2)]);Ft("bon_gun",9025,10020,[ag(3),Zf(20)]);Ft("sohee",9020,10016,[sg(2),tg(2)]);Ft("hyegun",9093,void 0,[ag(4),Hv(.04)],"bon_gun");Ft("cat_o_nine_tail",9096,void 0,[ar(.04),Gv(.6)],"nine_tail");Ft("moonlight",9112,void 0,[ar(.04),$L(.6),SE(.03)]);Ft("petite",9022,10011,[Kv(2),Uv(.02)]);Ft("goblin_leader",9046,10028,[wh(.05)]);Ft("dark_snake_lord",9148,void 0,[wh(.04),ar(.03),SE(.03)],void 0,{secret:!0,scale:.55});
+function kn(a,e=a.refine??0){const t=B_(a),s=ed(e);return{atk:Math.round(t.atk*s),matk:Math.round(t.matk*s),def:Math.round(t.def*s*10)/10}}function au(a){return R5(a)}function ed(a){return 1+P_.slice(0,Math.max(0,Math.min(zs,a??0))).reduce((e,t)=>e+t,0)}function Ri(a){var t;const e=ed(a.refine);return[...((t=Ae[a.itemId])==null?void 0:t.bonuses)??[],...ng(a.itemId,En(a)),...Vv(a.affixes)].map(s=>vL(s,e))}function ea(a){const e=to(a.itemId,vh(a.affixes));return a.refine?`+${a.refine} ${e}`:e}function D_(a){return!au(Ae[a.itemId])||(a.refine??0)>=zs?!1:refining.attempt(a)}const bw="ro-survivors.pets.v1",Fo=[];function Ft(a,e,t,s,n,o){Fo.push({id:a,egg:e,acc:t,bonuses:s,from:n,...o})}Ft("poring",9001,10013,[eg(3),ar(.01)]);Ft("lunatic",9004,10007,[ar(.02),wh(.02)]);Ft("drops",9002,10013,[wh(.04)]);Ft("picky",9005,10012,[sg(2),wh(.02)]);Ft("savage_babe",9009,10015,[ag(2),Zf(40)]);Ft("baby_desert_wolf",9010,10003,[dl(2),Uv(.02)]);Ft("rocker",9011,10014,[Gv(.5),Zf(25)]);Ft("familiar",9138,10031,[dl(3)]);Ft("mastering",9069,void 0,[eg(4),ar(.02),Wv(.02)],"poring");Ft("whisper",9045,10027,[Wv(.05)]);Ft("spore",9012,10017,[tg(3)]);Ft("poison_spore",9013,10017,[sg(2),dl(2)]);Ft("poporing",9003,10013,[eg(2),Hv(.03)]);Ft("smokie",9015,10019,[Kv(2),Wv(.02)]);Ft("dokebi",9019,10005,[dl(2),kL(.03)]);Ft("nine_tail",9095,10040,[ar(.02),tg(2)]);Ft("willow",9103,10023,[dl(3)]);Ft("angeling",9088,void 0,[xL(.05),SL(.15)],"mastering");Ft("munak",9018,10008,[ML(2),dl(2)]);Ft("bon_gun",9025,10020,[ag(3),Zf(20)]);Ft("sohee",9020,10016,[sg(2),tg(2)]);Ft("hyegun",9093,void 0,[ag(4),Hv(.04)],"bon_gun");Ft("cat_o_nine_tail",9096,void 0,[ar(.04),Gv(.6)],"nine_tail");Ft("moonlight",9112,void 0,[ar(.04),$L(.6),SE(.03)]);Ft("petite",9022,10011,[Kv(2),Uv(.02)]);Ft("goblin_leader",9046,10028,[wh(.05)]);Ft("dark_snake_lord",9148,void 0,[wh(.04),ar(.03),SE(.03)],void 0,{secret:!0,scale:.55});
 if(isStandaloneGame())Ft("maya",9149,void 0,[ML(3),xL(.08),Gv(8)],void 0,MAYA_PET);
 if(isStandaloneGame()){
   const aliceBonuses = [ML(2), Hv(.02)];
@@ -4944,7 +4945,20 @@ function WU(a,e){
     }
     renderDetail();
   }
-  const renderPiece=()=>{const M=xo("smith-detail"),E=xo("smith-go"),$=r(s),C=$&&Ae[$.itemId],L=C&&au(C);if(!$||!C||!L){M.innerHTML=o?`<div class="ref-result fail" role="alert">${n}</div>`:`<div class="empty-note">${d("Elige la pieza que quieres refinar.")}</div>`,E.disabled=!0,E.textContent=d("Refinar");return}const T=$.refine??0,q=T>=zs,j=Pt().materials,N=pb(L,Math.min(zs,T+1)),D=j_(),R=j[N]??0,B=`<div class="ref-ore sel"><img src="${Ee(N)}"><span class="cand-info"><b>${Ns(kt(N))}</b><small>${d("tienes {n}",{n:R})}</small></span>${q?"":`<span class="pct">${ic(T+1)}%</span>`}</div>`,U=Array.from({length:zs},(F,V)=>{const J=V+1,ne=ic(J);return`<span class="${[J<=T?"done":"",J===T+1?"next":"",ne<100?"risk":""].filter(Boolean).join(" ")}">+${J}<b>${ne}%</b></span>`}).join(""),z=kn($,T);let Y="";if(!q){const F=kn($,T+1),V=kn($,zs),J=[],ne=(ht,Me,fe,De)=>{Me!==De&&J.push({k:ht,x:Me,y:fe,same:Me===fe})};ne("ATK",`${z.atk}`,`${F.atk}`,`${V.atk}`),ne("MATK",`${z.matk}`,`${F.matk}`,`${V.matk}`),ne("DEF",Qe(z.def,1),Qe(F.def,1),Qe(V.def,1));const oe=refineLines($,T),Ie=refineLines($,T+1),rt=refineLines($,zs);oe.forEach((ht,Me)=>ne("",Ns(ht),Ns(Ie[Me]),Ns(rt[Me]))),Y=J.length?`<div class="box-title">${d("Al subir a +{n}",{n:T+1})}</div><div class="ref-gain">${J.map(({k:ht,x:Me,y:fe,same:De})=>`<span${De?' class="same"':""}>${ht?`<b>${ht}</b> `:""}${Me}</span><span${De?' class="same"':""}>▶</span><i${De?' class="same"':""}>${fe}</i>`).join("")}</div>`:""}const G=q?0:ic(T+1),O=q?`<div class="ref-safe">${d("Ya está al máximo (+{n}).",{n:zs})}</div>`:G>=100?`<div class="ref-safe">${d("Seguro hasta +{n}: no puede fallar.",{n:D})}</div>`:`<div class="ref-warn">${d("{p}% de éxito. Si falla, la pieza se rompe y se pierde junto con sus cartas.",{p:G})}${A$($)?` ${d("También se pierden sus gemas.")}`:""}</div>`,A=[z.atk?`+${z.atk} ATK`:"",z.matk?`+${z.matk} MATK`:"",z.def?`DEF ${Qe(z.def,1)}`:""].filter(Boolean).join(" · "),_=`${L==="armor"?d("Armadura"):d("Arma")} · Tier ${En($)}`;M.innerHTML=`<div class="eq-item"><img class="big" src="${Ee($.itemId)}"><div class="eq-info">
+  // Failures only cost ore; each one adds 10 points to the next attempt on this piece.
+  function refinePityHtml(level, failed) {
+    const base = ic(level), rate = refining.chance(level, failed), left = refining.triesLeft(level, failed), all = refining.triesLeft(level);
+    const parts = failed ? ` (${base}% + ${rate - base}%)` : "";
+    const fact = rate >= 100 ? S("Éxito garantizado.", "Guaranteed success.", "這次必定成功。", "Sucesso garantido.", "必ず成功します。") :
+      S(`${rate}% de éxito${parts}. Garantizado en ${left} intentos como mucho.`, `${rate}% success${parts}. Guaranteed within ${left} tries.`,
+        `成功率 ${rate}%${parts}，最多再 ${left} 次必定成功。`, `${rate}% de sucesso${parts}. Garantido em até ${left} tentativas.`, `成功率${rate}%${parts}。最大${left}回で必ず成功します。`);
+    return `<div class="ref-safe ref-pity"><span>${fact}</span><i role="progressbar" aria-valuemin="0" aria-valuemax="${all - 1}" aria-valuenow="${Math.min(failed, all - 1)}" aria-label="${
+      S("Fallos acumulados", "Accumulated failures", "累積失敗", "Falhas acumuladas", "累積失敗")}"><u style="width:${Math.min(100, failed / (all - 1) * 100)}%"></u></i>
+      <small>${S("Fallos acumulados", "Accumulated failures", "累積失敗", "Falhas acumuladas", "累積失敗")} ${failed} / ${all - 1} · ${
+      S("Si falla solo se gasta el mineral, y el siguiente intento suma +10 %.", "A failure only costs the ore and adds +10% to the next try.",
+        "失敗只消耗礦石，下次成功率 +10%。", "Uma falha só gasta o minério e soma +10% à próxima tentativa.", "失敗しても鉱石を消費するだけで、次の成功率が+10%されます。")}</small></div>`;
+  }
+  const renderPiece=()=>{const M=xo("smith-detail"),E=xo("smith-go"),$=r(s),C=$&&Ae[$.itemId],L=C&&au(C);if(!$||!C||!L){M.innerHTML=o?`<div class="ref-result fail" role="alert">${n}</div>`:`<div class="empty-note">${d("Elige la pieza que quieres refinar.")}</div>`,E.disabled=!0,E.textContent=d("Refinar");return}const T=$.refine??0,q=T>=zs,j=Pt().materials,N=pb(L,Math.min(zs,T+1)),D=j_(),R=j[N]??0,B=`<div class="ref-ore sel"><img src="${Ee(N)}"><span class="cand-info"><b>${Ns(kt(N))}</b><small>${d("tienes {n}",{n:R})}</small></span>${q?"":`<span class="pct">${refining.chance(T+1,refining.fails($))}%</span>`}</div>`,U=Array.from({length:zs},(F,V)=>{const J=V+1,ne=J===T+1?refining.chance(J,refining.fails($)):ic(J);return`<span class="${[J<=T?"done":"",J===T+1?"next":""].filter(Boolean).join(" ")}">+${J}<b>${ne}%</b></span>`}).join(""),z=kn($,T);let Y="";if(!q){const F=kn($,T+1),V=kn($,zs),J=[],ne=(ht,Me,fe,De)=>{Me!==De&&J.push({k:ht,x:Me,y:fe,same:Me===fe})};ne("ATK",`${z.atk}`,`${F.atk}`,`${V.atk}`),ne("MATK",`${z.matk}`,`${F.matk}`,`${V.matk}`),ne("DEF",Qe(z.def,1),Qe(F.def,1),Qe(V.def,1));const oe=refineLines($,T),Ie=refineLines($,T+1),rt=refineLines($,zs);oe.forEach((ht,Me)=>ne("",Ns(ht),Ns(Ie[Me]),Ns(rt[Me]))),Y=J.length?`<div class="box-title">${d("Al subir a +{n}",{n:T+1})}</div><div class="ref-gain">${J.map(({k:ht,x:Me,y:fe,same:De})=>`<span${De?' class="same"':""}>${ht?`<b>${ht}</b> `:""}${Me}</span><span${De?' class="same"':""}>▶</span><i${De?' class="same"':""}>${fe}</i>`).join("")}</div>`:""}const G=q?0:ic(T+1),O=q?`<div class="ref-safe">${d("Ya está al máximo (+{n}).",{n:zs})}</div>`:G>=100?`<div class="ref-safe">${d("Seguro hasta +{n}: no puede fallar.",{n:D})}</div>`:refinePityHtml(T+1,refining.fails($)),A=[z.atk?`+${z.atk} ATK`:"",z.matk?`+${z.matk} MATK`:"",z.def?`DEF ${Qe(z.def,1)}`:""].filter(Boolean).join(" · "),_=`${L==="armor"?d("Armadura"):d("Arma")} · Tier ${En($)}`;M.innerHTML=`<div class="eq-item"><img class="big" src="${Ee($.itemId)}"><div class="eq-info">
         <div class="eq-name"><b style="color:${l($)}">${Ns(ea($))}</b>${u($)}<span class="gs">GS <b>${c($)}</b></span></div>
         <span class="muted">${$.quality?`${Ue[$.quality].name} · `:""}${_} · ${d("Seguro hasta +{n}",{n:D})}</span>
         ${A?`<div class="base-stats">${A}</div>`:""}</div></div>
@@ -4962,7 +4976,6 @@ function WU(a,e){
   batchControls.querySelector("label").textContent = S("Objetivo", "Target", "目標", "Meta", "目標");
   function updateTarget() {
     const goal = Number(target.value);
-    target.classList.toggle("risk", goal > j_());
     auto.disabled = !batch && (single.disabled || !goal || !list.querySelector(".cand.sel"));
   }
   function renderControls() {
@@ -4974,13 +4987,11 @@ function WU(a,e){
     target.disabled = !item || !validLevel || level >= zs || !!batch;
     if (!validLevel) single.disabled = true;
     if (!batch) {
-      // A safe default never escalates to a risky target when switching gear.
       target.replaceChildren();
       if (!validLevel) return updateTarget();
-      if (level >= j_()) target.add(new Option(level >= zs ? "+" + zs :
-        S("Elegir", "Select", "請選擇", "Escolher", "選択"), ""));
+      if (level >= zs) target.add(new Option("+" + zs, ""));
       for (let k = level + 1; k <= zs; k++) target.add(new Option("+" + k, String(k)));
-      target.value = level < j_() ? String(j_()) : "";
+      target.value = level >= zs ? "" : String(Math.max(j_(), level + 1));
     }
     updateTarget();
   }
@@ -4999,11 +5010,15 @@ function WU(a,e){
     n = Ns(message);
     if (i) renderDetail();
   }
-  function outcome(success, name, level) {
+  function outcome(success, name, level, failed = 0) {
     H.ui(success ? "bs_refinesuccess" : "bs_refinefailed", .6);
     o = !success;
     n = success ? d("+{n}: ¡refine con éxito!", {n:level}) :
-      d("El refine ha fallado: {what} se ha roto.", {what:`<b>${Ns(name)}</b>`});
+      S(`El refine a +${level} ha fallado; ${Ns(name)} sigue intacta. Siguiente intento: ${refining.chance(level, failed)}%.`,
+        `Refining to +${level} failed; ${Ns(name)} is intact. Next try: ${refining.chance(level, failed)}%.`,
+        `+${level} 精煉失敗，${Ns(name)}沒有損壞。下次成功率 ${refining.chance(level, failed)}%。`,
+        `O refino para +${level} falhou; ${Ns(name)} está intacta. Próxima tentativa: ${refining.chance(level, failed)}%.`,
+        `+${level}の精錬に失敗しましたが、${Ns(name)}は無事です。次の成功率は${refining.chance(level, failed)}%です。`);
   }
   // Keep the original online game's one-step request separate from standalone saves.
   async function refineOnline(item) {
@@ -5056,21 +5071,18 @@ function WU(a,e){
     t.inventory = stash.inventory;
     t.cards = stash.cards;
     const success = D_(item);
-    if (!success) {
-      item.cards = item.cards.map(() => null);
-      J5(t, item.uid);
-    }
+    const failed = refining.fails(item);
     saveCharacterWithStash(t, stash);
     t = st(a);
     const saved = r(s);
-    if (success ? saved?.refine !== level + 1 : !!saved) {
+    if ((saved?.refine ?? 0) !== level + (success ? 1 : 0) || refining.fails(saved) !== failed) {
       clearBatch();
       n = Ns(S("No se pudo guardar.", "Could not save.", "無法儲存精煉結果。", "Não foi possível salvar.", "保存できませんでした。"));
       return refreshSmith();
     }
-    outcome(success, name, level + 1);
+    outcome(success, name, level + 1, failed);
     if (batch) {
-      if (!success || saved.refine >= batch.goal) clearBatch();
+      if (saved.refine >= batch.goal) clearBatch();
       else batch.timer = setTimeout(() => refineStep(saved), 320);
     }
     refreshLocalPiece();
@@ -5081,31 +5093,28 @@ function WU(a,e){
     const level = item.refine ?? 0;
     const goal = continuous ? Number(target.value) : level + 1;
     if (!Number.isInteger(goal) || goal <= level || goal > zs) return;
-    if (continuous && (auto.disabled || !isStandaloneGame() || en())) return;
-    if (!continuous && ic(goal) >= 100) return refineStep(item);
+    if (!continuous) return refineStep(item);
+    if (auto.disabled || !isStandaloneGame() || en()) return;
     const label = `<b style="color:${l(item)}">${Ns(ea(item))}</b>${item.quality ? ` (${Ns(Ue[item.quality].name)})` : ""}`;
     const piece = `<div class="confirm-piece"><div class="item-cell${item.quality ? ` q${item.quality}` : ""}"><img src="${Ee(item.itemId)}"></div><span>${label}${u(item)}</span></div>`;
-    const title = continuous ? batchName : d("Refinar");
     let prompt = piece;
-    if (continuous) {
-      const costs = new Map();
-      let chance = 100;
-      for (let k = level + 1; k <= goal; k++) {
-        const material = pb(au(Ae[item.itemId]), k);
-        costs.set(material, (costs.get(material) ?? 0) + 1);
-        chance *= ic(k) / 100;
-      }
-      prompt += `<b>+${level} → +${goal}</b> · ${S("Máximo", "Up to", "最多消耗", "Até", "最大消費")} ` +
-        [...costs].map(([id, count]) => Ns(kt(id)) + " × " + count).join(" · ");
-      prompt += goal <= j_() ? `<div class="ref-safe">${d("Seguro hasta +{n}: no puede fallar.", {n:j_()})}</div>` :
-        `<div class="ref-warn">${d("{p}% de éxito. Si falla, la pieza se rompe y se pierde junto con sus cartas.", {p:Qe(chance, 2)})}</div>`;
-    } else {
-      prompt += d("{p}% de éxito. Si falla, {what} se rompe y se pierde con sus cartas. ¿Seguro?", {p:ic(goal), what:label});
+    const costs = new Map();
+    for (let k = level + 1; k <= goal; k++) {
+      const material = pb(au(Ae[item.itemId]), k);
+      const failed = k === level + 1 ? refining.fails(item) : 0, cost = costs.get(material) ?? [0, 0];
+      costs.set(material, [cost[0] + refining.averageTries(k, failed), cost[1] + refining.triesLeft(k, failed)]);
     }
-    if (goal > j_() && A$(item)) prompt += `<div class="ref-warn">${d("También se pierden sus gemas.")}</div>`;
-    ga(title, prompt, continuous ? S("Empezar", "Start", "開始衝裝", "Iniciar", "開始") : title, () => {
-      if (!i || batch || Bl || item !== r(s) || (continuous && Number(target.value) !== goal)) return;
-      if (continuous) batch = {goal};
+    prompt += `<b>+${level} → +${goal}</b> · ${S("Media / máximo", "Average / at most", "平均／最多消耗", "Média / máximo", "平均／最大消費")} ` +
+      [...costs].map(([id, [mean, most]]) => `${Ns(kt(id))} × ${mean === most ? most : `${Qe(mean, 1)}／${most}`}`).join(" · ");
+    prompt += goal <= j_() ? `<div class="ref-safe">${d("Seguro hasta +{n}: no puede fallar.", {n:j_()})}</div>` :
+      `<div class="ref-safe">${S("Un fallo solo gasta mineral: la pieza, sus cartas y sus gemas no corren peligro. Se para al llegar al objetivo o al quedarte sin mineral.",
+        "A failure only costs ore: the piece, its cards and its jewels are never at risk. It stops at the target or when you run out of ore.",
+        "失敗只消耗礦石，裝備、卡片與寶石都不會損壞。達到目標或礦石用完就停止。",
+        "Uma falha só gasta minério: a peça, as cartas e as gemas não correm risco. Para ao atingir a meta ou acabar o minério.",
+        "失敗しても鉱石を消費するだけで、装備・カード・宝石は壊れません。目標に達するか鉱石がなくなると停止します。")}</div>`;
+    ga(batchName, prompt, S("Empezar", "Start", "開始衝裝", "Iniciar", "開始"), () => {
+      if (!i || batch || Bl || item !== r(s) || Number(target.value) !== goal) return;
+      batch = {goal};
       refineStep(item);
     });
   }
@@ -5581,7 +5590,7 @@ function O$(a){return a.scaling==="melee"?S("Cuerpo a cuerpo · STR","Melee · S
         "Os personagens compartilham o armazém. Cada membro do grupo recebe seu próprio saque. Use os filtros de habilidade na mochila, no mercador de minérios e no ferreiro para encontrar bônus e gemas equipadas.")))}
       ${Le(S("Tiers y poder base","Tiers and base power","階級與基礎強度","Categorias e poder base","Tierと基本性能"),Oe(S(`El poder de una pieza no depende de su nombre de RO, sino del <b>tier</b> del stage donde cayó. Un arma de tier 1 tiene entre ${dn[0]} y ${dn[1]} de ATK (o MATK, si es vara o libro), y cada tier sube un 10%. Dentro de eso, el tipo de arma la coloca como en RO: dagas, nudillos y látigos abajo; espadas y mazas en medio; hachas y lanzas algo más; las de dos manos arriba. La DEF de las armaduras y el valor de los affixes se multiplican por el tier (tier 2 = ×2).`,`A piece’s power doesn’t depend on its RO name but on the <b>tier</b> of the stage where it dropped. A tier 1 weapon has ${dn[0]}–${dn[1]} ATK (or MATK for rods and books), and each tier adds 10%. Within that, the weapon type places it like RO: daggers, knuckles and whips at the bottom; swords and maces in the middle; axes and spears a bit higher; two-handers at the top. Armor DEF and affix values are multiplied by the tier (tier 2 = ×2).`,`一件裝備的威力不取決於它在 RO 中的名稱，而是取決於掉落關卡的<b>階級</b>。第 1 階級的武器有 ${dn[0]}–${dn[1]} ATK（法杖與書為 MATK），每一階級多 10%。在這個範圍內，武器類型的定位和 RO 一樣：短劍、拳套與鞭子在最下面；劍與鈍器在中間；斧與矛稍高；雙手武器在最上面。防具 DEF 與詞綴數值會乘以階級（第 2 階級 = ×2）。`,`O poder de uma peça não depende do nome dela no RO, mas da <b>categoria</b> da fase onde caiu. Uma arma de categoria 1 tem entre ${dn[0]} e ${dn[1]} de ATQ (ou ATQM, se for cajado ou livro), e cada categoria soma 10%. Dentro disso, o tipo de arma a coloca como no RO: adagas, soqueiras e chicotes embaixo; espadas e maças no meio; machados e lanças um pouco acima; as de duas mãos no topo. A DEF das armaduras e o valor dos afixos são multiplicados pela categoria (categoria 2 = ×2).`,`装備の強さはROの名前ではなく、ドロップしたステージの<b>Tier</b>で決まります。Tier 1の武器はATK ${dn[0]}〜${dn[1]}（ロッドと本はMATK）で、Tierごとに10%上がります。その中で武器の種類によってROと同じように位置が決まります。短剣、ナックル、鞭が下、剣と鈍器が中間、斧と槍がやや上、両手武器が最上位です。鎧のDEFと付与効果の値はTier倍になります（Tier 2 = ×2）。`)))}
       ${Le(S("Affixes según la calidad","Affixes by quality","依品質的詞綴","Afixos conforme a qualidade","品質ごとの付与効果"),Wa([S("Calidad","Quality","品質","Qualidade","品質"),S("Affixes","Affixes","詞綴","Afixos","付与効果")],i)+Oe(S("La pieza toma el nombre de su stat principal más alta: «Knife of Strength».","The piece is named after its highest primary stat: “Knife of Strength”.","裝備以其最高的主要素質命名：「力量之短劍」。","A peça leva o nome do atributo principal mais alto dela: «Faca da Força».","装備名は一番高い基本ステータスから付きます：「力のナイフ」。")))}
-      ${Le(S("Refine (Herrero Hollgrehenn)","Refine (Hollgrehenn the Blacksmith)","精煉（鐵匠忽克連）","Refino (Ferreiro Hollgrehenn)","精錬（鍛冶屋ホルグレン）"),Wa([S("Nivel","Level","等級","Nível","レベル"),S("Mineral","Ore","礦石","Minério","鉱石"),S("Éxito","Success","成功率","Sucesso","成功率"),S("Poder total","Total power","總強度","Poder total","合計性能")],n)+Sa(S("Si un refine falla, la pieza se rompe y se pierde con sus cartas. Hasta +4 es seguro. Los minerales se compran al Vendedor de minerales con Puntos Kafra. Accesorios, cabeza media o baja y el equipo inicial no se refinan. Al venderla, cada nivel de refine suma la mitad de lo que costó su mineral.","If a refine fails, the piece breaks and is lost with its cards. Up to +4 is safe. Ores are bought from the Ore Merchant with Kafra Points. Accessories, middle/lower headgear and starter gear can’t be refined. When you sell it, each refine level adds half of what its ore cost.","精煉失敗時，裝備會連同卡片一起損毀消失。+4 以內安全。礦石可用卡普拉點數向礦石商人購買。飾品、中／下頭飾與初始裝備無法精煉。賣出時，每個精煉等級會加上該等級礦石價格的一半。","Se um refino falhar, a peça quebra e se perde com as cartas. Até +4 é seguro. Os minérios são comprados com o Mercador de Minérios usando Pontos Kafra. Acessórios, cabeça do meio ou de baixo e o equipamento inicial não são refinados. Ao vender, cada nível de refino soma metade do que custou o seu minério.","精錬に失敗すると装備は壊れ、刺さっていたカードごと失われます。+4までは安全です。鉱石は鉱石商人からカプラポイントで買えます。アクセサリー、中段・下段の頭装備、初期装備は精錬できません。売却時は精錬レベルごとに鉱石の値段の半分が加算されます。"),"warn"))}
+      ${Le(S("Refine (Herrero Hollgrehenn)","Refine (Hollgrehenn the Blacksmith)","精煉（鐵匠忽克連）","Refino (Ferreiro Hollgrehenn)","精錬（鍛冶屋ホルグレン）"),Wa([S("Nivel","Level","等級","Nível","レベル"),S("Mineral","Ore","礦石","Minério","鉱石"),S("Éxito","Success","成功率","Sucesso","成功率"),S("Poder total","Total power","總強度","Poder total","合計性能")],n)+Sa(S("Si un refine falla solo se gasta el mineral: la pieza, sus cartas y sus gemas quedan intactas. Cada fallo suma 10 puntos al siguiente intento de esa pieza y el éxito lo pone a cero. Hasta +4 no puede fallar. Los minerales se compran al Vendedor de minerales con Puntos Kafra. Accesorios, cabeza media o baja y el equipo inicial no se refinan. Al venderla, cada nivel de refine suma la mitad de lo que costó su mineral.","A failed refine only costs the ore: the piece, its cards and its jewels stay intact. Each failure adds 10 points to that piece’s next try, and a success resets it. Up to +4 can’t fail. Ores are bought from the Ore Merchant with Kafra Points. Accessories, middle/lower headgear and starter gear can’t be refined. When you sell it, each refine level adds half of what its ore cost.","精煉失敗只消耗礦石，裝備、卡片與寶石都不會損壞。每失敗一次，這件裝備的下次成功率 +10 個百分點，成功後歸零。+4 以內必定成功。礦石可用卡普拉點數向礦石商人購買。飾品、中／下頭飾與初始裝備無法精煉。賣出時，每個精煉等級會加上該等級礦石價格的一半。","Se um refino falhar, só o minério é gasto: a peça, as cartas e as gemas ficam intactas. Cada falha soma 10 pontos à próxima tentativa dessa peça e o sucesso zera o acúmulo. Até +4 não pode falhar. Os minérios são comprados com o Mercador de Minérios usando Pontos Kafra. Acessórios, cabeça do meio ou de baixo e o equipamento inicial não são refinados. Ao vender, cada nível de refino soma metade do que custou o seu minério.","精錬に失敗しても鉱石を消費するだけで、装備・カード・宝石は壊れません。失敗するたびにその装備の次の成功率が10ポイント上がり、成功するとリセットされます。+4までは必ず成功します。鉱石は鉱石商人からカプラポイントで買えます。アクセサリー、中段・下段の頭装備、初期装備は精錬できません。売却時は精錬レベルごとに鉱石の値段の半分が加算されます。"),"warn"))}
       ${Le(S("Cartas","Cards","卡片","Cartas","カード"),Oe(S("Cada monstruo puede soltar su carta de RO (muy rara; más probable en los jefes). Se encajan en los huecos de las piezas desde el panel del personaje y dan sus bonus mientras lleves la pieza puesta.","Every monster can drop its RO card (very rare; more likely from bosses). Socket them into gear slots from the character panel; they grant their bonuses while you wear the piece.","每種怪物都可能掉落其 RO 卡片（非常稀有；頭目機率較高）。在角色面板將卡片插入裝備的插槽；穿著該裝備時即可獲得卡片加成。","Cada monstro pode deixar sua carta de RO (muito raro; mais provável nos chefes). Insira as cartas nos espaços dos equipamentos pelo painel do personagem; elas concedem seus bônus enquanto você usa a peça.","すべてのモンスターがROのカードをドロップすることがあります（ごくまれ。ボスは出やすい）。キャラクターパネルから装備のスロットに挿すと、その装備を着けている間ボーナスを得ます。")))}
       ${Le("Gearscore",Oe(S("Un número para comparar de un vistazo lo que vale una pieza o una carta <b>para tu job</b>: +STR vale mucho para un Swordsman y poco para un Mage. Cada pieza suma además por su tier y su calidad. Un arma a dos manos cuenta ×1,6 (con sus cartas), porque no deja llevar escudo. Los stages piden un gearscore mínimo con lo que llevas puesto (tu pet también cuenta).","A number to compare at a glance what a piece or card is worth <b>for your job</b>: +STR is great for a Swordsman and poor for a Mage. Each piece also adds by tier and quality. A two-handed weapon counts ×1.6 (with its cards), since it leaves no room for a shield. Stages require a minimum gearscore from what you wear (your pet counts too).","一個數字，讓你一眼比較裝備或卡片<b>對你的職業</b>的價值：+STR 對劍士很棒，對魔法師則很差。每件裝備也會依階級與品質加分。雙手武器（連同卡片）算 ×1.6，因為無法裝備盾牌。關卡要求你身上裝備的最低裝備分數（寵物也算）。","Um número para comparar de relance o que uma peça ou carta vale <b>para a sua classe</b>: +FOR vale muito para um Swordsman e pouco para um Mage. Cada peça também soma pela categoria e pela qualidade. Uma arma de duas mãos conta ×1,6 (com suas cartas), porque não deixa usar escudo. As fases pedem um gearscore mínimo com o que você está usando (seu mascote também conta).","装備やカードが<b>自分の職業にとって</b>どれだけ価値があるかをひと目で比べる数値です。STR+はソードマンには有用ですがマジシャンにはあまり役立ちません。装備ごとにTierと品質の分も加算されます。両手武器は盾を装備できないため、カード込みで×1.6として数えます。ステージには、装備中のもの（ペットも含む）による最低ギアスコアが必要です。")))}
       ${Le(S("Puntos Kafra","Kafra Points","卡普拉點數","Pontos Kafra","カプラポイント"),Oe(glastText("Sell equipment and cards to the Ore Merchant for Kafra Points. Spend them on ores, pet accessories and collection gear. Auto sell converts gear of the selected quality or lower at settlement and keeps cards.","把裝備或卡片賣給礦石商人可獲得卡普拉點數，用來購買礦石、寵物配件和收藏裝備。戰鬥工具列的「自動賣出」會在結算時賣掉所選品質及以下的裝備，保留卡片。",
@@ -5611,7 +5620,7 @@ const tK={id:"equip",name:()=>S("Equipo por pieza","Gear by slot","各部位裝�
       ${Le(S("De dónde salen","Where they come from","來源","De onde saem","入手方法"),Oe(glastText(`T3+ boss loot rolls give emeralds (${it(m_)} normally, ${it(Kl)} on Easy). Craft other colors at the Jeweler in the plaza or at the South Gate.`,`T3 以上關卡的頭目和小頭目結算掉落時，每次判定有 ${it(m_)} 機率取得祖母綠，簡單模式為 ${it(Kl)}。其他顏色可找廣場或南門的珠寶商製作。`,
         `Chefes T3 ou superiores podem deixar esmeraldas (${it(m_)} no normal e ${it(Kl)} no fácil). Crie as outras cores no joalheiro da praça ou do Portão Sul.`)))}
 
-      ${Le(d("Joyero"),Oe(S(`En la plaza de Prontera. Tiene tres pestañas. Romper: cada gema da gem dust según su calidad (${n}). Craftear: ${Tr} de gem dust y ${Ar.toLocaleString(qs())} Puntos Kafra por una gema del color que elijas, con su stat o una skill de tu job; la calidad es fija (${o}). Engarzar: pones la gema en una pieza de tier 3+.`,`In the Prontera plaza. Three tabs. Break: each jewel gives gem dust by quality (${n}). Craft: ${Tr} gem dust and ${Ar.toLocaleString(qs())} Kafra Points for a jewel of the colour you pick, with its stat or a skill of your job; the quality odds are fixed (${o}). Socket: you put the jewel in a tier 3+ piece.`,`在普隆德拉廣場。有三個分頁。粉碎：每顆寶石依品質給寶石粉（${n}）。製作：${Tr} 寶石粉和 ${Ar.toLocaleString(qs())} 卡普拉點數換一顆你選擇顏色的寶石，可選擇素質或指定技能。二轉與進階二轉後會解鎖該職業的技能配方，原職業的配方也會保留。製作寶石不會自動學會技能。品質機率固定（${o}）。鑲嵌：把寶石鑲到第 3 階以上裝備上。`,`Na praça de Prontera. Três abas. Quebrar: cada gema dá gem dust conforme a qualidade (${n}). Criar: ${Tr} de gem dust e ${Ar.toLocaleString(qs())} Pontos Kafra por uma gema da cor que escolher, com seu atributo ou uma habilidade do seu job; a qualidade é fixa (${o}). Engastar: você coloca a gema numa peça do tier 3+.`,`プロンテラ広場にいます。タブは3つ。砕く：宝石は品質に応じて宝石の粉になります（${n}）。作る：宝石の粉${Tr}と${Ar.toLocaleString(qs())}カプラポイントで、選んだ色の宝石を、そのステータスか自分の職業のスキル付きで作ります。品質の確率は固定です（${o}）。はめる：宝石をTier 3+の装備にはめます。`))+Oe(S("Las gemas son de la cuenta, en su propio saco, y no se comercian. Una pieza con gema queda ligada para siempre, aunque se la quites. Quitar una gema la rompe sin dar gem dust. Si el refine rompe la pieza, sus gemas se pierden con ella. La misma skill en dos piezas suma.","Jewels belong to the account, in their own bag, and can’t be traded. A piece with a jewel stays bound forever, even if you take it out. Removing a jewel breaks it without giving gem dust. If refining breaks the piece, its jewels are lost with it. The same skill on two pieces stacks.","寶石屬於帳號，放在專屬的袋子裡，不能交易。鑲過寶石的裝備會永久綁定，即使取下寶石也一樣。取下寶石會使其碎掉且不給寶石粉。精煉使裝備損毀時，寶石也會一起消失。同一技能的寶石在兩件裝備上會疊加。","As gemas são da conta, em seu próprio saco, e não podem ser trocadas. Uma peça com gema fica vinculada para sempre, mesmo que você a tire. Tirar uma gema a quebra sem dar gem dust. Se o refino quebrar a peça, as gemas se perdem com ela. A mesma habilidade em duas peças se soma.","宝石はアカウントのもので専用の袋に入り、取引できません。宝石をはめた装備は、外しても永久にアカウントに紐づきます。宝石を外すとダストにならずに砕けます。精錬で装備が壊れると、宝石も一緒に失われます。同じスキルの宝石を2つの装備にはめると効果が重なります。")))}`}};
+      ${Le(d("Joyero"),Oe(S(`En la plaza de Prontera. Tiene tres pestañas. Romper: cada gema da gem dust según su calidad (${n}). Craftear: ${Tr} de gem dust y ${Ar.toLocaleString(qs())} Puntos Kafra por una gema del color que elijas, con su stat o una skill de tu job; la calidad es fija (${o}). Engarzar: pones la gema en una pieza de tier 3+.`,`In the Prontera plaza. Three tabs. Break: each jewel gives gem dust by quality (${n}). Craft: ${Tr} gem dust and ${Ar.toLocaleString(qs())} Kafra Points for a jewel of the colour you pick, with its stat or a skill of your job; the quality odds are fixed (${o}). Socket: you put the jewel in a tier 3+ piece.`,`在普隆德拉廣場。有三個分頁。粉碎：每顆寶石依品質給寶石粉（${n}）。製作：${Tr} 寶石粉和 ${Ar.toLocaleString(qs())} 卡普拉點數換一顆你選擇顏色的寶石，可選擇素質或指定技能。二轉與進階二轉後會解鎖該職業的技能配方，原職業的配方也會保留。製作寶石不會自動學會技能。品質機率固定（${o}）。鑲嵌：把寶石鑲到第 3 階以上裝備上。`,`Na praça de Prontera. Três abas. Quebrar: cada gema dá gem dust conforme a qualidade (${n}). Criar: ${Tr} de gem dust e ${Ar.toLocaleString(qs())} Pontos Kafra por uma gema da cor que escolher, com seu atributo ou uma habilidade do seu job; a qualidade é fixa (${o}). Engastar: você coloca a gema numa peça do tier 3+.`,`プロンテラ広場にいます。タブは3つ。砕く：宝石は品質に応じて宝石の粉になります（${n}）。作る：宝石の粉${Tr}と${Ar.toLocaleString(qs())}カプラポイントで、選んだ色の宝石を、そのステータスか自分の職業のスキル付きで作ります。品質の確率は固定です（${o}）。はめる：宝石をTier 3+の装備にはめます。`))+Oe(S("Las gemas son de la cuenta, en su propio saco, y no se comercian. Una pieza con gema queda ligada para siempre, aunque se la quites. Quitar una gema la rompe sin dar gem dust. La misma skill en dos piezas suma.","Jewels belong to the account, in their own bag, and can’t be traded. A piece with a jewel stays bound forever, even if you take it out. Removing a jewel breaks it without giving gem dust. The same skill on two pieces stacks.","寶石屬於帳號，放在專屬的袋子裡，不能交易。鑲過寶石的裝備會永久綁定，即使取下寶石也一樣。取下寶石會使其碎掉且不給寶石粉。同一技能的寶石在兩件裝備上會疊加。","As gemas são da conta, em seu próprio saco, e não podem ser trocadas. Uma peça com gema fica vinculada para sempre, mesmo que você a tire. Tirar uma gema a quebra sem dar gem dust. A mesma habilidade em duas peças se soma.","宝石はアカウントのもので専用の袋に入り、取引できません。宝石をはめた装備は、外しても永久にアカウントに紐づきます。宝石を外すとダストにならずに砕けます。同じスキルの宝石を2つの装備にはめると効果が重なります。")))}`}};
 let standaloneWikiSection=null;function standaloneWikiSections(){return [standaloneWikiSection??(standaloneWikiSection=createStandaloneWikiSection({translate:(...a)=>S(...a),gearDefinitions:Ae,itemName:kt,itemIcon:Ee,canEquip:Ao,droppedIds:eK,jobs:()=>Gs([...Wt,...za]),weaponTypeName:a=>{var e;return(e=Jd[a])==null?void 0:e.call(Jd)},slotName:a=>{var e;return d(((e=ua.find(t=>t.gear===a))==null?void 0:e.name)??a)},image:a=>vt(a),banner:(a,e,t)=>ra(a,e,t,{tone:"wk-tone-green"}),paragraph:a=>Oe(a),box:(a,e)=>Le(a,e)}))]}
 // The wiki reads the same localized registries and drop tables as the game.
 // Do not create a character or load a save when opening it on the title screen.

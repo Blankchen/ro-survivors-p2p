@@ -49,7 +49,7 @@ function makeSave(entries, exportedAt = new Date().toISOString()) {
 function validGear(item) {
   return isRecord(item) && typeof item.uid === "string" && item.uid.length > 0 && item.uid.length <= 96
     && Number.isFinite(item.itemId)
-    && ["quality", "refine", "tier", "ilvl"].every(key => item[key] === undefined || Number.isFinite(item[key]))
+    && ["quality", "refine", "refineFails", "tier", "ilvl"].every(key => item[key] === undefined || Number.isFinite(item[key]))
     && Array.isArray(item.cards) && item.cards.every(card => card === null || Number.isFinite(card))
     && (item.affixes === undefined || Array.isArray(item.affixes) && item.affixes.every(a => isRecord(a) && Number.isFinite(a.value)))
     && (item.jewels === undefined || Array.isArray(item.jewels) && item.jewels.every(j => j === null || typeof j === "string"));

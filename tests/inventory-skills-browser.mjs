@@ -80,7 +80,7 @@ window.skillServices = {
   },
   batchSave() {
     const {inventory,cards,materials} = Pt();
-    return {levels:Object.fromEntries(inventory.map(it=>[it.uid,it.refine])),
+    return {broken:inventory.find(it=>it.uid==="break"),levels:Object.fromEntries(inventory.map(it=>[it.uid,it.refine])),
       ore:materials[Ut.phracon]??0, next:materials[Ut.emveretarcon]??0, cards};
   },
 };`;
@@ -320,16 +320,15 @@ try {
     assert.equal(await smith.locator("#smith-detail .skill-bonus").innerText(),await bonus("cold").innerText());
     await choose(smith,"施毒");
     await smith.locator('[data-uid="risk"]').click();
-    await go.click();
-    await page.locator("#npc-options button.primary").evaluate(button=>{
+    await go.evaluate(button=>{
       const saved=Math.random;
       try {Math.random=()=>.999;button.click();} finally {Math.random=saved;}
     });
-    assert.equal(await smith.locator("#smith-list .cand").count(),0);
-    assert.ok(await smith.locator(".ref-result.fail").isVisible());
+    assert.equal(await smith.locator("#smith-list .cand").count(),1);
+    assert.match(await smith.locator(".ref-result").innerText(),/沒有損壞/);
     assert.ok(await go.isDisabled());
     await smith.locator(".inv-skill-clear").click();
-    assert.equal(await smith.locator("#smith-list .cand").count(),6);
+    assert.equal(await smith.locator("#smith-list .cand").count(),7);
     await smith.locator("#smith-close").click();
     await page.evaluate(()=>{ window.skillServices.seedBatch(); window.skillServices.smith(); });
     const auto = smith.locator("#smith-auto"), target = smith.locator("#smith-target");
@@ -377,7 +376,8 @@ try {
     await select("worn");
     await target.selectOption("10");
     await auto.click();
-    assert.match(await page.locator("#npc-text .ref-warn").innerText(),/1[.]04%/);
+    assert.match(await page.locator("#npc-text").innerText(),/× 7[.]5／24/);
+    assert.equal(await page.locator("#npc-text .ref-warn").count(),0);
     await page.screenshot({path:fileURLToPath(new URL("smith-confirm-risk.png",results)),animations:"disabled"});
     await page.locator("#npc-options button:first-of-type").click();
     await select("coat");
@@ -387,8 +387,8 @@ try {
     assert.ok(await go.isDisabled());
     assert.ok(await target.isDisabled());
     await smith.locator('[data-uid="coat"] b').first().filter({hasText:/^\+4 /}).waitFor();
-    assert.equal(await target.inputValue(),"");
-    assert.ok(await auto.isDisabled());
+    assert.equal(await target.inputValue(),"5","after the safe levels the default is one level at a time");
+    assert.ok(await auto.isEnabled());
     assert.equal((await snapshot()).ore,1);
     await select("worn");
     await auto.click();
@@ -399,20 +399,22 @@ try {
     await select("max");
     assert.ok(await auto.isDisabled() && await target.isDisabled());
     await select("break");
-    assert.ok(await auto.isDisabled());
+    assert.equal(await target.inputValue(),"5");
     await target.selectOption("7");
     await auto.click();
     assert.match(await page.locator("#npc-text").innerText(),/寶石/);
     await confirm.evaluate(button=>{
       const saved = Math.random;
       try {Math.random=()=>.999;button.click();} finally {Math.random=saved;}
+      document.querySelector("#smith-auto").click();
     });
-    assert.ok(await smith.locator(".ref-result.fail").isVisible());
+    assert.match(await smith.locator(".ref-result").innerText(),/已停止/);
     const broken = await snapshot();
-    assert.equal(broken.levels.break,undefined);
+    assert.deepEqual([broken.levels.break,broken.broken.refineFails],[4,1]);
+    assert.deepEqual([broken.broken.jewels,broken.broken.cards.filter(Boolean)],[["r.bash.0"],[4115]]);
     assert.deepEqual(broken.cards,{});
     assert.equal(broken.next,1);
-    assert.ok(await auto.isDisabled());
+    assert.ok(await auto.isEnabled(),"a failure leaves the piece ready for another try");
     assert.equal(errors.length,0);
     console.log("Inventory skill checks passed", {mine,largePages:total});
   } catch(e) {

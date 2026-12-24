@@ -30,7 +30,8 @@ window.__servicesTest={lobby:()=>ce,world:()=>W,
   },
   smithSave(){
     const {inventory,materials}=Pt();
-    return [inventory.find(item=>item.uid==='second').refine,inventory.some(item=>item.uid==='risky'),
+    const risky=inventory.find(item=>item.uid==='risky');
+    return [inventory.find(item=>item.uid==='second').refine,risky&&risky.refine+'/'+(risky.refineFails??0),
       materials[Ut.phracon]??0,materials[Ut.emveretarcon]??0];
   },
   smithGamepadRows:()=>xT(document.getElementById('smith-list')).map(row=>row.dataset.uid),
@@ -78,26 +79,25 @@ async function verifySmith(page){
   assert.deepEqual(await order(),['second','first'],'higher GS moves the piece above its former tie');
   assert.match(await page.locator('#smith-list .sel .cand-info b').textContent(),/^\+1 /);
   assert.equal(await page.locator('#smith-list .sel .gs b').textContent(),await page.locator('#smith-detail .gs b').textContent());
-  assert.deepEqual(await save(),[1,true,1,1]);
+  assert.deepEqual(await save(),[1,'4/0',1,1]);
   await page.locator('#smith-filters [data-f="armor"] small').click();
   await go.click(); // The selected weapon is still in the detail panel.
-  assert.deepEqual(await save(),[2,true,0,1]);
+  assert.deepEqual(await save(),[2,'4/0',0,1]);
   assert.ok(await go.isDisabled());
   assert.ok(await page.locator('#smith-auto').isDisabled());
   await page.locator('#smith-list [data-uid="risky"]').click();
-  await go.click();
-  assert.deepEqual(await save(),[2,true,0,1],'confirmation must precede spending ore');
-  await page.locator('#npc-options button.primary').evaluate(button=>{
+  assert.deepEqual(await save(),[2,'4/0',0,1],'selecting a piece must not spend ore');
+  await go.evaluate(button=>{
     const random=Math.random;
     try{Math.random=()=>0.999;button.click();}finally{Math.random=random;}
   });
-  assert.deepEqual(await save(),[2,false,0,0]);
-  assert.ok(await page.locator('#smith-detail .ref-result.fail').isVisible());
-  assert.ok(await page.locator('#smith-filters [data-f="armor"]').isDisabled());
-  assert.ok(await page.locator('#smith-list .empty-note').isVisible());
+  assert.deepEqual(await save(),[2,'4/1',0,0],'a failure costs one ore, keeps the piece and its level');
+  assert.ok(await page.locator('#smith-list [data-uid="risky"]').isVisible());
+  assert.ok(await go.isDisabled(),'no ore left');
+  assert.equal(await page.locator('#smith-detail .ref-pity [role=progressbar]').getAttribute('aria-valuenow'),'1');
   await page.locator('#smith-filters [data-f="all"]').click();
-  assert.equal(await rows.count(),2);
-  assert.match(await rows.first().locator('.cand-info b').textContent(),/^\+2 /);
+  assert.equal(await rows.count(),3);
+  assert.match(await page.locator('#smith-list [data-uid="second"]').locator('.cand-info b').textContent(),/^\+2 /);
 }
 const report={errors:[],opened:[]};let browser;
 async function selectCharacter(options){

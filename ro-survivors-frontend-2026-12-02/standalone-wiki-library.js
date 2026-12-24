@@ -86,7 +86,7 @@ export function createWikiLibrary(data) {
       npc("npc_weapons",t("武器商人","Weapon Merchant", "Vendedor de Armas"),t("補買初始武器，或在收藏商店查找其他職業的裝備。","Buy starter weapons or browse the Collection shop.", "Compre armas iniciais ou visite a loja de coleção."),"collection") +
       npc("npc_postman",t("郵差","Mail Carrier", "Carteiro"),t("只在南門，位於武器商人右下方。訪客與登入玩家都能收到公告和活動信。登入後可在「管理員信箱」寫信、查看回覆及領取獎勵。驚嘆號表示有未讀信件或未領附件。","Only at the South Gate, southeast of the Weapon Merchant. Guests and signed-in players receive announcements and event letters. Sign in to contact the admin, read replies and claim rewards. An exclamation mark means unread mail or unclaimed attachments.",
         "Só no Portão Sul, a sudeste do Vendedor de Armas. Todos recebem avisos e cartas de eventos. Entre na conta para escrever à administração, ler respostas e resgatar recompensas. Uma exclamação indica cartas não lidas ou recompensas pendentes.")) +
-      npc("npc_smith",t("鐵匠忽克連","Hollgrehenn", "Hollgrehenn"),t("精煉到 +4 安全。從 +5 起失敗會損毀裝備。","Refining is safe up to +4. Failure from +5 destroys the item.", "Refino seguro até +4. A partir do +5, uma falha destrói o item."),"gear") +
+      npc("npc_smith",t("鐵匠忽克連","Hollgrehenn", "Hollgrehenn"),t("精煉到 +4 必定成功。之後失敗只消耗礦石，下次成功率 +10%。","Refining can’t fail up to +4. After that a failure only costs ore and adds +10% to the next try.", "Até +4 o refino não falha. Depois, uma falha só gasta minério e soma +10% à próxima tentativa."),"gear") +
       npc("npc_jeweler",t("珠寶商","Jeweler", "Joalheiro"),t("粉碎、製作與鑲嵌 T3 以上裝備的寶石。","Break, craft and socket jewels for T3+ gear.", "Triture, crie e encaixe gemas em equipamentos T3 ou superiores."),"jewels") +
       npc("npc_lantern_girl",t("節慶主持人","Festival Host", "Anfitriã do Festival"),t("燈籠節與扭蛋。後方城牆旁是「特殊副本」。","Lantern Festival and capsules. Special Dungeons is by the wall behind her.", "Festival das Lanternas e cápsulas. A Masmorra especial fica junto ao muro atrás dela."),"special") +
       npc(data.santa,t("聖誕老人","Santa Claus", "Papai Noel"),t("在節慶主持人右側。開禮物、製作許願襪或前往薑餅城。","To the right of the host. Open gifts, craft stockings or visit Lutie.", "À direita da anfitriã. Abra presentes, crie meias ou visite Lutie."),"festival") + "</div>") +
@@ -268,9 +268,9 @@ export function createWikiLibrary(data) {
 
   appendGuide("gear",()=>
     article(t("連續精煉","Auto-refine", "Refino automático"),
-      t("在鐵匠處選定目標等級，預設停在安全上限 +4。若選 +5 以上，確認前請先檢查裝備上的卡片與寶石。精煉失敗時會連同裝備一起損毀。",
-        "Choose a target at the smith. The default stops at the safe limit of +4. Before confirming +5 or higher, check the socketed cards and jewels. A failed refine destroys them along with the gear.",
-          "Escolha um alvo no ferreiro. O padrão é o limite seguro de +4. Antes de confirmar +5 ou mais, confira as cartas e gemas encaixadas. A falha destrói tudo junto com o equipamento.")) +
+      t("在鐵匠處選定目標等級，預設先到必成的 +4，之後一次升一級。失敗只消耗礦石，裝備、卡片與寶石都不會損壞；每失敗一次，這件裝備的下次成功率 +10%，成功後歸零。",
+        "Choose a target at the smith. The default goes to +4, which can’t fail, then one level at a time. A failure only costs ore: the gear, cards and jewels stay intact. Each failure adds +10% to that item’s next try, and a success resets it.",
+          "Escolha um alvo no ferreiro. O padrão vai até +4, que não falha, e depois um nível por vez. Uma falha só gasta minério: equipamento, cartas e gemas ficam intactos. Cada falha soma +10% à próxima tentativa desse item e o sucesso zera o acúmulo.")) +
     article(t("背包與外觀","Inventory and appearance", "Mochila e aparência"),
       t("使用「僅限新物品」時，選取裝備後仍能直接穿戴。舞孃可裝備鞭子並解鎖外觀。若想隱藏盾牌，在「外觀」選擇盾牌，再點預覽右上角的眼睛。",
         "With New items only enabled, you can still equip the selected item after inspecting it. Dancers can equip whips and unlock their looks. To hide a shield, select it in Appearance and tap the eye at the top right of the preview.",

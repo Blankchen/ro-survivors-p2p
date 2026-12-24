@@ -232,3 +232,9 @@
   #smith-batch { order: -1; flex: 1 0 100%; }
   #smith-target { flex: 1; min-width: 0; }
 }
+
+/* 鐵匠：累積失敗的保底進度 */
+.ref-pity { display: grid; gap: 5px; }
+.ref-pity i { display: block; height: 6px; overflow: hidden; background: #cfe6d5; border-radius: 3px; }
+.ref-pity u { display: block; height: 100%; background: #2f7d45; }
+.ref-pity small { font-weight: 600; }
