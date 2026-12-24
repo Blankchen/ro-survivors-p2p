@@ -61,7 +61,7 @@ export default {
     },
     hundred_spear: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 300, radius: 95, count: 5, swing: true,
-      damage: 17, power: 0.85, color: 0xffe08a, sound: "ef_bash",
+      damage: 17, power: 0.78, color: 0xffe08a, sound: "ef_bash",
       text: ["Five lightning-fast thrusts at the strongest enemy in reach. Every thrust also deals half damage to enemies beside it.",
         "對範圍內最強的敵人瞬間連刺五槍，每一槍都波及旁邊的敵人，造成一半傷害。"],
       cast({ enemy, point, origin, count, radius, hit, area, repeat, beam, impact, sound, visualOnly }) {

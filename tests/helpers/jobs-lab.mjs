@@ -10,12 +10,19 @@ export const out = new URL("test-results/", repo);
 
 // 這個函式會轉成字串附加在主程式後面執行，所以可以直接用主程式裡的名稱。
 function lab() {
-  const rankOne = id => ao(id)[0];
+  // 起始裝備與戰鬥都用固定亂數，兩次試算才能比較。
+  function seeded(run) {
+    const native = Math.random;
+    let n = 7;
+    Math.random = () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    sw(12345);
+    try { return run(); } finally { Math.random = native; }
+  }
   /** 滿級角色。third：分支 0～2 時為三轉滿配點，false 時停在進階二轉。spec：二轉的兩個專精。 */
   function hero(jobId, { third = false, spec = [0, 1], name = "Lab", gender = "m", picks } = {}) {
     const def = thirdJobs.thirdDefs.get(jobId);
     if (!def) throw Error(`${jobId} is not ready`);
-    const job = def.from[0], c = { ...OI(job, true), id: "jobs-lab", slot: 0, name, job, look: { gender, hair: 1, hairColor: 0, cloth: 0 },
+    const job = def.from[0], c = { ...seeded(() => OI(job, true)), id: "jobs-lab", slot: 0, name, job, look: { gender, hair: 1, hairColor: 0, cloth: 0 },
       record: II(), createdAt: Date.now(), level: 99, jobLevel: 100, stats: { str: 60, agi: 50, vit: 40, int: 60, dex: 50, luk: 30 },
       stagesCleared: Object.keys(pt) };
     const step = glastAdvancement(c);
@@ -114,7 +121,7 @@ function lab() {
     let total = 0;
     const native = game.damageEnemy;
     game.damageEnemy = function (e, ...rest) { const hp = e.hp; const result = native.call(this, e, ...rest); total += Math.max(0, hp - e.hp); return result; };
-    try { run(game, seconds); } finally { delete game.damageEnemy; }
+    try { seeded(() => run(game, seconds)); } finally { delete game.damageEnemy; }
     return total / seconds;
   }
 
