@@ -6,6 +6,7 @@ import {guestPrefix, savePrefix, writeSaveJSON} from "./save-slots.js";
 import {installCloudSave} from "./cloud-save.js";
 import {sameProgress} from "./cloud-save-sync.js";
 import {createSaveGuard} from "./save-guard.js";
+import "./extensions/drive/redirect.js";
 
 const format = "ro-survivors-save";
 const version = 1;

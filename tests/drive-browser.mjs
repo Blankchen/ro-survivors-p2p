@@ -28,8 +28,9 @@ try {
   ].join("\n");
   browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
   const phoneSize = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-  async function device(name, clientId, options = { viewport: { width: 1100, height: 720 } }) {
+  async function device(name, clientId, options = { viewport: { width: 1100, height: 720 } }, init) {
     const context = await browser.newContext({ serviceWorkers: "block", locale: "zh-TW", ...options });
+    if (init) await context.addInitScript(init);
     await google.attach(context);
     await context.route("**/build/main-B5fPZH1M.js", r => r.fulfill({ contentType: "text/javascript", body: hook }));
     await context.route("**/google-drive-config.json", r => r.fulfill({ json: { clientId } }));
@@ -206,6 +207,41 @@ try {
   await phone.click("text=中斷連線");
   assert.deepEqual(await list(phone), [["Alice", 43]]);
   step("a damaged cloud save is never loaded");
+
+  // Opened from the home screen: no second window, the page goes to Google and back.
+  const app = await device("app", "test.apps.googleusercontent.com", phoneSize, () => Object.defineProperty(navigator, "standalone", { value: true }));
+  const home = async () => { await app.waitForURL(url); await app.waitForFunction(() => window.testSave && !document.querySelector("#sp-play")?.disabled); };
+  const go = async () => { const seen = google.visits.length; await app.click("#ro-drive .primary"); while (google.visits.length === seen) await app.waitForTimeout(50); await home(); };
+  await app.click("#sp-drive");
+  google.deny = true;
+  await go();
+  await app.locator("#drive-status", { hasText: "沒有取得授權" }).waitFor();
+  google.deny = false;
+  google.state = "someone-else";
+  await go();
+  assert.equal(await app.innerText("#sp-drive"), "用 Google 備份存檔");
+  assert.deepEqual(await list(app), []);
+  google.state = null;
+  await app.click("#sp-drive");
+  await go();
+  await synced(app);
+  assert.deepEqual(await list(app), [["Alice", 43]]);
+  assert.equal(app.url(), url);
+  assert.equal(google.visits.at(-1).redirect_uri, url);
+  assert.equal(google.visits.at(-1).prompt, "select_account");
+  assert.equal(await app.evaluate(() => typeof google), "undefined");
+  assert.equal(await app.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes("access_token")), false);
+  await shot(app, "6-app");
+  await visit(app);
+  const visits = google.visits.length;
+  await app.evaluate(async () => { testSave.level(50); await (await import("./save-storage.js")).progressStorage.flush(); });
+  await app.click("#sp-drive");
+  while (google.visits.length === visits) await app.waitForTimeout(50);
+  await home();
+  await synced(app);
+  assert.equal(google.newest()[0].level, 50);
+  assert.equal(google.visits.at(-1).prompt, undefined);
+  step("the home screen app goes to Google and back, and refuses an answer it did not ask for");
 
   assert.ok(!google.log.some(line => /supabase/.test(line)));
   assert.deepEqual(errors, []);
