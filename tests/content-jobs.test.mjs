@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { progress, canChangeJob } from "../ro-survivors-frontend-2026-12-02/extensions/content/progress.js";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import * as jobs from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/state.js";
@@ -52,7 +53,24 @@ test("a job can scale its shared offensive talents without touching survival or 
   assert.equal(node(0, "p0").value, data.jobs.rune_knight.branches[0].nodes.find(n => n[0] === "p0")[5]);
 });
 
-test("changing job needs the capped second job and the stage", () => {
+test("no story or stage is needed for the third job, and test mode also ignores the level", () => {
+  const { openAll } = progress, fresh = change => ({ ...knight(), jobLevel: 1, stagesCleared: [], ...change });
+  try {
+    progress.openAll = true;
+    assert.equal(jobs.changeToThird(fresh(), rune, adapter), true);
+    assert.equal(jobs.changeToThird(fresh({ advancedJob: undefined }), rune, adapter), false, "the advanced second job still comes first");
+    assert.equal(canChangeJob({ jobLevel: 1 }), true);
+    progress.openAll = false;
+    assert.equal(jobs.changeToThird(fresh(), rune, adapter), false);
+    assert.equal(jobs.changeToThird(fresh({ jobLevel: 100 }), rune, adapter), true);
+    assert.deepEqual([canChangeJob({ jobLevel: 49 }), canChangeJob({ jobLevel: 50 })], [false, true]);
+  } finally { progress.openAll = openAll; }
+});
+
+test("changing job needs the capped second job and the stage when stories are played", t => {
+  const saved = { ...progress };
+  t.after(() => Object.assign(progress, saved));
+  Object.assign(progress, { skipStory: false, openAll: false });
   for (const change of [{ jobLevel: 99 }, { stagesCleared: [] }, { advancedJob: undefined }, { job: "wizard" }]) {
     const c = { ...knight(), ...change };
     assert.equal(jobs.changeToThird(c, rune, adapter), false);

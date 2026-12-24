@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
 await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone: { width: 390, height: 844 } }).map(async ([size, viewport]) => {
-  const lab = await openLab({ viewport });
+  const lab = await openLab({ viewport, rules: { openAll: false } });
   try {
     const page = await lab.person(size);
     await page.click("#sp-play");

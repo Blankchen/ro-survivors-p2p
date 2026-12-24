@@ -12,6 +12,7 @@ import { contentTables } from "./soul_linker-JI7_ZzFw.js";
 import { itemData, installItems, installItemArt, linkMonsterDrops, contentItems, rollExtraGear, rollExtraCards } from "../extensions/content/items/index.js";
 import { createItemsWikiSection } from "../extensions/content/items/wiki.js";
 import { thirdJobs } from "../extensions/content/jobs/index.js";
+import { progress, canChangeJob, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
 import { thirdJobFx } from "./soul_linker-JI7_ZzFw.js";
 import { createContentPets, tintPortrait } from "../extensions/content/pets/index.js";
 import {mountDuelBattle} from "../standalone-duel.js";
@@ -480,18 +481,18 @@ function stagePrerequisite(stage) {
   if (stage.season || isRaidStage(stage.id)) return null;
   if (stage.after) return We.find(entry => entry.id === stage.after);
   let index = We.indexOf(stage) - 1;
-  while (index >= 0 && We[index].season) index--;
+  while (index >= 0 && (We[index].season || progress.skipStory && We[index].storyOnly)) index--;
   return We[index] ?? null;
 }
-for(const a of We)Yv(a,["name","place"]);function ox(a){if(isStandaloneGame())return;if(!(_e(a).tier!=="extended"||dC(a)))return We.find(e=>{var t;return((t=e.secret)==null?void 0:t.job)===a})??null}function hl(a){return zo(a).reduce((e,t)=>e+Xo(t.inst,a.job,a),0)+aI(a,a.job)}const mI={mastering:["golden_thief_bug"],kraken:["eddga","moonlight"],lab_hunter:["ygnizem"]};function Xm(a,e){return a.includes(e)||(mI[e]??[]).some(t=>a.includes(t))}function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];const i=stagePrerequisite(s),r=!i||Xm(n,i.mvp.id),l=t>=s.gsMin,c=!s.jobLvMin||a.jobLevel>=s.jobLvMin,u=!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!a.promotion||(a.stagesCleared??[]).includes(s.id));return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,unlocked:r&&l&&c,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}
+for(const a of We)Yv(a,["name","place"]);function ox(a){if(isStandaloneGame())return;if(!(_e(a).tier!=="extended"||dC(a)))return We.find(e=>{var t;return((t=e.secret)==null?void 0:t.job)===a})??null}function hl(a){return zo(a).reduce((e,t)=>e+Xo(t.inst,a.job,a),0)+aI(a,a.job)}const mI={mastering:["golden_thief_bug"],kraken:["eddga","moonlight"],lab_hunter:["ygnizem"]};function Xm(a,e){return a.includes(e)||(mI[e]??[]).some(t=>a.includes(t))}function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];const i=progress.openAll?null:stagePrerequisite(s),r=!i||Xm(n,i.mvp.id),l=progress.openAll||t>=s.gsMin,c=progress.openAll||!s.jobLvMin||a.jobLevel>=s.jobLvMin,u=progress.skipStory||!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!a.promotion||(a.stagesCleared??[]).includes(s.id));return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,unlocked:r&&l&&c,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}
 const GLAST_STORY_JOB_MIN = 50;
 function isGlastStoryRun(character, stageId) {
-  return isStandaloneGame() && stageId === "glast_heim" && !glastStoryCleared(character);
+  return !progress.skipStory && isStandaloneGame() && stageId === "glast_heim" && !glastStoryCleared(character);
 }
 function expeditionStageRequirements(character, index, gearscore = hl(character), solo = true) {
   const stage = We[index];
   const status = Ym(character, index, gearscore);
-  const normal = { ...status, gsMin: stage.gsMin, jobLvMin: stage.jobLvMin };
+  const normal = { ...status, gsMin: progress.openAll ? 0 : stage.gsMin, jobLvMin: progress.openAll ? 0 : stage.jobLvMin };
   if (stage.id === BIOLAB_ID && !status.storyOk) {
     return { ...status, gsMin: 0, gsOk: true, unlocked: solo && status.mvpOk };
   }
@@ -3733,6 +3734,7 @@ function expeditionPages(only) {
   const pages = [[]];
   let chapterPage;
   for (const stage of stageMenu) {
+    if (progress.skipStory && stage.storyOnly) continue;
     if (stage.page && stage.page !== chapterPage) { chapterPage = stage.page; pages.push([]); }
     if (only ? only.has(stage.id) : !stage.season) pages.at(-1).push(We.indexOf(stage));
     if (stage.id === "goblin_throne") pages.push([]);
@@ -3747,9 +3749,9 @@ window.addEventListener("resize", revealExpeditionSelection);
 function EG(a,e,t){
   const s=hl(a), solo=!t?.party, n=DA(a,s,solo), open=Ff(a,s,solo);
   const isGlastStory = stage => isStandaloneGame() && !t?.party && stage.id === "glast_heim";
-  const storyStage = stage => isGlastStory(stage) || stage.storyOnly ? stage.id : stage.story;
+  const storyStage = stage => progress.skipStory ? undefined : isGlastStory(stage) || stage.storyOnly ? stage.id : stage.story;
   // The chapter and expedition share a card but have different final MVPs.
-  const labChapter = stage => stage.id === BIOLAB_ID && !(a.stagesCleared ?? []).includes(stage.story)
+  const labChapter = stage => !progress.skipStory && stage.id === BIOLAB_ID && !(a.stagesCleared ?? []).includes(stage.story)
     ? sn(stage.story) : null;
   try { ds.setItem(BA(a.id), JSON.stringify(open.map(index => We[index].id))); } catch {}
   const available = open.filter(index => !t?.only || t.only.has(We[index].id));
@@ -3757,7 +3759,10 @@ function EG(a,e,t){
   const last = available.find(index => We[index].id === lastId && !expeditionStageRequirements(a,index,s,solo).closed);
   const pages = expeditionPages(t?.only);
   const list = va("stg-list"), pager = va("stg-pages");
-  const initial = last ?? (available.length ? Math.max(...available) : pages[0]?.[0]);
+  // 全部開放時，最後一關不等於打得動的那一關，所以改停在等級搆得到的最高關卡。
+  const floor = index => Number.parseInt(We[index].levels) || 1;
+  const reachable = progress.openAll ? available.filter(index => floor(index) <= a.level).sort((x, y) => floor(x) - floor(y)).at(-1) ?? available[0] : undefined;
+  const initial = last ?? reachable ?? (available.length ? Math.max(...available) : pages[0]?.[0]);
   const selections = pages.map(page => page[0]);
   let o, currentPage = -1;
   const i=p=>{const b=We[p],v=expeditionStageRequirements(a,p,s,solo);return b.map?v.unlocked?v.cleared?{cls:"cleared",text:`✓ ${d("Superado")}`}:{cls:"open",text:d("Disponible")}:{cls:"locked",text:d("Bloqueado")}:{cls:"soon",text:d("Próximamente")}};
@@ -3901,7 +3906,7 @@ function EG(a,e,t){
 const Se=a=>document.getElementById(a),ot=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),ma=a=>`${Math.round(a*100)}%`,k0=[{id:"all",name:"Todo",slots:null},{id:"weapon",name:"Armas",slots:["weapon"]},{id:"head",name:"Cabeza",slots:["head_top","head_mid","head_low"]},{id:"armor",name:"Armadura",slots:["armor"]},{id:"shield",name:"Escudo",slots:["shield"]},{id:"garment",name:"Capa",slots:["garment"]},{id:"shoes",name:"Calzado",slots:["shoes"]},{id:"acc",name:"Accesorios",slots:["acc"]}],ZM="mats",CG=[Ut.phracon,Ut.emveretarcon,Ut.oridecon,Ut.elunium,Ut.enrichedOridecon,Ut.enrichedElunium],x0=[{id:"all",name:"Todo",slot:null},{id:"weapon",name:"Arma",slot:"weapon"},{id:"headgear",name:"Casco",slot:"headgear"},{id:"armor",name:"Armadura",slot:"armor"},{id:"shield",name:"Escudo",slot:"shield"},{id:"garment",name:"Capa",slot:"garment"},{id:"shoes",name:"Calzado",slot:"shoes"},{id:"accessory",name:"Accesorio",slot:"accessory"}];let S0="all",e$="all",M0=!1,t$=!1;const TG=[{id:"gs",name:"Puntuación"},{id:"quality",name:"Calidad"},{id:"tier",name:"Tier"},{id:"new",name:"Llegada"}];let zd="gs",pi=0,Da="weapon";function AG(a,e){const s=Math.max(...da.map(({id:h})=>e[h])),n=Math.min(ul,Math.max(20,Math.ceil(s/10)*10)),o=(h,m)=>{const f=(h*60-90)*Math.PI/180;return[Math.cos(f)*m,Math.sin(f)*m]},i=h=>da.map((m,f)=>o(f,h(f)).map(g=>g.toFixed(1)).join(",")).join(" "),r=[1,2/3,1/3].map(h=>`<polygon class="ring${h===1?" outer":""}" points="${i(()=>78*h)}"/>`).join(""),l=da.map((h,m)=>{const[f,g]=o(m,78);return`<line class="spoke" x1="0" y1="0" x2="${f.toFixed(1)}" y2="${g.toFixed(1)}"/>`}).join(""),c=h=>m=>78*Math.min(h[da[m].id],n)/n,u=da.map(({id:h,name:m},f)=>{const[g,y]=o(f,100),p=e[h]-a[h];return`<text x="${g.toFixed(1)}" y="${(y-3).toFixed(1)}"><tspan class="lbl">${m}</tspan><tspan class="num" x="${g.toFixed(1)}" dy="13">${a[h]}${p?`<tspan class="bon"> +${p}</tspan>`:""}</tspan></text>`}).join("");return`<svg viewBox="-135 -112 270 228" role="img" aria-label="${d("Estadísticas")}">${r}${l}<polygon class="total" points="${i(c(e))}"/><polygon class="base" points="${i(c(a))}"/>${u}<text class="scale" x="133" y="112">${d("escala")} 0–${n}</text></svg>`}let Hd=null;
 // Both the character screen and the siege draft use the same talent screen.
 // Only the owning screen decides where a point change is saved.
-function createTalentPanel({read,board,tooltip,reset,specReset,onChange,onJob,onBranch,onSpec,onDevJob,locked=false}) {
+function createTalentPanel({read,board,tooltip,reset,specReset,onChange,onJob,onBranch,onSpec,onAdvance,onDevJob,locked=false}) {
   const canAdd=(hero,node)=>!locked&&ob(node,hero.job,hero.jobLevel,hero.talents,Mv(hero));
   const canRemove=(hero,node)=>!locked&&Bk(node,hero.talents);
   function change(node,delta) {
@@ -3966,8 +3971,8 @@ function createTalentPanel({read,board,tooltip,reset,specReset,onChange,onJob,on
   }
   function render(job,branch,effect){
     if(thirdJobs.render({job,board,tooltip,hero:read,branch,reset,specReset,tabs:thirdJobs.tabs(read(),job,qG(read(),job)),onChange,onJob,onBranch,close,locked}))return;
-    const hero=read(),future=job===Iu&&ao(hero.job).length<2;
-    board.innerHTML=(onSpec&&!hero.warTalentIds?thirdJobs.tabs(hero,job,qG(hero,job)):qG(hero,job))+(future?_G(hero,branch):FA(hero,branch,false,job))+(onDevJob?IG(hero):"");
+    const hero=read(),future=job===Iu&&ao(hero.job).length<2,step=onAdvance&&!locked?directJobChange(hero):null;
+    board.innerHTML=(step?`<div class="btn-row job-advance"><button class="ro-btn primary" id="cp-advance"${canChangeJob(hero)?"":" disabled"}>${glastText("Change job","轉職","Mudar de classe")}・${step.label}</button>${canChangeJob(hero)?"":`<span class="muted">Job Lv ${CHANGE_JOB_LEVEL}（${hero.jobLevel}）</span>`}</div>`:"")+(onSpec&&!hero.warTalentIds?thirdJobs.tabs(hero,job,qG(hero,job)):qG(hero,job))+(future?_G(hero,branch):FA(hero,branch,false,job))+(onDevJob?IG(hero):"");
     reset.closest(".cp-reset-row").classList.toggle("hidden",future);
     specReset.classList.toggle("hidden",future||job!==hero.job||!chosenSpecializations(hero).length);
     for(const button of board.querySelectorAll(".spec-btn")){
@@ -3975,6 +3980,7 @@ function createTalentPanel({read,board,tooltip,reset,specReset,onChange,onJob,on
       button.onclick=()=>{close();onSpec(Number(button.dataset.spec));};
       if(button.scrollWidth>button.clientWidth)button.textContent=hero.spec===undefined?d("Especializarse"):secondSpecializationLabel();
     }
+    if(step)board.querySelector("#cp-advance").onclick=()=>{close();onAdvance(step.stage);};
     if(effect)animateTalentChoice(board,effect);
     for(const tab of board.querySelectorAll(".tree-job"))tab.onclick=()=>{close();onJob(tab.dataset.job);};
     for(const tab of board.querySelectorAll(".tree-tab"))tab.onclick=()=>{close();onBranch(Number(tab.dataset.b));};
@@ -4421,6 +4427,7 @@ function LG(a,e){document.getElementById("cp-pvp-build").onclick=()=>openStandal
     onJob(job){o=job;r();Uh();},
     onBranch(branch){Hh=branch;Uh();},
     onSpec:branch=>D3(branch),
+    onAdvance(stage){const id=t.id;K3();void aW(id,stage,()=>os(id),true);},
     onDevJob(job){
       if(job==="@max")t.jobLevel=Wi(t.job,t);
       else Aw(t,job==="@none"?null:job);
@@ -11150,7 +11157,7 @@ function openSpecialDungeons(a,go=specialDungeonGo,getParty=null){
     <li>${d("Sin límite de tiempo, sin dificultad y a velocidad normal. Se puede jugar en grupo.")}</li>
     <li>${d("Sin botín ni EXP de personaje.")}</li>
     <li><b>${d("Premio")}:</b> ${isStandaloneGame()?S("si caen todos los jefes, una Baphomet Card [Premio] directa a tus cartas (una por partida guardada).","if every boss falls, a Baphomet Card [Prize] goes straight to your cards (one per save).","擊敗所有頭目後，Baphomet Card [獎品] 直接放入你的卡片（每個存檔一次）。","se todos os chefes caírem, uma Carta Bafomé [Prêmio] vai direto para as suas cartas (uma por save).","全てのボスを倒すと、Baphomet Card [賞品] がカードに直接届く(セーブごとに1回)。"):d("si caen todos los jefes, una Baphomet Card [Premio] por el Cartero a cada jugador (una por cuenta).")}</li>
-  </ul></div></div>`;let o=Nr().bank===1?1:0;const i=!!(ce!=null&&ce.inParty()),r=()=>o?i?d("Los niveles y los cofres se guardan y el líder los abre para todo el grupo con el botón Subidas."):tt?d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas."):d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas (B)."):d("La partida se para en cada nivel y cada cofre, como siempre."),l=`<div class="diff"><div class="diff-bank"><span>${d("Subidas")}</span><div class="seg">${[0,1].map(u=>`<button type="button" class="ro-btn small${o===u?" active":""}" data-bank="${u}">${u?d("Acumular"):d("Al momento")}</button>`).join("")}</div></div><small class="diff-note" data-out="bank">${r()}</small></div>`;qe(d("Desafío de Ms008"),n+l,[{label:d("Cerrar")},{label:d("Entrar"),primary:!0,run:()=>{OT({...Nr(),bank:o}),HV(a)}}]);for(const u of document.querySelectorAll("#npc-text [data-bank]"))u.onclick=()=>{o=u.dataset.bank==="1"?1:0;for(const h of document.querySelectorAll("#npc-text [data-bank]"))h.classList.toggle("active",h===u);document.querySelector('#npc-text [data-out="bank"]').textContent=r()}}function HV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}const zg=a=>We.find(e=>e.id===a||e.story===a);function U1(a,e){if(!(ce!=null&&ce.isPartyLeader()))return qe(d("Grupo"),d("En grupo, el stage lo elige el líder."),[{label:d("Vale"),primary:!0}]);const t=zg(e),s=ce.partyMembers().flatMap(n=>{const o=[];return t&&n.gs<t.gsMin&&o.push(d("gearscore {gs} de {min}",{gs:n.gs,min:t.gsMin})),t!=null&&t.jobLvMin&&n.jobLevel<t.jobLvMin&&o.push(d("Job Lv {lv} de {min}",{lv:n.jobLevel,min:t.jobLvMin})),o.length?[`<li><b>${n.name.replace(/[&<>"]/g,"")}</b>: ${o.join(", ")}</li>`]:[]});if(s.length)return qe(d("Grupo"),`${d("No todo el grupo puede entrar en este stage:")}<ul class="party-short">${s.join("")}</ul>`,[{label:d("Vale"),primary:!0}]);Hg(a,e,n=>ce==null?void 0:ce.proposeTrip({stage:e,diff:{...n}}))}function GV(a,e,plain){var p;const t=zg(e.stage),s=(t==null?void 0:t.story)===e.stage?` (${d("historia")})`:"",n=Sn(e.diff),o=!((p=pt[e.stage])!=null&&p.season)&&Dr(n)>1.001?` · ${d("Botín")} ×${Qe(Dr(n),2)}`:"",i=(n.pick??1)>1.001?` · ${d("{n} s para elegir carta",{n:Math.round(cc*n.pick)})}`:"",r=n.bank===1?` · ${d("Subidas acumuladas")}`:"",l=n.easy===1?` · ${d("Modo fácil")}`:"",c=t&&xn(t.id)>=Oi?Br.filter(b=>n[b.key]===1):[],u=c.length?`<br><small>${d("Checks: {list} (Gearscore {need})",{list:c.map(b=>b.name).join(", "),need:Eu(t.gsMin,c.length)})}</small>`:"",h=!plain&&Ah(a)?`<br><small>${d("Tienes una partida a medias: al salir se cobra lo que llevabas y se descarta.")}</small>`:"",m=st(a),g=!!m&&!!(t!=null&&t.storyOnly)&&(!!m.promotion||(m.stagesCleared??[]).includes(t.id))?`<br><small>${d("Ya has superado esta historia: vas como ayuda (cobras la partida, pero no la recompensa del final).")}</small>`:"",y=plain?"":S9(e.stage,isStandaloneGame()?localFestivalControls:ws()?{info:cT,lit:dT,light:uT}:null);return`<b>${(t==null?void 0:t.name)??Th(e.stage)}${s}</b>${l}${plain||(n.pace??1)>1?` · ${d("Velocidad")} x${n.pace??1}`:""}${o}${i}${r}${u}${h}${g}${y}`}function L3(a,e){var l;const t=st(a),s=zg(e.stage);if(!t||!s)return null;const r=hl(t),n=expeditionStageRequirements(t,We.indexOf(s),r,false),o=[];!n.mvpOk&&n.needMvp&&o.push(d("vencer a {mvp}",{mvp:((l=Xe[n.needMvp.mvp.id])==null?void 0:l.name)??n.needMvp.mvp.id}));const i=xn(s.id)>=Oi?Eu(s.gsMin,Cu(e.diff)):s.gsMin;return(!n.gsOk||r<i)&&o.push(d("gearscore {gs} de {min}",{gs:Math.floor(r),min:i})),n.jobOk||o.push(d("Job Lv {lv} de {min}",{lv:t.jobLevel,min:s.jobLvMin??0})),e.stage===s.id&&!n.storyOk&&o.push(d("superar antes su historia")),o.length?o.join(", "):null}function UV(a,e){const t=L3(a,e);if(t){qe(d("Grupo"),`${d("No puedes ir a ese stage con el grupo:")} ${t}`,[{label:d("Vale"),primary:!0}]);return}ve("stages"),ve("npc-dialog");const s=Ah(a);if(s){const i=st(a);i?V1(i,s):td(a)}const n=st(a);if(!n)return;const o=((ce==null?void 0:ce.partyMembers())??[]).map(i=>({mid:i.mid,name:i.name}));Xf=e.gk??null,MV(a,e),Ws(),Zi(n,void 0,Sn(e.diff),e.stage,o)}let Fv=!1;function KV(a,e){if(Fv||!e)return;const t=x3(a);if(!t)return;const s=e.members.find(n=>n.mid===e.me);if(!(!s||s.inRun)){if(!e.members.some(n=>n.mid!==e.me&&n.inRun))return Wf();Fv=!0,qe(d("Partida del grupo"),d("Tu grupo sigue jugando en <b>{stage}</b>. ¿Vuelves a la partida?",{stage:Th(t.trip.stage)}),[{label:d("Quedarme en la plaza"),run:()=>Wf()},{label:d("Volver a la partida"),primary:!0,run:()=>VV(a,t)}])}}function VV(a,e){const t=st(a);if(!t)return Wf();if(!x3(a))return void qe(d("Partida del grupo"),d("Ha pasado demasiado tiempo: ya no puedes volver a esa partida."),[{label:d("Vale"),primary:!0}]);ve("stages"),ve("npc-dialog");const s=e.snap;s!=null&&s.rk&&t1(s.rk,s.run,e.trip.stage),Xf=e.trip.gk??null,Ws(),Zi(t,s,Sn((s==null?void 0:s.difficulty)??e.trip.diff),e.trip.stage,[])}const BiolabStory = createBiolabStory(kA, {
+  </ul></div></div>`;let o=Nr().bank===1?1:0;const i=!!(ce!=null&&ce.inParty()),r=()=>o?i?d("Los niveles y los cofres se guardan y el líder los abre para todo el grupo con el botón Subidas."):tt?d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas."):d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas (B)."):d("La partida se para en cada nivel y cada cofre, como siempre."),l=`<div class="diff"><div class="diff-bank"><span>${d("Subidas")}</span><div class="seg">${[0,1].map(u=>`<button type="button" class="ro-btn small${o===u?" active":""}" data-bank="${u}">${u?d("Acumular"):d("Al momento")}</button>`).join("")}</div></div><small class="diff-note" data-out="bank">${r()}</small></div>`;qe(d("Desafío de Ms008"),n+l,[{label:d("Cerrar")},{label:d("Entrar"),primary:!0,run:()=>{OT({...Nr(),bank:o}),HV(a)}}]);for(const u of document.querySelectorAll("#npc-text [data-bank]"))u.onclick=()=>{o=u.dataset.bank==="1"?1:0;for(const h of document.querySelectorAll("#npc-text [data-bank]"))h.classList.toggle("active",h===u);document.querySelector('#npc-text [data-out="bank"]').textContent=r()}}function HV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}const zg=a=>We.find(e=>e.id===a||e.story===a);function U1(a,e){if(!(ce!=null&&ce.isPartyLeader()))return qe(d("Grupo"),d("En grupo, el stage lo elige el líder."),[{label:d("Vale"),primary:!0}]);const t=zg(e),s=ce.partyMembers().flatMap(n=>{const o=[];return !progress.openAll&&t&&n.gs<t.gsMin&&o.push(d("gearscore {gs} de {min}",{gs:n.gs,min:t.gsMin})),!progress.openAll&&t!=null&&t.jobLvMin&&n.jobLevel<t.jobLvMin&&o.push(d("Job Lv {lv} de {min}",{lv:n.jobLevel,min:t.jobLvMin})),o.length?[`<li><b>${n.name.replace(/[&<>"]/g,"")}</b>: ${o.join(", ")}</li>`]:[]});if(s.length)return qe(d("Grupo"),`${d("No todo el grupo puede entrar en este stage:")}<ul class="party-short">${s.join("")}</ul>`,[{label:d("Vale"),primary:!0}]);Hg(a,e,n=>ce==null?void 0:ce.proposeTrip({stage:e,diff:{...n}}))}function GV(a,e,plain){var p;const t=zg(e.stage),s=(t==null?void 0:t.story)===e.stage?` (${d("historia")})`:"",n=Sn(e.diff),o=!((p=pt[e.stage])!=null&&p.season)&&Dr(n)>1.001?` · ${d("Botín")} ×${Qe(Dr(n),2)}`:"",i=(n.pick??1)>1.001?` · ${d("{n} s para elegir carta",{n:Math.round(cc*n.pick)})}`:"",r=n.bank===1?` · ${d("Subidas acumuladas")}`:"",l=n.easy===1?` · ${d("Modo fácil")}`:"",c=t&&xn(t.id)>=Oi?Br.filter(b=>n[b.key]===1):[],u=c.length?`<br><small>${d("Checks: {list} (Gearscore {need})",{list:c.map(b=>b.name).join(", "),need:Eu(t.gsMin,c.length)})}</small>`:"",h=!plain&&Ah(a)?`<br><small>${d("Tienes una partida a medias: al salir se cobra lo que llevabas y se descarta.")}</small>`:"",m=st(a),g=!!m&&!!(t!=null&&t.storyOnly)&&(!!m.promotion||(m.stagesCleared??[]).includes(t.id))?`<br><small>${d("Ya has superado esta historia: vas como ayuda (cobras la partida, pero no la recompensa del final).")}</small>`:"",y=plain?"":S9(e.stage,isStandaloneGame()?localFestivalControls:ws()?{info:cT,lit:dT,light:uT}:null);return`<b>${(t==null?void 0:t.name)??Th(e.stage)}${s}</b>${l}${plain||(n.pace??1)>1?` · ${d("Velocidad")} x${n.pace??1}`:""}${o}${i}${r}${u}${h}${g}${y}`}function L3(a,e){var l;const t=st(a),s=zg(e.stage);if(!t||!s)return null;const r=hl(t),n=expeditionStageRequirements(t,We.indexOf(s),r,false),o=[];!n.mvpOk&&n.needMvp&&o.push(d("vencer a {mvp}",{mvp:((l=Xe[n.needMvp.mvp.id])==null?void 0:l.name)??n.needMvp.mvp.id}));const i=xn(s.id)>=Oi?Eu(s.gsMin,Cu(e.diff)):s.gsMin;return!progress.openAll&&(!n.gsOk||r<i)&&o.push(d("gearscore {gs} de {min}",{gs:Math.floor(r),min:i})),n.jobOk||o.push(d("Job Lv {lv} de {min}",{lv:t.jobLevel,min:s.jobLvMin??0})),e.stage===s.id&&!n.storyOk&&o.push(d("superar antes su historia")),o.length?o.join(", "):null}function UV(a,e){const t=L3(a,e);if(t){qe(d("Grupo"),`${d("No puedes ir a ese stage con el grupo:")} ${t}`,[{label:d("Vale"),primary:!0}]);return}ve("stages"),ve("npc-dialog");const s=Ah(a);if(s){const i=st(a);i?V1(i,s):td(a)}const n=st(a);if(!n)return;const o=((ce==null?void 0:ce.partyMembers())??[]).map(i=>({mid:i.mid,name:i.name}));Xf=e.gk??null,MV(a,e),Ws(),Zi(n,void 0,Sn(e.diff),e.stage,o)}let Fv=!1;function KV(a,e){if(Fv||!e)return;const t=x3(a);if(!t)return;const s=e.members.find(n=>n.mid===e.me);if(!(!s||s.inRun)){if(!e.members.some(n=>n.mid!==e.me&&n.inRun))return Wf();Fv=!0,qe(d("Partida del grupo"),d("Tu grupo sigue jugando en <b>{stage}</b>. ¿Vuelves a la partida?",{stage:Th(t.trip.stage)}),[{label:d("Quedarme en la plaza"),run:()=>Wf()},{label:d("Volver a la partida"),primary:!0,run:()=>VV(a,t)}])}}function VV(a,e){const t=st(a);if(!t)return Wf();if(!x3(a))return void qe(d("Partida del grupo"),d("Ha pasado demasiado tiempo: ya no puedes volver a esa partida."),[{label:d("Vale"),primary:!0}]);ve("stages"),ve("npc-dialog");const s=e.snap;s!=null&&s.rk&&t1(s.rk,s.run,e.trip.stage),Xf=e.trip.gk??null,Ws(),Zi(t,s,Sn((s==null?void 0:s.difficulty)??e.trip.diff),e.trip.stage,[])}const BiolabStory = createBiolabStory(kA, {
   text: glastText, cell: me, shot: qt, gasp: lt.gasp,
   actor: (...args) => new Cc(...args),
   music: track => H.music(track),
@@ -11203,7 +11210,7 @@ function K1(a,e,flow){
   // Both festival hosts skip the picker. Check before offering to discard a saved run.
   if(e==="louyang"){
     const stage=zg(e),gs=hl(a);
-    if(gs<stage.gsMin)return qe(stage.name,d("Gearscore {min} (tienes {gs})",{min:stage.gsMin,gs:Math.floor(gs)}),[{label:d("Vale"),primary:true}]);
+    if(!progress.openAll&&gs<stage.gsMin)return qe(stage.name,d("Gearscore {min} (tienes {gs})",{min:stage.gsMin,gs:Math.floor(gs)}),[{label:d("Vale"),primary:true}]);
   }
   if(Ah(a.id))return j3(a,e,flow);
   Hg(a,e,void 0,flow)
@@ -11283,7 +11290,7 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
   }
   const g=n?Xf:null;Xf=null;const y=!!m.story||!!m.arena,p=!standalone&&!a.dev&&a.id!=="dev"&&!c?await Z4(s,!!e,y?1:DT(Sn((e==null?void 0:e.difficulty)??t,!n)),(e==null?void 0:e.time)??0,a.id,zv(a)&&!y,g??"",!y&&((e==null?void 0:e.difficulty)??t).easy===1,n||y?1:Sn((e==null?void 0:e.difficulty)??t,!0).pace??1,y||xn(s)<Oi?0:kN(Sn((e==null?void 0:e.difficulty)??t,!n))):{ok:!0,sl:!1};if(!p.ok)return ve("loading"),p.old?(FC(),qe(d("Versión nueva"),"<p>"+d("Hay una versión nueva del juego. Recarga la página para ponerla: se descarga en la portada y vuelves a entrar.")+"</p>",[{label:d("Recargar"),primary:!0,run:()=>location.reload()}]),void os(a.id)):(qe(d("Sin conexión"),"<p>"+d("Sin conexión con el servidor no se puede empezar una partida. Comprueba tu conexión e inténtalo de nuevo.")+"</p>",[{label:d("Vale"),primary:!0}]),void os(a.id));const b=p.sl;!a.dev&&a.id!=="dev"&&PD(),W||(re.releaseScene([m.map,Hf]),re.parkMap(Hf));const v=Zn(a);
   const glastExpedition = standalone && s === "glast_heim" && !i;
-  const showGlastStory = glastExpedition && !n && !glastStoryCleared(a);
+  const showGlastStory = glastExpedition && !n && isGlastStoryRun(a, s);
   const solo = standalone && !n && !i && !c && !m.story && !showGlastStory && !m.arena && !m.season && !raid && s !== ANT_NEST_STAGE;
   const stageScript = solo ? extensions.soloStage(s, m) : m;
   const x = c ? gA([0]) : eW(stageScript);
@@ -11390,7 +11397,17 @@ let er=!1;async function JV(a){const e=W;if(!(e!=null&&e.endless))return;const t
   const s=js(),n=s.find(o=>o.id===a);
   if (glast && n && !canEnterGlastStory(n)) return false;
   if (e === BIOLAB_STORY_ID && !n?.mvpsDefeated?.includes(BIOLAB_PREREQUISITE)) return false;
-  return!!n&&!n.dev&&!t(n)&&s.some(o=>o.id!==a&&!o.dev&&t(o))}async function aW(a,e,onUpdated){const t=st(a),s=pt[e];if(!t||!s||!P3(a,e)||!await new Promise(l=>qe(d("Saltar historia"),"<p>"+d("Otro personaje de tu cuenta ya ha superado esta historia. Si la saltas, te llevas su recompensa como si la hubieras superado, pero sin EXP.")+"</p>",[{label:d("Cancelar"),run:()=>l(!1)},{label:d("Saltar historia"),primary:!0,run:()=>l(!0)}])))return;if(!await iB(e,t.id)){qe(d("Saltar historia"),"<p>"+d("No se puede saltar la historia ahora mismo. Prueba dentro de un momento.")+"</p>",[{label:d("Vale"),primary:!0}]);return}if (!P3(a,e)) return;
+  return!!n&&!n.dev&&!t(n)&&s.some(o=>o.id!==a&&!o.dev&&t(o))}/** 下一個不用打劇情就能轉的職業階段；沒有就回傳 null。三轉在自己的分頁。 */
+function directJobChange(character){
+  if (!progress.skipStory || !isStandaloneGame() || !character || character.dev || character.warTalentIds) return null;
+  const castle = glastText("Second job", "二轉", "Segunda classe");
+  if (castleAwaitsPromotion(character, "prt_castle")) return { stage: "prt_castle", label: castle };
+  if (awakeningJob$(character.job) && !awakened$(character)) return { stage: "prt_castle", label: glastText("Awakening", "覺醒", "Despertar") };
+  const next = glastAdvancement(character);
+  if (next && !hasGlastAdvancement(character)) return { stage: "glast_heim", label: glastText(`Advanced second job: ${next.en}`, `進階二轉：${next.zh}`, `Segunda classe avançada: ${next.pt}`) };
+  return null;
+}
+async function aW(a,e,onUpdated,direct=false){const t=st(a),s=pt[e];if(!t||!s||(direct?directJobChange(t)?.stage!==e||!canChangeJob(t):!P3(a,e))||!direct&&!await new Promise(l=>qe(d("Saltar historia"),"<p>"+d("Otro personaje de tu cuenta ya ha superado esta historia. Si la saltas, te llevas su recompensa como si la hubieras superado, pero sin EXP.")+"</p>",[{label:d("Cancelar"),run:()=>l(!1)},{label:d("Saltar historia"),primary:!0,run:()=>l(!0)}])))return;if(!await iB(e,t.id)){qe(d("Saltar historia"),"<p>"+d("No se puede saltar la historia ahora mismo. Prueba dentro de un momento.")+"</p>",[{label:d("Vale"),primary:!0}]);return}if (!direct && !P3(a,e)) return;
   const glast = isStandaloneGame() && e === "glast_heim";
   const o=R3(t,e),i=castleAwaitsPromotion(t,e)?(await wA(_e(t.job),t.look.gender)).id:null,r=o.length?[await vA(o)]:[];i&&Aw(t,i);
   if (glast) {

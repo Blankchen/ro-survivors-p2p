@@ -18,7 +18,7 @@ for (const [id, sprite] of Object.entries({
   assert.equal(monster.sourceActions, 40);
 }
 await mkdir(results, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root) });
 const mobs = {
   ygnizem: "swordsman", whikebain: "thief", kavac: "archer",
   armaia: "merchant", erend: "acolyte", rawrel: "mage",
@@ -59,7 +59,7 @@ try {
     .replace("ge() < bossChance", "(window.labTest?.gearCheck?.() ?? ge()) < bossChance")
     .replace("bP(ge(), weights)", "bP(window.labTest?.gearPick ?? ge(), weights)");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
-    contentType: "text/javascript", body: source + `
+    contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false;\n"+`
       window.labTest = {
         game: () => W, st, P3, Ff, An, We, cl, Ao, Ae, W5, qi, Xe, ry, bossAttackRate, me, Ec, d,
         make(id, slot, unlocked) {

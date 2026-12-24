@@ -6,7 +6,7 @@ import { openLab } from "./helpers/jobs-lab.mjs";
 
 const args = process.argv.slice(2), shots = args.includes("--shots");
 const jobs = args.filter(a => !a.startsWith("--")), list = jobs.length ? jobs : ["kagerou", "rebellion", "super_novice"];
-const lab = await openLab();
+const lab = await openLab({ rules: { skipStory: false, openAll: false } });
 try {
   const page = await lab.person();
   // 記錄一招在 seconds 秒內的傷害，依「直接命中、餘波、彈射、處決」分開。
