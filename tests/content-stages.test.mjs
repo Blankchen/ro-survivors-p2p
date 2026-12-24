@@ -73,6 +73,15 @@ test("全部關卡都能組裝：怪物、頭目、招式、召喚都有對應",
   for (const s of Object.values(plan.scripts)) assert.ok(!e.monsters[s.bosses.at(-1).id], s.bosses.at(-1).id);
 });
 
+test("原本沒有掉落的小怪另立分身；同圖的頭目有各自的顏色", () => {
+  const e = engine();
+  e.drops = Object.fromEntries(Object.keys(e.monsters).map(id => [id, id === "andre" ? [] : [{ id: 1, rate: .01 }]]));
+  const plan = buildContent({ monsters, maps, aliases, chapters: everything, engine: e });
+  assert.ok(plan.monsters.c5_anthell_andre);
+  const purple = Object.entries(plan.monsters).filter(([id]) => /maya_purple$/.test(id));
+  assert.ok(purple.length && purple.every(([, m]) => m.tint === 0xb070ff));
+});
+
 test("補進既有關卡的小怪不改變該關平均強度，客串頭目比原本的小頭目弱", () => {
   const e = engine(), plan = buildContent({ monsters, maps, aliases, chapters, engine: e });
   assert.deepEqual(plan.patches.map(p => p.id).sort(), Object.keys(maps.additions).filter(id => maps.additions[id].monsters.length + maps.additions[id].bosses.length).sort());
