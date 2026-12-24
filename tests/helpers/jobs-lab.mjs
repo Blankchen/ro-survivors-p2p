@@ -34,8 +34,6 @@ function lab() {
     c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
     if (third !== false) {
       if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(`${jobId}: requirements not met`);
-      c.thirdJob.level = thirdJobs.LEVEL_CAP;
-      thirdJobs.chooseSpec(c, third);
       fill(c, def.branches[third].nodes, picks);
     }
     return c;
@@ -168,6 +166,8 @@ function lab() {
   }
 
   Object.assign(window, { jobsLab: { hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
+    all: () => js(), creatable: () => [...za, ...Wt].flatMap(j => { const def = thirdJobs.thirdOptions({ job: j.id })[0]; return def ? [[j.id, def.id]] : []; }),
+    create(job) { const c = { id: "lab-" + job, slot: 0, name: "Lab", look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Date.now(), ...OI(job, true, recommendedStats(job)), job }; completeHero(c, thirdJobs.thirdOptions({ job })[0]); return c; },
     read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(),
     captain: () => OV("jobs-lab"), play() { Es.ticker.start(); } } });

@@ -64,9 +64,9 @@ try {
       if (!from.includes("/build/main-B5fPZH1M.js")) return r.fulfill({ response });
       return r.fulfill({ response, body: main + [
         'import {progressStorage as guestStorage} from "../save-storage.js";',
-        "window.testGuest = {plaza:()=>ce, level(value){const key='ro-survivors.characters.v1',list=JSON.parse(guestStorage.getItem(key));",
-        "if(value){list[0].level=value;guestStorage.setItem(key,JSON.stringify(list));} return list[0].level;}, make(){",
-        "io({...OI('swordsman'),id:'guest',slot:0,name:'Guest',job:'swordsman',look:{gender:'m',hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level:12,jobLevel:8});",
+        "window.testGuest = {plaza:()=>ce, kills(value){const key='ro-survivors.characters.v1',list=JSON.parse(guestStorage.getItem(key));",
+        "if(value){list[0].record.totalKills=value;guestStorage.setItem(key,JSON.stringify(list));} return list[0].record.totalKills;}, make(){",
+        "io({...OI('swordsman'),id:'guest',slot:0,name:'Guest',job:'swordsman',look:{gender:'m',hair:1,hairColor:0,cloth:0},record:{...II(),totalKills:12},createdAt:Date.now(),level:12,jobLevel:8});",
         "window.dispatchEvent(new Event('ro-local-save-imported'));}};",
       ].join("\n") });
     });
@@ -85,11 +85,11 @@ try {
     await press("#save-export");
     const [file] = await Promise.all([page.waitForEvent("download"), page.click("#npc-options .primary")]);
     const saved = await readFile(await file.path());
-    assert.equal(await page.evaluate(() => testGuest.level(20)), 20);
+    assert.equal(await page.evaluate(() => testGuest.kills(20)), 20);
     await page.locator("#save-import-file").setInputFiles({ name: "save.json", mimeType: "application/json", buffer: saved });
     await page.click("#npc-options .primary");
     await page.locator("#npc-text").filter({ hasText: "存檔已匯入" }).waitFor();
-    assert.equal(await page.evaluate(() => testGuest.level()), 12);
+    assert.equal(await page.evaluate(() => testGuest.kills()), 12);
     await page.click("#npc-options button:first-of-type");
     await page.click("#btn-play");
     await page.waitForFunction(() => testGuest.plaza() && document.querySelector("#charselect").matches(".hidden") && document.querySelector("#lobby-char")?.checkVisibility());

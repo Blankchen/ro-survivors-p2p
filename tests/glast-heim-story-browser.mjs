@@ -226,15 +226,10 @@ try {
   }
   assert.equal(await storyButton.isDisabled(), true, "Baphomet still gates the story");
   assert.equal(await skipButton.isVisible(), false);
-  await page.evaluate(() => window.glastTest.make("glast-browser", "knight", true, 0, { jobLevel: 49 }));
-  await openGlast();
-  assert.equal(await storyButton.isDisabled(), true, "Job 49 cannot start the story even with GS 460");
-  assert.equal(await page.evaluate(() => window.glastTest.tryEnterGlast("glast-browser")), false);
-  await page.locator("#npc-options button.primary").click();
   await page.evaluate(() => window.glastTest.make("glast-browser", "knight", true, 0, { gearscore: 200 }));
   await openGlast();
   assert.equal(await storyButton.isVisible(), true);
-  assert.equal(await storyButton.isEnabled(), true, "Job 50 can start the story below GS 460");
+  assert.equal(await storyButton.isEnabled(), true, "a full level character can start the story below GS 460");
   assert.match(await requirements.textContent(), /50/);
   assert.doesNotMatch(await requirements.textContent(), /460|Gearscore|裝備分數/);
   assert.equal(await skipButton.isVisible(), false, "the first character cannot skip");
@@ -291,7 +286,7 @@ try {
   assert.ok(wagon.meshes > 0, "the native wagon has rendered meshes");
   assert.equal(wagon.doorAngle, 0);
   assert.deepEqual(wagon.occupants, ["npc_princess_traveler"]);
-  assert.equal(wagon.advanced, false);
+  assert.equal(wagon.advanced, true, "every character already has the advanced second job");
   await page.screenshot({ path: fileURLToPath(new URL("opening.png", results)) });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: fileURLToPath(new URL("opening-mobile.png", results)) });
@@ -582,46 +577,39 @@ try {
   await page.evaluate(snapshot => window.glastTest.launch("glast_heim", snapshot), victory);
   await page.waitForFunction(() => window.glastTest.world()?.glastStory?.phase === "ending", null, { timeout: 4000 });
   assertRewards(await page.evaluate(() => window.glastTest.world().snapshot()));
-  await page.waitForFunction(() => !document.querySelector("#picker").classList.contains("hidden"), null, { timeout: 45000 });
-  const whenPicking = await page.evaluate(() => {
-    const { world, character } = window.glastTest;
-    const game = world();
-    return {
-      rescued: game.glastStory.rescued, ranked: !!character().advancedJob,
-      map: game.world3d.map.name, gameover: !document.querySelector("#gameover").classList.contains("hidden"),
-      title: document.querySelector("#pk-title").textContent,
-    };
+  await page.evaluate(() => {
+    const game = window.glastTest.world();
+    window.glastEnding = null;
+    window.glastPicker = false;
+    window.glastDrive = setInterval(() => {
+      window.glastPicker ||= !document.querySelector("#picker").classList.contains("hidden");
+      if (game.world3d.map.name === "prt_throne") window.glastEnding = { rescued: game.glastStory.rescued, snapshot: game.snapshot() };
+    }, 100);
   });
-  assert.deepEqual({ ...whenPicking, title: "" }, { rescued: true, ranked: false, map: "prt_throne", gameover: false, title: "" });
-  assert.match(whenPicking.title, /進階二轉|Advanced second job/);
+  await page.locator("#gameover:not(.hidden)").waitFor({ timeout: 75000 });
+  const epilogue = await page.evaluate(() => { clearInterval(window.glastDrive); return { ...window.glastEnding, picker: window.glastPicker }; });
+  assert.equal(epilogue.rescued, true);
+  assert.equal(epilogue.picker, false, "nothing left to choose, so the story goes straight to the results");
   const ending = await page.evaluate(() => window.glastTest.spoken);
   assert.ok(ending.some(({ speaker, line }) => speaker === "haru" && /公主平安到南門|The princess is here/.test(line)));
   assert.ok(ending.some(({ speaker, line }) => speaker === "haru" &&
     line === "公主、Lain、Selene……你也回來了。人都到齊了。"));
   assert.ok(ending.some(({ speaker, line }) => speaker === "selene" &&
-    line.startsWith("冒險者，最後一聲鐘響過後，")));
+    line === "你把公主帶回來了。我會護送她去見國王。"));
   assert.ok(ending.some(({ speaker, line, sprite }) => speaker === "princess" && sprite === "npc_princess_traveler" &&
     /你也跟我們一起走吧|Come with us/.test(line)));
   assert.ok(ending.some(({ speaker, line, sprite }) => speaker === "princess" && sprite === "npc_princess" &&
     /押送令正本|original transfer order/.test(line)));
-  const checkpoint = await page.evaluate(() => window.glastTest.world().snapshot());
+  const checkpoint = epilogue.snapshot;
   assert.equal(checkpoint.stage, "glast_heim");
   assert.ok(checkpoint.mvpsKilled.includes("dark_lord"));
-  const promotion = page.locator('#pk-cards .pk-card:not([tabindex="-1"])');
-  await promotion.waitFor({ state: "visible" });
-  assert.match(await promotion.textContent(), /螺旋擊刺|Spiral Pierce/);
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: fileURLToPath(new URL("promotion.png", results)) });
-  await page.keyboard.press("1");
-  await page.locator("#gameover:not(.hidden)").waitFor({ timeout: 30000 });
-
   const outcome = await page.evaluate(() => {
     const { character, max, jobName } = window.glastTest;
     const hero = character();
     return { rescued: hero.glastRescued, advanced: hero.advancedJob, job: hero.job, max: max(hero), jobName: jobName(hero), clear: hero.stagesCleared.includes("glast_heim"), level: hero.jobLevel };
   });
-  assert.deepEqual({ ...outcome, jobName: "" }, { rescued: true, advanced: "lord_knight", job: "knight", max: 100, clear: true, level: 50, jobName: "" });
-  assert.match(outcome.jobName, /騎士領主|Lord Knight/);
+  assert.deepEqual({ ...outcome, jobName: "" }, { rescued: true, advanced: "lord_knight", job: "knight", max: 100, clear: true, level: 100, jobName: "" });
+  assert.match(outcome.jobName, /盧恩騎士|Rune Knight/);
   assert.equal(await page.evaluate(() => window.glastTest.world().look.look.advancedOutfit), true,
     "the new outfit appears during awakening");
 
@@ -804,9 +792,6 @@ try {
   }
   await page.evaluate(() => window.glastTest.launch("labyrinth"));
   assert.equal(await page.evaluate(() => !!window.glastTest.world().glastStory), false);
-  await page.evaluate(() => window.glastTest.make("glast-browser-skip", "wizard", true, 1, { jobLevel: 49 }));
-  await openGlast("glast-browser-skip");
-  assert.equal(await skipButton.isVisible(), false, "Job 49 cannot skip the story even if another character has finished it");
   await page.evaluate(() => window.glastTest.make("glast-browser-skip", "wizard", true, 1, { gearscore: 200 }));
   await openGlast("glast-browser-skip");
   assert.equal(await skipButton.isVisible(), true);
@@ -818,14 +803,11 @@ try {
   await openGlast("glast-browser-skip");
   await skipButton.click();
   await page.locator("#npc-options button.primary").click();
-  await promotion.waitFor({ state: "visible" });
-  await page.waitForTimeout(700);
-  await page.keyboard.press("1");
   await page.waitForFunction(() => window.glastTest.saved("glast-browser-skip")?.glastRescued);
   assert.deepEqual(await page.evaluate(() => {
     const hero = window.glastTest.saved("glast-browser-skip");
     return { advanced: hero.advancedJob, jobLevel: hero.jobLevel, jobExp: hero.jobExp, exp: hero.exp, clear: hero.stagesCleared.includes("glast_heim") };
-  }), { advanced: "high_wizard", jobLevel: 50, jobExp: 0, exp: 0, clear: true });
+  }), { advanced: "high_wizard", jobLevel: 100, jobExp: 0, exp: 0, clear: true });
   assert.deepEqual(errors, []);
   console.log("Glast Heim: three-minute north-to-south escort, departure before the solo duel, Dark Lord spells, save continuity, advancement and dual specializations passed");
 } catch (error) {

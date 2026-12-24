@@ -4,7 +4,7 @@ import {saveHistory} from "./save-history.js";
 import {guestPrefix, savePrefix, writeSaveJSON} from "./save-slots.js";
 
 import {installCloudSave} from "./cloud-save.js";
-import {sameProgress} from "./cloud-save-sync.js";
+import {sameProgress, totalKills} from "./cloud-save-sync.js";
 import {createSaveGuard} from "./save-guard.js";
 import "./extensions/drive/redirect.js";
 
@@ -204,6 +204,7 @@ function download(link) {
 }
 
 export function installSaveTransfer({translate, dialog, describeCharacter, describeEquipment, refresh, setPlayBlocked, checkpointRun, pauseProgressSync, friendGame, ...rules}) {
+  const killsLabel = () => translate("Bajas", "Kills", "擊倒", "Abates", "撃破");
   const actions = document.getElementById("save-transfer-actions");
   if (!actions) return;
   const exportButton = document.getElementById("save-export");
@@ -243,7 +244,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       const sorted = [...characters].sort((left, right) => left.slot - right.slot);
       for (const character of sorted) {
         const row = document.createElement("li");
-        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1}`;
+        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1} · ${killsLabel()} ${totalKills([character])}`;
         list.appendChild(row);
       }
       summary.appendChild(list);
@@ -351,7 +352,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       const chars = save.data[charactersKey];
       const top = [...chars].sort((a, b) => (b.level ?? 1) - (a.level ?? 1))[0];
       summary.textContent = translate("Personajes", "Characters", "角色", "Personagens", "キャラクター") +
-        " " + chars.length + (top ? ` · ${top.name} Lv.${top.level ?? 1}` : "");
+        " " + chars.length + (top ? ` · ${top.name} Lv.${top.level ?? 1} · ${killsLabel()} ${totalKills(chars)}` : "");
       button.textContent = translate("Vista previa", "Preview", "預覽", "Prévia", "プレビュー");
       button.onclick = () => preview(save, false, true);
     } catch {
@@ -590,7 +591,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       const list = document.createElement("ul");
       for (const character of sorted) {
         const row = document.createElement("li");
-        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1}`;
+        row.textContent = `${character.name} · ${describeCharacter(character)} · Lv ${character.level ?? 1} · ${killsLabel()} ${totalKills([character])}`;
         list.appendChild(row);
       }
       body.appendChild(list);

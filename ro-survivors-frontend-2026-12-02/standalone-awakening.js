@@ -23,7 +23,8 @@ export const isAwakeningJob = job => AWAKENING_JOBS.includes(job);
 
 export function isAwakened(character) {
   return !!character && isAwakeningJob(character.job) && !character.promotion
-    && (character.stagesCleared ?? []).includes(AWAKENING.stage);
+    // 三轉角色一建立就是滿等，不必先通關城堡。
+    && (!!character.thirdJob || (character.stagesCleared ?? []).includes(AWAKENING.stage));
 }
 
 // The Job Lv cap for a character, given its class's own cap.

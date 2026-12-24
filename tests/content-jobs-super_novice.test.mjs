@@ -30,9 +30,8 @@ function stage({ gender = "m", enemies = [{ x: 60, y: 0 }], ...over } = {}) {
 const armed = ids => { const s = stage({ enemies: [{ x: 60, y: 0 }, { x: 90, y: 0 }] }); s.game.weapons = ids.map(id => ({ id })); return s; };
 const SIX = ["bash", "firebolt", "double_strafe", "heal", "envenom", "mammonite"];
 
-test("the job grants skills of all six first jobs and is reachable before the castle", () => {
+test("the job grants skills of all six first jobs", () => {
   assert.equal(knownFamilies(job.grants).length, 6);
-  assert.equal(job.requires.stage, "payon_cave");
 });
 
 test("breakthrough grows with each first job carried, not with duplicates", () => {

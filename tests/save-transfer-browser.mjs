@@ -41,7 +41,7 @@ try {
     window.testProgress = fixtureStorage;
     window.makeSaveFixture = () => {
       io({...OI('swordsman'),id:'history-1',name:'劍士菲爾',job:'swordsman',slot:0,
-        look:{gender:'m',hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level:12,jobLevel:8});
+        look:{gender:'m',hair:1,hairColor:0,cloth:0},record:{...II(),totalKills:12},createdAt:Date.now(),jobLevel:8});
       window.dispatchEvent(new Event('ro-local-save-imported'));
     };`}));
   const click = selector => page.locator(selector).click();
@@ -53,10 +53,10 @@ try {
     await click("#sp-play");
     await page.locator("#charselect:not(.hidden)").waitFor();
   };
-  const current = () => page.evaluate(key => JSON.parse(window.testProgress.getItem(key))[0].level, chars);
+  const current = () => page.evaluate(key => JSON.parse(window.testProgress.getItem(key))[0].record.totalKills, chars);
   const setLevel = level => page.evaluate(([key, level]) => {
     const list = JSON.parse(window.testProgress.getItem(key));
-    list[0].level = level;
+    list[0].record.totalKills = level;
     window.testProgress.setItem(key, JSON.stringify(list));
   }, [chars,level]);
   const history = async () => {
@@ -105,7 +105,7 @@ try {
   const file = page.waitForEvent("download");
   await confirm();
   const original = JSON.parse(await readFile(await (await file).path(), "utf8"));
-  assert.equal(original.data[chars][0].level, 12);
+  assert.equal(original.data[chars][0].record.totalKills, 12);
   assert.deepEqual(original.data[mail], {welcome:"read",festival:"deleted"});
   const downloads = [];
   page.on("download", item => downloads.push(item.suggestedFilename()));
@@ -118,7 +118,7 @@ try {
     assert.equal(downloads.length, before, "import must not automatically download a backup");
     const [backup] = await Promise.all([page.waitForEvent("download"), link.click()]);
     assert.match(backup.suggestedFilename(), /^ro-survivors-backup-.*\.json$/);
-    assert.equal(JSON.parse(await readFile(await backup.path(), "utf8")).data[chars][0].level, previousLevel);
+    assert.equal(JSON.parse(await readFile(await backup.path(), "utf8")).data[chars][0].record.totalKills, previousLevel);
     await close();
     assert.equal(downloads.length, before + 1, "only the manual download should occur");
   };
@@ -158,7 +158,7 @@ try {
   await confirmImport(15);
   assert.equal(await current(), 12);
   assert.deepEqual(await page.evaluate(key => JSON.parse(window.testProgress.getItem(key)), mail), original.data[mail]);
-  assert.match((await history())[0], /匯入前.*Lv.15/);
+  assert.match((await history())[0], /匯入前.*擊倒 15/);
   await close();
 
   await setLevel(18);
@@ -184,7 +184,7 @@ try {
   await loadFile(original);
   await confirmImport(18);
   assert.equal(await current(), 12);
-  assert.match((await history())[0], /匯入前.*Lv.18/);
+  assert.match((await history())[0], /匯入前.*擊倒 18/);
   await close();
   await setLevel(23);
   await history();
@@ -192,12 +192,12 @@ try {
   await close();
   await enter();
   const rows = await history();
-  assert.deepEqual(rows.map(text => Number(text.match(/Lv\.(\d+)/)[1])), [23,18,15]);
+  assert.deepEqual(rows.map(text => Number(text.match(/擊倒 (\d+)/)[1])), [23,18,15]);
   await page.screenshot({path:results+"/history.png", animations:"disabled"});
   await page.setViewportSize({width:390,height:770});
   await page.screenshot({path:results+"/history-mobile.png", animations:"disabled"});
   await preview(2);
-  assert.match(await page.locator("#npc-text").innerText(), /Lv 15/);
+  assert.match(await page.locator("#npc-text").innerText(), /擊倒 15/);
   assert.match(await page.locator("#npc-text .save-warning").innerText(), /先將目前進度存入「存檔紀錄」/);
   assert.equal(await current(), 23, "preview must not load the selected save");
   await close();
@@ -205,7 +205,7 @@ try {
   await preview(2);
   await restored();
   assert.equal(await current(), 15);
-  assert.match((await history())[0], /還原前.*Lv.23/);
+  assert.match((await history())[0], /還原前.*擊倒 23/);
   await preview(0);
   await restored();
   assert.equal(await current(), 23);
@@ -331,7 +331,7 @@ try {
   await page.locator("#npc-text").filter({hasText:"存檔已匯入"}).waitFor();
   await page.evaluate(() => window.resetWrites());
   const [roster, stash, oldSeen] = await readEntries();
-  assert.equal(JSON.parse(roster)[0].level, 12);
+  assert.equal(JSON.parse(roster)[0].record.totalKills, 12);
   assert.deepEqual(JSON.parse(stash), custom.data[account]);
   assert.equal(oldSeen, null);
   assert.equal(await page.evaluate(() => window.replacements), 1);

@@ -1,46 +1,39 @@
-// 天賦頁籤裡的三轉分頁：轉職條件、選專精、配點、重置。沿用遊戲天賦樹的樣式。
-import { thirdOptions, thirdState, thirdRequirements, changeToThird, chooseSpec, addTalent, canAdd, canRemove, pathClosed, rowOpen,
-  resetTalents, resetSpec, thirdNode, jobTitle, LEVEL_CAP, ROW_POINTS } from "./state.js";
+// 天賦頁籤裡的三轉分頁：選職業、三個分支混搭配點、一鍵配點、免費重置。沿用遊戲天賦樹的樣式。
+import { thirdChoices, thirdState, changeToThird, addTalent, canAdd, canRemove, pathClosed, rowOpen,
+  resetTalents, recommend, thirdNode, jobTitle, LEVEL_CAP, ROW_POINTS } from "./state.js";
 import { describeNode } from "./effects.js";
 
 export const THIRD_TAB = "@third";
 const ROWS = 12, COLS = 5, HEIGHT = 58;
 
-/** ui：主程式傳入的 { text, icon, cap, stageName, expNeeded, confirm, dialog, chime, touch, scale, skills }。 */
+/** ui：主程式傳入的 { text, icon, promotions, promote, confirm, dialog, chime, touch, scale, skills }。 */
 export function createPanel(ui) {
   const { text } = ui;
   const name = thing => text(thing.en, thing.zh);
   const title = (hero, def) => name(jobTitle(def, hero.look?.gender));
-  const adapter = { cap: ui.cap, stageName: ui.stageName };
-  const eligible = (hero, def) => thirdRequirements(hero, def, adapter).every(r => r.met);
-
   function tabs(hero, active, html) {
-    const state = thirdState(hero), options = state ? [state.def] : thirdOptions(hero);
+    const state = thirdState(hero), options = state ? [state.def] : thirdChoices(hero, ui.promotions);
     if (!options.length) return html;
     const label = state ? title(hero, state.def) : options.length === 1 ? title(hero, options[0]) : text("Third job", "三轉");
-    const note = state ? `<b>${state.spent}/${state.level}</b>` : options.some(def => eligible(hero, def))
-      ? `<b class="third-ready">${text("Available", "可轉職")}</b>` : `<span class="tree-lock">🔒</span>`;
+    const note = state ? `<b>${state.spent}/${state.level}</b>` : `<b class="third-ready">${text("Choose", "選擇職業")}</b>`;
     const button = `<button class="ro-btn small tree-job third-tab${active === THIRD_TAB ? " active" : ""}" data-job="${THIRD_TAB}">${label} ${note}</button>`;
     if (html) return html.replace(/<\/div>\s*$/, `${button}</div>`);
     return `<div class="tree-jobs"><button class="ro-btn small tree-job${active === THIRD_TAB ? "" : " active"}" data-job="${hero.job}">${ui.jobName(hero)}</button>${button}</div>`;
   }
 
-  function change(hero, options, index) {
+  function change(hero, options) {
     const cards = options.map((def, i) => {
-      const needs = thirdRequirements(hero, def, adapter), open = needs.every(r => r.met);
       return `<section class="third-offer"><h3>${title(hero, def)}</h3>
-        <ul class="third-needs">${needs.map(r => `<li class="${r.met ? "met" : ""}">${r.met ? "✓" : "✗"} ${name(r)}</li>`).join("")}</ul>
         <div class="third-paths">${def.branches.map(b => `<div><b>${name(b)}</b>${b.skills.map(s =>
           `<span title="${text(...s.text)}"><img src="${ui.icon(s.icon)}" alt="">${name(s)}</span>`).join("")}</div>`).join("")}</div>
-        <p class="muted">${text(`Current gear, talents and skills stay. After the change, Job EXP raises the third job up to Lv ${LEVEL_CAP}, one talent point a level.`,
-          `現有裝備、天賦與技能全部保留。轉職後 Job 經驗會提升三轉等級，最高 ${LEVEL_CAP} 級，每級 1 點天賦。`)}</p>
-        <button class="ro-btn primary third-change" data-third="${i}"${open ? "" : " disabled"}>${text("Become ", "轉職為")}${title(hero, def)}</button></section>`;
+        <p class="muted">${text("Your cards, gear and stage progress stay. The character is at full level right away.", "卡片、裝備與關卡進度都保留，選好就是滿等，點數馬上可用。")}</p>
+        <button class="ro-btn primary third-change" data-third="${i}">${text("Become ", "轉職為")}${title(hero, def)}</button></section>`;
     });
     return `<div class="third-panel">${cards.join("")}</div>`;
   }
 
   function tree(hero, state, branch, shown) {
-    const { def, spec, talents } = state, chosen = spec === branch, choosing = spec === null;
+    const { def, talents } = state;
     const list = def.branches[branch], x = c => (c + 0.5) / COLS * 100, y = r => (r + 0.5) / ROWS * 100;
     const tiers = Array.from({ length: ROWS }, (_, row) => row ? `<div class="tier${rowOpen(def, { branch, row }, talents) ? " open" : ""}" style="top:${row / ROWS * 100}%;height:${100 / ROWS}%"><span>${row * ROW_POINTS}</span></div>` : "").join("");
     // 每招往下兩條路線，各自連到終極天賦。
@@ -57,22 +50,19 @@ export function createPanel(ui) {
       cls.push(rank >= n.maxRank ? "maxed" : rank ? "some" : closed ? "locked path-closed" : canAdd(state, n) ? "can" : "locked");
       return `<div class="${cls.join(" ")}" data-t="${n.id}" style="left:${x(n.col)}%;top:${y(n.row)}%"><img src="${ui.icon(n.icon)}" alt="${name(n)}"><span class="rank">${rank}/${n.maxRank}</span></div>`;
     }).join("");
-    const pick = choosing ? `<div class="spec-pick"><p class="spec-pick-desc">${list.skills.map(s => `<b>${name(s)}</b>：${text(...s.text)}`).join("<br>")}</p>
-      <button class="ro-btn primary third-spec" data-spec="${branch}">${text(`Specialize in ${list.en}`, `專精${list.zh}`)}</button></div>` : chosen ? "" : ui.lock();
     const spent = list.nodes.reduce((sum, n) => sum + (talents[n.id] ?? 0), 0);
-    return `<div class="tree-col t${branch}${shown ? " active" : ""}${chosen || choosing ? "" : " off-spec"}${choosing ? " spec-choose" : ""}">
-      <div class="tree-head"><img src="${ui.icon(list.skills[0].icon)}" alt=""><b>${name(list)}</b>${chosen ? `<span class="spec-tag">${text("Specialization", "專精")}</span>` : ""}<span class="pts">${spent}</span></div>
+    return `<div class="tree-col t${branch}${shown ? " active" : ""}">
+      <div class="tree-head"><img src="${ui.icon(list.skills[0].icon)}" alt=""><b>${name(list)}</b><span class="pts">${spent}</span></div>
       <div class="tree-desc">${list.skills.map(name).join("、")}</div>
-      <div class="tree-wrap"><div class="tree-board" style="height:${ROWS * HEIGHT}px">${tiers}${lines}${icons}</div>${pick}</div></div>`;
+      <div class="tree-wrap"><div class="tree-board" style="height:${ROWS * HEIGHT}px">${tiers}${lines}${icons}</div></div></div>`;
   }
 
   function tip(hero, node) {
-    const state = thirdState(hero), rank = state.talents[node.id] ?? 0, { def, talents, spec } = state;
+    const state = thirdState(hero), rank = state.talents[node.id] ?? 0, { def, talents } = state;
     const rows = [`<b>${name(node)}</b> <span class="muted">${rank}/${node.maxRank}</span>`, `<p>${describeNode(node, rank, text)}</p>`];
     if (node.kind === "learn") rows.push(`<p class="muted">${text(...node.skill.text)}</p><p class="muted">${ui.skills[node.skill.id].details()}</p>`);
     else if (rank && rank < node.maxRank) rows.push(`<p class="muted">${text("Next rank", "下一級")}：${describeNode(node, rank + 1, text)}</p>`);
-    if (spec !== null && spec !== node.branch) rows.push(`<p class="req">${text("Not your specialization.", "不是目前選擇的專精。")}</p>`);
-    else if (!rowOpen(def, node, talents)) rows.push(`<p class="req">${text(`Needs ${node.row * ROW_POINTS} points in the rows above.`, `需要先在上方各列投入 ${node.row * ROW_POINTS} 點。`)}</p>`);
+    if (!rowOpen(def, node, talents)) rows.push(`<p class="req">${text(`Needs ${node.row * ROW_POINTS} points in the rows above.`, `需要先在上方各列投入 ${node.row * ROW_POINTS} 點。`)}</p>`);
     if (node.requires && !talents[node.requires]) rows.push(`<p class="req">${text("Learn", "需要先學會")}「${name(node.skill)}」</p>`);
     if (pathClosed(def, node, talents)) rows.push(`<p class="req">${text("You took the other path of this skill.", "這招已選了另一條路線，兩條只能擇一。")}</p>`);
     return rows.join("");
@@ -83,31 +73,32 @@ export function createPanel(ui) {
     ensureStyle();
     const again = () => { onChange(); };
     if (!state) {
-      const options = thirdOptions(hero);
+      const options = thirdChoices(hero, ui.promotions);
       board.innerHTML = tabHtml + change(hero, options);
       reset.closest(".cp-reset-row").classList.add("hidden");
       for (const button of board.querySelectorAll(".third-change")) button.onclick = () => {
         const def = options[button.dataset.third];
         ui.confirm(text("Third job", "三轉"), text(`Become <b>${title(hero, def)}</b>?`, `要轉職為 <b>${title(hero, def)}</b> 嗎？`), text("Change job", "轉職"), () => {
-          if (locked || !changeToThird(read(), def, adapter)) return;
+          if (locked || !(def.from.includes(read().job) ? changeToThird(read(), def) : ui.promote(read(), def.from[0]))) return;
           ui.chime();
           again();
         });
       };
     } else {
-      const { def, spec, spent, level, exp, points } = state, active = spec ?? (def.branches[branch] ? branch : 0);
-      const need = level < LEVEL_CAP ? ui.expNeeded(level + 30) : 0;
+      const { def, spent, level, points } = state, active = def.branches[branch] ? branch : 0;
       board.innerHTML = tabHtml + `<div class="third-head"><b>${title(hero, def)} Lv ${level}/${LEVEL_CAP}</b>
-        <span class="third-exp" title="${need ? `${Math.floor(exp)} / ${need}` : "MAX"}"><i style="width:${need ? Math.min(100, exp / need * 100) : 100}%"></i></span>
         <span>${text("Points left", "剩餘天賦點")} <b>${points}</b></span>
         <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset points", "重置配點")}</button>
-        <button class="ro-btn small third-respec"${spec === null ? " disabled" : ""}>${text("Reset specialization", "重選專精")}</button></div>
+        <button class="ro-btn small third-auto"${points ? "" : " disabled"}>${text("Suggested build", "推薦配點")}</button></div>
+        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}</p>
         <div class="tree-tabs">${def.branches.map((b, i) => `<button class="tree-tab${i === active ? " active" : ""}" data-b="${i}"><img src="${ui.icon(b.skills[0].icon)}" alt=""><span>${name(b)}</span></button>`).join("")}</div>` +
         def.branches.map((_, i) => tree(hero, state, i, i === active)).join("");
       reset.closest(".cp-reset-row").classList.add("hidden");
       board.querySelector(".third-reset").onclick = () => ui.confirm(text("Reset talents", "重置配點"), text("All third job points are refunded for free.", "免費返還所有三轉天賦點。"), text("Reset", "重置"), () => { resetTalents(read()); again(); });
-      board.querySelector(".third-respec").onclick = () => ui.confirm(text("Reset specialization", "重選專精"), text("Free. Points are refunded and you can choose another branch.", "免費。返還所有三轉天賦點，並可重新選擇專精。"), text("Reset", "重置"), () => { resetSpec(read()); again(); });
-      for (const button of board.querySelectorAll(".third-spec")) button.onclick = () => { if (!locked && chooseSpec(read(), Number(button.dataset.spec))) { ui.chime(); again(); } };
+      // 電腦版三個分支並排、沒有「目前分支」，所以優先補玩家投最多點的分支。
+      const invested = b => b.nodes.reduce((sum, n) => sum + (state.talents[n.id] ?? 0), 0), most = Math.max(...def.branches.map(invested));
+      const focus = most ? def.branches.findIndex(b => invested(b) === most) : active;
+      board.querySelector(".third-auto").onclick = () => { if (!locked && recommend(read(), focus)) { ui.chime(); again(); } };
       for (const icon of board.querySelectorAll(".talent")) wire(icon, thirdNode(icon.dataset.t), { read, tooltip, again, locked, close, board });
       for (const tab of board.querySelectorAll(".tree-tab")) tab.onclick = () => { close(); onBranch(Number(tab.dataset.b)); };
     }

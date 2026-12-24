@@ -1,6 +1,6 @@
 // Optional: keep the save in the player's own Google Drive. The copy in this
 // browser stays the one the game uses; see sync.js for how the two are compared.
-import {progressDigest} from "../../cloud-save-sync.js";
+import {progressDigest, totalKills} from "../../cloud-save-sync.js";
 import {progressSaved} from "../../save-storage.js";
 import {createDrive, loadGoogle, scope, signIn} from "./google.js";
 import {inApp, leaveForGoogle, returned} from "./redirect.js";
@@ -60,7 +60,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   dialog.addEventListener("keydown", event => event.stopPropagation());
   document.body.append(dialog);
 
-  const describe = file => `${translateDate(file.createdTime)}・${file.characters} 個角色${file.level ? `・最高 Lv ${file.level}` : ""}`;
+  const describe = file => `${translateDate(file.createdTime)}・${file.characters} 個角色${file.kills ? `・累計擊倒 ${file.kills}` : file.level ? `・最高 Lv ${file.level}` : ""}`;
 
   function update() {
     const short = !connected() ? saved.used ? "連上 Google 雲端存檔" : "用 Google 備份存檔"
@@ -149,7 +149,8 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     validate(local.save);
     const characters = local.save.data[charactersKey];
     const file = await drive.upload(JSON.stringify(local.save), {digest: local.digest, parent,
-      characters: characters.length, level: Math.max(0, ...characters.map(character => character.level ?? 1))});
+      characters: characters.length, level: Math.max(0, ...characters.map(character => character.level ?? 1)),
+      kills: totalKills(characters)});
     matched(file);
     lastLocal = local.entries;
     files = sortFiles([file, ...files.filter(old => old.id !== file.id)]);

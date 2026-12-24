@@ -22,7 +22,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
   if (def) {
     if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(third + "：轉職條件不符");
-    c.thirdJob.level = thirdJobs.LEVEL_CAP; thirdJobs.chooseSpec(c, branch);
+
     const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? 3 : 4;
     const order = def.branches[branch].nodes.filter(n => !n.path || n.path[2] === "b").sort((a, b) => weight(a) - weight(b) || a.row - b.row);
     while (order.some(n => thirdJobs.addTalent(c, n, 1)));

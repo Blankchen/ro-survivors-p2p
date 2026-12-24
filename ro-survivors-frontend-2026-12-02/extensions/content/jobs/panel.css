@@ -1,13 +1,10 @@
 .third-panel { grid-column: 1 / -1; width: 100%; display: flex; flex-wrap: wrap; gap: 12px; }
 .third-offer { flex: 1 1 320px; padding: 4px 8px 10px; }
 .third-offer h3 { margin: 4px 0 8px; font-size: 1.15em; }
-.third-needs { list-style: none; margin: 0 0 10px; padding: 0; color: #a33; }
-.third-needs .met { color: #287a35; }
 .third-paths { display: flex; flex-wrap: wrap; gap: 8px; }
 .third-paths > div { flex: 1 1 130px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #b9c6dc; border-radius: 6px; }
 .third-paths span { display: flex; align-items: center; gap: 6px; }
 .third-head { grid-column: 1 / -1; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.third-exp { flex: 1 1 80px; height: 8px; border-radius: 4px; background: #c9d3e4; overflow: hidden; }
-.third-exp i { display: block; height: 100%; background: #4f8fe0; }
 .third-ready { color: #287a35; }
 .talent.third-final img { outline: 2px solid #d8a63a; border-radius: 4px; }
+.third-mix { grid-column: 1 / -1; margin: 0 0 6px; }

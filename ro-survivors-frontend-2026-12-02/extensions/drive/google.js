@@ -38,7 +38,7 @@ export function signIn(clientId, prompt = "") {
 
 const fromFile = ({id, createdTime, size, appProperties: p = {}}) => ({
   id, createdTime, size: Number(size), digest: p.digest, parent: p.parent, rejected: p.rejected === "1",
-  characters: Number(p.characters) || 0, level: Number(p.level) || 0,
+  characters: Number(p.characters) || 0, level: Number(p.level) || 0, kills: Number(p.kills) || 0,
 });
 
 export function createDrive(getToken) {
