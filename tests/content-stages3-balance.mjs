@@ -1,14 +1,14 @@
 // 第三章難度試算：讓同階裝備滿配的進階二轉角色由簡單的閃避腳本操作，跑完整場 720 秒。
 //   node tests/content-stages3-balance.mjs c2_nif c3_amatsu --job=wizard [--power=1.5] [--tier=4]
 // --power 把角色輸出乘上倍率，用來估計三轉（目標為進階二轉的 1.3～1.6 倍）。死亡會原地補滿並計次，所以整場一定跑得完。
-// 這是比較各關相對難度的量尺，不是斷言測試：腳本不會挑卡、不喝水，真人通常打得比它好。
+// 這是比較各關相對難度的量尺，不是斷言測試：腳本挑卡很簡單、不撿補品，真人通常打得比它好。
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
 const args = process.argv.slice(2), option = (name, fallback) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 const job = option("job", "knight"), power = Number(option("power", 1)), stages = args.filter(a => !a.startsWith("--"));
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier }) => {
   const stage = We.find(s => s.id === stageId), at = We.indexOf(stage);
   const c = { ...OI(job, true), id: "bal", slot: 0, name: "Bal", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Date.now(),
     level: 99, jobLevel: 100, glastRescued: true, stagesCleared: Object.keys(pt), mvpsDefeated: We.map(s => s.mvp.id) };
@@ -24,13 +24,16 @@ window.balance = async (stageId, { job, power, ilvl, refine }) => {
   const wear = [["weapon", weapon.g], ...ua.filter(p => p.id !== "weapon" && (p.id !== "shield" || !Vo(Ae[weapon.g.itemId]))).map(p => [p.id, p0(c, items, p.gear, ilvl)[0]?.g]).filter(x => x[1])];
   c.equipped = {};
   const bag = Pt(); // 裝備放在帳號共用的背包
-  for (const [slot, g] of wear) { const item = { ...g, uid: "b-" + slot, owner: c.id, refine }; bag.inventory = bag.inventory.filter(i => i.uid !== item.uid); bag.inventory.push(item); c.equipped[slot] = item.uid; }
+  for (const [slot, g] of wear) { const item = { ...g, uid: "b-" + slot, owner: c.id, refine, tier }; bag.inventory = bag.inventory.filter(i => i.uid !== item.uid); bag.inventory.push(item); c.equipped[slot] = item.uid; }
   Yo(bag); io(c);
   const score = Math.round(hl(st("bal")));
-  await Zi(st("bal"), undefined, { ...An, bank: 1 }, stageId);
+  await Zi(st("bal"), undefined, { ...An, bank: 0 }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop(); Be.fxQuality = 'low';
-  g.autoPick = true; g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
+  let offer = null; g.events.onLevelUp = cards => { offer = cards; };
+  // 升級挑卡：先拿新的攻擊技能，之後挑稀有度最高的強化。
+  const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
+  g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
   const out = { stage: stageId, job, power, score, gear: wear.map(([s, x]) => to(x.itemId, "")).join("、"), maxHp: Math.round(g.stats.maxHp), deaths: [], lost: 0, byBoss: {}, bosses: {}, minute: [] };
   // 血量：先墊高再扣，歸零就記一次死亡並補滿。
   const hurt = g.hurtPlayer;
@@ -74,11 +77,13 @@ window.balance = async (stageId, { job, power, ilvl, refine }) => {
     }
     g.touchMove.x = move[0]; g.touchMove.y = move[1];
   };
-  const seen = new Map(), started = performance.now(); let minute = 0, last = 0, stuck = 0;
+  const seen = new Map(), started = performance.now(); let minute = 0, last = 0, picks = 0;
   for (let i = 0; i < 25 * 900; i++) {
-    if (W !== g || g.closeAt >= 0 || g.time > 780) break;
-    for (let n = 0; g.state === "levelup" && n < 8; n++) await null; // 自動選卡排在微任務裡
-    if (g.state === "levelup") { stuck++; g.state = "playing"; }
+    if (W !== g || g.closeAt >= 0 || g.time > 720) break;
+    if (g.state === "levelup" && g.pendingLevelUps > 0) {
+      const cards = offer ?? g.rollChoices(); offer = null;
+      g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); picks++;
+    } else if (g.state !== "playing") g.state = "playing";
     if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
     if ((think -= 1) <= 0) { think = 3; steer(); }
     g.step(.04);
@@ -90,7 +95,7 @@ window.balance = async (stageId, { job, power, ilvl, refine }) => {
     if (performance.now() - started > 150000) { out.timeout = true; break; }
   }
   out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
-  if (stuck) out.stuck = stuck;
+  out.picks = picks;
   out.skills = g.weapons.map(w => w.id);
   out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
   out.lostPct = Math.round(out.lost / out.maxHp * 100); delete out.lost;
@@ -102,7 +107,7 @@ if (args.includes("--verbose")) lab.page.on("console", m => { if (m.text().start
 try {
   for (const id of stages) {
     const chapter3 = id.startsWith("c3_");
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, ilvl: Number(option("ilvl", chapter3 ? 96 : 84)), refine: Number(option("refine", 7)) }]);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, ilvl: Number(option("ilvl", chapter3 ? 96 : 84)), refine: Number(option("refine", 7)), tier: Number(option("tier", chapter3 ? 5 : 4)) }]);
     console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }
