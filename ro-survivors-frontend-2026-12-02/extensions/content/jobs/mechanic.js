@@ -6,7 +6,7 @@ export default {
   skills: {
     arms_cannon: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 340, radius: 125, count: 1,
-      power: 0.7, color: 0xffc04a, sound: "gunfire",
+      power: 0.6, color: 0xffc04a, sound: "gunfire",
       text: ["Fires a shell at the largest group. It detonates on landing: full damage at the centre, 65% at the edge. Extra shells seek other groups.",
         "朝敵人最密集處發射砲彈，落地爆炸：中心受到完整傷害，邊緣 65%。多出的砲彈會各自找別的目標。"],
       cast({ origin, point, radius, count, targets, repeat, after, area, beam, sheet, ring, impact, sparks, shake, sound, visualOnly }) {
@@ -44,7 +44,7 @@ export default {
     },
     flame_launcher: {
       type: "aoe", tags: ["physical", "ranged", "area", "fire"], pick: "nearest", range: 215, radius: 235, count: 4,
-      damage: 24, power: 1, color: 0xff6a22, sound: "ef_firewall",
+      damage: 24, power: 1.4, color: 0xff6a22, sound: "ef_firewall",
       text: ["Holds the nozzle open: four bursts of flame sweep a cone in front of you and leave enemies burning.",
         "持續噴射火焰，四段火舌來回掃過前方扇形範圍，被燒到的敵人會持續灼傷。"],
       cast({ game, origin, point, radius, count, mod, cone, repeat, sheet, sparks, beam, visualOnly }) {
@@ -77,7 +77,7 @@ export default {
     },
     silver_sniper: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], self: true, range: 430, count: 1, duration: 12,
-      damage: 60, power: 0.4, color: 0xdfe8ff, sound: "ef_trapon",
+      damage: 60, power: 0.28, color: 0xdfe8ff, sound: "ef_trapon",
       text: ["Deploys an automatic sniper turret for 12 s. It shoots the toughest enemy in sight every second.",
         "部署自走砲台 12 秒，每秒狙擊視線內最強的敵人。攻擊次數增加時會多放幾座。"],
       cast({ origin, count, turret, decal, hit, beam, impact, sound, sparks }) {
@@ -96,7 +96,7 @@ export default {
     },
     vulcan_arm: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], pick: "nearest", range: 330, count: 3, countCards: 2,
-      power: 0.85, color: 0xffe27a, sound: "gs_rapidshower",
+      power: 0.7, color: 0xffe27a, sound: "gs_rapidshower",
       text: ["A rotary cannon burst at the nearest enemy. Bullets punch through and hit one more enemy behind it for 60%.",
         "機關砲朝最近的敵人連射，子彈會貫穿，並打中後方另一名敵人造成 60% 傷害。"],
       cast({ origin, enemy, point, count, repeat, targets, around, hit, beam, impact }) {
