@@ -111,6 +111,7 @@ export function validateLook(value, jobs, equipment) {
   if (value.promotion) result.promotion = value.promotion;
   if (value.peco === true) result.peco = true;
   if (value.advancedOutfit === true) result.advancedOutfit = true;
+  if (typeof value.third === "string" && /^[a-z][a-z_]{0,31}$/.test(value.third)) result.third = value.third;
   if (typeof value.pet === "string" && equipment?.pets?.has(value.pet)) result.pet = value.pet;
   result.equip = {};
   const items = equipment?.items ?? equipment;

@@ -1,0 +1,99 @@
+# 三轉職業
+
+三轉疊在原本的角色上：`character.job`、`advancedJob` 不變，另存 `character.thirdJob = { id, level, exp, spec, talents }`。
+每個職業只有一個檔案 `<job>.js`，**新增職業不必改任何共用檔**。名稱、分支、技能清單、圖示、93 個天賦節點都在 `../data/jobs.json`
+（由 `HANS_DATA=<資料夾> node scripts/wiki/jobs.mjs` 產生，不要手改）。
+
+| 檔案 | 內容 |
+|---|---|
+| `<job>.js` | 一個職業：技能行為、天賦中文名、配色。`export default {}` 代表尚未完成，遊戲會略過 |
+| `state.js` | 資料定義、轉職條件、配點規則、經驗、外觀（純資料，可在 Node 測試） |
+| `effects.js` | 天賦種類 → 實際作用與說明 |
+| `skills.js` / `fx.js` | 技能元件與特效元件 |
+| `panel.js` / `panel.css` | 天賦頁籤的三轉分頁 |
+| `index.js` | 主程式掛勾的唯一入口 |
+
+## 新增一個職業
+
+1. 在 `../data/jobs.json` 找到職業：`skills`（`tags`、`cooldown`、`damage` 會直接帶入，沒有的就要自己寫）與 `branches[].nodes`。
+2. 改寫 `<job>.js`，範例見 `rune_knight.js`：
+
+```js
+export default {
+  outfit: { hue: 208, saturation: 0.9, light: 1.02 }, // 沿用進階二轉圖集時衣服的色相；膚色與金屬色不動
+  // requires: { stage: "geffen_dungeon", jobLevel: 50 }, // 選填，預設：原職業 Job 滿級＋進階二轉＋通過 geffen_dungeon
+  // names: { m: { en: "Kagerou", zh: "影狼" }, f: { en: "Oboro", zh: "朧" } }, // 選填，男女名稱不同時才寫
+  // hp: 0.1,                    // 選填，額外最大 HP 比例
+  // grants: ["native_skill"],   // 選填，轉職就能用的現有技能
+  // hooks: { hit(game, enemy, dealt, hit) {}, cast(game, weapon) {}, kill(game, enemy) {}, tick(game, dt) {} }, // 選填
+  skills: {
+    ignition_break: { /* 見下 */ },   // 鍵必須與 jobs.json 的 skills 完全相同，一個都不能少
+  },
+  talents: [ { p0: "符文解讀", s1a1: "雙重引爆" }, {}, {} ], // 每個分支的節點中文名（超級初心者只有一個分支）；learn 節點自動用技能名，不必寫
+};
+```
+
+`hooks` 對所有職業的戰鬥都會觸發，開頭要先判斷 `game.stats.ext.thirdJob === "<job>"`。
+說明文字用自己的話寫，不要複製 wiki。節點效果說明由數值自動產生。
+
+### 技能欄位
+
+| 欄位 | 說明 |
+|---|---|
+| `type` | `single`、`aoe`、`control`、`zone`、`buff` |
+| `tags` | 必含 `physical`／`magic`／`hybrid`，物理再加 `melee` 或 `ranged`；一個屬性 `neutral fire water wind earth holy ghost poison shadow` |
+| `range` | 自動施放需要多近才有敵人 |
+| `self` / `ground` | 以自己為中心／落在敵人腳下。都不寫就是鎖定敵人 |
+| `allowWithoutEnemy` | 配合 `self`，沒有敵人也施放 |
+| `pick` | `nearest`（預設）、`strongest`、`cluster`、`random` |
+| `damage`、`power` | 單次傷害＝`damage × 1.5 × power`，每級卡 +16%。平衡時只調 `power` |
+| `cooldown`、`castTime`、`duration` | 秒 |
+| `radius`、`width`、`length` | 有寫 `radius` 或 `width` 才吃範圍天賦與升級卡 |
+| `count`、`countCards` | 攻擊次數；升級卡最多再加 `countCards`（預設 2） |
+| `heals` | 治療技能：自己低於 80% HP 或隊友受傷才施放 |
+| `needsShield`、`swing`、`noRepeat` | 要盾牌／用攻擊動作／不連續施放 |
+| `color`、`sound`、`text: [英, 中]` | 特效顏色、現有音效名稱、技能說明 |
+| `canCast(game, weapon)`、`onHurt({game, enemy, weapon})` | 選填 |
+| `cast(ctx)` | 技能行為 |
+
+技能在遊戲裡的 ID 是 `third_<技能>`。
+
+### `cast(ctx)` 的工具
+
+資料：`game weapon skill id level mod enemy point origin radius scale count duration visualOnly random`。
+`count`、`duration`、`radius` 已含天賦與升級卡，**請用它們而不是寫死**，否則對應的天賦沒有作用。
+
+- 傷害：`hit(敵人, 倍率, 狀態)`、`area(位置, 倍率或 e=>倍率, 狀態, 半徑)`、`cone(目標點, 長度, 角度, 倍率, 狀態)`、
+  `line(目標點, 長度, 寬度, 倍率, 狀態)`、`field(位置, 次數, 間隔, 倍率, 狀態)`、`targets(數量, pick, 範圍)`、`around(位置, 半徑)`
+- 召喚物／砲台：`turret(位置, { every, range, shoot(敵人), pick, sprite, scale })`，持續 `duration` 秒
+- 時間：`after(秒, fn)`、`repeat(次數, 間隔, fn(i), 延遲)`
+- 輔助：`buff({ damage, speed, crit, reduction, haste, castHaste, regen, armor, flee, lifesteal, trueSight }, { seconds, party })`、
+  `heal(最大 HP 比例)`、`status(敵人, 狀態)`。`party: true` 只會分享 `blessing castHaste haste regen`；`haste` 的單位是百分點（10 = 10%）
+- 狀態：`knock, stun+stunChance, slow, blind, freeze, bleed, mark+markTime, weaken+weakenTime, critDmg, critBonus`
+- 畫面：`ring decal str sheet sparks impact beam slash fan shake sound`。`str(名稱, 位置, 倍率)` 用現有 `str_*`，`sheet` 用 `fx_*`，`sparks` 用 `tex_*`；不要新增圖檔
+
+`visualOnly` 是播放隊友的施放：上面所有工具都已處理，自己直接改 `game` 狀態前要先判斷它。
+
+### 天賦種類
+
+- 全身：`haste dmg crit critDmg hp area guard armor flee speed boss pierce double`
+- 該技能：`skillHaste skillDmg skillArea skillCount skillTime`（沒有傷害的增益技能，`skillDmg` 改為提高增益效果）
+- 命中附加：`mark critHit slow stun bleed weaken blind`；施放後增益：`buffDmg buffSpeed buffCrit`
+- 終極：`heavy quick echo long more control field chain execute refresh leech empower auto`
+
+技能缺少欄位會讓節點沒有作用（例如有 `skillTime` 節點卻沒寫 `duration`），`content-jobs.test.mjs` 會列出來。
+
+## 測試
+
+```sh
+export PYTHON=python PYTHONUTF8=1 CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
+node tests/jobs-lab.mjs <job>            # 真瀏覽器建立滿級角色，施放每招並列出命中、傷害、增益、狀態
+node tests/jobs-lab.mjs <job> --shots    # 另存每招畫面 test-results/jobs-<job>-<技能>.png，務必親眼看過
+node tests/jobs-lab.mjs <job> --damage   # 與停在進階二轉的同角色比較整體傷害
+node --test tests/content-jobs.test.mjs  # 資料、天賦有無作用
+```
+
+`--damage` 分別用 1 隻與 12 隻木樁跑 60 秒，為兩個角色各挑最強的一組技能。目標是每個分支的平均倍率落在 1.3～1.6；
+亂數固定，同一份程式每次結果相同。超出範圍就調整 `power`，不要改共用公式。範圍技通常要壓到 0.2～0.4。
+
+完整流程（介面轉職、配點、匯出匯入、組隊）的範例在 `tests/content-jobs-browser.mjs`；只跑組隊加參數 `party`。

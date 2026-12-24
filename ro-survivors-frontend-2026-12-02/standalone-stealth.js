@@ -53,6 +53,17 @@ for (const [skill, stats] of separateStats) {
 const statFor = new Map();
 for (const [stat, keys] of sources) for (const key of keys) statFor.set(key, stat);
 
+/** Third job skills keep their own slots too, so a small talent bonus never replaces a stronger buff. */
+export function separateBuffs(skill, stats) {
+  separateStats.set(skill, stats);
+  for (const stat of stats) {
+    const key = buffKey(stat, skill);
+    if (!sources.has(stat)) sources.set(stat, []);
+    sources.get(stat).push(key);
+    statFor.set(key, stat);
+  }
+}
+
 export function effectiveBuff(game, stat) {
   let best = game.buffs.get(stat);
   if (best && !(best.until > game.time)) best = undefined;

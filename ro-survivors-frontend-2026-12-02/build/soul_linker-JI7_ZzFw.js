@@ -19,6 +19,7 @@ import { GEFFEN_DUNGEON_STAGE } from "../standalone-geffen-dungeon.js";
 import { BLEED_ON_HIT, HIT_DRAIN_FRACTION, METEOR_ON_HIT } from "../standalone-card-triggers.js";
 import { ADVANCED_JOB_ATTRIBUTE_ATTACK_MULTIPLIER, applyAdvancedJobHp, applyMaxHpMultiplier } from "../standalone-advanced-progression.js";
 import { skillCardDamageMultiplier } from "../standalone-advanced-skills.js";
+import { thirdPalette } from "../extensions/content/jobs/state.js";
 import { advancedAppearance } from "../standalone-advanced-outfits.js";
 import { supportTeam, skillHealing, hasInjuredPartyMate, sharePartyHealPulse, sharePartyHealingZone, partyPotionTarget, applyPartyPotion } from "../standalone-party-healing.js";
 import { registerMonkAssassinWeaponDrops } from "../standalone-weapon-drops.js"; import { PYRAMID_WAVES } from "../standalone-pyramid.js"; import { ORC_VILLAGE_WAVES, ORC_VILLAGE_MOB_LEVELS } from "../standalone-orc-village.js"; import { LABYRINTH_WAVES, LABYRINTH_MOB_LEVELS } from "../standalone-labyrinth.js"; import { XMAS_SCRIPT, XMAS_BOSS_IDS, XMAS_COSMETICS, registerXmasItemNames } from "../standalone-xmas.js";
@@ -5539,8 +5540,8 @@ function mw(url) {
     return await eV(bytes).catch(() => null) ?? nV(url);
   });
 }
-function nV(t){return new Promise((e,a)=>{const o=new Image;o.onload=()=>{const s=document.createElement("canvas");s.width=o.width,s.height=o.height;const n=s.getContext("2d",{willReadFrequently:!0});n.drawImage(o,0,0);const r=n.getImageData(0,0,o.width,o.height);s.width=s.height=0,o.onload=o.onerror=null,o.src="",e(r)},o.onerror=()=>a(new Error(`No se pudo cargar ${t}`)),o.src=t})}function rV(t){let e=jc.get(t);if(e!=null&&e.timer&&clearTimeout(e.timer),!e){const o=(async()=>{const s=aV+t,n=s.slice(0,s.lastIndexOf("/")+1),r=await partAssets.read(s,response=>response.json()),[i,l]=await Promise.all([mw(n+r.image),r.palette?mw(n+r.palette):null]);return{json:r,indices:i,palettes:l}})();e={p:o,timer:null},jc.set(t,e),o.catch(()=>jc.delete(t))}const a=e;return a.timer=setTimeout(()=>jc.get(t)===a&&jc.delete(t),oV),a.p}function C0(t,e){const a=`${t}#${e}`,o=Eh.get(a);if(o instanceof Promise)return o;const s=o==null?void 0:o.deref();if(s)return Promise.resolve(s);{const n=sV(()=>rV(t).then(({json:r,indices:i,palettes:l})=>{const m=l?(()=>{const d=Math.min(Math.max(0,e),l.height-1)*256*4;
-  const basePalette=l.data.subarray(d,d+256*4);
+function nV(t){return new Promise((e,a)=>{const o=new Image;o.onload=()=>{const s=document.createElement("canvas");s.width=o.width,s.height=o.height;const n=s.getContext("2d",{willReadFrequently:!0});n.drawImage(o,0,0);const r=n.getImageData(0,0,o.width,o.height);s.width=s.height=0,o.onload=o.onerror=null,o.src="",e(r)},o.onerror=()=>a(new Error(`No se pudo cargar ${t}`)),o.src=t})}function rV(t){let e=jc.get(t);if(e!=null&&e.timer&&clearTimeout(e.timer),!e){const o=(async()=>{const s=aV+t,n=s.slice(0,s.lastIndexOf("/")+1),r=await partAssets.read(s,response=>response.json()),[i,l]=await Promise.all([mw(n+r.image),r.palette?mw(n+r.palette):null]);return{json:r,indices:i,palettes:l}})();e={p:o,timer:null},jc.set(t,e),o.catch(()=>jc.delete(t))}const a=e;return a.timer=setTimeout(()=>jc.get(t)===a&&jc.delete(t),oV),a.p}function C0(t,e,third){const a=`${t}#${e}${third?"#"+third:""}`,o=Eh.get(a);if(o instanceof Promise)return o;const s=o==null?void 0:o.deref();if(s)return Promise.resolve(s);{const n=sV(()=>rV(t).then(({json:r,indices:i,palettes:l})=>{const m=l?(()=>{const d=Math.min(Math.max(0,e),l.height-1)*256*4;
+  const basePalette=thirdPalette(third,l.data.subarray(d,d+256*4));
   const c=basePalette,u=i.data,m=new ImageData(i.width,i.height),h=m.data;for(let v=0;v<u.length;v+=4){if(u[v+3]===0)continue;const g=u[v]*4;h[v]=c[g],h[v+1]=c[g+1],h[v+2]=c[g+2],h[v+3]=255}return m})():i;const p=document.createElement("canvas");p.width=m.width,p.height=m.height;
   const context = p.getContext("2d");
   context.putImageData(m,0,0);
@@ -5575,7 +5576,7 @@ function _1(t,e){var a;return(a=Ma.manifest.characters.bodies[kP(t)])==null?void
   const loadOptional = path => path ? loadPart(path,0) : Promise.resolve(undefined);
   const carts = Ma.manifest.carts ?? [];
   const [body,head,weaponSheet,shieldSheet,cartSheet,falconSheet,...headgear] = await Promise.all([
-    loadPart(bodyPart.json,look.cloth),
+    loadPart(bodyPart.json,look.cloth,look.third),
     loadPart(headPart.json,look.hairColor),
     loadOptional(weaponPath),
     loadOptional(shieldPath),
@@ -6205,3 +6206,6 @@ export const contentTables = {
     regenStill: rc, bossUndeadMult: Dt, bossEliteMult: ps, doubleChance: Lt, zenyMult: wn, stunChance: nn, maxHpPct: Cs,
     dotDmg: SP, potionMult: wl, castHaste: an, revives: CP, str: lc, agi: rm, vit: g1, int: im, dex: v1, luk: MP },
 };
+
+// Effect pieces for the third jobs (extensions/content/jobs).
+export const thirdJobFx = Object.freeze({ str: Ea, sheet: C1, sparks: es, impact: Ft, tex: Xa, cone: Qu, burst: Zu, Graphics: Qe });
