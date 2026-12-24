@@ -22,7 +22,7 @@ export default {
   skills: {
     elemental_spirit: {
       type: "zone", tags: ["magic", "single", "neutral"], self: true, range: 420, count: 1, duration: 15,
-      damage: 30, power: 0.5, color: 0x9fe8d0, sound: "ef_portal",
+      damage: 30, power: 0.42, color: 0x9fe8d0, sound: "ef_portal",
       text: ["A spirit follows you for 15 s and strikes every 0.9 s. Each summon calls the next one: fire explodes, water slows and heals you, wind arcs to two more enemies, earth hits hard and weakens. Extra hits call more spirits.",
         "召喚精靈跟隨 15 秒，每 0.9 秒攻擊一次，每次依序換一種：火會爆炸波及、水會緩速並回復 HP、風會跳到另外兩名敵人、地會重擊並削弱。攻擊次數增加時同時召喚多隻。"],
       cast({ game, weapon, origin, scale, count, duration, mod, skill, targets, hit, area, repeat, beam, ring, str, sheet, sparks, visualOnly }) {
@@ -63,7 +63,7 @@ export default {
     },
     varetyr_spear: {
       type: "aoe", tags: ["magic", "area", "ground", "wind"], pick: "strongest", ground: true, range: 440, radius: 120, count: 1,
-      power: 0.52, color: 0xd8ff7a, sound: "ef_thunderstorm",
+      power: 0.4, color: 0xd8ff7a, sound: "ef_thunderstorm",
       text: ["A lightning spear falls on the strongest enemy and shocks the area, then sparks jump to two enemies outside it for 50% damage. Extra spears strike other enemies.",
         "雷霆長矛刺向最強的敵人並電擊周圍，電流再跳到範圍外的兩名敵人，造成 50% 傷害。追加的長矛會刺向其他敵人。"],
       cast({ point, radius, count, skill, area, hit, around, targets, repeat, beam, ring, str, sheet, sparks, shake, sound, visualOnly }) {
@@ -88,7 +88,7 @@ export default {
     },
     psychic_wave: {
       type: "zone", tags: ["magic", "area", "ground", "persistent", "ghost"], pick: "cluster", ground: true, range: 420, radius: 165, count: 7,
-      power: 0.46, color: 0xd08cff, sound: "ef_napalmbeat",
+      power: 0.32, color: 0xd08cff, sound: "ef_napalmbeat",
       text: ["Seven waves of psychic force crush an area, each 8% stronger than the last.", "以念力反覆震盪一片區域共七次，每一次都比前一次強 8%。"],
       cast({ point, radius, count, area, repeat, decal, ring, slash, str, sparks, sound }) {
         decal({ kind: "circle", ...point, r: radius }, count * 0.35 + 0.3);
@@ -104,7 +104,7 @@ export default {
     },
     vacuum_extreme: {
       type: "control", tags: ["magic", "area", "ground", "wind"], pick: "cluster", ground: true, range: 420, radius: 200, duration: 3,
-      damage: 8, power: 0.6, color: 0x9ab4d8, sound: "wx_wind2",
+      damage: 8, power: 0.4, color: 0x9ab4d8, sound: "wx_wind2",
       text: ["Opens a vacuum for 3 s that drags regular enemies to its centre and holds them there, setting up your other area skills.",
         "張開真空 3 秒，把一般敵人拖向中心並困在裡面，方便其他範圍技能一網打盡。"],
       cast({ game, point, radius, duration, mod, area, around, status, repeat, decal, ring, slash, sparks, sheet, visualOnly }) {
@@ -125,7 +125,7 @@ export default {
     },
     fire_walk: {
       type: "zone", tags: ["magic", "area", "ground", "persistent", "fire"], self: true, range: 240, radius: 92, duration: 6,
-      damage: 20, power: 0.18, color: 0xff7a2a, sound: "ef_firewall",
+      damage: 20, power: 0.12, color: 0xff7a2a, sound: "ef_firewall",
       text: ["For 6 s you move 12% faster and leave flames in your footsteps. Each patch burns for 3 s and hurts everyone standing in it.",
         "6 秒內移動速度 +12%，走過的地方留下火焰。每片火焰燃燒 3 秒，持續傷害站在上面的敵人。"],
       cast({ game, origin, radius, duration, buff, around, hit, repeat, decal, sheet, sparks, ring, visualOnly }) {
@@ -152,7 +152,7 @@ export default {
     },
     diamond_dust: {
       type: "aoe", tags: ["magic", "area", "ground", "water"], pick: "cluster", ground: true, range: 420, radius: 180, count: 5, castTime: 0.5,
-      power: 0.52, color: 0xa8ecff, sound: "ef_icearrow",
+      power: 0.44, color: 0xa8ecff, sound: "ef_icearrow",
       text: ["Ice crystals rain across an area, each with a 15% chance to freeze what it hits. The last one is a great diamond that covers the whole area for double damage.",
         "冰晶灑落在一片區域，每顆有 15% 機率凍結擊中的敵人。最後一顆是巨大的鑽石，籠罩整個範圍並造成兩倍傷害。"],
       cast({ point, radius, count, area, around, repeat, decal, beam, ring, str, sheet, sparks, shake, sound, random }) {

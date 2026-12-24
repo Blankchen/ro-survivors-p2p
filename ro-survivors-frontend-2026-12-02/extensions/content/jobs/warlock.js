@@ -24,7 +24,7 @@ export default {
   skills: {
     comet: {
       type: "aoe", tags: ["magic", "area", "ground", "neutral"], pick: "cluster", ground: true, range: 470, radius: 240, count: 1, castTime: 1,
-      power: 0.45, color: 0xb58cff, sound: "meteor",
+      power: 0.26, color: 0xb58cff, sound: "meteor",
       text: ["Calls down a comet on the largest group: full damage at the core, 65% at the rim, and survivors take 10% more damage for 5 s. Extra hits bring smaller comets.",
         "召喚彗星砸向最密集的敵群：中心受到全額傷害、邊緣 65%，存活的敵人 5 秒內受到的傷害 +10%。攻擊次數增加時會追加較小的彗星。"],
       cast({ point, radius, count, mod, area, repeat, decal, beam, ring, str, sheet, sparks, shake, random, visualOnly, sound }) {
@@ -49,7 +49,7 @@ export default {
     },
     crimson_rock: {
       type: "aoe", tags: ["magic", "area", "fire"], pick: "strongest", range: 420, radius: 125, count: 1,
-      power: 0.36, color: 0xff4a3a, sound: "ef_fireball",
+      power: 0.25, color: 0xff4a3a, sound: "ef_fireball",
       text: ["Drops a red-hot rock on the strongest enemy; the burst throws others away and has a 35% chance to stun. Each extra hit drops a rock on another enemy.",
         "讓赤熱岩石砸在最強的敵人頭上，爆炸震開周圍敵人，35% 機率暈眩 1 秒。每多一次攻擊就多砸一名敵人。"],
       cast({ enemy, point, radius, count, mod, skill, targets, area, repeat, beam, ring, str, sparks, shake, sound, visualOnly }) {
@@ -70,7 +70,7 @@ export default {
     },
     summon_spheres: {
       type: "zone", tags: ["magic", "area", "neutral"], self: true, range: 260, radius: 105, count: 4, duration: 7,
-      power: 1.1, color: 0xc9b6ff, sound: "ef_beginspell",
+      power: 0.5, color: 0xc9b6ff, sound: "ef_beginspell",
       text: ["Fire, ice, lightning and earth spheres circle you for 7 s, burning, slowing, stunning or weakening whatever they touch for 6% damage. When time runs out they fly at nearby enemies and burst for full damage.",
         "火、冰、雷、地法球環繞自己 7 秒，碰到的敵人受到 6% 傷害，並分別燃燒、緩速、暈眩或虛弱。時間到時法球射向附近的敵人，造成全額傷害。"],
       cast({ game, origin, radius, scale, count, duration, mod, around, hit, targets, after, repeat, beam, impact, sheet, str, ring, sound, visualOnly }) {
@@ -110,7 +110,7 @@ export default {
     },
     tetra_vortex: {
       type: "single", tags: ["magic", "single", "burst", "neutral"], pick: "strongest", range: 430, count: 4,
-      power: 0.5, color: 0xe3b0ff, sound: "ef_soulstrike",
+      power: 0.4, color: 0xe3b0ff, sound: "ef_soulstrike",
       text: ["Four vortices of fire, water, wind and earth strike the strongest enemy one after another, each with its own ailment. The fourth deals 60% more damage.",
         "火、水、風、地四道漩渦依序轟擊最強的敵人，各自附帶不同的異常狀態。每輪第四道傷害 +60%。"],
       cast({ enemy, point, count, mod, hit, repeat, beam, slash, impact, str, shake, sound, visualOnly }) {
@@ -129,7 +129,7 @@ export default {
     },
     jack_frost: {
       type: "aoe", tags: ["magic", "area", "ground", "water"], self: true, range: 225, radius: 240, count: 3, castTime: 0.5,
-      power: 0.55, color: 0x9fe4ff, sound: "ef_frostdiver",
+      power: 0.36, color: 0x9fe4ff, sound: "ef_frostdiver",
       text: ["Three rings of ice shards burst from the ground around you, each with a 20% chance to freeze. Enemies already chilled or frozen take 50% more damage.",
         "腳下的冰晶分三圈往外爆開，每圈有 20% 機率凍結敵人。已經受寒或凍結的敵人受到的傷害 +50%。"],
       cast({ game, origin, radius, count, area, repeat, ring, str, sheet, sparks, shake, sound }) {
