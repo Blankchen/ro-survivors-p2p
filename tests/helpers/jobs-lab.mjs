@@ -166,7 +166,7 @@ function lab() {
     return { dps: Math.round(dps), base: Math.round(base), set, solo };
   }
 
-  Object.assign(window, { jobsLab: { hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
+  Object.assign(window, { jobsLab: { gear: { items: Ae, cards: Zt, make: (id, quality = 0) => ({ ...Lh(Number(id), ig(Number(id), quality)), quality, affixes: [], ilvl: 1, tier: 0 }), cardType: LE, score: hl, usable: Ao, twoHanded: Vo }, hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
     all: () => js(), starters: () => (Mt() ? za : Wt).map(j => j.id), promote: (c, job) => Aw(c, job), cap: c => Wi(c),
     /** 照正式結算流程把這場的經驗記到角色上。 */
     settle(id, { charExp = {}, kills = 0 } = {}, stage = "prontera") {
