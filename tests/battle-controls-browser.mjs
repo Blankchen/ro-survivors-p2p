@@ -98,6 +98,8 @@ try {
   const graphics = () => page.evaluate(() => window.__battleTest.graphics());
   const slowFrames = count => page.evaluate(n => window.__battleTest.slowFrames(n), count);
   for (const stage of ["prontera", "xmas"]) {
+    // 效果素材第一次使用時才建立，建立時會用掉幾個亂數；先跑一場暖身，後面兩場才是同樣的起點。
+    await page.evaluate(name => { return window.__battleTest.replay(name, true).then(() => {}); }, stage);
     const [stepwise, batched] = await page.evaluate(async stage => {
       const t = window.__battleTest;
       t.settings({weatherFx:false}); // Rain also uses Math.random.
