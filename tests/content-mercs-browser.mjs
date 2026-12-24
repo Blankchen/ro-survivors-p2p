@@ -231,7 +231,10 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     await fresh.locator("#npc-text").filter({ hasText: "存檔已匯入" }).waitFor();
     assert.deepEqual(await fresh.evaluate(() => testGame.hero().mercenary), home.merc);
     assert.deepEqual((await fresh.evaluate(() => testGame.stash().inventory.map(i => i.uid))).sort(), home.gear.sort());
-    await fresh.evaluate(() => { document.querySelector("#npc-dialog").classList.add("hidden"); return testGame.leave(); });
+    await fresh.evaluate(() => document.querySelector("#npc-dialog").classList.add("hidden"));
+    await fresh.click("#btn-play");
+    await fresh.locator("#charselect").waitFor({ state: "hidden" });
+    await fresh.waitForFunction(() => testGame.plaza());
     await fresh.evaluate(() => testGame.open());
     await fresh.locator(".merc-slots").waitFor();
     await fresh.waitForTimeout(600);
