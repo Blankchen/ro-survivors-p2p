@@ -56,7 +56,7 @@ function validGear(item) {
 }
 
 function validAccount(account) {
-  return isRecord(account) && ["cards", "materials", "jewels"].every(key =>
+  return isRecord(account) && ["cards", "materials", "jewels", "cardPity"].every(key =>
     account[key] === undefined || isNumberMap(account[key]))
     && ["kafra", "dust"].every(key => account[key] === undefined || Number.isFinite(account[key]))
     && (account.inventory === undefined || Array.isArray(account.inventory) && account.inventory.every(validGear))
@@ -91,7 +91,7 @@ function validRun(run, isStage) {
       .every(key => run[key] === undefined || Array.isArray(run[key]) && run[key].every(Array.isArray))
     && run.runItems.every(([, item]) => isRecord(item) && Array.isArray(item.vals))
     && ["bosses", "pickups", "runLoot"].every(key => run[key].every(isRecord))
-    && ["runEggs", "mvpsKilled", "runJewels", "runBalls"].every(key => run[key] === undefined || Array.isArray(run[key]));
+    && ["runEggs", "mvpsKilled", "runJewels", "runBalls", "cardPity"].every(key => run[key] === undefined || Array.isArray(run[key]));
 }
 
 function readSave(text, rules) {

@@ -81,7 +81,7 @@ export function createWikiLibrary(data) {
         "Prepare-se na Praça da Fonte ou encontre outros jogadores no Portão Sul. Caminhe em direção ao portão e fale com os NPCs dos dois lados.")) +
     box(t("南門右側｜遠征與裝備","East side · Expeditions & gear", "Leste · Expedições e equipamentos"),`<div class="wk-npcs">` +
       npc("npc_knight",t("遠征隊長","Expedition Captain", "Capitão da Expedição"),t("單人選關、續玩、組隊與快速組隊。","Solo, resume, party and quick party.", "Partida solo, continuar, grupo ou grupo rápido."),"stages") +
-      npc("npc_vendor",t("礦石商人","Ore Merchant", "Mercador de Minérios"),t("賣裝備與卡片換卡普拉點數，購買精煉礦石。選角畫面也能賣裝。","Sell gear and cards for Kafra Points and buy refine ores. Also available at character selection.",
+      npc("npc_vendor",t("礦石商人","Ore Merchant", "Mercador de Minérios"),t("賣裝備與卡片換卡普拉點數，購買精煉礦石，也能用 3 張重複的卡換 1 張指定的卡。選角畫面也能賣裝。","Sell gear and cards for Kafra Points and buy refine ores. Also available at character selection.",
         "Venda equipamentos e cartas por pontos Kafra e compre minérios de refino. Também disponível na seleção de personagens."),"gear") +
       npc("npc_weapons",t("武器商人","Weapon Merchant", "Vendedor de Armas"),t("補買初始武器，或在收藏商店查找其他職業的裝備。","Buy starter weapons or browse the Collection shop.", "Compre armas iniciais ou visite a loja de coleção."),"collection") +
       npc("npc_postman",t("郵差","Mail Carrier", "Carteiro"),t("只在南門，位於武器商人右下方。訪客與登入玩家都能收到公告和活動信。登入後可在「管理員信箱」寫信、查看回覆及領取獎勵。驚嘆號表示有未讀信件或未領附件。","Only at the South Gate, southeast of the Weapon Merchant. Guests and signed-in players receive announcements and event letters. Sign in to contact the admin, read replies and claim rewards. An exclamation mark means unread mail or unclaimed attachments.",
@@ -285,7 +285,7 @@ export function createWikiLibrary(data) {
         "Desvie entre as lanças. Com chefes fortalecidos, mova-se na diagonal quando as linhas se cruzarem. Fique de olho no chão e saia dos círculos durante a queda dos 7 meteoros."),
   };
   add("monsters",t("魔物圖鑑","Bestiary", "Bestiário"),t("屬性、弱點與出沒地點","Elements, weaknesses and locations", "Elementos, fraquezas e locais"),"poring","labyrinth",indexing=>
-    p(t("點擊地圖看進場條件，點擊掉落物看裝備屬性或卡片效果。節慶頭目的卡片從對應扭蛋或禮物取得。","Select a map for its requirements or an item for its bonuses. Festival boss cards come from capsules or gifts.",
+    p(t("點擊地圖看進場條件，點擊掉落物看裝備屬性或卡片效果。節慶頭目的卡片從對應扭蛋或禮物取得。同一種怪打越多越容易掉卡：一般魔物累積 2,000 隻、頭目 10 隻必掉，拿到後重新累積。難度越高累積越快，組隊時各算各的，離開或失敗也會保留。","Select a map for its requirements or an item for its bonuses. Festival boss cards come from capsules or gifts. The more you defeat one kind of monster, the likelier its card: guaranteed at 2,000 regular monsters or 10 bosses, then the count restarts. Higher difficulty counts faster. Each party member has their own count, and it is kept after a loss or retreat.",
       "Selecione um mapa para ver os requisitos ou um item para ver os bônus. Cartas dos chefes de festival vêm de cápsulas ou presentes.")) +
     `<div class="wk-monsters">${[...locations].map(([id,maps])=>{
       const m = mob(id);
@@ -306,7 +306,7 @@ export function createWikiLibrary(data) {
         <small>${[m.boss==="mvp"?"MVP":m.boss?t("小頭目","Mini", "Mini"):null,...m.traits].filter(Boolean).join(" · ")}</small>
         ${m.weak ? `<small>${t("弱點","Weak to", "Fraqueza")} · ${m.weak}</small>` : ""}</div></div>
         ${combatTips[id] ? p(combatTips[id]) : ""}
-        <div class="wk-links">${sources.join("")}</div>${drops.length?`<div class="wk-links wk-drops">${drops.join("")}</div>`:""}</div>`;
+        <div class="wk-links">${sources.join("")}</div>${drops.length?`<div class="wk-links wk-drops">${drops.join("")}</div>`:""}${m.cardPity??""}</div>`;
     }).join("")}</div>` + links("special","cards","equip"));
   filterable("monsters",[[all],[t("一般魔物","Regular", "Comum"),row=>row.kind==="normal"],[t("小頭目","Mini", "Mini"),row=>row.kind==="mini"],["MVP",row=>row.kind==="mvp"]]);
 

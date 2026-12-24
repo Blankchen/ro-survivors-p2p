@@ -188,6 +188,15 @@ try {
   assert.ok(await mate.evaluate(() => document.body.innerText.includes("盧恩騎士")), "party frame");
   await lab.shot(mate, "jobs-party-3-battle");
   say("the other player sees the third job skill in battle");
+  // 卡片保底各算各的：隊友差一隻就滿，房主從 0 開始；房主打死一隻，只有隊友拿到卡。
+  await mate.evaluate(() => { jobsLab.world().cardPity.restore([["poring", 1999.9, 0]]); });
+  await page.evaluate(() => { const g = jobsLab.world(); g.cardPity.restore([]); g.runCards.length = 0; const e = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y }); setTimeout(() => g.killEnemy(e), 1500); });
+  await mate.waitForFunction(() => jobsLab.world().runCards.length === 1);
+  const counts = [];
+  for (const p of [page, mate]) counts.push(await p.evaluate(() => [jobsLab.world().runCards.length, jobsLab.world().cardPity.count("poring")]));
+  assert.ok(counts[0][0] === 0 && counts[0][1] > 0 && counts[0][1] < 200, `host ${counts[0]}`);
+  assert.ok(counts[1][1] < 200, `mate ${counts[1]}`);
+  say("each party member has their own card count");
   assert.deepEqual(lab.errors, []);
   say("PASS");
 } catch (error) {

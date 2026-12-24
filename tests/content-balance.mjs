@@ -135,6 +135,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   out.mobsAvg = Math.round(alive.reduce((a, n) => a + n, 0) / Math.max(1, alive.length)); out.found = money;
   // 這場撿到的裝備與卡片全部賣掉能換多少卡普拉點數；精煉礦石只能用點數買。
   money.kafra = g.runLoot.reduce((sum, i) => sum + $_(M_(Ae[i.id]), { quality: i.quality, affixes: i.affixes, cards: [], tier: i.tier }), 0) + g.runCards.reduce((sum, id) => sum + Vd(id), 0);
+  out.killsBy = Object.fromEntries([...g.killsBy].sort((a, b) => b[1] - a[1])); // 每種怪的擊殺數，用來訂卡片保底
   out.skills = g.weapons.map(w => w.id);
   out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
   out.died = out.deaths.length; out.firstDeath = out.deaths[0]?.[0]; out.deaths = out.deaths.slice(0, 5);
