@@ -33,20 +33,24 @@ try {
       stats.doubleChance = 0; stats.critChance = -9; game.recomputeStats = () => {};
       game.damageEnemy = function (e, d, o) { const hp = e.hp, r = native.call(this, e, d, o); if (o.src === skill) hits.push({ e, part: o.part, dealt: Math.max(0, hp - e.hp), stun: e.stunUntil > game.time }); return r; };
       const sum = keep => hits.filter(keep).reduce((n, h) => n + h.dealt, 0), once = seconds => { cast.timer = 0; jobsLab.run(game, seconds); };
+      // 法球、精靈這類不是增益狀態的技能：放一次就好，看總共打了幾下。
+      const alone = () => { if ([...game.buffs.values()].some(b => b.skill === skill)) return -Infinity; cast.timer = 1e9; jobsLab.run(game, 40); return hits.length; };
       try {
         switch (node.kind) {
           case "heavy": once(2); return sum(h => !h.part);
           case "more": once(2); return hits.filter(h => !h.part).length;
           case "quick": return 100 / cast.finalCooldown(game);
-          case "echo": once(1); return hits.filter(h => !h.part).length;
-          case "long": { once(0.1); return Math.max(...[...game.buffs.values()].filter(b => b.skill === skill && !b.charges).map(b => b.until - game.time)); }
+          case "echo": once(node.skill.castTime ? 1 + node.skill.castTime * 1.5 : 1); // 要唸咒的技能落下得比較晚
+            return hits.filter(h => !h.part).length;
+          case "long": { once(0.1); return Math.max(...[...game.buffs.values()].filter(b => b.skill === skill && !b.charges).map(b => b.until - game.time), alone()); }
           case "empower": once(0.5); return 1 + game.buffValue("damage");
           case "control": once(2); return new Set(hits.filter(h => h.stun).map(h => h.e)).size;
           case "chain": once(2); return hits.filter(h => h.part === "Rebote").length;
           case "field": once(5); return hits.filter(h => h.part === "Zona").length;
-          case "leech": { game.hp = 1; cast.timer = 0; jobsLab.run(game, 0.5, false); return game.hp; }
-          case "execute": { for (const e of game.labMobs) e.hp = e.maxHp * 0.15; cast.timer = 0; jobsLab.run(game, 0.5, false); return game.labMobs.filter(e => e.dead).length; }
-          case "refresh": { for (const e of game.labMobs) e.hp = 10; cast.timer = 0; const before = cast.casts; jobsLab.run(game, 0.8, false); return cast.casts - before; } // 冷卻完成就會立刻再放一次
+          case "leech": { game.hp = 1; cast.timer = 0; jobsLab.run(game, 0.8, false); return game.hp; }
+          case "execute": { for (const e of game.labMobs) e.hp = e.maxHp * 0.15; cast.timer = 0; jobsLab.run(game, 0.8, false); return game.labMobs.filter(e => e.dead).length; }
+          case "refresh": { for (const e of game.labMobs) e.hp = 10; cast.timer = 0; const before = cast.casts; jobsLab.run(game, 0.8, false); return cast.casts - before + (cast.timer < 1); } // 冷卻完成就會立刻再放一次；敵人全倒時沒有目標，改看冷卻是否縮短
+          case "auto": { cast.timer = 1e9; const random = Math.random; Math.random = () => 0.05; try { jobsLab.run(game, 4); } finally { Math.random = random; } return hits.length; } // 只靠普通攻擊觸發
           default: throw Error(node.kind);
         }
       } finally { delete game.damageEnemy; delete game.recomputeStats; }
