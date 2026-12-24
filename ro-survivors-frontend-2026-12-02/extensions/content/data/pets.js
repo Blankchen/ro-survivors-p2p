@@ -26,11 +26,11 @@ export const PETS = [
   {"id":"baphomet_jr","egg":9024,"name":"小巴風特","nameEn":"Baphomet Jr.","monster":"baphomet_jr","sheet":"baphomet_jr","scale":0.807,"icon":9148,"rare":true,"bonuses":[["damageMult",0.02],["critChance",0.02]]},
   {"id":"isis","egg":9021,"name":"伊希斯","nameEn":"Isis","monster":"isis","sheet":"isis","scale":0.46,"icon":9013,"rare":true,"bonuses":[["damageReduction",0.02],["regen",0.25]]},
   {"id":"christmas_goblin","egg":9029,"name":"聖誕哥布靈","nameEn":"Christmas Goblin","monster":"xmas_goblin","sheet":"xmas_goblin","scale":0.732,"icon":9046,"rare":true,"festival":"xmas","bonuses":[["speedMult",0.04],["luk",3]]},
-  {"id":"green_maiden","egg":9030,"name":"小青","nameEn":"Green Maiden","monster":"chung_e","sheet":"chung_e","scale":0.409,"icon":9003,"rare":true,"festival":"louyang","bonuses":[["maxHpPct",0.03],["regen",0.3]]},
+  {"id":"green_maiden","egg":9030,"name":"小青","nameEn":"Green Maiden","monster":"chung_e","sheet":"chung_e","scale":0.73,"icon":9003,"rare":true,"festival":"louyang","bonuses":[["maxHpPct",0.03],["regen",0.3]]},
   {"id":"wanderer","egg":9037,"name":"邪骸浪人","nameEn":"Wanderer","monster":"wanderer","sheet":"wanderer","scale":0.526,"icon":9025,"rare":true,"festival":"louyang","bonuses":[["haste",0.02],["agi",3]]},
   {"id":"deviruchi","egg":9023,"name":"小惡魔","nameEn":"Deviruchi","monster":"deviruchi","sheet":"deviruchi","scale":0.721,"icon":9138,"rare":true,"bonuses":[["damageMult",0.03],["dex",2]]},
-  {"id":"marionette","egg":9043,"name":"傀儡娃娃","nameEn":"Marionette","monster":"marionette","sheet":"marionette","scale":0.439,"icon":9018,"rare":true,"bonuses":[["castHaste",0.08],["int",3],["regen",0.25]]},
-  {"id":"loli_ruri","egg":9042,"name":"銀月魔女","nameEn":"Loli Ruri","monster":"loli_ruri","sheet":"chung_e","scale":0.438,"tint":14203135,"icon":9045,"rare":true,"bonuses":[["maxHpPct",0.04],["regen",0.3]]},
+  {"id":"marionette","egg":9043,"name":"傀儡娃娃","nameEn":"Marionette","monster":"marionette","sheet":"marionette","scale":0.789,"icon":9018,"rare":true,"bonuses":[["castHaste",0.08],["int",3],["regen",0.25]]},
+  {"id":"loli_ruri","egg":9042,"name":"銀月魔女","nameEn":"Loli Ruri","monster":"loli_ruri","sheet":"chung_e","scale":0.759,"tint":14203135,"icon":9045,"rare":true,"bonuses":[["maxHpPct",0.04],["regen",0.3]]},
 ];
 
 // 擊敗 200 次的首領成就。hat 是既有頭飾的外觀。

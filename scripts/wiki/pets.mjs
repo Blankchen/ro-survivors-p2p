@@ -61,11 +61,11 @@ const LOOKS = {
   baphomet_jr: ["Baphomet Jr.", "baphomet_jr", 46, 9148],
   isis: ["Isis", "isis", 58, 9013],
   christmas_goblin: ["Christmas Goblin", "xmas_goblin", 52, 9046, undefined, "xmas"],
-  green_maiden: ["Green Maiden", "chung_e", 56, 9003, undefined, "louyang"],
+  green_maiden: ["Green Maiden", "chung_e", 100, 9003, undefined, "louyang"],
   wanderer: ["Wanderer", "wanderer", 60, 9025, undefined, "louyang"],
   deviruchi: ["Deviruchi", "deviruchi", 44, 9138],
-  marionette: ["Marionette", "marionette", 50, 9018],
-  loli_ruri: ["Loli Ruri", "chung_e", 60, 9045, 14203135],
+  marionette: ["Marionette", "marionette", 90, 9018],
+  loli_ruri: ["Loli Ruri", "chung_e", 104, 9045, 14203135],
 };
 
 // 首領 200 殺的頭飾：只用本遊戲已經有穿戴圖的同款或相近造型；沒有相近造型的只給成就點數。

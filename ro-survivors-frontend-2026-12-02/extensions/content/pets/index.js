@@ -22,10 +22,10 @@ function sharedSheet(id, base, tint) {
   const copies = new Map();
   const copy = texture => {
     if (!copies.has(texture)) {
-      const frame = texture.frame.clone();
-      frame.tint = tint;
-      copies.set(texture, new texture.constructor({ source: texture.source, frame, orig: texture.orig.clone(),
-        rotate: texture.rotate, defaultAnchor: { ...texture.defaultAnchor } }));
+      const twin = new texture.constructor({ source: texture.source, frame: texture.frame.clone(), orig: texture.orig.clone(),
+        rotate: texture.rotate, defaultAnchor: { ...texture.defaultAnchor } });
+      twin.frame.tint = tint; // 頭像用，見 tintPortrait
+      copies.set(texture, twin);
     }
     return copies.get(texture);
   };
@@ -38,6 +38,9 @@ function sharedSheet(id, base, tint) {
   return Object.assign(Object.create(Object.getPrototypeOf(base)), base,
     { id, url: base.url + "?pet", actions, frames: [...copies.values()], loading: null, loaded: false });
 }
+
+// 場景繪製會把圖的染色乘上兩次，先開根號，看起來才和頭像同色。
+const sceneTint = tint => [16, 8, 0].reduce((sum, shift) => sum | Math.round(Math.sqrt((tint >> shift & 255) / 255) * 255) << shift, 0);
 
 // 頭像畫好之後套上染色，保留透明部分。
 export function tintPortrait(context, { tint }) {
@@ -55,14 +58,14 @@ export function tintPortrait(context, { tint }) {
 }
 
 // engine：list/byId/byEgg/counted 是寵物表，bonuses 是 { 屬性: 建構函式 }，
-// definitions 怪物、stages 關卡、order 關卡順序，language/text/translate 是語系。
+// definitions 怪物、stages 關卡、language/translate/placeName 是語系與名稱。
 export function createContentPets(engine) {
-  const { list, byId, byEgg, counted, bonuses, definitions, stages, order } = engine;
+  const { list, byId, byEgg, counted, bonuses, definitions, stages } = engine;
   const pets = PETS.map(({ id, egg, name, nameEn, monster, scale, tint, rare, festival, bonuses: rows }) => {
     const wanted = [...new Set([id, monster])];
     const label = () => engine.language() === "zh-TW" ? name : nameEn;
     const pet = {
-      id, egg, scale, tint, monster, content: true, available: false,
+      id, egg, scale, tint: tint && sceneTint(tint), monster, content: true, available: false,
       festivalStage: festival,
       bonuses: rows.map(([stat, value]) => bonuses[stat](value)),
       get petName() { return label(); },
@@ -73,8 +76,8 @@ export function createContentPets(engine) {
         if (!pet.available) return text("Todavía no se puede conseguir.", "Not obtainable yet.", "目前還沒有取得方式。", "Ainda não pode ser obtido.", "まだ入手できません。");
         const sources = monsterIds(wanted, definitions, stages);
         const names = [...new Set(sources.map(source => engine.translate(definitions[source].name)))].join(", ");
-        const places = order.filter(({ id: stage }) => stages[stage] && !stages[stage].story &&
-          sources.some(source => lives(stages[stage], source))).map(stage => engine.translate(stage.name)).join(", ");
+        const places = [...new Set(Object.keys(stages).filter(stage => !stages[stage].story &&
+          sources.some(source => lives(stages[stage], source))).map(engine.placeName))].join(", ");
         const where = places && ` (${places})`;
         return text(`Su huevo cae de ${names}${where}.`, `Its egg drops from ${names}${where}.`,
           `${names}會掉落寵物蛋${places && `（${places}）`}。${rare ? "這是稀有的蛋。" : ""}`,

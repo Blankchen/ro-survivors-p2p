@@ -21,7 +21,7 @@ function fixture(definitions = {}, stages = {}) {
   const list = [], byId = {}, byEgg = {}, counted = [], translate = name => name;
   const bonuses = new Proxy({}, { get: (_, stat) => value => ({ stat, value }) });
   const pets = createContentPets({ list, byId, byEgg, counted, bonuses, definitions, stages,
-    order: Object.keys(stages).map(id => ({ id, name: `地圖 ${id}` })), language: () => "zh-TW", translate });
+    placeName: id => `地圖 ${id}`, language: () => "zh-TW", translate });
   const tables = { wiki: [], achievements: [], cosmetics: {}, equipment: Object.fromEntries(HUNTS.filter(h => h.hat).map(h => [h.hat, { slot: "head_top" }])),
     kills: (...ids) => log => ids.reduce((sum, id) => sum + (log.kills[id] ?? 0), 0) };
   return { list, byId, byEgg, counted, pets, tables, refresh: () => pets.refresh(tables) };
@@ -70,6 +70,7 @@ test("怪物登錄前寵物是隱藏的，登錄後自動出現並掉蛋", () =>
   stages.beach = { waves: [{ pool: ["c3_medusa"] }], bosses: [] };
   f.refresh(); f.refresh();
   assert.equal(f.byId.c3_medusa, f.byId.medusa);
+  assert.match(f.byId.medusa.hint((es, en, zh) => zh), /米杜沙會掉落寵物蛋（地圖 beach）/);
   assert.ok(!f.byId.medusa.secret && f.byId.medusa.canDrop());
   assert.equal(f.byId.xmas_goblin.id, "christmas_goblin");
   assert.deepEqual(f.tables.wiki.map(p => p.id), ["medusa", "christmas_goblin"]);
