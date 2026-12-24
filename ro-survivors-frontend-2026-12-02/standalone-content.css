@@ -967,3 +967,13 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .weekly-locked { color: #b3261e; }
 .weekly-result p { margin: 0 0 4px; }
 .weekly-new { color: #c0533a; }
+
+/* 掉落機率：選關圖示下方、怪物說明與圖鑑共用。 */
+.drop-rate { font-size: 10px; font-weight: 800; line-height: 1.2; color: #2f6b3c; white-space: nowrap; }
+.st-drops .drop-rate { margin-left: auto; padding-left: 8px; font-size: 11px; }
+.wk-gear .drop-rate, .wk-drops .drop-rate { margin-left: 3px; }
+#stages .stg-loot:has(.drop-rate) { width: 48px; height: 58px; grid-template-rows: 1fr auto; padding-bottom: 3px; box-sizing: border-box; }
+#stages .stg-loot.card:has(.drop-rate) { height: 78px; padding-bottom: 2px; }
+#stages .stg-loot.card:has(.drop-rate) img { min-height: 0; }
+.drop-sources { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--ro-line); }
+.drop-sources > div:not(.muted) { display: flex; justify-content: space-between; gap: 10px; }

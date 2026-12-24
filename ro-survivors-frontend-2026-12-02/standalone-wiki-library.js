@@ -300,9 +300,9 @@ export function createWikiLibrary(data) {
           ${level ? `<small>Lv ${level}</small>` : ""}${hp}</div>`;
       });
       const gear = id==="maya" ? MAYA_WORLD_LOOT.map(g=>g.id) : m.gear;
-      const drops = gear.map(g=>wikiLink("equip",item(g),String(g)));
+      const drops = gear.map(g=>wikiLink("equip",item(g)+(id==="maya"?"":m.rate("gear",g)),String(g)));
       const cardId = id==="maya" ? MAYA_CARD : m.card;
-      if (cardId) drops.push(wikiLink("cards",card(cardId),String(cardId)));
+      if (cardId) drops.push(wikiLink("cards",card(cardId)+(id==="maya"?"":m.rate("cards",cardId)),String(cardId)));
       if (m.ball != null) drops.push(wikiLink("festival",data.ball(m.ball).name));
       if (m.pet) drops.push(wikiLink("pets",m.pet,id));
       return `<div class="wk-creature" data-kind="${m.boss || "normal"}" data-wk-entry="${m.name}" data-wk-key="${id}">

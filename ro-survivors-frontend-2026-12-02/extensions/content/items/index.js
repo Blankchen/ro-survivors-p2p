@@ -121,23 +121,32 @@ export function linkMonsterDrops(ids, aliases = {}) {
 // 所以附加的列合成一次判定：總機率等於「補到三種」的份量（至少一種），中了再依掉率挑一件。
 const MOB_KINDS = 3;
 
-/** 附加掉落的判定，回傳裝備 ID 或 null。與原有掉落各自獨立，不會稀釋它。chance(id, rate, boss) 是遊戲的單件機率。 */
-export function rollExtraGear(table, def, multiplier, random, chance) {
+/** 附加掉落每件的機率 Map<裝備 ID, 機率>，加總就是這次判定的總機率。chance(id, rate, boss) 是遊戲的單件機率。 */
+export function extraGearOdds(table, def, multiplier, chance) {
   const extra = table?.filter(row => row.extra);
-  if (!extra?.length) return null;
+  if (!extra?.length) return new Map();
   const boss = !!def.boss, weights = extra.map(row => chance(row.id, row.rate, boss));
   const total = weights.reduce((sum, w) => sum + w, 0);
   const kinds = boss ? 1 : Math.min(extra.length, Math.max(1, MOB_KINDS - (table.length - extra.length)));
   // 一般怪物的單件機率在遊戲裡會再乘 2，這裡一致。
   const odds = total / extra.length * kinds * multiplier * (boss ? 1 : 2);
-  if (random() >= Math.min(1, odds, def.gearRollChance ?? 1)) return null;
-  let at = random() * total;
-  for (let i = 0; i < extra.length; i++) if ((at -= weights[i]) < 0) return extra[i].id;
-  return extra.at(-1).id;
+  const hit = Math.min(1, odds, def.gearRollChance ?? 1);
+  return new Map(extra.map((row, i) => [row.id, hit * weights[i] / total]));
+}
+
+/** 附加掉落的判定，回傳裝備 ID 或 null。與原有掉落各自獨立，不會稀釋它。 */
+export function rollExtraGear(table, def, multiplier, random, chance) {
+  const odds = extraGearOdds(table, def, multiplier, chance);
+  if (!odds.size) return null;
+  const hit = [...odds.values()].reduce((sum, p) => sum + p, 0);
+  if (random() >= hit) return null;
+  let at = random() * hit;
+  for (const [id, p] of odds) if ((at -= p) < 0) return id;
+  return [...odds.keys()].at(-1);
 }
 
 // 活動卡沒有自己的怪，掛在同名怪物上，機率是一般卡片的五分之一。
-const SECOND_CARD = .2;
+export const SECOND_CARD = .2;
 
 /** 同一隻怪的第二張以後的卡片，各自獨立判定。 */
 export function rollExtraCards(monster, chance, random) {
