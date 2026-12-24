@@ -243,9 +243,9 @@ export function createWikiLibrary(data) {
   appendGuide("run",()=>
     `<div data-wk-key="difficulty">` +
     article(t("出發前的難度設定","Difficulty settings", "Configurações de dificuldade"),
-      t(`一般遠征可選 ${data.speeds.join("／")} 倍速。一般難度的小怪與稀有怪基礎掉卡率為 0.1%，頭目為 1%。簡單模式下，小怪與稀有怪降至 0.05%，頭目不直接掉卡片，高品質裝備也較少。`,
-        `Normal expeditions offer ${data.speeds.join("/")}× speed. On Normal, base card rates are 0.1% for regular and rare monsters and 1% for bosses. Easy lowers these to 0.05% and zero respectively, and reduces high-quality gear.`,
-          `Nas expedições normais, escolha ${data.speeds.join("/")}×. No normal, as chances básicas de carta são de 0,1% para monstros comuns e raros e de 1% para chefes. No fácil, caem para 0,05% e zero, respectivamente, e há menos equipamentos de alta qualidade.`),
+      t(`一般遠征可選 ${data.speeds.join("／")} 倍速。一般難度的小怪與稀有怪基礎掉卡率為 0.1%，頭目為 1%。簡單模式下，小怪與稀有怪降至 0.05%，頭目不直接掉卡片，高品質裝備也較少。每隻頭目至少掉 1 件裝備；同一組的頭目算一隻，最後倒下時才掉。`,
+        `Normal expeditions offer ${data.speeds.join("/")}× speed. On Normal, base card rates are 0.1% for regular and rare monsters and 1% for bosses. Easy lowers these to 0.05% and zero respectively, and reduces high-quality gear. Every boss leaves at least one piece of gear; bosses that fight as a group count as one and drop when the last one falls.`,
+          `Nas expedições normais, escolha ${data.speeds.join("/")}×. No normal, as chances básicas de carta são de 0,1% para monstros comuns e raros e de 1% para chefes. No fácil, caem para 0,05% e zero, respectivamente, e há menos equipamentos de alta qualidade. Todo chefe deixa ao menos um equipamento; chefes em grupo contam como um só e soltam quando o último cai.`),
       t(`T${data.challengeTier} 起的一般遠征可額外勾選挑戰。關卡圖鑑依序列出勾選 1 到 ${data.challenges.length} 項所需的 GS。組隊看全隊最低 GS。每項讓傳說機率多 ${percent(data.legendaryBonus)}，全選才有機會掉聖物。`,
         `From T${data.challengeTier}, normal expeditions offer extra challenges. The atlas shows GS for 1 to ${data.challenges.length} choices. The lowest party GS counts. Each adds ${percent(data.legendaryBonus)} to the Legendary multiplier. Enable all for a chance at Relics.`,
           `A partir de T${data.challengeTier}, há desafios extras nas expedições normais. O atlas mostra o GS para 1 a ${data.challenges.length} desafios. Vale o menor GS do grupo. Cada desafio soma ${percent(data.legendaryBonus)} ao multiplicador de lendários. Ative todos para ter chance de obter relíquias.`),
@@ -370,9 +370,9 @@ export function createWikiLibrary(data) {
         "Fale com o guardião da torre na Praça da Fonte após avançar no Castelo de Prontera. Taekwons podem se tornar Mestres Taekwon ou Espiritualistas. Ninjas e Justiceiros entram após o despertar. Derrote os MVPs das expedições na ordem indicada para liberar andares. Progresso e recorde ficam salvos por personagem, inclusive para visitantes.")) +
       data.tower.map(({id,first,last,points})=>`<div class="wk-spawn"><b>${first}–${last}F</b>${wikiLink("stages",mob(stage(id).mvp.id).name,id)}<small>${points} pt</small></div>`).join("")) +
     article(t("通關條件與塔點數","Clears and tower points", "Vitórias e pontos da torre"),
-      t("一般層限時一分鐘，達到最低分數並清掉頭目才能上樓。每十層限時兩分鐘，MVP 會召喚援軍。上表列出整段全通的塔點數，可向守護者購買技能與強化。",
-        "Reach the required score and kill all bosses in one minute. Every tenth floor gives two minutes to defeat an MVP with reinforcements. The table totals points per block. Spend them on skills and upgrades.",
-          "Alcance a pontuação exigida e derrote todos os chefes em 1 minuto. A cada 10 andares, você tem 2 minutos para derrotar um MVP com reforços. A tabela soma os pontos de cada bloco. Use-os em habilidades e melhorias."),
+      t("一般層限時一分鐘，達到最低分數並清掉頭目才能上樓。每十層限時兩分鐘，MVP 會召喚援軍。上表列出整段全通的塔點數，可向守護者購買技能與強化。過層時，這一層每隻頭目各給 1 件裝備，直接放進背包；每 25 層裝備高一階，樓層越高越容易出好品質。",
+        "Reach the required score and kill all bosses in one minute. Every tenth floor gives two minutes to defeat an MVP with reinforcements. The table totals points per block. Spend them on skills and upgrades. Clearing a floor puts one piece of gear per boss straight into your bag. Gear goes up a tier every 25 floors, and higher floors roll better quality.",
+          "Alcance a pontuação exigida e derrote todos os chefes em 1 minuto. A cada 10 andares, você tem 2 minutos para derrotar um MVP com reforços. A tabela soma os pontos de cada bloco. Use-os em habilidades e melhorias. Ao concluir um andar, cada chefe dá um equipamento direto na bolsa. O equipamento sobe um tier a cada 25 andares, e andares mais altos dão melhor qualidade."),
       t("入場選神祇，每十層升一級。每層選一張強化卡，第五層與第十層過後可選史詩卡。已通過的樓層可按 V 切換 2× 或 4×。",
         "Pick a deity on entry. It ranks up every ten floors. Choose a card each floor, with epics after floors five and ten of a block. Press V for 2× or 4× on cleared floors.",
           "Escolha uma divindade na entrada. Ela sobe de nível a cada 10 andares. Escolha uma carta por andar, com épicas após o 5º e o 10º de cada bloco. Aperte V para jogar em 2× ou 4× nos andares concluídos.")) +

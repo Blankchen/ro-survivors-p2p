@@ -200,6 +200,23 @@ try {
   assert.ok(counts[0][0] === 0 && counts[0][1] > 0 && counts[0][1] < 200, `host ${counts[0]}`);
   assert.ok(counts[1][1] < 200, `mate ${counts[1]}`);
   say("each party member has their own card count");
+  // 首領必掉：運氣最差時仍掉一件，撿起來後兩個人各拿一份，附加屬性各自隨機。
+  for (const p of [page, mate]) await p.evaluate(() => { const g = jobsLab.world(); g.runLoot.length = 0; });
+  const dropped = await page.evaluate(() => {
+    const g = jobsLab.world(), e = g.spawnEnemy("mastering", 1, false, { x: g.player.x + 60, y: g.player.y });
+    g.dropEnemyGear = g.dropExtraGear = () => {};
+    const from = g.pickups.length;
+    g.killEnemy(e, true);
+    const loot = g.pickups.slice(from).filter(p => p.kind === "loot");
+    for (const p of loot) { p.x = g.player.x; p.y = g.player.y; }
+    return loot.map(p => p.ref);
+  });
+  assert.equal(dropped.length, 1);
+  for (const p of [page, mate]) {
+    await p.waitForFunction(id => jobsLab.world().runLoot.some(l => l.id === id && l.src === "mastering"), dropped[0]);
+    assert.equal(await p.evaluate(() => jobsLab.world().runLoot.filter(l => l.src === "mastering").length), 1);
+  }
+  say("each party member gets their own copy of the boss gear");
   assert.deepEqual(lab.errors, []);
   say("PASS");
 } catch (error) {
