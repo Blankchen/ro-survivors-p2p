@@ -19,7 +19,7 @@ const url = await new Promise((resolve, reject) => {
   server.once("error", reject);
 });
 const hook = `
-window.__prefs={world:()=>W,openOptions:()=>{gt("options");du()},
+window.__prefs={world:()=>W,speed:v=>oW(v),openOptions:()=>{gt("options");du()},
  sold:()=>W.runLoot.map(item=>[item.quality,!!item.autoSold]),
  async start(){
   cl();Gt.hide();Es.ticker.stop();
@@ -73,6 +73,18 @@ try {
       await page.locator("#drop-reveal").waitFor({ state: "visible" });
       assert.deepEqual((await page.evaluate(() => window.__prefs.sold())).at(-1), [4, false]);
       await page.locator("#drop-reveal").waitFor({ state: "hidden" });
+    }
+    // 掉落畫面的停留時間跟著倍速縮短：1× 4.2 秒、3× 1.4 秒。
+    for (const [speed, least, most] of [[1, 3900, 5200], [3, 1200, 2400]]) {
+      const shown = await page.evaluate(async speed => {
+        const w = window.__prefs.world(); w.state = "playing"; window.__prefs.speed(speed);
+        const begun = performance.now();
+        w.collect({ kind: "loot", ref: 2311, quality: 4 });
+        if (w.state !== "reveal") throw Error("no reveal");
+        while (w.state === "reveal") await new Promise(resolve => setTimeout(resolve, 20));
+        return performance.now() - begun;
+      }, speed);
+      assert.ok(shown > least && shown < most, `${name} ${speed}x: reveal lasted ${Math.round(shown)} ms`);
     }
     // 戰鬥中改設定立刻生效；「預設值」把這一頁還原。
     await page.evaluate(() => window.__prefs.openOptions());
