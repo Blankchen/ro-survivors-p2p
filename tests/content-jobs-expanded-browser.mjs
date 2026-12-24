@@ -16,6 +16,7 @@ try {
       const weapon = game.weapons.find(w => w.id === skill), native = game.damageEnemy, parts = {}, casts = [];
       weapon.timer = 0;
       game.stats.doubleChance = 0; // 隨機的連續施放會蓋過「必定連續施放」的差別
+      game.stats.critChance = 0; // 只打兩三下的技能，暴擊與否會蓋過傷害天賦的差別
       prepare?.(game, weapon);
       game.damageEnemy = function (e, d, o) {
         const hp = e.hp, r = native.call(this, e, d, o);

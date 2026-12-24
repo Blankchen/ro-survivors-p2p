@@ -75,6 +75,8 @@ export default {
   names: { m: { en: "Kagerou", zh: "影狼" }, f: { en: "Oboro", zh: "朧" } },
   outfit: { hue: 268, saturation: 0.85, light: 0.92 },
   hp: 0.15,
+  // 忍者的二轉招式本來就強，共用天賦全額套用會超過其他三轉（單隻與 12 隻的綜合傷害 1.45 倍）。
+  passive: [0.4, 1, 0.5],
   skills: {
     swirling_petal: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 340, radius: 135, count: 5,
@@ -102,8 +104,8 @@ export default {
     spirit_charm: {
       type: "buff", tags: ["buff", "physical", "hybrid", "area", "fire"], self: true, range: 300, radius: 145, duration: 12,
       damage: 1.8, power: 1, color: FIRE, sound: "ef_firewall",
-      text: ["Fire charms burst around you and keep circling, burning nearby enemies every 2 s. +5% damage for you and +10% haste for the party while they last.",
-        "火符在身邊炸開後持續環繞，每 2 秒灼燒靠近的敵人。期間自己傷害 +5%，自己與附近隊友冷卻加速 +10%。"],
+      text: ["Fire charms burst around you and keep circling, burning nearby enemies every 2 s. +5% damage for you and +6% haste for the party while they last.",
+        "火符在身邊炸開後持續環繞，每 2 秒灼燒靠近的敵人。期間自己傷害 +5%，自己與附近隊友冷卻加速 +6%。"],
       cast({ game, origin, radius, duration, area, repeat, buff, ring, str, visualOnly }) {
         const color = female(game) ? 0xff5f8f : FIRE, player = game.player, cast = {};
         // 重新施放會換掉舊的符咒，不會疊加。
@@ -124,7 +126,7 @@ export default {
           area(at, 1);
         }, 2);
         buff({ damage: 0.05 });
-        buff({ haste: 10 }, { party: true });
+        buff({ haste: 6 }, { party: true });
       },
     },
     kunai_explosion: {
@@ -178,8 +180,8 @@ export default {
     cross_slash: {
       type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], pick: "strongest", range: 260, count: 1, swing: true,
       power: 0.16, color: 0xff5c7a, sound: "sonicblow",
-      text: ["Two crossing cuts on the strongest enemy. The cross wound raises damage it takes by 15% for 5 s, and hitting a wounded enemy again deals 30% more.",
-        "對最強的敵人斬出十字兩刀，留下 5 秒的十字傷，受到的傷害 +15%。再次斬中帶有十字傷的敵人時，本招傷害 +30%。"],
+      text: ["Two crossing cuts on the strongest enemy. The cross wound raises damage it takes by 8% for 5 s, and hitting a wounded enemy again deals 30% more.",
+        "對最強的敵人斬出十字兩刀，留下 5 秒的十字傷，受到的傷害 +8%。再次斬中帶有十字傷的敵人時，本招傷害 +30%。"],
       cast({ game, enemy, point, count, hit, repeat, slash, str, impact, mod, sound, visualOnly }) {
         const deep = enemy && (wounds.get(enemy) ?? 0) > game.time ? 1.3 : 1;
         repeat(count * 2, 0.11, i => {
@@ -191,7 +193,7 @@ export default {
             g.moveTo(-x, -46).lineTo(x, 46).stroke({ width: 4, color: 0xffffff, cap: "round" });
           } });
           if (i % 2) { str("str_setsudan", at, 0.7); impact(at, 34, 1.1); sound("hit_sword"); }
-          hit(enemy, deep * (i > 1 ? 0.6 : 1), { mark: 0.15 + (mod.hit.mark ?? 0), markTime: 5 });
+          hit(enemy, deep * (i > 1 ? 0.6 : 1), { mark: 0.08 + (mod.hit.mark ?? 0), markTime: 5 });
           if (enemy && !visualOnly) wounds.set(enemy, game.time + 5);
         });
       },

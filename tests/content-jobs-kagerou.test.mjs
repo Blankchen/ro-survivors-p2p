@@ -60,7 +60,7 @@ test("a cross wound marks and makes the next cross stronger", () => {
   const s = stage();
   job.skills.cross_slash.cast(s.ctx); s.flush();
   assert.deepEqual(s.hits.map(h => h.ratio), [1, 1]);
-  assert.equal(s.hits[0].extra.mark, 0.15);
+  assert.equal(s.hits[0].extra.mark, 0.08);
   job.skills.cross_slash.cast(s.ctx); s.flush();
   assert.equal(s.hits[2].ratio, 1.3);
   s.game.time += 6;

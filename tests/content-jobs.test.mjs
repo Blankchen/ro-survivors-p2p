@@ -43,6 +43,15 @@ test("finished jobs: every talent works, is named in Chinese and has a descripti
   }
 });
 
+test("a job can scale its shared offensive talents without touching survival or skill talents", () => {
+  const def = jobs.thirdDefs.get("kagerou"), raw = data.jobs.kagerou.branches[0].nodes;
+  const value = key => def.nodes.find(n => n.id === `kagerou.0.${key}`).value, base = key => raw.find(n => n[0] === key)[5];
+  assert.ok(Math.abs(value("p2") - base("p2") * 0.4) < 1e-9); // haste
+  assert.equal(value("p8"), base("p8")); // hp
+  assert.equal(value("s1a1"), base("s1a1"));
+  assert.equal(node(0, "p0").value, data.jobs.rune_knight.branches[0].nodes.find(n => n[0] === "p0")[5]);
+});
+
 test("changing job needs the capped second job and the stage", () => {
   for (const change of [{ jobLevel: 99 }, { stagesCleared: [] }, { advancedJob: undefined }, { job: "wizard" }]) {
     const c = { ...knight(), ...change };

@@ -15,6 +15,9 @@ export const thirdDefs = defs;
 export const thirdNode = id => nodes.get(id);
 export const isThirdSkill = id => typeof id === "string" && id.startsWith(SKILL_PREFIX);
 
+/** 共用天賦（p0～p8）中會提高輸出的種類；職業檔可用 passive: [分支0, 分支1, 分支2] 調整倍率。 */
+const OFFENSE = new Set(["dmg", "haste", "crit", "critDmg", "boss", "double", "area", "pierce"]);
+
 /** 把 jobs.json 的一筆職業資料與 <job>.js 合成一份定義。 */
 export function defineJob(id, data, layout, module = {}) {
   const names = module.talents ?? [];
@@ -31,7 +34,8 @@ export function defineJob(id, data, layout, module = {}) {
   for (const key of Object.keys(module.skills ?? {})) if (!def.skills.has(key)) throw Error(`${id}: unknown skill ${key}`);
   data.branches.forEach((branch, index) => {
     const own = [];
-    for (const [key, en, icon, maxRank, kind, value, secs] of branch.nodes) {
+    for (const [key, en, icon, maxRank, kind, base, secs] of branch.nodes) {
+      const value = key[0] === "p" && OFFENSE.has(kind) ? Math.round(base * (module.passive?.[index] ?? 1) * 1e4) / 1e4 : base;
       const [row, col] = layout[key], path = /^s\d[ab]/.test(key) ? key.slice(0, 3) : null;
       const skill = key[0] === "s" ? def.skills.get(branch.skills[key[1] - 1]) : null;
       own.push(Object.freeze({
