@@ -344,7 +344,7 @@
 {"id":2570,"name":"審判披巾","nameEn":"Shawl Of Judgement","slot":"garment","star":["armor"],"like":2507,"sources":[{"monsterId":"deniro","rate":5},{"monsterId":"c5f_tatacho","rate":5},{"monsterId":"mangkukulam","rate":5}]},
 {"id":2574,"name":"烏勒斗篷","nameEn":"Frostbound Ur's Manteau","slot":"garment","star":["flee"],"like":2505,"sources":[{"monsterId":"c5f_naga","rate":100}]},
 {"id":2575,"name":"費歐茲斗篷","nameEn":"Peuz's Manteau","slot":"garment","star":["armor"],"like":2505,"sources":[{"monsterId":"aliot","rate":5},{"monsterId":"c4f_cruiser","rate":5}]},
-{"id":2577,"name":"沙巴赫披風","nameEn":"Sand Dynasty Hood of Sabbah","slot":"garment","star":["armor"],"like":2502,"sources":[{"monsterId":"maya_purple","rate":100}]},
+{"id":2577,"name":"沙巴赫披風","nameEn":"Sand Dynasty Hood of Sabbah","slot":"garment","rare":true,"star":["armor"],"like":2502,"sources":[{"monsterId":"maya_purple","rate":100}]},
 {"id":2578,"name":"納福披風","nameEn":"Lunar Fortune Cape","slot":"garment","star":["vit"],"like":2507,"sources":[{"monsterId":"c5f_rice_cake","rate":100}]},
 {"id":2580,"name":"天使羽翼斗篷","nameEn":"White Wing Manteau","slot":"garment","star":["flee"],"like":2515,"sources":[{"monsterId":"kavach_icarus","rate":5},{"monsterId":"c4f_stone_shooter","rate":5}]},
 {"id":2581,"name":"惡魔羽翼斗篷","nameEn":"Black Wing Manteau","slot":"garment","star":["vit"],"like":2505,"sources":[{"monsterId":"hode","rate":5},{"monsterId":"c5f_seal","rate":5},{"monsterId":"jejeling","rate":5}]},

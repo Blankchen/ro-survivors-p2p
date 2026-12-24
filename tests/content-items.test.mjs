@@ -113,6 +113,8 @@ test("drops reach the monsters already in the game and leave their old rows alon
   assert.ok(live > 200, String(live));
   for (const [monster, card] of Object.entries(before.cardDrops)) assert.equal(tables.cardDrops[monster], card);
   assert.equal(tables.cardDrops.andre, 4043);
+  // 資料裡記的「已在遊戲裡」和主程式一致，之後直接寫進主程式的新怪才不會被當成舊怪。
+  for (const [id, [, , known]] of Object.entries(data.sources)) assert.equal(!!known, before.monsters.has(data.aliases[id] ?? id), id);
   assert.deepEqual(items.rollExtraCards("elder", 1, () => 0), [4629]);
   assert.deepEqual(items.rollExtraCards("poring", 1, () => 0), []);
 });
@@ -139,6 +141,11 @@ test("a monster registered later gets its cards and gear by its wiki id or an al
   const size = tables.gearDrops.scorpion.length;
   assert.deepEqual(items.linkMonsterDrops(["scorpion"]), []);
   assert.equal(tables.gearDrops.scorpion.length, size);
+  // 已處理過的怪物，後來才補上對照也有效。
+  assert.deepEqual(items.linkMonsterDrops(undefined, { hode: "scorpion" }), ["scorpion"]);
+  for (const id of own("hode")) assert.ok(tables.gearDrops.scorpion.some(row => row.id === id && row.extra));
+  assert.equal(tables.cardDrops.scorpion, 4068);
+  assert.deepEqual(items.rollExtraCards("scorpion", 1, () => 0), [4081]);
   assert.throws(() => items.linkMonsterDrops(["nobody"]), /還沒登錄/);
 });
 

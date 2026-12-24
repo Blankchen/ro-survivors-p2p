@@ -4,7 +4,8 @@
 //   怪物用 wiki 的 ID 登錄（或在 aliases 寫 { wikiId: gameId }），登錄後呼叫一次
 //     linkMonsterDrops(["scorpion", "hode"]);            // ID 與 wiki 相同
 //     linkMonsterDrops(["my_hode"], { hode: "my_hode" }); // 用了別的 ID
-//   就會補上它的卡片與裝備掉落。不給參數＝檢查目前登錄的全部怪物；重複呼叫不會重複加。
+//   就會補上它的卡片與裝備掉落。不給參數＝檢查目前登錄的全部怪物；重複呼叫不會重複加，
+//   之後才補上的對照也會生效。有 aliases-stages.json 時直接傳它的 monsters：linkMonsterDrops(undefined, aliases.monsters)。
 //   經由 extensions 的 monsters 欄位登錄的怪物不必呼叫，主程式載入完 MOD 後會自動檢查一次。
 //   怪物若已有自己的掉落表，原有的列完全不動，只在後面附加。
 
@@ -60,7 +61,6 @@ export function installItems(tables, data) {
   for (const card of data.cards) add(cardsOf, card.monsterId, card);
   state = {
     tables, data, rows, known, cardsOf, linked: new Set(), extraCards: new Map(),
-    original: new Set(Object.keys(tables.monsters)),
     aliases: Object.fromEntries(Object.entries(data.aliases).filter(([id]) => !/^\d+$/.test(id))),
     gear: new Set(data.gear.map(item => item.id)), cards: new Set(data.cards.map(card => card.id)),
   };
@@ -88,19 +88,18 @@ export function installItemArt(manifest) {
 /** 替怪物補上掉落，回傳這次處理到的怪物 ID。用法見檔案開頭。 */
 export function linkMonsterDrops(ids, aliases = {}) {
   if (!state) return [];
-  const { tables, rows, known, cardsOf, linked, extraCards, original } = state;
+  const { tables, data, rows, known, cardsOf, linked, extraCards } = state;
   Object.assign(state.aliases, aliases);
   const from = new Map();
   for (const [wiki, game] of Object.entries(state.aliases)) from.set(game, [...from.get(game) ?? [], wiki]);
   const done = [];
   for (const id of ids ?? Object.keys(tables.monsters)) {
     if (!tables.monsters[id]) throw Error(`怪物還沒登錄：${id}`);
-    if (linked.has(id)) continue;
-    const wiki = [id, ...from.get(id) ?? []].filter(name => rows.has(name) || known.has(name) || cardsOf.has(name));
+    const wiki = [id, ...from.get(id) ?? []].filter(name => !linked.has(`${id}/${name}`) && (rows.has(name) || known.has(name) || cardsOf.has(name)));
     if (!wiki.length) continue;
-    linked.add(id);
+    for (const name of wiki) linked.add(`${id}/${name}`);
     done.push(id);
-    const old = original.has(id);
+    const old = wiki.some(name => data.sources[name]?.[2]);
     const list = tables.gearDrops[id] ?? [], has = new Set(list.map(row => row.id)), added = [];
     for (const name of wiki) for (const row of [...(old ? [] : known.get(name) ?? []), ...rows.get(name) ?? []]) {
       if (has.has(row.id)) continue;

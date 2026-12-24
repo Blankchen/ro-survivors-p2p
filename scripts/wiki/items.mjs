@@ -31,6 +31,9 @@ const monsterAlias = {
   green_maiden: "chung_e", enchanted_peach_tree: "live_peach_tree", giant_whisper: "whisper_boss",
   skeleton_prisoner: "skel_prisoner", clock_tower_manager: "c_tower_manager", detardeurus: "detale",
   novus_novus: "novus_yellow", ferus_ferus: "ferus_green", acidus_acidus: "acidus_silver", evil_snake_lord: "dark_snake_lord",
+  // 以下與 aliases-stages.json 的判定一致：關卡會直接使用遊戲原有的這幾隻。
+  zhu_po_long: "dancing_dragon", maya_purple: "maya", egnigem_cenia: "ygnizem", wickebine_tres: "whikebain",
+  armeyer_dinze: "armaia", laurell_weinder: "rawrel", errende_ebecee: "erend", kavach_icarus: "kavac",
 };
 for (const [from, to] of Object.entries(monsterAlias)) {
   if (!wikiMonsters.has(from) || !game.monsters[to] || game.monsters[from]) throw Error(`怪物對照過期：${from}`);
@@ -176,9 +179,9 @@ write("items-drops.json", object(drops));
 // 數字鍵是裝備、文字鍵是怪物：wiki ID → 遊戲 ID。
 write("aliases-items.json", object({ ...itemAlias, ...monsterAlias }));
 
-// 來源怪物的名稱，圖鑑列出「怪物還沒登場」的項目時用。1 是首領。
+// 來源怪物：[名稱, 是否首領, 產生資料時是否已在遊戲裡]。已在遊戲裡的怪只加新裝備，且一律另外判定。
 const names = {};
-for (const { monsterId } of [...gear.flatMap(item => item.sources), ...cards]) names[monsterId] = isBoss(monsterId) ? [wikiMonsters.get(monsterId).name, 1] : [wikiMonsters.get(monsterId).name];
+for (const { monsterId } of [...gear.flatMap(item => item.sources), ...cards]) names[monsterId] = [wikiMonsters.get(monsterId).name, +isBoss(monsterId), +!!inGame(monsterId)];
 write("items-sources.json", object(names));
 
 const count = {};
