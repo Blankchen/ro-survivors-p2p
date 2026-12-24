@@ -1,7 +1,7 @@
 // 顯示的掉落機率要和實際掉落流程一致：用同樣的規則模擬很多隻來比。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardRates, gearRates, rateText } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/drop-rates.js";
+import { cardRates, gearRates, mvpCardRate, rateText } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/drop-rates.js";
 import { rollExtraGear } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/index.js";
 import { pickBossGear } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/boss-loot.js";
 
@@ -38,4 +38,14 @@ test("cards and labels", () => {
   assert.deepEqual([...cardRates(4001, [{ id: 5 }, { id: 6, second: true }], .01)], [[4001, .01], [5, .01], [6, .002]]);
   assert.equal(cardRates(undefined, undefined, .01).size, 0);
   assert.deepEqual([1, .456, .0123, .00234, .0009].map(p => rateText(p, "en-US")), ["100%", "46%", "1.2%", "0.23%", "0.09%"]);
+});
+
+test("MVP card rates rise with stage tier, difficulty and challenges, up to half", () => {
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ${expected}`);
+  near(mvpCardRate(1), .05);
+  near(mvpCardRate(3), .07);
+  near(mvpCardRate(8), .12);
+  near(mvpCardRate(3, 2), .14);
+  near(mvpCardRate(3, 2, 4), .28);
+  near(mvpCardRate(8, 2.5, 4), .5);
 });

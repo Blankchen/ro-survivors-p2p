@@ -25,6 +25,12 @@ export function gearRates(table, def, chance) {
   return rates;
 }
 
+/** MVP 卡片的機率：第 1 階關卡 5%，每高一階多 1%；再乘上難度倍率，每勾一項挑戰多 25%，最高 50%。 */
+export const MVP_CARD = Object.freeze({ base: .05, perTier: .01, perChallenge: .25, max: .5 });
+export const mvpCardBase = tier => MVP_CARD.base + MVP_CARD.perTier * Math.max(0, (tier ?? 1) - 1);
+export const mvpCardRate = (tier, multiplier = 1, challenges = 0) =>
+  Math.min(MVP_CARD.max, mvpCardBase(tier) * multiplier * (1 + MVP_CARD.perChallenge * challenges));
+
 /** Map<卡片 ID, 機率>。first 是這隻怪原本的卡，extras 是同一隻怪的其他卡，base 是基礎掉卡率。 */
 export function cardRates(first, extras, base) {
   const rates = new Map(first ? [[first, base]] : []);
