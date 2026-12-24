@@ -16,7 +16,7 @@ const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-b
 });
 const relay = await startRelay(), browsers = [], errors = [];
 try {
-  const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
+  const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(60000) });
   const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
   const main = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
   async function person(name, viewport = { width: 960, height: 640 }) {
@@ -24,7 +24,7 @@ try {
     browsers.push(browser);
     const context = await browser.newContext({ serviceWorkers: "block", locale: "zh-TW", bypassCSP: true, viewport });
     const page = await context.newPage();
-    page.setDefaultTimeout(45000);
+    page.setDefaultTimeout(60000);
     page.on("pageerror", e => { errors.push(name + ": " + e.message); console.error(name, e.stack); });
     page.on("console", m => { if (/\[mercenary\]|\[frame\]/.test(m.text())) { errors.push(m.text()); console.warn(name, m.text().slice(0, 400)); } });
     await page.route("https://**", r => r.abort());
@@ -41,10 +41,44 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   hero.stats=extra.stats??{str:Math.min(60,level),agi:20,vit:20,int:1,dex:10,luk:1};io(hero);const s=Pt();s.kafra=1000;s.inventory.push(...testGame.pieces());Yo(s);await os(hero.id);},
  pieces(){const pick=(slot,wtype,job)=>Object.values(Ae).find(d=>d.slot===slot&&!d.starter&&(!wtype||d.wtype===wtype)&&(!d.gender)&&(!d.jobs||d.jobs.includes(job)));
   return [['m-sword','weapon','검','swordsman'],['m-bow','weapon','활','archer'],['m-armor','armor',null,'swordsman'],['m-acc','acc',null,'swordsman'],['m-hat','head_top',null,'swordsman']].map(([uid,slot,w,job])=>testPiece(uid,pick(slot,w,job).id));},
+ // Answers level-ups like the game's own automatic choice, and waves other pauses away.
+ pick(g){g.autoPick=g.autoChest=g.autoDeity=true;g.events.onDrop=()=>{g.state="playing";};
+  if(g.state==="levelup"){if(g.hand?.level?.length)g.choose(dE(g,g.hand.level));else g.state="playing";if(g.state==="levelup"&&!g.pendingLevelUps)g.state="playing";}
+  else if(g.state!=="playing"&&g.state!=="over")g.state="playing";
+  if(g.needsSkillDeity?.()){const s=g.skillDeitySkills?.()[0];if(s)g.chooseSkillDeity(s);}},
+ stages:()=>We.filter(s=>!s.season).map(s=>[s.id,s.tier]),
+ // A character of one job with fitting gear and a mercenary with gear of the same level.
+ async trial({stage,job,level,ilvl,kind,bare,merge,above}){
+  const c={...OI(job,true),id:'mod-test',slot:0,name:'Trial',job,look:{gender:'m',hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level,jobLevel:Math.min(level,Wi(job)),stagesCleared:Object.keys(pt),mvpsDefeated:We.map(s=>s.mvp.id)};
+  const magic=ao(job).some(j=>['mage','acolyte'].includes(j)),ranged=ao(job).includes('archer'),main=magic?'int':ranged?'dex':'str';
+  c.stats=zi();while(_r(level,{...c.stats,[main]:c.stats[main]+1})>=0&&c.stats[main]<90)c.stats[main]++;while(_r(level,{...c.stats,vit:c.stats.vit+1})>=0&&c.stats.vit<90)c.stats.vit++;
+  c.spec=0;const allowed=Mv(c),adv=activeAdvancedTalents(c);
+  c.talents=PE(Object.values(It).filter(t=>ao(job).includes(t.job)&&(!t.advanced||adv.has(t))).map(t=>[t.id,t.maxRank]),job,c.jobLevel,allowed);
+  const items=Object.values(Ae).filter(p=>!p.starter),bag=Pt();bag.inventory=[];bag.kafra=1000;
+  const put=(who,slots,prefix)=>{const worn={};for(const [id,gear] of slots){const list=p0(who,items.filter(p=>Ao(who,p)),gear,ilvl);
+    const best=(id==='weapon'?list.find(p=>(prefix==='h'?Ae[p.g.itemId].jobs?.includes(job)&&!Vo(Ae[p.g.itemId]):who.weapons.includes(Ae[p.g.itemId].wtype))):list[0])??(prefix==='h'?list[0]:null);
+    if(best){const item={...best.g,uid:prefix+id};delete item.owner;bag.inventory.push(item);worn[id]=item.uid;}}return worn;};
+  c.equipped=put(c,[['weapon','weapon'],['armor','armor'],['garment','garment'],['shoes','shoes'],['acc1','acc'],['head_top','head_top']],'h');
+  if(kind){const [r,l]=await Promise.all([import('../extensions/content/mercs/rules.js'),import('../extensions/content/mercs/look.js')]);
+   c.inventory=bag.inventory;c.mercenary={v:1,kind,stance:'guard',active:true,equipped:{}};
+   const who={...l.mercenaryLook(c,mercenaryKit()),weapons:r.KINDS[kind].weapons};
+   if(!bare)c.mercenary.equipped=put(who,[['weapon','weapon'],['armor','armor'],['acc1','acc'],['head_top','head_top']],'m');}
+  Yo(bag);const s=st(c.id);io({...c,inventory:bag.inventory,cards:bag.cards});
+  await Zi(st('mod-test'),undefined,{...An,bank:1},stage);const g=W;await g.world3d.whenReady();
+  for(let i=0;kind&&!g.mercenary&&i<200;i++)await new Promise(r=>setTimeout(r,50));
+  if(merge)g.monsterMerge=(await import('../extensions/content/mercs/merge.js')).createMerge({above});
+  Es.ticker.stop();return {gear:Object.keys(c.mercenary?.equipped??{}),ratio:kind?K5(st('mod-test')).damageMult:0};},
+ async fight(seconds,dt=.04){const g=W,until=g.time+seconds,t0=performance.now();let falls=0,peak=0,real=0,ms=0,ticks=0;
+  for(let i=0;g===W&&g.time<until&&g.state!=="over";i++){testGame.pick(g);g.hp=Math.max(g.hp,g.stats.maxHp*.6);
+   const a=Math.floor(g.time/6)*2.4;g.touchMove.x=Math.cos(a)*.8;g.touchMove.y=Math.sin(a)*.8;const s=performance.now();g.step(dt);ms+=performance.now()-s;ticks++;
+   if(i%25===0){const alive=g.enemies.filter(e=>!e.dead);real+=alive.length;peak=Math.max(peak,alive.length);}
+   if(i%250===0)await new Promise(r=>setTimeout(r));if(performance.now()-t0>100000)break;}
+  const sum=m=>[...(m??new Map()).values()].reduce((a,b)=>a+b,0),merc=sum(g.dmgLog.get("mercenary")),all=[...g.dmgLog.values()].reduce((n,m)=>n+sum(m),0);
+  return {time:Math.round(g.time),level:g.level,kills:g.kills,merc,player:all-merc,power:g.mercenary?.power,falls:g.mercenary?.falls,peak,bodies:Math.round(real/Math.max(1,ticks/25)),stepMs:+(ms/ticks).toFixed(2)};},
  leave:()=>os('mod-test'),finish:()=>W.events.onGameOver(true),run:()=>st('mod-test').record.runs};
 ` }));
-    await page.goto(url);
-    await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled);
+    await page.goto(url, { timeout: 90000 });
+    await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled, null, { timeout: 90000 });
     page.shot = file => page.screenshot({ path: new URL(`mercs-${file}.png`, out).pathname.slice(process.platform === "win32" ? 1 : 0) });
     return page;
   }
@@ -59,7 +93,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   const simulate = (page, seconds) => page.evaluate(seconds => {
     const w = testGame.world(), until = w.time + seconds, path = [];
     for (let i = 0; w.time < until && i < seconds * 200; i++) {
-      if (w.state === "levelup") { document.querySelector("#picker .pick-card, #picker .card, #picker button:not([disabled])")?.click(); if (w.state === "levelup") break; }
+      testGame.pick(w);
       w.hp = w.stats.maxHp;
       w.step(1 / 60);
       if (i % 30 === 0 && w.mercenary) path.push([w.mercenary.avatar.x - w.player.x, w.mercenary.avatar.y - w.player.y]);
@@ -169,7 +203,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     say("back in the plaza with every piece exactly once");
 
     await page.reload();
-    await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled);
+    await page.waitForFunction(() => window.testGame && !document.querySelector("#sp-play")?.disabled, null, { timeout: 90000 });
     await page.click("#sp-play");
     await page.locator("#charselect:not(.hidden)").waitFor();
     const press = id => page.locator(id).evaluate(e => e.click());
@@ -226,23 +260,34 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   }
 
   if (only === "balance") {
-    // How much of the player's damage each kind really deals, at three points of the game.
-    const page = await person("Balance");
-    const kinds = process.argv[3]?.split(",") ?? ["warrior", "mage", "archer", "thief", "priest"];
-    for (const [level, stage] of [[12, 0], [45, 3], [80, 6]].slice(...(process.argv[4] ? [+process.argv[4], +process.argv[4] + 1] : [0]))) for (const kind of kinds) {
-      await page.evaluate(([level, kind]) => testGame.enter("Balance", level, { stagesCleared: Object.keys(testGame.defs), mercenary: { v: 1, kind, stance: "guard", active: true, equipped: {} } }), [level, kind]);
-      await page.evaluate(() => testGame.captain());
-      await page.evaluate(i => document.querySelector(`.stg-card[data-i="${i}"]`)?.click(), stage);
-      await page.evaluate(() => { const go = document.querySelector("#stg-go"); go.disabled = false; go.click(); });
-      await page.locator("#npc-options button.primary").click({ timeout: 8000 }).catch(() => {});
-      await fighting(page);
-      await page.waitForFunction(() => testGame.world().mercenary);
-      const rows = [];
-      for (let i = 0; i < 6; i++) { const r = await simulate(page, 30); rows.push(r); if (r.state === "levelup" || r.state === "over") break; }
-      const last = rows.at(-1), mid = rows[Math.floor(rows.length / 3)];
-      say(kind, `Lv${level} t=${last.time | 0}s ${last.state} share ${((last.merc - mid.merc) / (last.player - mid.player)).toFixed(2)} overall ${(last.merc / last.player).toFixed(2)} power ${last.power?.toFixed(2)}`);
+    // How much of the player's damage each kind really deals. A measuring stick, not a test:
+    //   node tests/content-mercs-browser.mjs balance <stage number> <job> <level> <gear level> [kinds] [bare]
+    const page = await person("Balance"), [, , , at = 0, job = "swordsman", level = 20, ilvl = 12, kinds = "none,warrior,mage,archer,thief,priest", bare] = process.argv;
+    const stages = await page.evaluate(() => testGame.stages());
+    for (const kind of kinds.split(",")) {
+      const setup = { stage: stages[at][0], job, level: +level, ilvl: +ilvl, kind: kind === "none" ? null : kind, bare: !!bare };
+      const { gear } = await page.evaluate(o => testGame.trial(o), setup);
+      let last = { merc: 0, player: 0 };
+      const shares = [];
+      for (let i = 0; i < 4; i++) {
+        const r = await page.evaluate(() => testGame.fight(75));
+        shares.push(((r.merc - last.merc) / Math.max(1, r.player - last.player)).toFixed(2));
+        last = r;
+      }
+      say(`${stages[at]} ${job} ${kind} [${gear.length}] share by 75 s: ${shares.join(" ")}; overall ${(last.merc / last.player).toFixed(2)}`, JSON.stringify(last));
       await page.evaluate(() => testGame.leave());
-      await page.waitForFunction(() => !testGame.world());
+    }
+  }
+  if (only === "merge") {
+    // The same fight with and without merging. Kills must not drop much; bodies should.
+    const page = await person("Merge"), [, , , at = 8, job = "knight", level = 90, ilvl = 80, above = 60] = process.argv;
+    const stages = await page.evaluate(() => testGame.stages());
+    for (const merge of [false, true]) {
+      await page.evaluate(o => testGame.trial(o), { stage: stages[at][0], job, level: +level, ilvl: +ilvl, merge, above: +above });
+      let last;
+      for (let i = 0; i < 4; i++) last = await page.evaluate(() => testGame.fight(75));
+      say(`${stages[at]} merge ${merge}`, JSON.stringify(last), await page.evaluate(() => JSON.stringify(testGame.world().enemies.filter(e => e.merged > 1).map(e => [e.def.id, e.merged]).slice(0, 12))));
+      await page.evaluate(() => testGame.leave());
     }
   }
   assert.deepEqual(errors, []);

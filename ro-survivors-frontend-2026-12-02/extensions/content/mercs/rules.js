@@ -77,13 +77,14 @@ export function priceOf(hero, kind) {
 export const REVIVE_SECONDS = 30, REVIVES = 2, REVIVE_HP = .5;
 // A run-level grows a player's damage and health; the mercenary follows the same curve.
 export const levelGrowth = level => ({ dmg: 1 + .03 * Math.max(0, level - 1), hp: 1 + .005 * Math.max(0, level - 1) });
-export const HP_SHARE = .45;
+// Its sheet has no talents, pet or run items, so in full it is about half a player's.
+export const HP_SHARE = 1;
 
 // A player's damage also comes from the skills picked during the run, which no sheet
 // shows. Damage is therefore kept inside a band of what the player really deals:
 // at most 50%, at least 35% when its own sheet (gear, attributes) is as good as can be
 // expected from half a player, less when it is badly equipped.
-export const BAND = { min: .35, max: .5, floor: .4, step: 1.12, low: .2, high: 12, every: 2, keep: .95, warmup: 8 };
+export const BAND = { min: .35, max: .5, floor: .4, step: 1.12, low: .2, high: 60, every: 2, keep: .95, warmup: 8 };
 export function bandFor(kind, sheetRatio) {
   const quality = Math.min(1, Math.max(BAND.floor, (Number.isFinite(sheetRatio) ? sheetRatio : 0) / .5));
   return [BAND.min * quality * KINDS[kind].share, BAND.max * KINDS[kind].share];
@@ -91,7 +92,8 @@ export function bandFor(kind, sheetRatio) {
 export function adjustPower(power, player, merc, [low, high]) {
   if (!(player > 0)) return power;
   const share = merc / player;
-  const next = share > high ? power / BAND.step : share < low ? power * BAND.step : power;
+  // Down quickly, up slowly: a lucky area hit must not carry it above the band for long.
+  const next = share > high ? power * Math.max(.7, high / share) : share < low ? power * (share < low * .6 ? 1.3 : BAND.step) : power;
   return Math.min(BAND.high, Math.max(BAND.low, next));
 }
 
@@ -104,13 +106,15 @@ export const FIELD = {
 // Where it may look for monsters. A guard pulls in close when the player is hurt.
 export const fieldOf = (stance, playerHp) => stance === "hunt" ? FIELD.hunt : playerHp < .4 ? FIELD.hurt : FIELD.guard;
 
-// Guards take the monster most dangerous to the player, hunters the one they reach first.
+// Guards take the monster most dangerous to the player. Hunters take the one they reach
+// first, but leave those right next to the player to the player and clear the outside.
+const PLAYERS_OWN = 190;
 export function chooseTarget(stance, enemies, player, self, field) {
   let best = null, bestScore = Infinity;
   for (const enemy of enemies) {
     const toPlayer = Math.hypot(enemy.x - player.x, enemy.y - player.y), toSelf = Math.hypot(enemy.x - self.x, enemy.y - self.y);
     if (toPlayer > field.leash) continue;
-    const score = (stance === "hunt" ? toSelf : toPlayer + toSelf * .35) * (enemy.def.boss ? .6 : enemy.elite ? .8 : 1);
+    const score = (stance === "hunt" ? toSelf + (toPlayer < PLAYERS_OWN ? 400 : 0) : toPlayer + toSelf * .35) * (enemy.def.boss ? .6 : enemy.elite ? .8 : 1);
     if (score < bestScore) { best = enemy; bestScore = score; }
   }
   return best;

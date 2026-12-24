@@ -74,7 +74,9 @@ class Mercenary {
   }
   beside() {
     const { player } = this.game;
-    return this.walkable(player.x - (player.facingX || 0) * 50 + 34, player.y - (player.facingY || 0) * 30 + 22);
+    // Facing is a raw offset while the player attacks, so only its direction is used.
+    const x = player.facingX || 0, y = player.facingY || 1, length = Math.hypot(x, y);
+    return this.walkable(player.x - x / length * 50 + 34, player.y - y / length * 30 + 22);
   }
   place(x, y) {
     this.avatar.x = this.decoy.x = x;
@@ -119,7 +121,7 @@ class Mercenary {
       return this.drawBar();
     }
     this.attackIn -= dt; this.skillIn -= dt; this.calmFor += dt;
-    if (this.calmFor > 5 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .03 * dt);
+    if (this.calmFor > 4 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .05 * dt);
     const away = Math.hypot(player.x - avatar.x, player.y - avatar.y);
     if (away > FIELD.lost || this.stuck > 3) { this.puff(); this.place(...this.beside()); this.puff(); }
 
@@ -137,7 +139,8 @@ class Mercenary {
     if (target) {
       const gap = Math.hypot(target.x - avatar.x, target.y - avatar.y), reach = this.kind.range + target.def.radius * .5;
       const sees = this.clear(target.x, target.y);
-      if (gap > reach * .9 || !sees) move = this.walkTo(target.x, target.y, dt, false);
+      // A guard shoots from the player's side; a hunter closes in.
+      if (gap > reach * (this.stance === "hunt" && this.kind.range > 200 ? .5 : .9) || !sees) move = this.walkTo(target.x, target.y, dt, false);
       else if (this.kind.range > 200 && gap < 120 && this.attackIn > .15)
         move = this.walkTo(...this.walkable(avatar.x + (avatar.x - target.x) / (gap || 1) * 60, avatar.y + (avatar.y - target.y) / (gap || 1) * 60), dt, false);
       if (gap <= reach && sees && this.attackIn <= 0) { move = [0, 0]; this.attack(target); }

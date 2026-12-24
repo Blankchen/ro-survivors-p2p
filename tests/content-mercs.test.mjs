@@ -73,10 +73,14 @@ test("damage settles between 35 and 50% of the player's, whatever the player's b
 });
 
 test("guard fights around the player, hunt around itself", () => {
+  // The hunter leaves what is next to the player to the player.
   const at = (x, y, def = {}) => ({ x, y, def }), player = { x: 0, y: 0 }, self = { x: 200, y: 0 };
   const near = at(-80, 0), beside = at(260, 0);
   assert.equal(rules.chooseTarget("guard", [near, beside], player, self, rules.fieldOf("guard", 1)), near);
   assert.equal(rules.chooseTarget("hunt", [near, beside], player, self, rules.fieldOf("hunt", 1)), beside);
+  const outside = at(-300, 0);
+  assert.equal(rules.chooseTarget("hunt", [at(60, 0), outside], player, { x: 0, y: 0 }, rules.FIELD.hunt), outside);
+  assert.equal(rules.chooseTarget("guard", [at(60, 0), outside], player, { x: 0, y: 0 }, rules.FIELD.guard).x, 60);
   assert.equal(rules.chooseTarget("guard", [at(400, 0)], player, self, rules.fieldOf("guard", 1)), null);
   assert.ok(rules.fieldOf("guard", .3).leash < rules.fieldOf("guard", 1).leash);
   assert.equal(rules.fieldOf("hunt", .3), rules.FIELD.hunt);

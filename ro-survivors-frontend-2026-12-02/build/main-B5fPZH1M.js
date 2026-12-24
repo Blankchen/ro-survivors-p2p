@@ -10226,7 +10226,7 @@ async function openMercenaryCaptain(characterId) {
 async function bringMercenary(game, hero, saved, { standalone, coop, replay, endless, stage }) {
   if (!game || !hero.mercenary || hero.mercenary.active === false || hero.dev) return;
   if (!mercenaryAllowed({ standalone, coop, replay, endless, stage })) {
-    if (standalone && coop && !replay) yt?.toast(glastText("Mercenaries stay behind in a party.", "組隊遠征不帶傭兵。"));
+    if (standalone && coop && !replay && !game.pvp && !game.guildWar) yt?.toast(glastText("Mercenaries stay behind in a party.", "組隊遠征不帶傭兵。"));
     return;
   }
   try {
