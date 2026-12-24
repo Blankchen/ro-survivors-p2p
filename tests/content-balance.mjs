@@ -1,41 +1,63 @@
 // 全部關卡共用的難度試算，可以用真的三轉角色（--third=warlock --branch=0，等級 70 滿配點）。量法沿用第五章的試算腳本：讓同階裝備滿配的進階二轉角色由簡單的閃避腳本操作，跑完整場 720 秒。
 //   node tests/content-balance.mjs c5_rift --third=warlock [--branch=0] [--job=wizard] [--tier=7] [--refine=7]
 //   --packs=off 關掉「怪少而強」、--still 站著不動，用來比較走位有沒有用
+//   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
+//   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
 //死亡會原地補滿並計次；這是比較各關難度的量尺，不是斷言測試，腳本不喝水、走位也比真人差。
-import { readFile } from "node:fs/promises";
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
 const args = process.argv.slice(2), option = (name, fallback) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 const job = option("job", "knight"), power = Number(option("power", 1)), stages = args.filter(a => !a.startsWith("--"));
 
+// 依升級節奏推算（每張圖打到收穫變少就往下一張）：到達時的 Base、Job、轉職階段（1 一轉、2 二轉、3 進階二轉）、三轉等級。
+const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], byalan: [15, 28, 1], payon: [18, 29, 1], payon_cave: [24, 35, 1], prt_castle: [29, 50, 1],
+  geffen: [34, 1, 2], goblin_camp: [35, 26, 2], goblin_throne: [37, 33, 2], pyramid: [39, 38, 2], orc_village: [42, 42, 2], labyrinth: [45, 45, 2], glast_heim: [49, 49, 2], geffen_dungeon: [54, 50, 3], clock_tower: [60, 76, 3],
+  biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
+
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, still }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, still, arrive, grown }) => {
+  const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
+  if (arrive && !thirdLevel) third = undefined;
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
+  if (rank === 1) job = _e(job).base ?? job;
   const stage = We.find(s => s.id === stageId), at = We.indexOf(stage);
   const c = { ...OI(job, true), id: "bal", slot: 0, name: "Bal", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Date.now(),
     level: 99, jobLevel: 100, glastRescued: true, stagesCleared: Object.keys(pt), mvpsDefeated: We.map(s => s.mvp.id) };
-  const step = glastAdvancement(c); if (step) c.advancedJob = step.id;
-  c.jobLevel = Wi(job, c);
-  const melee = ["knight", "crusader", "blacksmith", "assassin", "monk", "alchemist", "taekwon"].includes(job);
-  c.stats = job === "wizard" || job === "priest" || job === "sage" ? { ...zi(), int: 90, dex: 60, vit: 50 } : melee ? { ...zi(), str: 90, vit: 60, agi: 50 } : { ...zi(), dex: 90, agi: 60, vit: 50 };
-  c.spec = 0; c.secondarySpec = 1;
+  if (rank < 3) c.glastRescued = stageId === "glast_heim"; // 沒救過人會先進古城劇情，量不到一般關卡
+  else { const step = glastAdvancement(c); if (step) c.advancedJob = step.id; }
+  if (arrive) { c.stagesCleared = We.slice(0, at).map(s => s.id); c.mvpsDefeated = We.slice(0, at).map(s => s.mvp.id); }
+  c.jobLevel = Math.min(jobLevel, Wi(job, c));
+  const melee = ["knight", "crusader", "blacksmith", "assassin", "monk", "alchemist", "taekwon", "swordsman", "merchant", "thief"].includes(job);
+  c.stats = job === "wizard" || job === "priest" || job === "sage" || job === "mage" || job === "acolyte" ? { ...zi(), int: 90, dex: 60, vit: 50 } : melee ? { ...zi(), str: 90, vit: 60, agi: 50 } : { ...zi(), dex: 90, agi: 60, vit: 50 };
+  if (arrive) { // 依等級縮小素質，主素質先點到和等級差不多，再點其他
+    const goal = c.stats, main = Object.keys(goal).sort((a, b) => goal[b] - goal[a]).slice(0, 3);
+    c.level = level; c.stats = zi();
+    for (const list of [main.slice(0, 1), main]) for (let moved = true; moved;) { moved = false; for (const k of list) { if (list.length === 1 && c.stats[k] >= level) break; const next = { ...c.stats, [k]: c.stats[k] + 1 }; if (next[k] <= goal[k] && _r(level, next) >= 0) { c.stats = next; moved = true; } } }
+  }
+  if (rank > 1) { c.spec = 0; if (rank > 2) c.secondarySpec = 1; }
   const allowed = Mv(c), advanced = activeAdvancedTalents(c);
   c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
   if (def) {
     if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(third + "：轉職條件不符");
-    c.thirdJob.level = thirdJobs.LEVEL_CAP;
+    c.thirdJob.level = thirdLevel;
     const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? 3 : 4;
     const order = def.branches[branch].nodes.filter(n => !n.path || n.path[2] === "b").sort((a, b) => weight(a) - weight(b) || a.row - b.row);
     while (order.some(n => thirdJobs.addTalent(c, n, 1)));
   }
   const items = Object.values(Ae).filter(p => !p.starter && !Du(p.id) && Ao(c, p));
-  const weapon = p0(c, items, "weapon", ilvl).find(p => Ae[p.g.itemId].jobs?.includes(job)) ?? p0(c, items, "weapon", ilvl)[0];
+  const weapon = p0(c, items, "weapon", ilvl).find(p => Ae[p.g.itemId].jobs?.includes(c.job)) ?? p0(c, items, "weapon", ilvl)[0];
   const wear = [["weapon", weapon.g], ...ua.filter(p => p.id !== "weapon" && (p.id !== "shield" || !Vo(Ae[weapon.g.itemId]))).map(p => [p.id, p0(c, items, p.gear, ilvl)[0]?.g]).filter(x => x[1])];
   c.equipped = {};
   const bag = Pt(); // 裝備放在帳號共用的背包
   for (const [slot, g] of wear) { const item = { ...g, uid: "b-" + slot, owner: c.id, refine, tier }; bag.inventory = bag.inventory.filter(i => i.uid !== item.uid); bag.inventory.push(item); c.equipped[slot] = item.uid; }
   Yo(bag); io(c);
-  const score = Math.round(hl(st("bal")));
+  let score = Math.round(hl(st("bal")));
+  if (arrive) search: for (let q = grown ? 2 : 1; q < 5; q++) for (let plus = grown ? 7 : 4; plus < 8; plus++) { // 從優良品質 +4 起，取剛好過裝分門檻的組合
+    const bag = Pt(), natural = En({ itemId: weapon.g.itemId, ilvl });
+    for (const i of bag.inventory) if (i.owner === "bal") Object.assign(i, { quality: q, refine: plus, tier: natural, affixes: Sh(q, natural, i.itemId, job) });
+    Yo(bag); score = Math.round(hl(st("bal")));
+    if (score >= (stage.gsMin ?? 0)) { refine = "q" + q + "+" + plus; tier = natural; break search; }
+  }
   await Zi(st("bal"), undefined, { ...An, bank: 0 }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop();
@@ -44,7 +66,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
   const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
   g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
-  const out = { stage: stageId, job: third ?? job, branch, power, score, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], lost: 0, byBoss: {}, bosses: {}, minute: [] };
+  const out = { stage: stageId, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], lost: 0, byBoss: {}, bosses: {}, minute: [] };
   // 血量：先墊高再扣，歸零就記一次死亡並補滿。
   const hurt = g.hurtPlayer;
   g.hurtPlayer = function (n, from, ...rest) {
@@ -113,15 +135,18 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   out.mobsAvg = Math.round(alive.reduce((a, n) => a + n, 0) / Math.max(1, alive.length)); out.found = money;
   out.skills = g.weapons.map(w => w.id);
   out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
+  out.died = out.deaths.length; out.firstDeath = out.deaths[0]?.[0]; out.deaths = out.deaths.slice(0, 5);
   out.lostPct = Math.round(out.lost / out.maxHp * 100); delete out.lost;
   for (const k in out.byBoss) out.byBoss[k] = Math.round(out.byBoss[k] / out.maxHp * 100) + "%";
   return out;
 };`;
-const { stages: all } = JSON.parse(await readFile(new URL("../ro-survivors-frontend-2026-12-02/extensions/content/data/stages-maps.json", import.meta.url), "utf8"));
 const lab = await openStageLab({ hook });
 try {
   for (const id of stages) {
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), still: args.includes("--still"), ilvl: Number(option("ilvl", 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    const grown = args.includes("--grown"), names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
+    const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
+    if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), still: args.includes("--still"), arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
     console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }

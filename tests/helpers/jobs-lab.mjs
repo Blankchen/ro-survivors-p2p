@@ -19,7 +19,7 @@ function lab() {
     try { return run(); } finally { Math.random = native; }
   }
   /** 滿級角色。third：分支 0～2 時為三轉滿配點，false 時停在進階二轉。spec：二轉的兩個專精。 */
-  function hero(jobId, { third = false, spec = [0, 1], name = "Lab", gender = "m", picks } = {}) {
+  function hero(jobId, { third = false, spec = [0, 1], name = "Lab", gender = "m", picks, mix, stats } = {}) {
     const def = thirdJobs.thirdDefs.get(jobId);
     if (!def) throw Error(`${jobId} is not ready`);
     const job = def.from[0], c = { ...seeded(() => OI(job, true)), id: "jobs-lab", slot: 0, name, job, look: { gender, hair: 1, hairColor: 0, cloth: 0 },
@@ -32,19 +32,20 @@ function lab() {
     if ((_e(job).rank ?? 1) >= 2) { c.spec = spec[0]; if (spec[1] !== undefined) c.secondarySpec = spec[1]; }
     const allowed = Mv(c), advanced = activeAdvancedTalents(c), chosen = [].concat(allowed ?? []);
     c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
-    if (third !== false) {
+    if (third !== false || mix) {
       if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(`${jobId}: requirements not met`);
       c.thirdJob.level = thirdJobs.LEVEL_CAP;
-      fill(c, def.branches[third].nodes, picks);
+      if (mix) def.branches.forEach((branch, i) => fill(c, branch.nodes, picks, mix[i], stats)); else fill(c, def.branches[third].nodes, picks);
     }
     return c;
   }
-  /** 依優先順序把 70 點花完；picks 是兩招各走 a 或 b，例如 ["a", "b"]。 */
-  function fill(c, nodes, picks = ["b", "b"]) {
+  /** 依優先順序把 70 點花完；picks 是兩招各走 a 或 b，例如 ["a", "b"]。points 是這個分支最多花幾點，stats 為 true 時先點共用的輸出天賦。 */
+  function fill(c, nodes, picks = ["b", "b"], points = Infinity, stats = false) {
     const open = nodes.filter(n => !n.path || n.path[2] === picks[n.path[1] - 1]);
-    const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? 3 : 4;
+    const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? stats ? 0 : 3 : 4;
+    const spent = () => nodes.reduce((sum, n) => sum + (c.thirdJob.talents[n.id] ?? 0), 0);
     const order = open.sort((a, b) => weight(a) - weight(b) || a.row - b.row);
-    for (let moved = true; moved;) {
+    for (let moved = true; moved && spent() < points;) {
       moved = false;
       for (const n of order) if (thirdJobs.addTalent(c, n, 1)) { moved = true; break; }
     }
@@ -149,11 +150,11 @@ function lab() {
     return rows;
   }
 
-  /** 從可學技能中挑出整體傷害最高的一組（單獨 DPS 排序後，再試著換進輔助技能）。 */
-  async function bestSet(c, count, seconds) {
+  /** 從可學技能中挑出整體傷害最高的一組；only 限定候選技能，三轉技能一定會試（單獨 DPS 排序後，再試著換進輔助技能）。 */
+  async function bestSet(c, count, seconds, only) {
     const game = await battle(c, count), slots = game.maxSkills;
     const pool = [...new Set([...VE(game.classDef.id, game.loadout.learned).map(s => s.id), ...(game.loadout.advancedCatalog ?? [])])]
-      .filter(id => we[id]?.create && we[id].kind === "weapon" && !(we[id].weapons && !we[id].weapons.includes(game.loadout.weapon?.wtype)) && !(we[id].needsShield && !game.loadout.shield));
+      .filter(id => (!only || only.includes(id) || jobsLab.jobs.isThirdSkill(id)) && we[id]?.create && we[id].kind === "weapon" && !(we[id].weapons && !we[id].weapons.includes(game.loadout.weapon?.wtype)) && !(we[id].needsShield && !game.loadout.shield));
     const base = measure(game, [], seconds), solo = {};
     for (const id of pool) try { solo[id] = Math.round(measure(game, [id], seconds) - base); } catch (error) { solo[id] = 0; console.warn("[lab]", id, error.message); }
     const ranked = pool.sort((a, b) => solo[b] - solo[a]);
