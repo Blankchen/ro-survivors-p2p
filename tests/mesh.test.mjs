@@ -53,12 +53,14 @@ function network() {
       });
       return { blocked: () => null, start(link, room) {
         const battle = { room, host: room.leader, data: [], loot: [], mates: new Set() };
-        battle.run = link.createRunLink({
-          welcome: (me, host, mates) => { battle.online = true; for (const p of mates) battle.mates.add(p.id); },
+        // The real game first loads the map, and only then connects the battle.
+        const connect = () => battle.run = link.createRunLink({
+          welcome: (me, host, mates) => { battle.online = true; battle.host = host; for (const p of mates) battle.mates.add(p.id); },
           status() {}, join: p => { battle.mates.add(p.id); node.onJoin?.(battle.run); }, leave: id => battle.mates.delete(id),
           host: id => { battle.host = id; }, data: (from, d) => battle.data.push([from, d]),
-          loot: d => battle.loot.push(d), chat() {}, fatal: t => { battle.fatal = t; },
+          loot: d => battle.loot.push(d), chat() {}, fatal: t => { battle.fatal = t; node.onFatal?.(); },
         });
+        if (node.loading) setTimeout(connect, node.loading); else connect();
         node.battle = battle;
       } };
     });
@@ -305,6 +307,56 @@ scenario("mesh: packets that overtake the notices of the room host are kept", as
   const next = [first, second].find(n => n.me === n.battle.host), other = next === first ? second : first;
   assert.deepEqual(other.battle.data, [[next.me, go(2)]]);
   net.end();
+});
+
+// Any moment between the captain's request and the start on every screen.
+const starts = { battle: 0, plaza: 0, cut: 0 };
+for (const fighting of [false, true]) scenario(`mesh: a crash of the room host at the start of a battle leaves nobody behind (${fighting ? "host in the party" : "host in the plaza"})`, async () => {
+  const net = network(), pick = n => parseInt(crypto.randomUUID().slice(0, 6), 16) % n;
+  const { lead, rest } = await team(net, ["a", "b", "c", "d"].slice(0, fighting ? 3 : 4));
+  const captain = fighting && pick(2) ? lead : rest[0], party = fighting ? [lead, ...rest] : rest;
+  for (const m of party) if (m !== captain) { captain.view.send({ t: "partyInvite", id: m.me }); await pass(1); }
+  assert.equal(captain.team?.members.length, 3);
+  for (const n of party) {
+    n.loading = [0, 1000, 3000, 6000][pick(4)];
+    n.onFatal = () => { n.battle = null; n.enter(); };
+  }
+  if (pick(2)) net.slow(lead, rest[pick(rest.length)]);
+  captain.view.send({ t: "partyGo", trip });
+  for (let i = pick(180); i > 0; i--) await 0;
+  net.crash(lead);
+  await settle();
+  const begun = rest.filter(n => n.battle).length;
+  if (begun && begun < rest.length) starts.cut++;
+  await pass(15);
+  one(rest);
+  const state = rest.map(n => [n.key, n.loading, n.battle ? n.battle.online ? "battle" : "loading" : n.view.online ? "plaza" : "offline"]);
+  assert.equal(new Set(state.map(s => s[2])).size, 1, JSON.stringify([begun, state]));
+  if (state[0][2] === "battle") {
+    starts.battle++;
+    const host = rest.find(n => n.me === rest[0].battle.host);
+    assert.ok(host);
+    for (const n of rest) {
+      assert.equal(n.battle.host, host.me);
+      assert.equal(n.battle.room.run, host.battle.room.run);
+      for (const m of rest) assert.equal(n.battle.mates.has(m.me), m !== n);
+    }
+    host.battle.run.send(win);
+    await settle();
+    for (const n of rest) if (n !== host) assert.deepEqual(n.battle.data, [[host.me, win]]);
+  } else {
+    starts.plaza++;
+    assert.equal(state[0][2], "plaza");
+    for (const n of rest) { assert.equal(n.others.size, rest.length - 1); assert.equal(n.team.members.length, rest.length); }
+    // Nothing is left over that would prevent the next expedition.
+    rest.find(n => n.me === n.team.leader).view.send({ t: "partyGo", trip: { ...trip, stage: "sewer" } });
+    await pass(8);
+    for (const n of rest) assert.ok(n.battle?.online, n.key);
+  }
+  net.end();
+});
+test("mesh: the scenarios above covered every outcome", () => {
+  for (const [what, times] of Object.entries(starts)) assert.ok(times > SEEDS / 50, `${what}: ${times}`);
 });
 
 scenario("mesh: a host that stalls for 2.5 seconds keeps the room", async () => {

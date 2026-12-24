@@ -94,8 +94,8 @@ function battleClient(room, me, send, release) {
     targets: d => !online ? [] : (PARTY_TO_HOST.has(d?.k) ? [host] : [...here])
       .filter(i => i !== me && here.has(i) && (d?.k !== "got" || i === d.to)),
     backToLobby: () => false,
-    // The room has a new host. Only unanswered requests must be repeated.
-    retry() { if (online) resend(); else if (!closed && handlers) write({ t: "loaded" }); },
+    // The room has a new host, which may not know yet that this battle loaded.
+    retry() { if (!closed && handlers) write({ t: "loaded" }); resend(); },
     disconnected() {
       close();
       handlers?.fatal("私人房間連線已中斷。");
@@ -115,19 +115,28 @@ function battleClient(room, me, send, release) {
     receive: m => receive(m, Date.now()),
   };
   function receive(m, at) {
-    if (closed || !handlers || room.run !== m.run) return;
+    if (closed || room.run !== m.run) return;
+    // Everything else is repeated once the map has loaded.
+    if (!handlers) { if (m.t === "left") mates.delete(m.from); return; }
     const mate = mates.get(m.from);
     switch (m.t) {
       case "welcomeRun":
-        if (online || m.host !== host || !Array.isArray(m.ids) || m.ids.length >= PARTY_LIMIT) return;
+        if (m.host !== me && !mates.has(m.host) || !Array.isArray(m.ids) || m.ids.length >= PARTY_LIMIT) return;
+        if (online) {
+          // Repeated by a new host: catch up on what the former one did not deliver.
+          for (const i of m.ids) if (mates.has(i) && !here.has(i)) { here.add(i); handlers.join(mates.get(i)); }
+          if (m.host !== host) { host = m.host; handlers.host(host, "left"); resend(); }
+          return replay();
+        }
         online = true;
+        host = m.host;
         for (const i of m.ids) if (mates.has(i)) here.add(i);
         handlers.welcome(me, host, [...here].map(i => mates.get(i)));
         handlers.status("online");
         replay();
         break;
       case "joined":
-        if (!online || !mate) return;
+        if (!online || !mate || here.has(m.from)) return;
         here.add(m.from);
         handlers.join(mate);
         replay();
@@ -162,6 +171,10 @@ function battleClient(room, me, send, release) {
         handlers.loot?.(loot);
         break;
       }
+      case "norun":
+        close();
+        handlers.fatal("隊伍出發時主機離線，請返回廣場重新出發。");
+        break;
       case "chat": {
         const member = room.members.find(p => p.id === m.id);
         if (online && member) handlers.chat({ name: member.name, text: partyText(m.text, 160) });
@@ -179,6 +192,12 @@ export function createClient(send, notify) {
         constructor(presence, on) {
           let me, team, offered, approved, disposed = false;
           const proposal = trip => JSON.stringify([team?.leader, team?.members.map(p => p.id), trip]);
+          // The same trip and party, except for members that have left since.
+          const agreed = trip => {
+            if (!approved) return false;
+            const [, members, wanted] = JSON.parse(approved);
+            return JSON.stringify(trip) === JSON.stringify(wanted) && team.members.every(p => members.includes(p.id));
+          };
           this.lobby = 1;
           this.online = false;
           this.close = () => {
@@ -269,13 +288,20 @@ export function createClient(send, notify) {
                 break;
               }
               case "cancel":
+                if (!approved && !offered) return;
                 approved = offered = null;
                 on.partyCheckEnd("cancel");
                 break;
               case "begin": {
                 const trip = expedition(m.trip);
-                if (battle || !team || !trip || approved !== proposal(trip) ||
-                    typeof m.run !== "string" || !/^[a-f0-9-]{36}$/.test(m.run) || api.blocked(trip)) return;
+                if (battle || !team || !trip || typeof m.run !== "string" || !/^[a-f0-9-]{36}$/.test(m.run)) return;
+                if (!agreed(trip) || api.blocked(trip)) {
+                  // Tell the room, or the others would wait for this player.
+                  send({ t: "return", run: m.run });
+                  const packet = command({ ...presence(), t: "enter" });
+                  if (packet) send(packet);
+                  return;
+                }
                 approved = offered = null;
                 const room = { ...team, mode: "coop", trip, run: m.run, phase: "running" };
                 battle = battleClient(room, me, send, () => { battle = null; });

@@ -1,4 +1,4 @@
-import { createRoom, position, stats, MAX_PLAYERS } from "../p2p/room.js";
+import { createRoom, position, stats, expedition, MAX_PLAYERS } from "../p2p/room.js";
 import { createClient } from "../p2p/client.js";
 import { PARTY_LIMIT, validatePartyProfile, validateSharedPartyLoot } from "../../standalone-party-protocol.js";
 
@@ -38,11 +38,11 @@ export function readState(s) {
         !seats.every(p => int(p.id, s.sequence) && p.id > 0 && text(p.key) && (!p.present || p.profile && p.position))) return null;
     const group = list => Array.isArray(list) && list.length <= PARTY_LIMIT && unique(list) && list.every(i => ids.includes(i));
     const teams = s.teams.map(({ leader, members }) => ({ leader, members }));
-    const runs = s.runs.map(({ id, host, members, ready, loot }) => ({
-      id, host, members, ready, loot: loot && loot.slice(0, 4096).map(validateSharedPartyLoot).filter(Boolean),
+    const runs = s.runs.map(({ id, trip, host, members, ready, loot }) => ({
+      id, trip: expedition(trip), host, members, ready, loot: loot && loot.slice(0, 4096).map(validateSharedPartyLoot).filter(Boolean),
     }));
     if (!teams.every(t => group(t.members) && t.members.includes(t.leader)) || !unique(teams.flatMap(t => t.members)) ||
-        !runs.every(r => text(r.id) && group(r.members) && group(r.ready) && r.members.includes(r.host) &&
+        !runs.every(r => text(r.id) && r.trip && group(r.members) && group(r.ready) && r.members.includes(r.host) &&
           r.ready.every(i => r.members.includes(i))) || !unique(runs.flatMap(r => r.members))) return null;
     return { sequence: s.sequence, seats, teams, runs };
   } catch { return null; }

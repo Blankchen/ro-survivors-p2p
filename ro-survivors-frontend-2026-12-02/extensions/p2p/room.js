@@ -82,7 +82,7 @@ export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
     }
     clearTimeout(timer);
     team.check = null;
-    const run = { id: crypto.randomUUID(), members: new Set(team.members), host: team.leader, ready: new Set(), loot: new Map() };
+    const run = { id: crypto.randomUUID(), trip, members: new Set(team.members), host: team.leader, ready: new Set(), loot: new Map() };
     for (const p of team.members) { p.run = run; hide(p); }
     broadcast(team.members, { t: "begin", trip, run: run.id });
   }
@@ -125,12 +125,22 @@ export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
   }
   function handle(p, m) {
     if (!m || closed || !seats.has(p.id)) return;
+    if (p.run && m.t === "enter" && !p.run.ready.has(p)) {
+      // The former host disappeared before this player heard of the start.
+      p.send({ t: "welcome", id: p.id, players: active().filter(q => q !== p).map(publicPlayer) });
+      if (p.team) publish(p.team);
+      return p.send({ t: "begin", trip: p.run.trip, run: p.run.id });
+    }
     // Entering the plaza means the battle is over, even if "return" was lost.
     if (p.run && m.t === "enter") endRun(p);
+    // This room never heard of that battle: it began just as its host disappeared.
+    if (m.t === "loaded" && m.run !== p.run?.id) return p.send({ t: "norun", run: m.run });
     if (p.run) return battle(p, m);
     if (m.t === "enter" && p.present) {
       p.send({ t: "welcome", id: p.id, players: active().filter(q => q !== p).map(publicPlayer) });
       if (p.team) publish(p.team); else p.send({ t: "party", members: [] });
+      // A question of the former host may still be on the screen.
+      if (!p.team?.check) p.send({ t: "cancel" });
       return;
     }
     if (m.t === "enter") {
@@ -247,7 +257,7 @@ export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
         sequence,
         seats: list.map(({ id, key, present, profile, position, stats }) => ({ id, key, present, profile, position, stats })),
         teams: [...teams].map(t => ({ leader: t.leader.id, members: ids(t.members) })),
-        runs: [...runs].map(r => ({ id: r.id, host: r.host.id, members: ids(r.members), ready: ids(r.ready), loot: [...r.loot.values()] })),
+        runs: [...runs].map(r => ({ id: r.id, trip: r.trip, host: r.host.id, members: ids(r.members), ready: ids(r.ready), loot: [...r.loot.values()] })),
       };
     },
     // Rebuild a snapshot. `sendFor(key)` returns null for a member that is no
@@ -269,7 +279,7 @@ export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
         for (const p of team.members) p.team = team;
       }
       for (const r of state.runs) {
-        const run = { id: r.id, members: new Set(find(r.members)), host: seats.get(r.host),
+        const run = { id: r.id, trip: r.trip, members: new Set(find(r.members)), host: seats.get(r.host),
           ready: new Set(find(r.ready)), loot: new Map(r.loot.map(d => [d.id, d])) };
         for (const p of run.members) p.run = run;
       }
