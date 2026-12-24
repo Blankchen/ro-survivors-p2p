@@ -56,7 +56,7 @@ try {
               if (b.sprite.alpha < .99 || b.view.alpha < .99 || b.hiddenUntil > w.time) report.push([bossId, skill.name, "沒有現形"]);
               if (b.guardUntil > w.time) report.push([bossId, skill.name, "護殼沒有解除"]);
               if (b.hp > b.maxHp) report.push([bossId, skill.name, "血量 " + hp + "→" + b.hp]);
-              if (b.hp > hp + b.maxHp * .02) healed.add(skill.name);
+              if (b.hp > hp + b.maxHp * .005) healed.add(skill.name);
               if (!w.walk.walkable(p.x, p.y)) report.push([bossId, skill.name, "玩家被推進牆裡"]);
               if (!w.walk.walkable(b.x, b.y)) [b.x, b.y] = w.walk.nearestWalkable(b.x, b.y);
               [p.x, p.y] = home;

@@ -61,7 +61,8 @@ const shell = (secs, share, tint, meanwhile) => (game, boss, ctx) => {
   field(game, boss, { radius: boss.def.radius * 1.7, secs, tint, follow: true, step() {} });
   return Math.max(.6, meanwhile?.(game, boss, ctx) ?? 0);
 };
-// 引導補血：每半秒回一次，共 share；被暈眩、冰凍就中斷
+// 引導補血：每半秒回一次，共 share；被暈眩、冰凍就中斷。
+// 狂暴後冷卻減半，share 太大會抵銷掉玩家大半輸出，頭目用 .012、MVP 用 .008 以內
 const mend = (secs, share, tint, meanwhile) => (game, boss, ctx) => {
   const beats = Math.round(secs * 2);
   let broken = false;
@@ -120,7 +121,7 @@ export default {
     mangkukulam_elder: [
       ["巫毒針", "Hex Needles", 7, 640, k.barrage(6, 62, 1000, .22, 150, 1.3, "dark")],
       ["沼毒詛咒", "Bog Curse", 10, 660, k.poison(4, 84, 1150, .35, 190, 1.3, 5, .3)],
-      ["以血養咒", "Blood Rite", 20, 600, mend(3, .03, GREEN, k.burst(190, 1500, 1.6, "jelly"))],
+      ["以血養咒", "Blood Rite", 28, 600, mend(3, .012, GREEN, k.burst(190, 1500, 1.6, "jelly"))],
     ],
     buwaya: [
       ["巨顎撕咬", "Jaws of the Deep", 6, 290, phased(k.cone(290, .55, 950, 2.1), k.repeat(3, .6, k.cone(290, .5, 900, 1.5)))],
@@ -147,7 +148,7 @@ export default {
     wakwak_giant: [
       ["振翅俯衝", "Wing Dive", 7, 600, k.repeat(2, 1, k.leap(105, 1000, 1.6, "dark"))],
       ["拍翅聲", "The Wak-Wak Sound", 10, 420, k.cone(400, .6, 1150, 1.8, "sound")],
-      ["啃食", "Devour", 18, 300, mend(2.5, .03, RED, k.burst(170, 1100, 1.7, "dark"))],
+      ["啃食", "Devour", 28, 300, mend(2.5, .012, RED, k.burst(170, 1100, 1.7, "dark"))],
     ],
     manananggal_queen: [
       ["斷身飛襲", "Severed Flight", 8, 660, k.repeat(3, .95, k.blink(108, 950, 1.5))],
@@ -256,7 +257,7 @@ export default {
     lady_tanee: [
       ["香蕉彈", "Banana Bombs", 9, 660, k.barrage(5, 88, 1200, .32, 200, 1.6, "gold")],
       ["熱帶甜香", "Tropical Perfume", 14, 520, drag(360, 2.2, 65, GOLD, k.burst(175, 1250, 1.8, "jelly"))],
-      ["果樹庇蔭", "Orchard Shade", 21, 560, mend(3, .03, GREEN)],
+      ["果樹庇蔭", "Orchard Shade", 28, 560, mend(3, .012, GREEN)],
       ["葉刃旋舞", "Leaf Dance", 12, 560, k.spokes(5, 540, 2, 1300, 1.6)],
     ],
     harpy_queen: [
@@ -280,13 +281,13 @@ export default {
     ],
     arc_angeling: [
       ["聖果凍彈跳", "Holy Bounce", 7, 560, k.repeat(4, .85, k.leap(98, 900, 1.3, "holy"))],
-      ["大天使祝福", "Archangel's Grace", 20, 600, mend(3, .035, GOLD)],
+      ["大天使祝福", "Archangel's Grace", 28, 600, mend(3, .012, GOLD)],
       ["光環", "Halo", 12, 560, k.rings([150, 290, 430], 1, 1700, 1.6)],
       ["天使合唱", "Angelic Choir", 22, 700, k.summon("angeling_b1", 3)],
     ],
     dead_king: [
       ["王者重劍", "King's Greatsword", 6, 310, phased(k.cone(305, .85, 1100, 2.1, "dark"), combo([0, k.cone(305, .85, 1000, 1.8, "dark")], [.8, k.burst(240, 1100, 1.8, "dark")]))],
-      ["不死王令", "Undying Decree", 22, 600, mend(3.5, .035, GREEN, k.rings([180, 340, 500], 1.1, 1900, 1.7))],
+      ["不死王令", "Undying Decree", 32, 600, mend(3.5, .008, GREEN, k.rings([180, 340, 500], 1.1, 1900, 1.7))],
       ["掘墓", "Open Graves", 12, 680, k.burrow(3, 96, 1000, 1.7)],
       ["黃泉隕星", "Grave Meteors", 11, 720, k.meteor()],
       ["殉葬柵欄", "Burial Rows", 14, 700, k.lanes(5, 98, 760, 1450, .25)],
@@ -311,7 +312,7 @@ export default {
     // ---- 停擺的鐘塔 ----
     wish_maiden: [
       ["許願燈", "Wishing Lanterns", 8, 680, k.barrage(6, 74, 1150, .28, 190, 1.4, "holy")],
-      ["願望成真", "Wish Granted", 20, 600, mend(3, .03, TEAL)],
+      ["願望成真", "Wish Granted", 28, 600, mend(3, .012, TEAL)],
       ["紙鶴亂舞", "Paper Cranes", 11, 560, k.spokes(5, 540, 2, 1250, 1.6)],
     ],
     stalactic_golem_king: [
@@ -339,7 +340,7 @@ export default {
       ["時之凝滯", "Time Dilation", 15, 660, combo([0, hush(460, 4, .5, VIOLET)], [.5, k.rings([140, 270, 400, 530], .9, 1700, 1.8)])],
       ["幻夜步", "Phantom Nightwalk", 9, 700, phased(veil(1, k.blink(145, 1000, 2.2)), veil(.8, k.repeat(4, .85, k.blink(120, 900, 1.6))))],
       ["迴廊封鎖", "Corridor Lockdown", 14, 720, phased(k.gap(500, 56, 1450, .27), combo([0, k.gap(500, 60, 1450, .25)], [1.7, k.lanes(5, 96, 760, 1400, .25)]))],
-      ["時光倒流", "Rewind", 26, 640, mend(3, .04, VIOLET, k.pillars(6, 88, 1150, .35, 220, .24))],
+      ["時光倒流", "Rewind", 32, 640, mend(3, .008, VIOLET, k.pillars(6, 88, 1150, .35, 220, .24))],
     ],
   }),
   // 每張關卡的怪群節奏。hpMult 是資料檔的數值乘上 1 ÷ rate 左右，整關的總血量不變。
@@ -348,10 +349,10 @@ export default {
     bd1_ma_fild: { script: { waves: waves(1,
       ["jejeling", "jejeling", "gremlin"], ["jejeling", "gremlin", "tiyanak"], ["jejeling", "tiyanak", "tikbalang", "gremlin", "alligator"],
       ["tikbalang", "tikbalang", "alligator", "gremlin"], ["tikbalang", "alligator", "tiyanak", "gremlin", "gremlin"]) } },
-    // 重甲龜兵慢慢圍上來，風靈龜從外圈切入
-    bd1_ma_turtle: { hpMult: 3.03, script: { waves: waves(.85,
-      ["permeter", "solider"], ["permeter", "solider", "heater"], ["solider", "heater", "assaulter", "alligator"],
-      ["solider", "heater", "assaulter", "assaulter", "gremlin"], ["heater", "assaulter", "assaulter", "alligator", "solider"]) } },
+    // 重甲龜兵慢慢圍上來，風靈龜在外圈丟手裏劍；牠又快又遠，所以只佔一小部分
+    bd1_ma_turtle: { script: { waves: waves(1,
+      ["permeter", "solider"], ["permeter", "solider", "heater"], ["permeter", "solider", "heater", "alligator", "permeter", "solider", "assaulter"],
+      ["permeter", "solider", "solider", "heater", "heater", "alligator", "gremlin", "assaulter"], ["permeter", "permeter", "solider", "heater", "heater", "alligator", "alligator", "assaulter"]) } },
     // 病房裡先聽見嬰兒哭聲，之後才輪到會飛的
     bd1_ma_hosp: { script: { waves: waves(1,
       ["tiyanak", "tiyanak", "gremlin"], ["tiyanak", "wakwak", "gremlin"], ["tiyanak", "wakwak", "manananggal", "alligator"],
@@ -360,13 +361,18 @@ export default {
     bd1_marsh_b: { hpMult: 2.24, script: { waves: waves(1.3,
       ["anopheles", "anopheles", "hunter_fly_b1"], ["anopheles", "hunter_fly_b1", "breeze"], ["anopheles", "hunter_fly_b1", "breeze", "demon_pungus", "wind_ghost_b1"],
       ["anopheles", "hunter_fly_b1", "hunter_fly_b1", "harpy", "wind_ghost_b1"], ["anopheles", "anopheles", "hunter_fly_b1", "harpy", "demon_pungus", "wind_ghost_b1"]) } },
-    // 屍潮：慢而密，天使波利混在裡面
+    // 屍潮：慢而密，天使波利混在裡面；會射箭的礦工只零星出現，否則密集時躲不完
     bd1_relic_f1: { hpMult: 2.47, script: { waves: waves(1.2,
-      ["ragged_zombie", "orc_zombie_b1", "ragged_zombie"], ["ragged_zombie", "orc_zombie_b1", "skel_worker"], ["orc_zombie_b1", "ragged_zombie", "skel_worker", "zombie_master", "angeling_b1"],
-      ["zombie_master", "ragged_zombie", "wraith_dead_b1", "skel_worker"], ["ragged_zombie", "orc_zombie_b1", "zombie_master", "wraith_dead_b1", "skel_worker", "angeling_b1"]) } },
+      ["ragged_zombie", "orc_zombie_b1"], ["ragged_zombie", "orc_zombie_b1", "angeling_b1"], ["orc_zombie_b1", "orc_zombie_b1", "ragged_zombie", "ragged_zombie", "zombie_master", "angeling_b1", "skel_worker"],
+      ["zombie_master", "zombie_master", "ragged_zombie", "ragged_zombie", "orc_zombie_b1", "wraith_dead_b1", "skel_worker"], ["ragged_zombie", "ragged_zombie", "orc_zombie_b1", "orc_zombie_b1", "zombie_master", "wraith_dead_b1", "angeling_b1", "skel_worker"]) } },
     // 停住的機關：會動的魔書與廢氣少，不會動的蛋與摩艾佔住走位
     bd1_phant_f1: { script: { waves: waves(1,
       ["deathword", "eggyra_b1", "noxious"], ["deathword", "noxious", "eggyra_b1", "megalith"], ["deathword", "noxious", "noxious", "stalactic_golem", "megalith"],
       ["deathword", "deathword", "noxious", "stalactic_golem", "stalactic_golem"], ["deathword", "deathword", "noxious", "stalactic_golem", "eggyra_b1"]) } },
+    // 迷宮裡很難拉開距離，三隻小頭目又接連出場，血量各降兩成；夜勝魔維持原本的強度
+    bd1_phant_b: { hpMult: 2.75, bosses: [
+      { id: "wish_maiden", t: 185, hp: 6460000, damage: 269 }, { id: "torturous_redeemer", t: 300, hp: 7430000, damage: 291 },
+      { id: "stalactic_golem_king", t: 370, hp: 8400000, damage: 312 }, { id: "naght_sieger", t: 540, hp: 29330000, damage: 363 },
+    ] },
   },
 };
