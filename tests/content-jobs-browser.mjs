@@ -7,7 +7,7 @@ import { openLab } from "./helpers/jobs-lab.mjs";
 
 const relay = await startRelay(), begun = Date.now();
 const say = (...text) => console.log(`[${((Date.now() - begun) / 1000).toFixed(1)}s]`, ...text);
-const lab = await openLab({ route: page => page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
+const lab = await openLab({ rules: { skipStory: false, openAll: false }, route: page => page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
   body: `export default { appId: "jobs-test", relays: ["${relay.url}"], turn: [] };` })) });
 const yes = page => page.locator("#npc-options button.primary").click();
 try {

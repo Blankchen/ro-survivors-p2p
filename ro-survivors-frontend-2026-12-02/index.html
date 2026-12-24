@@ -172,6 +172,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./cloud-save-sync.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./cloud-save.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/builtins.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-equip.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/data/pets.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/index.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/refine.js" />
@@ -184,6 +185,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/state.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/mercs/hooks.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/pets/index.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/progress.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/sets/bridge.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/stages/packs.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/drive/redirect.js" />
@@ -652,6 +654,7 @@
           <div id="cp-gs" class="gs-total"></div>
           </div>
           <div id="cp-tab-equip" class="tab">
+            <div class="btn-row" style="margin-bottom:8px"><button class="ro-btn small primary" id="cp-auto-equip" type="button"></button></div>
             <div class="equip-layout">
               <div class="equip-col" id="cp-slots-left"></div>
               <div class="equip-center">

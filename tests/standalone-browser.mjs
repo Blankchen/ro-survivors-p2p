@@ -106,7 +106,7 @@ try {
     .replace(mobRoll, "(window.__roGearDropRoll ?? ge()) < ry(id, rate, false)")
     .replace(gearPick, "bP(window.__roGearPick ?? ge(), weights)")
     .replace(pullRoll,"const i=(window.__roPullRoll??ge())*Math.PI*2,r=(window.__roPullRoll??ge())*s*.18;");
-  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: instrumented + hook }));
+  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body:instrumented+"\nprogress.skipStory=progress.openAll=false;\n"+hook }));
   const ready = async () => {
     await page.waitForFunction(() => window.__roTest && !document.querySelector("#sp-play").disabled, undefined, { timeout: 120000 });
     await page.evaluate(() => { window.__roTest.app.ticker.stop(); window.__roTest.hideSplash(); });

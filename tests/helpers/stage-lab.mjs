@@ -41,7 +41,7 @@ export async function openStageLab({ viewport = { width: 1280, height: 860 }, mo
     });
     const main = await readFile(new URL("../../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
     await page.route(/^https:/, route => route.abort());
-    await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: main + LAB_HOOK + hook }));
+    await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: main + "\nprogress.skipStory = progress.openAll = false;\n" + LAB_HOOK + hook }));
     for (const [path, body] of Object.entries(modules)) await page.route(`**/${path}`, route => route.fulfill({ contentType: "text/javascript", body }));
     await page.goto(server.url + (content ? "" : "?nomod=stages"), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 });

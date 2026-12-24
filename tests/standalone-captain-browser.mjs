@@ -42,7 +42,7 @@ const report={errors:[]};let browser;
 async function person(name,mobile=false){
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:900},locale:'zh-TW',isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});await context.grantPermissions(['local-network-access']);
   const page=await context.newPage();page.on('pageerror',error=>report.errors.push(error.message));
-  await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:main+hook}));
+  await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:main+"\nprogress.skipStory=progress.openAll=false;\n"+hook}));
   await page.route('**/vendor/supabase-client.js',route=>route.fulfill({contentType:'text/javascript',body:bus.vendorSource}));
   await page.route('**/standalone-town-config.json',route=>route.fulfill({json:town}));
   await page.route(url,async route=>{const response=await route.fetch(),headers={...response.headers()};headers['content-security-policy']=headers['content-security-policy'].replace("connect-src 'self'",`connect-src 'self' ${bus.address}`);await route.fulfill({response,headers});});

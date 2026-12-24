@@ -2,9 +2,10 @@
 //
 // 三轉疊在原本的角色上：character.job 與 advancedJob 都不變，另外存一格
 //   character.thirdJob = { id, level, exp, talents }
-// 通過指定關卡並練滿 Job 才能轉職，之後靠 Job 經驗升級，每級 1 點天賦；三個分支可以混搭，隨時免費重置。
+// 轉職條件見 thirdRequirements 與 ../progress.js，之後靠 Job 經驗升級，每級 1 點天賦；三個分支可以混搭，隨時免費重置。
 // 裝備限制、圖集、存檔驗證與連線協定因此照舊可用，沒有這一格的舊存檔也不受影響。
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
+import { progress } from "../progress.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
 // 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
@@ -115,10 +116,9 @@ function cleanTalents(def, level, saved) {
 /** 轉職條件。adapter 提供 { cap(character), stageName(id) }。 */
 export function thirdRequirements(character, def, adapter) {
   const cap = def.jobLevel ?? adapter.cap(character), stage = def.stage;
-  const list = [
-    { zh: `${"Job"} Lv ${cap}`, en: `Job Lv ${cap}`, met: (character.jobLevel ?? 1) >= cap },
-    { zh: `通過 ${adapter.stageName(stage)}`, en: `Clear ${adapter.stageName(stage)}`, met: (character.stagesCleared ?? []).includes(stage) },
-  ];
+  const list = [];
+  if (!progress.openAll) list.push({ zh: `Job Lv ${cap}`, en: `Job Lv ${cap}`, met: (character.jobLevel ?? 1) >= cap });
+  if (!progress.skipStory) list.push({ zh: `通過 ${adapter.stageName(stage)}`, en: `Clear ${adapter.stageName(stage)}`, met: (character.stagesCleared ?? []).includes(stage) });
   // 有進階二轉的職業要先走完，否則 Job 上限停在 50。
   const step = glastAdvancement(character);
   if (step) list.unshift({ zh: `完成進階二轉「${step.zh}」`, en: `Become ${step.en}`, met: hasGlastAdvancement(character) });

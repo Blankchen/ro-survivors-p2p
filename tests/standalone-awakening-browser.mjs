@@ -12,7 +12,7 @@ import {chromium} from "playwright";
 
 const root=new URL("../",import.meta.url),results=new URL("../test-results/awakening/",import.meta.url);
 await mkdir(results,{recursive:true});
-const server=spawn("python3",["serve_local.py","--no-browser","--port","0"],{cwd:fileURLToPath(root)});
+const server=spawn(process.env.PYTHON ?? "python3",["serve_local.py","--no-browser","--port","0"],{cwd:fileURLToPath(root)});
 const url=await new Promise((resolve,reject)=>{
   let output="";const timer=setTimeout(()=>reject(Error("Local game did not start")),10000);
   server.stdout.on("data",data=>{output+=data;const match=output.match(/http:\/\/127\.0\.0\.1:\d+\//);if(match){clearTimeout(timer);resolve(match[0]);}});server.once("error",reject);
@@ -37,7 +37,7 @@ try{
   browser=await chromium.launch({...(existsSync(chrome)?{executablePath:chrome}:{}),headless:true,args:["--enable-unsafe-swiftshader","--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
   const page=await (await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:"block"})).newPage();
   page.on("pageerror",error=>{report.errors.push(error.message);console.error(error.stack);});
-  await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+hook}));
+  await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+"\nprogress.skipStory=progress.openAll=false;\n"+hook}));
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.__awakeTest&&!document.querySelector("#sp-play").disabled,null,{timeout:120000});
   await page.evaluate(()=>localStorage.setItem("ro-survivors.lang","zh"));

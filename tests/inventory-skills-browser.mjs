@@ -84,7 +84,7 @@ window.skillServices = {
       ore:materials[Ut.phracon]??0, next:materials[Ut.emveretarcon]??0, cards};
   },
 };`;
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], {cwd: repo});
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], {cwd: repo});
 let browser;
 try {
   const url = await new Promise((resolve, reject) => {

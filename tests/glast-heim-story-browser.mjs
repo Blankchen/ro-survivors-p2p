@@ -9,7 +9,7 @@ const repo = new URL("../", import.meta.url);
 const results = new URL("test-results/glast-story/", repo);
 const darkLordLine = "可惜。我還想看看，國王肯不肯拿普隆德拉的王冠，換他女兒平安回家。";
 await mkdir(results, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo) });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo) });
 let browser;
 try {
   const url = await new Promise((resolve, reject) => {
@@ -188,7 +188,7 @@ try {
       },
     };
   `;
-  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: instrumented + hook }));
+  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body:instrumented+"\nprogress.skipStory=progress.openAll=false;\n"+hook }));
   await page.route("**/extensions/local.js", route => route.fulfill({ contentType: "text/javascript", body: `
     import { fieldStudy } from "./examples/field-study.js";
     export const localExtensions = [{ ...fieldStudy, soloWaves: [{ stage: "glast_heim", wave: 0, monster: "study_blob" }] }];

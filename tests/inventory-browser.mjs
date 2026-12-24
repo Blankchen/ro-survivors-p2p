@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 
 const root = new URL("../", import.meta.url);
 const main = await readFile(new URL("ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", root), "utf8");
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: root });
+const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: root });
 let browser;
 try {
   const url = await new Promise((resolve, reject) => {
@@ -16,7 +16,7 @@ try {
     });
     server.once("error", reject);
   });
-  browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ locale: "zh-TW", serviceWorkers: "block", viewport: { width: 1200, height: 850 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
