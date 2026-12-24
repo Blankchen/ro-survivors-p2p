@@ -5,6 +5,10 @@ import { createThirdSkills } from "../../ro-survivors-frontend-2026-12-02/extens
 
 const content = new URL("../../ro-survivors-frontend-2026-12-02/extensions/content/", import.meta.url);
 const noMod = () => ({ dmg: 0, area: 0, count: 0, duration: 0, cd: 0, hit: {} });
+// 會畫圖的物件替身：任何方法都能呼叫並回傳自己，屬性可以寫入。
+const stub = () => { const own = {}; const self = new Proxy(function () {}, {
+  get: (_, key) => key in own ? own[key] : key === Symbol.toPrimitive ? () => 0 : self,
+  set: (_, key, value) => { own[key] = value; return true; }, apply: () => self, construct: () => stub() }); return self; };
 class Weapon {
   constructor(id) { this.id = id; this.level = 1; this.timer = 0; }
   mod(game) { return { ...noMod(), ...game.loadout.mods[this.id] }; }
@@ -25,14 +29,14 @@ export async function loadJob(id) {
 
 /** spots：敵人相對玩家的位置 [x, y, 其他欄位]。 */
 export function fakeGame(job, spots, skills = [...job.def.skills.keys()]) {
-  const player = { x: 0, y: 0, facingX: 1, facingY: 0, attack() {}, cast() {} };
+  const player = { x: 0, y: 0, facingX: 1, facingY: 0, attack() {}, cast() {}, shadow: { constructor: stub() }, sprite: stub(), constructor: stub(), def: stub() };
   const enemies = spots.map(([x, y, extra], i) => ({ name: `e${i}`, x, y, hp: 1e6, maxHp: 1e6, dead: false, removed: false, hiddenUntil: 0,
     slowUntil: 0, stunUntil: 0, blindUntil: 0, weakUntil: 0, poisonUntil: 0, ...extra, def: { radius: 20, boss: extra?.boss } }));
   const game = {
     player, enemies, hits: [], statuses: [], scheduled: [], pulled: [], hidden: 0, time: 100, hp: 1000, buffs: new Map(), passives: new Map(),
     stats: { maxHp: 1000, areaMult: 1, pierceChance: 0, ext: { thirdJob: job.def.id } }, loadout: { mods: {} }, weapons: [],
     enemiesInRadius: (x, y, r) => enemies.filter(e => !e.dead && Math.hypot(e.x - x, e.y - y) <= r + 12),
-    fxRoom: () => true, addFx() {}, shake() {}, healPlayer() {}, shareParty() {},
+    fxRoom: () => true, screenPos: (x, y) => ({ x, y }), fx: [], fxLayer: { constructor: stub() }, addFx() {}, shake() {}, healPlayer() {}, shareParty() {},
     schedule(seconds, run) { game.scheduled.push([game.time + seconds, run]); },
     damageEnemy(enemy, amount, hit) { game.hits.push({ enemy, amount, hit }); for (const run of [job.module.hooks?.hit].filter(Boolean)) run(game, enemy, amount, hit); },
     applyStatus(enemy, effect) { game.statuses.push({ enemy, effect }); },
@@ -65,7 +69,15 @@ export function visualIsHarmless(job, assert) {
     const game = fakeGame(job, [[60, 0], [-60, 0], [0, 60], [0, -60], [80, 80]]), before = job.drawn.length;
     game.buffs.set("suraKi", { value: 3, until: Infinity }); game.buffs.set("gxSpin", { value: 3, until: Infinity });
     game.cast(key, true);
-    assert.equal(game.hits.length + game.statuses.length + game.scheduled.length + game.pulled.length + game.hidden, 0, key);
+    // 後續段落也要播完，而且同樣只能有畫面。
+    for (let left = 2000; game.scheduled.length; left--) {
+      assert.ok(left, `${key} 的排程停不下來`);
+      const next = game.scheduled.reduce((a, b) => b[0] < a[0] ? b : a);
+      game.scheduled.splice(game.scheduled.indexOf(next), 1);
+      game.time = next[0];
+      next[1]();
+    }
+    assert.equal(game.hits.length + game.statuses.length + game.pulled.length + game.hidden, 0, key);
     assert.deepEqual([...game.buffs].map(([k, b]) => [k, b.value]), [["suraKi", 3], ["gxSpin", 3]], key);
     assert.deepEqual([game.player.x, game.player.y, game.hp], [0, 0, 1000], key);
     assert.ok(job.drawn.length > before + 1, `${key} draws something`);

@@ -104,7 +104,8 @@ export function createThirdSkills(kit) {
         shake(seconds = 0.12, power = 3) { if (!visualOnly) game.shake(seconds, power); },
         sound(name) { sound(name); },
         // ── 時間 ──
-        after(seconds, run) { if (!visualOnly) game.schedule(seconds, () => { if (!player.dead) run(); }); },
+        // 播放隊友施放時也要排程，否則只看得到第一段；傷害與增益由各函式自己擋。
+        after(seconds, run) { game.schedule(seconds, () => { if (!player.dead) run(); }); },
         repeat(times, spacing, pulse, delay = 0) {
           for (let i = 0; i < times; i++) {
             const at = i * spacing + delay;

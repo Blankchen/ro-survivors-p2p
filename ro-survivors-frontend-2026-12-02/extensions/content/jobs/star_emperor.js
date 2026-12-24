@@ -28,7 +28,7 @@ export default {
             shake(0.1, 3);
             area(at, e => (e === enemy ? 0.5 : 0.06) * (i ? 0.6 : 1));
           };
-          if (visualOnly) flare(); else after(0.25, flare);
+          after(0.25, flare);
         });
       },
     },
@@ -55,7 +55,7 @@ export default {
         "四顆星星接連砸向範圍內最強的敵人，最後星帝降臨，造成雙倍傷害。其他敵人受到 8%，一般敵人暈眩 1 秒。"],
       cast({ point, radius, count, repeat, after, area, around, random, decal, str, sheet, ring, impact, sparks, sound, shake, visualOnly }) {
         const chief = visualOnly ? null : around(point).sort((a, b) => b.maxHp - a.maxHp)[0], share = e => e === chief ? 1 : 0.08;
-        const spin = random() * Math.PI * 2, end = visualOnly ? 0 : count * 0.16 + 0.22;
+        const spin = random() * Math.PI * 2, end = count * 0.16 + 0.22;
         decal({ kind: "circle", ...point, r: radius }, end + 0.4);
         repeat(count, 0.16, i => {
           const at = near(point, spin + i * 2.4, radius * 0.38);
@@ -72,7 +72,7 @@ export default {
           shake(0.2, 5);
           area(point, e => 2 * share(e), { stun: 1, stunChance: 1 });
         };
-        if (visualOnly) advent(); else after(end, advent);
+        after(end, advent);
       },
     },
     gravity_control: {
@@ -97,7 +97,7 @@ export default {
           const core = around(point).sort((a, b) => b.maxHp - a.maxHp)[0];
           area(point, e => e === core ? 3 : 1, extra);
         };
-        if (visualOnly) slam(); else after(0.75, slam);
+        after(0.75, slam);
       },
     },
     flash_kick: {
@@ -144,7 +144,7 @@ export default {
             return close * (seal ? 2 : 1);
           }, { knock: 150 });
         };
-        if (visualOnly) burst(); else after(0.5, burst);
+        after(0.5, burst);
       },
     },
   },

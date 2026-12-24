@@ -23,7 +23,7 @@ export default {
             shake(0.14, 4);
             area(at, e => 1 - 0.35 * Math.min(1, Math.hypot(e.x - at.x, e.y - at.y) / radius), { knock: 130 });
           };
-          if (visualOnly) land(); else after(0.16, land);
+          after(0.16, land);
         });
       },
     },

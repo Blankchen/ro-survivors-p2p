@@ -43,7 +43,6 @@ export default {
             beam({ x: tip.x + 30, y: tip.y - 230 }, tip, colors[(i + k) % 3], 4, 230 + random() * 120);
           }
         };
-        if (visualOnly) for (let i = 1; i < 4; i++) pour(i);
         repeat(count, 0.17, i => {
           if (i) {
             const near = game.enemiesInRadius(at.x, at.y, radius * 2.2).filter(e => !e.dead && !e.removed).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];

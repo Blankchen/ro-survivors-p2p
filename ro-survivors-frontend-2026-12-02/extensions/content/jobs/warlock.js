@@ -44,7 +44,7 @@ export default {
           if (i) sound("meteor");
           area(at, e => (i ? 0.4 : 1) * (Math.hypot(e.x - at.x, e.y - at.y) < size * 0.45 ? 1 : 0.65), mark, size);
         };
-        if (visualOnly) land(0); else repeat(count, 0.35, land, 0.55);
+        repeat(count, 0.35, land, 0.55);
       },
     },
     crimson_rock: {
@@ -55,7 +55,7 @@ export default {
       cast({ enemy, point, radius, count, mod, skill, targets, area, repeat, beam, ring, str, sparks, shake, sound, visualOnly }) {
         const prey = visualOnly ? [] : [enemy, ...targets(count + 1, "random", skill.range + 60).filter(e => e !== enemy)];
         const stun = { stun: 1, stunChance: 0.35 + (mod.hit.stunChance ?? 0), knock: 130 };
-        repeat(visualOnly ? 1 : count, 0.16, i => {
+        repeat(count, 0.16, i => {
           const foe = prey[i % (prey.length || 1)], at = foe ? { x: foe.x, y: foe.y } : point;
           beam({ x: at.x + 90, y: at.y - 330 }, at, 0xff4a3a, 26, 320);
           ring(at, radius, 0xff7a4a, 360);

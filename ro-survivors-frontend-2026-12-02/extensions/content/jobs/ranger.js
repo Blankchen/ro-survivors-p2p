@@ -97,7 +97,7 @@ export default {
         repeat(count, 0.35, i => {
           const target = prey[i % Math.max(1, prey.length)], at = i && target && !target.dead ? { x: target.x, y: target.y } : point;
           beam(origin, at, 0xffd08a, 9, 380);
-          if (visualOnly) land(at, 1); else after(0.22, () => land(at, i ? 0.6 : 1));
+          after(0.22, () => land(at, i ? 0.6 : 1));
         });
       },
     },

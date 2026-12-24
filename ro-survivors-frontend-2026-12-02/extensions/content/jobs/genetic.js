@@ -101,7 +101,7 @@ export default {
             shake(0.12, 3);
             area(at, e => e === host ? 3 : 1, { knock: 70 });
           };
-          if (visualOnly) burst(); else after(0.7, burst);
+          after(0.7, burst);
         });
       },
     },
