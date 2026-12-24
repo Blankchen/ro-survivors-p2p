@@ -5,9 +5,9 @@ import { MOODS } from "./moods.js";
 // ---- 本章自己的招式元件 ----
 const share = boss => boss.worldShare ?? boss.hp / boss.maxHp;
 // 依血量換招：[[門檻, 元件], …] 由低到高，都不符合時用最後的 usual。
-const byHealth = (steps, usual) => (game, boss, cast) => (steps.find(([limit]) => share(boss) <= limit)?.[1] ?? usual)(game, boss, cast);
+export const byHealth = (steps, usual) => (game, boss, cast) => (steps.find(([limit]) => share(boss) <= limit)?.[1] ?? usual)(game, boss, cast);
 // 連段：[[延遲秒數, 元件], …]。頭目倒下或進入狂暴時，還沒放出的部分取消。
-const combo = (...parts) => (game, boss, cast) => {
+export const combo = (...parts) => (game, boss, cast) => {
   const fury = boss.tierFury, rate = bossAttackRate(boss);
   let end = 0;
   for (const [delay, run] of parts) {
@@ -44,7 +44,7 @@ export default {
   // 節慶氣氛：沿用共用色調，只換飄浮光點。紙燈籠、舞會金粉、煙火星屑、盂蘭盆的青色鬼火。
   tune: {
     c3_amatsu: { script: { mood: { ...MOODS.violet, wisp: 0xffa04a, wispAlpha: .8 } } },
-    c3_gefenia: { script: { mood: { ...MOODS.rose, wisp: 0xffdf80, wispAlpha: .7 } } },
+    c3_gefenia: { script: { mood: { ...MOODS.rose, tint: [1.04, .62, 1.08], fogAmount: .42, wisp: 0xffdf80, wispAlpha: .7 } } },
     c3_thor: { script: { mood: { ...MOODS.ember, wisp: 0xffd860, wispAlpha: .85 } } },
     c3_thanatos: { script: { mood: { ...MOODS.moon, wisp: 0x66ffc4, wispAlpha: .8 } } },
   },
