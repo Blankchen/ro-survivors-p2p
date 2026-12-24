@@ -32,7 +32,7 @@ export default {
     },
     cart_tornado: {
       type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 165, radius: 175, count: 3, swing: true,
-      power: 0.8, color: 0xe0c08a, sound: "bowling_bash",
+      power: 0.4, color: 0xe0c08a, sound: "bowling_bash",
       text: ["Whirls the cart around three times. The first spins drag enemies in, the last one smashes them away for double damage.",
         "甩動手推車連轉三圈，前幾圈把敵人捲進來，最後一圈以雙倍傷害把他們撞飛。"],
       cast({ game, origin, radius, count, repeat, area, slash, str, sparks, shake, sound, visualOnly }) {
@@ -48,7 +48,7 @@ export default {
     },
     hells_plant: {
       type: "zone", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 320, radius: 115, count: 1, duration: 9,
-      damage: 21, power: 1.5, color: 0x8fe05a, sound: "monster_plant",
+      damage: 21, power: 1.2, color: 0x8fe05a, sound: "monster_plant",
       text: ["Plants a man-eating flower for 9 s. Every 0.75 s it bites the closest enemy and up to 3 others for half, causing bleeding.",
         "種下食人花 9 秒，每 0.75 秒啃咬最近的敵人，並咬傷另外最多 3 名敵人（一半傷害），造成流血。攻擊次數增加時會多種幾株。"],
       cast({ point, radius, count, duration, mod, targets, repeat, around, hit, decal, sheet, sparks, visualOnly }) {
@@ -82,7 +82,7 @@ export default {
     },
     spore_explosion: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], pick: "cluster", range: 330, radius: 145, count: 1,
-      power: 0.42, color: 0xb6e36a, sound: "nj_throw",
+      power: 0.24, color: 0xb6e36a, sound: "nj_throw",
       text: ["Sticks a spore to an enemy. It swells and bursts 0.7 s later wherever that enemy is, hitting everyone around. The host itself takes triple damage.",
         "把孢子黏在敵人身上，0.7 秒後膨脹爆開，無論對方跑到哪裡，都會波及周圍所有敵人；宿主自己受到三倍傷害。"],
       cast({ origin, enemy, point, radius, count, targets, repeat, after, area, beam, sheet, ring, sparks, decal, sound, shake, visualOnly }) {

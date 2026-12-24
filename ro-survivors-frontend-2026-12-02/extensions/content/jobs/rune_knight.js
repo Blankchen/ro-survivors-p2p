@@ -4,7 +4,7 @@ export default {
   skills: {
     ignition_break: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], self: true, range: 190, radius: 195, count: 1,
-      power: 0.28, color: 0xff7a32, sound: "ef_magnumbreak",
+      power: 0.65, color: 0xff7a32, sound: "ef_magnumbreak",
       text: ["Slams a rune into the ground: a wide fire blast around you that throws enemies back. Extra hits blast again.",
         "把符文砸進地面，以自己為中心炸開大範圍火焰並擊退敵人。攻擊次數增加時會連續引爆。"],
       cast({ origin, radius, count, area, repeat, ring, str, sparks, shake, visualOnly, game }) {
@@ -32,7 +32,7 @@ export default {
     },
     dragon_breath: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], pick: "cluster", range: 270, radius: 285,
-      damage: 74, power: 1, color: 0xff5a26, sound: "ef_fireball",
+      damage: 74, power: 1.6, color: 0xff5a26, sound: "ef_fireball",
       text: ["Breathes a cone of fire at the largest group. The healthier you are, the hotter it burns, up to +30% at full HP.",
         "朝敵人最密集的方向噴出扇形火焰。自己的 HP 越滿威力越高，滿血時 +30%。"],
       cast({ game, point, origin, radius, cone, fan, str, sparks }) {
@@ -77,7 +77,7 @@ export default {
     },
     wind_cutter: {
       type: "aoe", tags: ["physical", "melee", "area", "wind"], self: true, range: 150, radius: 160, count: 1, swing: true,
-      power: 0.18, color: 0x8effc4, sound: "sonicblow",
+      power: 0.34, color: 0x8effc4, sound: "sonicblow",
       text: ["Spins once with a wind-wrapped weapon, cutting everyone around you.", "揮舞纏繞著風的武器旋轉一圈，砍中身邊所有敵人。"],
       cast({ game, origin, radius, count, area, repeat, slash, str, random, visualOnly }) {
         repeat(count, 0.22, i => {

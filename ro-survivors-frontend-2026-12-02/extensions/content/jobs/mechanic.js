@@ -6,7 +6,7 @@ export default {
   skills: {
     arms_cannon: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 340, radius: 125, count: 1,
-      power: 0.6, color: 0xffc04a, sound: "gunfire",
+      power: 0.38, color: 0xffc04a, sound: "gunfire",
       text: ["Fires a shell at the largest group. It detonates on landing: full damage at the centre, 65% at the edge. Extra shells seek other groups.",
         "朝敵人最密集處發射砲彈，落地爆炸：中心受到完整傷害，邊緣 65%。多出的砲彈會各自找別的目標。"],
       cast({ origin, point, radius, count, targets, repeat, after, area, beam, sheet, ring, impact, sparks, shake, sound, visualOnly }) {
@@ -29,7 +29,7 @@ export default {
     },
     cold_slower: {
       type: "control", tags: ["physical", "ranged", "area", "water"], ground: true, pick: "cluster", range: 320, radius: 150, duration: 4,
-      damage: 21, power: 1, color: 0x86dcff, sound: "ef_frostdiver",
+      damage: 21, power: 0.6, color: 0x86dcff, sound: "ef_frostdiver",
       text: ["A freezing shell: regular enemies are frozen solid for 1.2 s, then the frosted ground slows and hurts everyone on it for 4 s.",
         "冷凍彈炸開時把一般敵人凍結 1.2 秒，之後 4 秒內結霜的地面持續造成傷害並緩速。"],
       cast({ origin, point, radius, duration, area, field, beam, ring, str, sheet, sparks }) {

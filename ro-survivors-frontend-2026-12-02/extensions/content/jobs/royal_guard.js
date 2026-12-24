@@ -10,7 +10,7 @@ export default {
   skills: {
     cannon_spear: {
       type: "aoe", tags: ["physical", "melee", "projectile", "pierce", "neutral"], range: 360, length: 400, width: 88, count: 1, swing: true,
-      power: 0.7, color: 0xffd36b, sound: "spear_boomerang",
+      power: 1, color: 0xffd36b, sound: "spear_boomerang",
       text: ["Fires a blast from the lance that pierces everyone in a line. Pierce chance becomes a chance for +50% damage. Extra hits fan out to the sides.",
         "從長矛射出砲擊，貫穿直線上的所有敵人。貫穿率會變成傷害 +50% 的機率；攻擊次數增加時向左右散射。"],
       cast({ game, point, origin, count, skill, line, repeat, beam, impact, str, sparks, shake, random }) {
@@ -78,7 +78,7 @@ export default {
     },
     earth_drive: {
       type: "aoe", tags: ["physical", "melee", "area", "aura", "earth"], self: true, range: 200, radius: 215, count: 3, swing: true,
-      power: 0.45, color: 0xc89a5a, sound: "hammerfall",
+      power: 0.7, color: 0xc89a5a, sound: "hammerfall",
       text: ["Drives the shield into the ground; three quakes roll outward, each wider than the last. Enemies close to you are hit by all of them.",
         "把盾牌砸進地面，三道地震由內向外擴散，一道比一道寬。貼近你的敵人會被每一道震到。"],
       cast({ origin, radius, count, area, repeat, ring, str, sparks, shake }) {
@@ -96,7 +96,7 @@ export default {
     },
     genesis_ray: {
       type: "aoe", tags: ["physical", "melee", "area", "ground", "holy"], pick: "cluster", ground: true, range: 330, radius: 175, count: 4,
-      power: 0.95, color: 0xfff2a8, sound: "ef_signum",
+      power: 1.5, color: 0xfff2a8, sound: "ef_signum",
       text: ["Calls holy rays onto a group. Each ray seeks an enemy in the area and burns those beside it for half damage; the last one covers the whole area.",
         "召喚聖光落在敵群中。每道光柱會追著範圍內的敵人落下，波及的敵人受到一半傷害，最後一道籠罩整個範圍。"],
       cast({ point, radius, count, area, around, repeat, beam, ring, decal, str, sparks, random, sound }) {

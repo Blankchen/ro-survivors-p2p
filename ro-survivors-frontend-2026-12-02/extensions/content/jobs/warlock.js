@@ -20,6 +20,7 @@ const ELEMENTS = [
 const frozen = (game, e) => e.freezeUntil > game.time || e.chillUntil > game.time;
 
 export default {
+  requires: { hp: 0.25 }, // 法師底子只有騎士一半的 HP，後段關卡補到撐得住
   outfit: { hue: 278, saturation: 0.95, light: 0.95 },
   skills: {
     comet: {

@@ -36,7 +36,7 @@ function orb(game, color, from, target, wait) {
 export default {
   outfit: { hue: 205, saturation: 0.75, light: 1.12 },
   // 普隆德拉城堡會讓角色二轉，所以條件放在它的前一張遠征。
-  requires: { stage: "payon_cave", jobLevel: 50 },
+  requires: { stage: "payon_cave", jobLevel: 50, hp: 0.6 },
   hp: 0.35,
   grants: ["bash", "magnum", "firebolt", "soul_strike", "double_strafe", "arrow_shower", "heal", "blessing", "envenom", "poison_bomb", "mammonite", "cart_revolution"],
   skills: {

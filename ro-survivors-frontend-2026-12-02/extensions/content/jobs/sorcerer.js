@@ -18,6 +18,7 @@ const SPIRITS = [
 ];
 
 export default {
+  requires: { hp: 0.25 }, // 法師底子只有騎士一半的 HP，後段關卡補到撐得住
   outfit: { hue: 168, saturation: 0.9, light: 1 },
   skills: {
     elemental_spirit: {

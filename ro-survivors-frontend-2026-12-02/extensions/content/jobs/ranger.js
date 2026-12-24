@@ -40,7 +40,7 @@ export default {
   skills: {
     arrow_storm: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], pick: "cluster", ground: true, range: 340, radius: 140, count: 3, swing: true,
-      power: 1, color: 0xbdf07a, sound: "arrowstorm",
+      power: 2.5, color: 0xbdf07a, sound: "arrowstorm",
       text: ["Three volleys of arrows. Each volley re-aims at the largest group, and the last one throws enemies back. The enemy at the center takes full damage, others 12%.",
         "連射三波箭雨。每一波都會重新瞄準當下最密集的敵群，最後一波把敵人震退。落點中央的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
@@ -70,7 +70,7 @@ export default {
     },
     cluster_bomb: {
       type: "aoe", tags: ["physical", "ranged", "area", "fire"], pick: "cluster", range: 330, radius: 135, count: 1, swing: true,
-      power: 1.35, color: 0xff9440, sound: "ef_trapon",
+      power: 2.4, color: 0xff9440, sound: "ef_trapon",
       text: ["Throws a bomb at the largest group. The enemy at the center takes full damage, others 12%. Then four bomblets scatter, each dealing 8%. Extra bombs seek other groups.",
         "把炸彈丟進最密集的敵群，中央的敵人承受全額傷害，其餘 12% 並被炸飛；接著散出四顆子炸彈，各造成 8% 傷害。追加的炸彈會找別的敵群。"],
       cast(ctx) {
@@ -103,7 +103,7 @@ export default {
     },
     electric_shocker: {
       type: "control", tags: ["physical", "ranged", "area", "wind"], pick: "cluster", ground: true, range: 320, radius: 150, duration: 4,
-      damage: 14, power: 1.5, color: 0xffe75a, sound: "ef_trapon",
+      damage: 14, power: 2.4, color: 0xffe75a, sound: "ef_trapon",
       text: ["Plants an electric trap under the largest group. It holds regular enemies for 1.5 s, then shocks and slows everyone inside every half second for 4 s. The enemy nearest the coil takes full damage, others 12%.",
         "在最密集的敵群腳下埋設電網：先定住一般敵人 1.5 秒，之後 4 秒內每半秒電擊並緩速網內所有敵人。離線圈最近的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
@@ -120,7 +120,7 @@ export default {
     },
     warg_strike: {
       type: "single", tags: ["physical", "ranged", "single", "neutral"], pick: "strongest", range: 420, radius: 90, count: 2,
-      damage: 90, power: 0.62, color: 0xd9c8a4, sound: "wolf_attack",
+      damage: 90, power: 0.85, color: 0xd9c8a4, sound: "wolf_attack",
       text: ["Your warg pounces on the strongest enemy and bites twice. Bites have a 20% chance to stun and deal 75% beside the prey. Basic hits shorten its cooldown by 0.15 s.",
         "座狼撲向最強的敵人連咬兩口，20% 機率暈眩，並波及旁邊的敵人造成 75% 傷害。普通攻擊命中會讓冷卻縮短 0.15 秒。"],
       cast({ enemy, point, origin, count, mod, area, repeat, targets, beam, sheet, slash, impact, sound, visualOnly }) {

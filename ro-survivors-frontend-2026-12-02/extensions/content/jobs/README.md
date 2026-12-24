@@ -23,7 +23,7 @@ export default {
   outfit: { hue: 208, saturation: 0.9, light: 1.02 }, // 沿用進階二轉圖集時衣服的色相；膚色與金屬色不動
   // requires: { stage: "geffen_dungeon", jobLevel: 50 }, // 選填，預設：原職業 Job 滿級＋進階二轉＋通過 geffen_dungeon
   // names: { m: { en: "Kagerou", zh: "影狼" }, f: { en: "Oboro", zh: "朧" } }, // 選填，男女名稱不同時才寫
-  // hp: 0.1,                    // 選填，額外最大 HP 比例
+  // requires 裡也可以寫 hp: 0.25，表示額外最大 HP 比例
   // grants: ["native_skill"],   // 選填，轉職就能用的現有技能
   // hooks: { hit(game, enemy, dealt, hit) {}, cast(game, weapon) {}, kill(game, enemy) {}, tick(game, dt) {} }, // 選填
   skills: {
