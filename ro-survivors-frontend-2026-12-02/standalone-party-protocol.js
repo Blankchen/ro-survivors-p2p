@@ -78,6 +78,10 @@ const challengeKeys = ["bossUp","revenge","totem","caster"];
 export const PARTY_DIFF_LIMITS = Object.freeze({count:3,damage:1.5,hp:2,speed:1.5,events:2});
 // Battle speed multipliers the leader may choose (matches the solo x1/x2/x3 picker).
 export const PARTY_PACES = Object.freeze([1,2,3]);
+// Extra expeditions register themselves once at start (extensions/content/stages).
+export function allowPartyStages(ids) {
+  for (const id of ids) { partyStages.add(id); challengeStages.add(id); }
+}
 export const partyStageAllowed = stage => typeof stage === "string" && partyStages.has(stage);
 // The world boss (Maya in Ant Hell, standalone-world-boss.js) can be hunted as a
 // party. It is not an expedition stage: its trip always says world: 1 and runs at

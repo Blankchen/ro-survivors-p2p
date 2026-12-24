@@ -1,0 +1,318 @@
+# 怪物外觀對照：wikiId sprite tint scale [race/element/size] [ranged]
+# tint／scale 用 - 表示預設；頭目的預設大小由 stages.mjs 依頭目階級決定。
+# 第一、二章
+orc_zombie zombie 9fc07a 1.1 undead/undead/medium
+verit wolf c9b48a - undead/undead/medium
+minorous orc_warrior c98a5a 1.2 brute/fire/large
+leib_olmai bigfoot 9a7a6a 1.9 brute/earth/large
+sasquatch snowier - 1.6 brute/water/large
+siroma snowier e8f4ff .8 formless/water/small
+teddy_bear smokie e0a070 1 formless/earth/small
+gazeti ice_titan b8d0ff 1.3 demon/water/large arrow
+freezer king_dramoh 9ac8ff 1.2 fish/water/medium
+jakk xmas_jakk ffc070 1 formless/fire/medium
+ogretooth goblin_king b08a70 1.5 formless/shadow/medium
+dracula lab_priest ff8a9a 1.7 demon/shadow/large
+bathory alice b080e0 1 demihuman/shadow/medium magic
+joker marionette ffd070 1.1 demihuman/wind/large
+dark_frame the_paper 8a80b0 1 demon/shadow/medium
+owl_duke kobold_leader c0a0ff 1.6 demon/neutral/large
+owl_baron baphomet_jr a890d0 2.6 demon/neutral/large
+executioner khalitzburg ff9090 1.8 formless/shadow/large
+mysteltainn abysmal_knight a0ffb0 1.3 formless/shadow/large
+ancient_mimic mimic c080ff 1.4 formless/neutral/large
+ktullanux garm 90d8ff 2.2 brute/water/large
+evil_druid erend 90d080 1 undead/undead/large holy
+chimera nightmare ffb060 1.7 brute/fire/large
+bloody_knight abysmal_knight ff6060 1.4 formless/shadow/large
+lude horong ffb050 1.3 undead/undead/small
+quve ghostring d8a0ff .9 undead/undead/small
+heirozoist spring_rabbit b8a0c0 1 undead/undead/small
+gibbet willow a09ac0 1.1 undead/undead/large
+disguise dokebi b0a0d0 1.1 demon/earth/medium
+bloody_murderer kobold_leader ff7a7a 1.6 demihuman/shadow/large
+fallen_bishop_hibram lab_priest c070d0 1.7 demon/shadow/large
+loli_ruri chung_e d8b8ff 1.7 demon/shadow/large
+dullahan khalitzburg 90b0a0 1.8 undead/undead/medium
+lord_of_the_dead abysmal_knight 80e0c0 1.7 undead/undead/large
+# 第三章
+miyabi_doll munak ffd0e0 1 demon/shadow/medium
+poison_toad toad c0a0e0 1 fish/poison/medium
+jing_guai leaf_cat ffc060 1.1 brute/earth/medium
+karakasa poison_spore ff9090 1.1 formless/neutral/small
+firelock_soldier skel_archer ffb090 1.05 demihuman/fire/medium bullet
+bloody_butterfly creamy ff6070 1.1 insect/wind/medium
+shinobi whikebain 9aa8d0 1 demihuman/shadow/medium
+mao_guai nine_tail ffb8c8 1 brute/ghost/medium
+evil_nymph sohee c8ffd0 1 demon/earth/medium
+tengu stone_shooter - 1.6 demon/earth/large
+taoist_hermit hyegun a0c8ff 1.6 demihuman/wind/medium
+tao_gunka t3_totem c0a890 1.6 demon/neutral/large
+sealed_cat_o_nine_tails cat_o_nine_tail b0a0ff 1.6 brute/fire/small
+mao_guai_lord nine_tail ff90b0 2 brute/ghost/medium
+evil_nymph_queen sohee ffb0e0 1.8 demon/earth/medium
+samurai_specter wanderer a0a8ff 2.2 demihuman/ghost/large
+false_angel angeling e0d0ff .9 angel/holy/small magic
+diabolic deviruchi ff8060 1 demon/shadow/small
+deleter petite_sky e090ff 1.1 dragon/fire/medium
+violy alice ffb0d0 1 demihuman/neutral/medium arrow
+medusa isis b0e0a0 1 demon/neutral/medium
+incubus rawrel d080c0 1.05 demon/shadow/medium
+succubus alice ff80a0 1.05 demon/shadow/medium
+mini_demon deviruchi c0a0ff .85 demon/shadow/small
+nightmare_terror nightmare c080ff 1.05 demon/shadow/large
+banshee sohee a0b0ff 1.05 demon/shadow/medium bolt
+dark_priest lab_priest a080c0 1.7 demon/shadow/medium
+medusa_queen isis 90ffa0 1.9 demon/neutral/large
+necromancer t3_caster b0ffb0 1.6 undead/undead/medium
+sealed_gloom_under_night dark_illusion a080ff 1.4 formless/ghost/large
+incubus_duke lab_wizard ff80c0 1.7 demon/shadow/medium
+succubus_duchess zealotus ffa0c0 1.6 demon/shadow/medium
+valkyrie_randgris knight_of_windstorm ffe8b0 1.9 angel/holy/large
+magmaring poring ff7040 1.1 formless/fire/small
+golem ice_titan b09a80 .8 formless/neutral/large
+knocker goblin_4 d0a070 1 demon/earth/medium
+bomb_poring mastering ff9050 .8 formless/fire/small
+explosion drainliar ffa050 1.1 brute/fire/small
+kaho horong ff7a50 1.2 demon/fire/medium
+fire_imp deviruchi ffa040 1 demon/fire/small fire
+lava_golem ice_titan ff8050 .85 formless/fire/large
+byorgue wanderer ffb080 1.8 demihuman/neutral/medium
+kasa petite ff8040 2.2 formless/fire/large
+salamander acidus ff7040 1.7 formless/fire/large
+sealed_ifrit baphomet a08aff 1.5 formless/fire/large
+lava_golem_king ice_titan ff6030 1.6 formless/fire/large
+golem_king ice_titan c0b090 1.7 formless/neutral/large
+ifrit baphomet ff7030 1.9 formless/fire/large
+vanberk raydric ffb0a0 1 demihuman/neutral/medium
+isilla rawrel a0e0ff 1 demihuman/neutral/medium bolt
+hodremlin petite a0a0b0 1.2 demon/shadow/medium
+seeker marine_sphere ff6070 .9 formless/wind/small magic
+agav erend ffb070 1 demihuman/neutral/medium magic
+echio ygnizem ffa080 1 demihuman/neutral/medium
+baroness_of_retribution zealotus c0a0a0 1 demon/shadow/medium
+mistress_of_shelter erend ffffd0 1.05 demon/holy/medium
+lady_solace bacsojin fff0b0 1.6 angel/holy/medium
+maero_of_thanatos sohee 90a0ff 2 undead/ghost/medium
+dolor_of_thanatos wraith b090ff 1.9 undead/ghost/medium
+sealed_dark_lord dark_lord a0a0ff 1 demon/shadow/large
+odium_of_thanatos wraith ff7070 1.9 undead/ghost/medium
+despero_of_thanatos wraith 80c0a0 1.9 undead/ghost/medium
+memory_of_thanatos doppelganger ff9090 2 demihuman/ghost/large
+# 第四章
+venatu c_tower_manager c0e0ff .85 formless/neutral/medium
+plasma marine_sphere a0c8ff .9 formless/wind/small bolt
+dimik clock a0c0e0 .9 formless/wind/medium
+remover phendark b0b090 .9 undead/neutral/medium
+archdam giearth c0a080 1.2 demihuman/neutral/large bullet
+dame_of_sentinel t3_totem a0d0ff 1.7 formless/neutral/large
+gemini_s58 timeholder a0ffd0 1 formless/water/medium
+monemus ice_titan ffb0b0 1.5 formless/fire/large
+apocalipse c_tower_manager ffa080 1.6 formless/neutral/large
+vesper garm d0c0a0 2 brute/holy/large
+constant punk ffc080 1.1 formless/shadow/small
+aliza cookie_xmas f0d0ff 1.1 formless/neutral/medium
+photon_cannon elder a0ffff .95 formless/neutral/medium bolt
+alicel cruiser b0b0ff 1.1 demon/neutral/medium
+aliot cruiser ffb0a0 1.2 demon/neutral/medium
+rsx_0806 iron_fist d0d0e0 2.1 formless/neutral/large
+alicel_prototype cruiser 90a0ff 2 demon/neutral/medium
+aliot_guardian cruiser ff9080 2.1 demon/neutral/medium
+aliza_head_maid alice e0c0ff 1.8 formless/neutral/medium
+kiel_d01 lab_hunter ffffff 1.9 formless/shadow/medium
+seyren_windsor lab_knight ffd0c0 1.55 demihuman/neutral/medium
+eremes_guile lab_assassin ffd0c0 1.55 demihuman/neutral/medium
+whitesmith_howard lab_blacksmith ffb090 1.65 demihuman/neutral/medium
+lord_knight_seyren lab_knight ff9090 1.75 demihuman/fire/medium
+assassin_cross_eremes lab_assassin b090ff 1.75 demihuman/poison/medium
+howard_alt_eisen lab_blacksmith - 1.05 demihuman/neutral/medium
+margaretha_sorin lab_priest - 1.05 demihuman/holy/medium holy
+cecil_damon lab_hunter - 1.05 demihuman/wind/medium arrow
+kathryne_keyron lab_wizard - 1.05 demihuman/ghost/medium bolt
+mutated_egnigem ygnizem 90ff90 1.8 demihuman/fire/medium
+mutated_kavach kavac 90ff90 1.8 demihuman/wind/medium
+sniper_cecil lab_hunter a0ffb0 1.7 demihuman/wind/medium
+mutated_errende erend 90ff90 1.8 demihuman/holy/medium
+high_priest_margaretha lab_priest ffe090 1.75 demihuman/holy/medium
+high_wizard_kathryne lab_wizard ff90c0 1.8 demihuman/ghost/medium
+sniper_cecil_aegis kavac a0d0ff 1.1 demihuman/wind/medium arrow
+c4f_dumpling rice_cake_boy ffe0e0 1.1 demihuman/neutral/small
+c4f_siroma snowier e8f4ff .8 formless/water/small
+c4f_xmas_cookie cookie_xmas - 1 demihuman/holy/small
+c4f_cruiser cruiser - 1 formless/neutral/medium arrow
+c4f_snowier snowier d0e0ff .95 formless/water/large
+c4f_gazeti ice_titan b8d0ff 1.4 demon/water/large
+c4f_freezer king_dramoh 9ac8ff 1.3 fish/water/medium
+c4f_baby_hatii garm_baby d0e8ff 1.9 brute/water/medium
+c4f_stormy_knight knight_of_windstorm - 1.7 formless/wind/large
+c4f_ice_titan ice_titan - 1.7 formless/water/large
+c4f_hatii garm - 1.7 brute/water/large
+c4f_leaf_cat leaf_cat - 1 brute/earth/small
+c4f_spring_rabbit spring_rabbit - 1 brute/earth/medium
+c4f_stone_shooter stone_shooter - 1 plant/fire/medium
+c4f_peach_tree live_peach_tree - 1 plant/earth/medium
+c4f_kapha kapha - 1 fish/water/medium
+c4f_wooden_golem wooden_golem - 1.8 plant/earth/large
+c4f_the_paper the_paper ffd0d0 1.8 formless/neutral/medium
+c4f_green_maiden chung_e - 1.8 demihuman/earth/medium
+c4f_white_lady bacsojin - 1.8 demihuman/wind/large
+c4f_wanderer wanderer - 1.8 demon/wind/medium
+c4f_zhu_po_long dancing_dragon - 2.5 dragon/wind/medium
+# 第五章
+scorpion iron_fist ffb080 .95 insect/fire/small
+desert_wolf wolf ffd090 1 brute/fire/medium
+anacondaq side_winder ffe080 1.05 brute/poison/medium
+frilldora petite ffc070 1.1 brute/fire/medium
+hode stem_worm d0a070 1 brute/earth/medium
+sandman ghoul ffd890 1 formless/earth/medium
+desert_wolf_alpha vagabond_wolf ffb060 1.5 brute/fire/large
+frilldora_king petite ff9a50 2.1 brute/fire/medium
+sandman_colossus ice_titan e0b870 1.6 formless/earth/large
+phreeoni bigfoot ffa0b0 2.2 brute/neutral/large
+soldier_ant_captain soldier_andre ffb0a0 1.9 insect/earth/medium
+ant_egg_nest ant_egg ffd8b0 2.2 formless/neutral/medium
+zerom injustice d0b080 1 demihuman/fire/medium
+requiem kavac c0a070 1 demihuman/shadow/medium
+marduk erend ffb060 1 demihuman/fire/large fire
+pasana kobold ffb070 1.1 demihuman/fire/medium
+c5_isis isis - 1 demon/shadow/large
+c5_minorous orc_warrior c98a5a 1.2 brute/fire/large
+anubis kobold_leader d0b0ff 1.6 demihuman/undead/large
+c5_ancient_mummy ancient_mummy ffd0a0 1.8 undead/undead/medium
+c5_mimic mimic ffb0a0 1.9 formless/neutral/medium
+pharaoh osiris ffe080 1.8 demihuman/shadow/large
+amon_ra osiris 80ffe0 1.9 demihuman/earth/large
+c5_matyr matyr - 1 brute/shadow/medium
+c5_mummy mummy - 1 undead/undead/medium
+c5_verit wolf c9b48a 1 undead/undead/medium
+arclouze thief_bug_female a0c0a0 1.2 insect/earth/medium
+mutant_dragonoid detale b0a0ff 1.4 dragon/shadow/large
+morocc_incarnation_1 baphomet ff8080 1.6 demon/shadow/large
+satan_morocc dark_illusion ff7080 1.5 demon/shadow/large
+morocc_incarnation_2 dark_illusion 8080c0 1.3 demon/shadow/large
+morocc_incarnation_3 dark_lord 90ffb0 1.05 undead/undead/large
+wounded_morocc baphomet a070c0 1.8 demon/shadow/large
+morocc_incarnation_true dark_illusion ffb060 1.7 demon/shadow/large
+c5f_tatacho smokie ffd0a0 1.1 brute/earth/medium
+c5f_seal marin - 1 fish/water/small
+c5f_centipede_larva fabre c0b0ff 1 insect/poison/small
+c5f_hillslion savage_babe ffc080 1.2 brute/earth/small
+c5f_centipede argiope a0a0ff .95 insect/poison/medium
+c5f_tendrilion eddga a0ffa0 1.6 brute/earth/large
+c5f_cornus nightmare ffffff 1.6 brute/holy/medium
+c5f_naga isis a0c0ff 1.9 brute/earth/large
+c5f_koshei wraith b0e0ff 1.9 undead/undead/medium
+c5f_hardrock_mammoth snowier d0a080 2 brute/earth/large
+c5f_wild_rose leaf_cat ffa0c0 1 brute/wind/small
+c5f_sea_otter smokie a0c0ff 1 brute/water/small
+c5f_kraben vadon a0c0ff 1.1 fish/water/medium
+c5f_tamruan goblin_5 c0a0ff 1.1 demon/shadow/large
+c5f_grove petite b0ff90 1 brute/earth/small
+c5f_new_year_doll munak ff9090 1.8 formless/neutral/medium
+c5f_rice_cake poring fff0e0 2.2 formless/holy/medium
+c5f_mime_monkey dokebi ffc890 1.9 brute/neutral/medium
+c5f_leak elder_willow a0a0c0 1.9 plant/shadow/large
+c5f_lady_tanee live_peach_tree ffe080 2.1 plant/wind/large
+# 無際篇章
+jejeling poring b0ff70 1 plant/earth/small
+tiyanak goblin_2 ffb0b0 .85 demon/shadow/small
+tikbalang matyr c0a080 1.2 brute/wind/medium
+alligator cornutus a0d080 1.2 brute/water/medium
+gremlin deviruchi b0ff90 .85 demon/shadow/small magic
+tikbalang_king nightmare c0a070 1.7 brute/wind/large
+bungisngis_king orc_hero ffb090 1.8 brute/earth/large
+engkanto raydric a0ffb0 1 demihuman/earth/medium arrow
+mangkukulam rawrel 90c070 1 demihuman/poison/medium poison
+buwaya_fake petite 90b080 1.3 brute/water/medium
+mangkukulam_elder t3_caster c0ff90 1.6 demihuman/poison/medium
+buwaya detale a0ffa0 1.5 dragon/water/large
+permeter cornutus ffd080 1 brute/earth/medium
+solider cornutus c0c0d0 1.1 brute/earth/medium
+heater cornutus ff8060 1.1 brute/fire/medium
+assaulter kapha a0ffe0 1.1 brute/wind/medium arrow
+assaulter_captain kapha 80ffd0 2 brute/wind/large
+turtle_general king_dramoh c0ffa0 1.8 brute/earth/large
+wakwak drainliar a080a0 1.1 demon/shadow/medium
+manananggal familiar ff90b0 1.4 demon/shadow/medium
+wakwak_giant_e drainliar 9080a0 1.6 demon/shadow/large
+wakwak_giant drainliar ff8080 2.5 demon/shadow/large
+manananggal_queen familiar ff70a0 2.8 demon/shadow/large
+bangungot dark_illusion 9090e0 1.6 demon/shadow/large
+engkanto_elder raydric 80ff90 1.8 demihuman/earth/medium
+leak elder_willow a0a0c0 1.9 plant/shadow/large
+bakonawa hydrolancer 90b0ff 2 dragon/water/large
+metaller rocker b0b0c0 1.1 insect/fire/medium
+driller petite c09070 1.15 brute/earth/medium
+gig iron_fist d0a0ff 1.05 insect/fire/small poison
+sleeper ghoul ffc890 1.05 formless/earth/medium
+goat baphomet_jr ffc090 1.15 brute/fire/medium
+pitman goblin_3 b0b0ff 1.1 undead/earth/large
+wootan_fighter bigfoot ffc080 .95 brute/fire/medium
+headless_mule nightmare ff7040 1.7 demon/fire/large
+goat_chief baphomet_jr ff8050 2.6 brute/fire/large
+bradium_king ice_titan ffd040 2 formless/earth/large
+porcellio thief_bug 90b0a0 1.2 insect/earth/small
+obsidian t3_totem 807890 .9 formless/earth/small
+grizzly bigfoot ff8060 1 brute/fire/large
+gajomart horong ff5040 1.2 formless/fire/small fire
+duneyrr orc_archer ffb060 1.8 demihuman/earth/medium
+lost_dragon detale c0a0d0 1.4 dragon/shadow/large
+bradium_golem ice_titan ffc060 1.7 formless/earth/large
+boitata hydrolancer ff7040 1.9 brute/fire/large
+argos_b1 argos a0ffb0 1 insect/poison/large
+myst_b1 whisper b0e080 1.1 formless/poison/large
+venomous marine_sphere a0e060 .9 formless/poison/small poison
+gargoyle deviruchi a0a0c0 1.1 demon/wind/medium arrow
+anopheles hunter_fly c0c0ff .9 insect/wind/small
+breeze marin b0ffe0 .9 formless/wind/medium
+gryphon_b1 petite_sky ffd080 2 brute/wind/large
+goblin_leader_b1 goblin_leader ffd0a0 1.7 demihuman/wind/medium
+ungoliant_b1 argos 9080c0 2.7 insect/undead/large
+hunter_fly_b1 hunter_fly - 1 insect/wind/small
+wind_ghost_b1 rawrel a0ffe0 1.05 demon/wind/medium bolt
+demon_pungus deviling d0a0ff .95 demon/poison/medium
+harpy creamy ffd0a0 1.4 demon/wind/large
+hornet_captain hornet ffc050 2.6 insect/wind/large
+lady_tanee live_peach_tree ffe080 2.1 plant/wind/large
+harpy_queen creamy ffa0e0 2.6 demon/wind/large
+mistress_b1 hornet ffe070 3 insect/wind/small
+orc_zombie_b1 zombie 9fc07a 1.1 undead/undead/medium
+angeling_b1 angeling - 1 angel/holy/medium
+zombie_master ghoul c0a0ff 1.1 undead/undead/medium
+wraith_dead_b1 wraith a090c0 1.05 undead/undead/large
+ragged_zombie zombie c0a080 1.05 undead/undead/medium
+skel_worker skeleton ffd0a0 1.05 undead/undead/medium arrow
+skeggiold knight_of_windstorm ffd0e0 1.5 angel/holy/medium
+arc_angeling angeling ffe070 2.6 angel/holy/medium
+dead_king dark_lord ffe080 1.1 undead/undead/large
+false_angel_b1 angeling e0d0ff .9 angel/holy/small magic
+cornus nightmare ffffff .95 brute/holy/medium
+zombie_slaughter ghoul ff9090 1.15 undead/undead/medium
+skogul_b1 zealotus b090c0 1.7 demon/shadow/medium
+valkyrie_b1 knight_of_windstorm c0a0ff 2 angel/shadow/large
+eggyra_b1 peco_egg c0ffc0 1.1 formless/ghost/medium
+megalith t3_totem c0c0b0 .95 formless/neutral/large bolt
+stalactic_golem ice_titan a0a0b0 .8 formless/neutral/large
+noxious ghostring b0e080 .9 formless/ghost/medium
+deathword rideword ff90a0 1.05 formless/neutral/medium
+wish_maiden bacsojin c0ffff 1.6 demihuman/holy/medium
+stalactic_golem_king ice_titan a0b0e0 1.8 formless/neutral/large
+evil_snake_lord_b1 dark_snake_lord c0ffc0 1.7 brute/ghost/large
+flame_skull horong ffa060 1.2 undead/fire/small fire
+torturous_redeemer injustice ff9090 1.9 demihuman/shadow/large
+naght_sieger dark_illusion c0d0ff 1.7 demihuman/ghost/large
+# 不在任何關卡名單的大型頭目與部位：先決定外觀，之後要用時直接取
+faceworm_dark stem_worm a080c0 1.6 insect/shadow/large
+mg_amdarais dark_lord c080ff 1.2 undead/shadow/large
+beelzebub hunter_fly b080ff 3 demon/ghost/large
+mg_corruption_root flora b080c0 1.4 plant/shadow/medium
+raid_toy_captain cruiser ffd080 2.2 formless/neutral/large
+faceworm_queen argiope c0a0ff 2.2 insect/poison/large
+nydhog_memory1_1 detale 90a0ff 1.8 dragon/shadow/large
+nidhoggrs_shadow detale 807090 2 dragon/shadow/large
+celine_kimi marionette ffb0d0 2.2 undead/ghost/large
+raid_apostle abysmal_knight ffe0a0 1.6 angel/holy/large
+grim_reaper_ankou wraith 9090a0 2.2 undead/shadow/large
+raid_dullahan khalitzburg 90b0a0 2.1 undead/undead/large
+md_giant_octopus kraken c090ff 1.8 fish/water/large
+md_octopus_leg kraken_leg c090ff 1.1 fish/water/large

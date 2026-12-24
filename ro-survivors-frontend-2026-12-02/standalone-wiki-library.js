@@ -4,7 +4,7 @@ import { ALICE_PET, KNIGHTS_ID, KNIGHTS_STAGE, PRISON_ID } from "./standalone-gl
 import { ABYSS_ID } from "./standalone-abyss-lake.js";
 import { glastAdvancement } from "./standalone-glast-heim-story.js";
 import { AWAKENING, AWAKENING_JOBS } from "./standalone-awakening.js";
-import { isRaidStage, PARTY_LIMIT, PARTY_STAGES } from "./standalone-party-protocol.js";
+import { isRaidStage, PARTY_LIMIT, partyStageAllowed } from "./standalone-party-protocol.js";
 import { QUICK_PARTY_STAGES, QUICK_PARTY_PACE, QUICK_PARTY_WAIT } from "./standalone-town-quick-party.js";
 import { TIME_STOP } from "./standalone-time-stop.js";
 import { MAYA_CARD, MAYA_WORLD_LOOT, WORLD_BOSS_RANK_LIMIT, WORLD_BOSS_BURROW_BONUS,
@@ -204,7 +204,7 @@ export function createWikiLibrary(data) {
       "Parta com o Papai Noel. Cuidado com o gelo escorregadio. Aproxime-se das árvores ou guirlandas iluminadas para recuperar a visão."),
   };
   function mapCard(s,indexing) {
-    const raid = isRaidStage(s.id), supportsParty = raid || PARTY_STAGES.includes(s.id), supportsQuick = QUICK_PARTY_STAGES.includes(s.id);
+    const raid = isRaidStage(s.id), supportsParty = raid || partyStageAllowed(s.id), supportsQuick = QUICK_PARTY_STAGES.includes(s.id);
     const modes = raid ? [t("大型遠征 1～5 人","Large expedition, 1–5 players")] : [single, supportsParty && party, supportsQuick && quick].filter(Boolean);
     const requirements = [s.previous && mob(s.previous.mvp.id).name,s.gsMin && "GS "+s.gsMin,s.jobLvMin && "Job Lv "+s.jobLvMin].filter(Boolean);
     const label = s.storyOnly ? story : raid ? t("簡單／標準／困難 · 1～3 倍速","Easy, Standard or Hard · ×1–×3 speed","Fácil, Padrão ou Difícil · velocidade ×1–×3") : t("一般","Normal", "Normal");

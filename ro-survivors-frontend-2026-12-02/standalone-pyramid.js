@@ -29,6 +29,7 @@ export function registerPyramidGearDrops(table) {
 // Check the full movement path on maps with narrow corridors or pillars.
 export function usesSweptMovement(game) {
   const map = game.script?.map;
+  if (game.script?.swept) return true;
   return game.stageId === "pyramid" || map === "lhz_dun01" || map === "lhz_dun01_arena" || map === "gl_knt01" || map === "gl_prison1" || map === "abyss_lake";
 }
 

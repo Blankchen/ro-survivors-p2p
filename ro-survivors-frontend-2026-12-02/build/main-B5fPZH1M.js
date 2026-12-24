@@ -59,7 +59,7 @@ import { installSaveTransfer } from "../save-transfer.js";
 import { createParadePool, paradeRoster, profilePortraits, loadParadeSheet } from "../standalone-parade.js";
 import { waitingStandalonePartyBattle } from "../standalone-party-ui.js";
 import { darkLordStage, raidBattle, raidHud, raidTankOption, raidJobHint, RAID_NAME, RAID_OPEN, RAID_CARDS } from "../standalone-dark-lord-raid.js";
-import { ABYSS_RAID, DARK_LORD_RAID, isRaidStage, raidTrip, RAID_LIMIT, PARTY_STAGES, PARTY_SHARED_BOSS_STAGE, validatePartyTrip, validStemWormPct, validPartyEggNeeds } from "../standalone-party-protocol.js";
+import { allowPartyStages, ABYSS_RAID, DARK_LORD_RAID, isRaidStage, raidTrip, RAID_LIMIT, PARTY_STAGES, PARTY_SHARED_BOSS_STAGE, validatePartyTrip, validStemWormPct, validPartyEggNeeds } from "../standalone-party-protocol.js";
 import { quickPartyTrip, QUICK_PARTY_STAGES } from "../standalone-town-quick-party.js";
 import { partySpawnExtras, partyBossTimers, restorePartyWaveStats, mayaReplicaHp, capturePendingPartyDamage, takePendingPartyDamage, createSharedPartyLoot, createPartyEggs, partyExtraGemChance, partyBossRewards, syncPartyBossRewards, recordPartyJewel, partyAwayHostText } from "../standalone-party-combat.js";
 import { showPartyLootDrop, clearPartyLootDrops } from "../standalone-party-loot-feed.js";
@@ -271,7 +271,7 @@ const Ut={phracon:1010,emveretarcon:1011,oridecon:984,elunium:985,enrichedOridec
 function B_(a){
   const item=Ae[a.itemId];
   if(!item||item.starter)return {atk:0,matk:0,def:0};
-  const tier=Math.min(dk[dk.length-1].tier,En(a)+(Du(a.itemId)?1:0));
+  const tier=Math.min(Math.max(4,En(a)),En(a)+(Du(a.itemId)?1:0));
   return equipmentBaseStats(item,tier,a.quality??0);
 }
 function kn(a,e=a.refine??0){const t=B_(a),s=ed(e);return{atk:Math.round(t.atk*s),matk:Math.round(t.matk*s),def:Math.round(t.def*s*10)/10}}function au(a){return R5(a)}function ed(a){return 1+P_.slice(0,Math.max(0,Math.min(zs,a??0))).reduce((e,t)=>e+t,0)}function Ri(a){var t;const e=ed(a.refine);return[...((t=Ae[a.itemId])==null?void 0:t.bonuses)??[],...ng(a.itemId,En(a)),...Vv(a.affixes)].map(s=>vL(s,e))}function ea(a){const e=to(a.itemId,vh(a.affixes));return a.refine?`+${a.refine} ${e}`:e}function D_(a){const e=a.refine??0;if(!au(Ae[a.itemId])||e>=zs)return!1;const t=Math.random()*100<ic(e+1);return t&&(a.refine=e+1),t}const bw="ro-survivors.pets.v1",Fo=[];function Ft(a,e,t,s,n,o){Fo.push({id:a,egg:e,acc:t,bonuses:s,from:n,...o})}Ft("poring",9001,10013,[eg(3),ar(.01)]);Ft("lunatic",9004,10007,[ar(.02),wh(.02)]);Ft("drops",9002,10013,[wh(.04)]);Ft("picky",9005,10012,[sg(2),wh(.02)]);Ft("savage_babe",9009,10015,[ag(2),Zf(40)]);Ft("baby_desert_wolf",9010,10003,[dl(2),Uv(.02)]);Ft("rocker",9011,10014,[Gv(.5),Zf(25)]);Ft("familiar",9138,10031,[dl(3)]);Ft("mastering",9069,void 0,[eg(4),ar(.02),Wv(.02)],"poring");Ft("whisper",9045,10027,[Wv(.05)]);Ft("spore",9012,10017,[tg(3)]);Ft("poison_spore",9013,10017,[sg(2),dl(2)]);Ft("poporing",9003,10013,[eg(2),Hv(.03)]);Ft("smokie",9015,10019,[Kv(2),Wv(.02)]);Ft("dokebi",9019,10005,[dl(2),kL(.03)]);Ft("nine_tail",9095,10040,[ar(.02),tg(2)]);Ft("willow",9103,10023,[dl(3)]);Ft("angeling",9088,void 0,[xL(.05),SL(.15)],"mastering");Ft("munak",9018,10008,[ML(2),dl(2)]);Ft("bon_gun",9025,10020,[ag(3),Zf(20)]);Ft("sohee",9020,10016,[sg(2),tg(2)]);Ft("hyegun",9093,void 0,[ag(4),Hv(.04)],"bon_gun");Ft("cat_o_nine_tail",9096,void 0,[ar(.04),Gv(.6)],"nine_tail");Ft("moonlight",9112,void 0,[ar(.04),$L(.6),SE(.03)]);Ft("petite",9022,10011,[Kv(2),Uv(.02)]);Ft("goblin_leader",9046,10028,[wh(.05)]);Ft("dark_snake_lord",9148,void 0,[wh(.04),ar(.03),SE(.03)],void 0,{secret:!0,scale:.55});
@@ -2934,6 +2934,7 @@ tick(e){var t;hm(this.runCtx);const pyramidX=this.player.x,pyramidY=this.player.
       this.events.onAnnounce("★ " + d("¡{name} ha aparecido!", { name: d(Xe[rareMob.id].name) }));
     }
   }
+  this.stageTick?.();
   // A horde can coincide with the 6:00 wave. Keep both MVP names visible.
   if (labPair) announceBiolabPair(this, labPair[0].def.id);
   if(this.bossArena&&!this.script.keepWaves||this.spawnHold||this.time<this.lullUntil)return;const i=this.enemies.reduce((h,m)=>h+(m.dead?0:1),0),r=this.waveTime<rM&&!this.script.arena&&!this.script.fullStart?lM+(1-lM)*(this.waveTime/rM):1,l=this.difficulty.count*((this.raid?.scale??this.coop?.partyScale())?.count??1);const escortElapsed=this.glastStory?.phase==="escort" ? this.time-(this.glastStory.escortDeadline-180) : Infinity;
@@ -3538,7 +3539,7 @@ void main() {
 }`;let $s=null,ct=null,v0=!1,w0=0;const Er={};function yG(){if(ct)return!0;if(v0)return!1;$s=document.createElement("canvas"),$s.className="spec-nova",ct=$s.getContext("webgl",{premultipliedAlpha:!0,antialias:!1,alpha:!0});const a=ct==null?void 0:ct.createProgram();if(!ct||!a)return!(v0=!0);for(const[t,s]of[[ct.VERTEX_SHADER,fG],[ct.FRAGMENT_SHADER,gG]]){const n=ct.createShader(t);if(ct.shaderSource(n,s),ct.compileShader(n),!ct.getShaderParameter(n,ct.COMPILE_STATUS))return console.warn("specfx:",ct.getShaderInfoLog(n)),ct=null,!(v0=!0);ct.attachShader(a,n)}ct.linkProgram(a),ct.useProgram(a),ct.bindBuffer(ct.ARRAY_BUFFER,ct.createBuffer()),ct.bufferData(ct.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),ct.STATIC_DRAW);const e=ct.getAttribLocation(a,"a");ct.enableVertexAttribArray(e),ct.vertexAttribPointer(e,2,ct.FLOAT,!1,0,0);for(const t of["uRes","uBox","uC","uT","uS","uMaxR"])Er[t]=ct.getUniformLocation(a,t);return ct.clearColor(0,0,0,0),!0}function bG(){return Be.fxQuality!=="low"&&yG()}function vG(a,e){return(1-Math.cbrt(Math.max(0,1-a/e)))*(RA/1e3)}function wG(a,e,t,s){const n=bG(),o=a.getBoundingClientRect(),i=e.getBoundingClientRect(),r=Math.hypot(Math.max(t,o.width-t),Math.max(s,o.height-s))*1.12;if(!n||!ct||!$s)return r;const ui=Xi(),l=tt?1:Math.min(window.devicePixelRatio||1,1.5),c=o.width+2*hi,u=o.height+2*hi;$s.width=Math.round(c*l),$s.height=Math.round(u*l),$s.style.cssText=`left:${(o.left-i.left-hi)/ui+e.scrollLeft}px;top:${(o.top-i.top-hi)/ui+e.scrollTop}px;width:${c/ui}px;height:${u/ui}px`,e.appendChild($s),ct.viewport(0,0,$s.width,$s.height),ct.uniform2f(Er.uRes,$s.width,$s.height),ct.uniform4f(Er.uBox,(hi+o.width/2)*l,(hi+o.height/2)*l,o.width/2*l,o.height/2*l),ct.uniform2f(Er.uC,(hi+t)*l,(hi+s)*l),ct.uniform1f(Er.uS,l),ct.uniform1f(Er.uMaxR,r*l),cancelAnimationFrame(w0);const h=ct,m=$s,f=performance.now(),g=y=>{const p=(y-f)/RA;if(p>=1||!m.isConnected||!a.isConnected){m.remove();return}h.uniform1f(Er.uT,p),h.clear(h.COLOR_BUFFER_BIT),h.drawArrays(h.TRIANGLE_STRIP,0,4),w0=requestAnimationFrame(g)};return w0=requestAnimationFrame(g),r}const va=a=>document.getElementById(a),jo=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),kG=a=>`${Math.floor(a/60)}:${String(a%60).padStart(2,"0")}`,Fd=new Map;function menuImage(url){return re.entryMedia?.menuImage(url) ?? url}
 function menuCard(id){return menuImage(Ca(id))}
 // CSS backgrounds inherit the stylesheet's base URL. Resolve unpacked art against the game page.
-function menuBanner(id){return new URL(menuImage("assets/stages/"+id+".jpg"),document.baseURI).href}
+function menuBanner(id){return new URL(menuImage("assets/stages/"+(We.find(stage=>stage.id===id)?.banner??id)+".jpg"),document.baseURI).href}
 function Tt(a,e=1){var i;const t=`${a}@${e}`;let s=Fd.get(t);if(s!==void 0)return s;s="";const n=re.sheetInfo(((i=Xe[a])==null?void 0:i.sprite)??a);if(!n)return Fd.set(t,s),s;const o=n.action("idle").dirs[0][0],preview=re.entryMedia?.portraitImage(n.id);if(preview)s=JM(preview,{x:0,y:0,width:o.frame.width,height:o.frame.height},e);else if(n.loaded&&!HE(o.source))s=JM(o.source.resource,o.frame,e);else if(n.url){const r=`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><desc>${t}</desc></svg>`)}`,finish=c=>{Fd.set(t,c);for(const u of Array.from(document.images))u.getAttribute("src")===r&&(u.src=c)};loadPortrait(re.entryMedia,n,o.frame,e,JM,finish,()=>Fd.delete(t));s=r}return Fd.set(t,s),s}function JM(a,e,t){try{const{x:s,y:n,width:o,height:i}=e,r=document.createElement("canvas");r.width=Math.round(o*t),r.height=Math.round(i*t);const l=r.getContext("2d");return l.imageSmoothingEnabled=!1,l.drawImage(a,s,n,o,i,0,0,r.width,r.height),r.toDataURL()}catch{return""}}const uu=a=>d(Xe[a]?.name??a);function QM(a){if(!a.secret)return{badge:"",pill:""};if(!dC(a.secret.job)){const n=d("Esconde un desbloqueo secreto");return{badge:`<span class="stg-secret" title="${n}">?</span>`,pill:`<span class="stg-banner-secret" title="${n}">? ${d("Secreto")}</span>`}}const e=_e(a.secret.job),t=`<img src="${re.icons.get(we[e.start].icon)}" alt="">`,s=d("Secreto descubierto: {job} desbloqueado",{job:e.name});return{badge:`<span class="stg-secret found" title="${s}">${t}</span>`,pill:`<span class="stg-banner-secret found" title="${s}">${t}${d("{job} desbloqueado",{job:e.name})}</span>`}}function xG(a){const e=[a.mvp.id,...a.minis.map(n=>n.id)],t=[...new Set(e.flatMap(n=>(qi[n]??[]).slice().sort((o,i)=>i.rate-o.rate).map(o=>o.id)))],s=e.map(n=>dg[n]).filter(n=>!!n);return{gear:t,cards:s}}
 // Difficulty is picked after the stage. Show both solo defaults before
 // slider, stronger-boss and party multipliers are applied.
@@ -3662,7 +3663,9 @@ function rememberPickerChoice(character, field, id) {
 // omits stages from the display order.
 function expeditionPages(only) {
   const pages = [[]];
+  let chapterPage;
   for (const stage of stageMenu) {
+    if (stage.page && stage.page !== chapterPage) { chapterPage = stage.page; pages.push([]); }
     if (only ? only.has(stage.id) : !stage.season) pages.at(-1).push(We.indexOf(stage));
     if (stage.id === "goblin_throne") pages.push([]);
   }
@@ -3711,6 +3714,7 @@ function EG(a,e,t){
     button.type = "button";
     button.className = "ro-btn";
     button.textContent = S(`Cap. ${num}`, `Ch. ${num}`, `第 ${num} 章`, `Cap. ${num}`, `第${num}章`);
+    if (We[indices[0]].pageLabel) button.textContent = We[indices[0]].pageLabel;
     button.title = indices.length === 1 ? We[indices[0]].name : `${We[indices[0]].name} – ${We[indices.at(-1)].name}`;
     button.setAttribute("aria-controls", "stg-list");
     button.onclick = () => selectStage(selections[page]);
@@ -9999,6 +10003,23 @@ function mountTownExtensions(map, characterId) {
   leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, usePlaza });
 }
 
+// Extra expeditions and monsters live in extensions/content/stages (see its README).
+// A failure there leaves the original game untouched.
+let stageContent = null;
+async function installStageContent() {
+  if (!isStandaloneGame() || new URLSearchParams(location.search).getAll("nomod").includes("stages")) return;
+  try {
+    const { installStages } = await import("../extensions/content/stages/index.js");
+    stageContent = await installStages({
+      stages: We, menu: stageMenu, stageInfo: sn, scripts: pt, monsters: Xe, traits: jr, trait: te, skillsOf: Ec, drops: qi, cards: dg,
+      sprites: re.manifest.sprites, Gloom: Pp, text: (en, zh) => S(en, en, zh, en, en), summoned: run => Dh.get(run),
+      allowParty(ids) { allowPartyStages(ids); for (const id of ids) standalonePartyStages.add(id); },
+      skills: { K, charge: Qa, cone: aa, burst: ba, leap: Na, barrage: Za, summon: Vt, repeat: es, blink: wp, rings: Fy, spokes: D2, poison: O2,
+        fire: kp, spray: uO, burrow: (...args) => hr(xp(...args)), lanes: lz, gap: rz, chain: dz, pillars: glz, meteor: bossMeteorStorm },
+    });
+  } catch (error) { console.error("[stages] Extra expeditions disabled", error); }
+}
+
 function isStandaloneGame() {
   return document.documentElement.dataset.gameMode === "standalone" ||
     location.hostname === "127.0.0.1";
@@ -10521,6 +10542,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
       () => location.reload());
     return;
   }
+  await installStageContent();
   try {
     await loadLocalExtensions({ stages: pt, sprites: re.manifest.sprites, definitions: Xe, drops: qi, equipment: Ae });
   } catch (error) {
@@ -11175,6 +11197,7 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
     if (glastExpedition && hasGlastAdvancement(a)) W.charExp.jobCap = Wi(a);}if(OR(s,a.job),W.perksLeft=c?{reroll:0,reroll_card:0,banish:0,banish_up:0,focus:0,revive:0}:_I(),W.perksMax={...W.perksLeft},W.jobLabel=Ju(a),yt=new J6(W,a.name,M),n?Ot=createStandaloneCoop(W,a,n):!c&&!a.dev&&a.id!=="dev"&&Uc()&&(mu=new HG(Ac(),()=>({name:a.name,look:Yf(a),stage:s,secs:(W==null?void 0:W.time)??0}))),c||W.setDifficulty(showBiolabStory?{...An,easy:1}:m.story?An:t),!c&&!m.story?oW(e?.difficulty?.pace??W.difficulty.pace??1):W1(),W.storyRewards=()=>R3(a,s),e?W.restore(e):W.openingDue=!c&&!m.story&&!W.script.arena,showGlastStory && (W.glastStory = new GlastHeimStory(W, { snapshot: e, character: a, assets: glastActors })),
     showBiolabStory && (W.story = new BiolabStory(W, { ...labActors, palace })),
     e&&W.serverDrops&&(W.runLoot=[],W.runCards=[],W.runEggs=[]),e&&Ot&&W.dropHostedWorld(),e&&W.dropCap&&!W.onDrop&&(W.onDrop=Qx),i&&(W.replayMoves=i.moves??q1(i.runs??[]),W.endless&&(W.endless.scripted=i.picks??[]),W.endless&&i.autoPicks&&(W.endless.autoPicks=!0)),i&&!ec){const T=performance.now();for(let N=0;W.ticks<i.ticks&&N<i.ticks*2;N++)W.tick(Is.STEP);const q=W.stateHash(),j=i.checks.findIndex((N,D)=>W.checks[D]!==N);bE={ok:q===i.hash,hash:q,expected:i.hash,ticks:W.ticks,ms:Math.round(performance.now()-T),firstBadCheck:j<0?-1:(j+1)*$1},console.info("[replay]",bE)}
+  stageContent?.enter(W);
   if (standalone && !i) {
     const game = W;
     leaveBattleExtensions = extensions.mount("battle", {
