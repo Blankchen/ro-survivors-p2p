@@ -43,31 +43,32 @@ test("finished jobs: every talent works, is named in Chinese and has a descripti
   }
 });
 
-const rules = { level: 99, cap: c => c.advancedJob ? 100 : 50, promotions: job => job === "swordsman" ? ["knight", "crusader"] : [] };
-
-test("a third job starts at full level and only fits its own second job", () => {
-  assert.equal(jobs.changeToThird({ ...knight(), job: "wizard" }, rune), false);
+test("changing job needs the capped second job and the stage", () => {
+  for (const change of [{ jobLevel: 99 }, { stagesCleared: [] }, { advancedJob: undefined }, { job: "wizard" }]) {
+    const c = { ...knight(), ...change };
+    assert.equal(jobs.changeToThird(c, rune, adapter), false);
+    assert.equal(c.thirdJob, undefined);
+  }
   const c = knight();
-  assert.equal(jobs.changeToThird(c, rune), true);
-  assert.deepEqual([jobs.thirdState(c).level, jobs.thirdState(c).points], [jobs.LEVEL_CAP, jobs.LEVEL_CAP]);
-  assert.equal(jobs.changeToThird(c, rune), false);
+  assert.equal(jobs.changeToThird(c, rune, adapter), true);
+  assert.equal(jobs.thirdState(c).level, 1);
+  assert.equal(c.job, "knight");
+  assert.equal(jobs.changeToThird(c, rune, adapter), false);
 });
 
-test("old characters are raised to full level and lose nothing", () => {
-  const old = { job: "knight", look: { gender: "m" }, level: 34, exp: 500, jobLevel: 21, jobExp: 9, talents: { a: 3 }, stagesCleared: ["prt_castle"], cards: { 4001: 2 }, equipped: { weapon: "w" } };
-  const c = jobs.maxOut(structuredClone(old), rules);
-  assert.deepEqual([c.level, c.exp, c.jobLevel, c.jobExp, c.advancedJob, c.thirdJob.id], [99, 0, 100, 0, "lord_knight", "rune_knight"]);
-  for (const key of ["job", "talents", "stagesCleared", "cards", "equipped"]) assert.deepEqual(c[key], old[key], key);
-  assert.deepEqual(jobs.maxOut(structuredClone(c), rules), c, "again changes nothing");
-  // 還沒選二轉的角色只補等級，職業留給玩家選。
-  const novice = jobs.maxOut({ job: "swordsman", level: 3 }, rules);
-  assert.deepEqual([novice.level, novice.jobLevel, novice.thirdJob], [99, 50, undefined]);
-  assert.deepEqual(jobs.thirdChoices(novice, rules.promotions).map(d => d.id), ["rune_knight", "royal_guard", "super_novice"]);
+test("characters that were already raised to full level keep it, and older specialization saves keep their points", () => {
+  const full = { ...knight(), thirdJob: { id: "rune_knight", level: 70, talents: { "rune_knight.0.p0": 1 } } };
+  assert.deepEqual([jobs.thirdState(full).level, jobs.thirdState(full).points], [70, 69]);
+  const older = { ...knight(), thirdJob: { id: "rune_knight", level: 12, exp: 34, spec: 1, talents: { "rune_knight.1.p0": 2 } } };
+  assert.deepEqual([jobs.thirdState(older).level, jobs.thirdState(older).exp, jobs.thirdState(older).spent], [12, 34, 2]);
+  jobs.addTalent(older, node(0, "p0"), 1);
+  assert.deepEqual([older.thirdJob.level, older.thirdJob.exp], [12, 34], "spending a point keeps level and progress");
 });
 
 test("talents mix across the trees, follow rows, requirements and exclusive paths, and can be reset", () => {
   const c = knight();
-  jobs.changeToThird(c, rune);
+  jobs.changeToThird(c, rune, adapter);
+  c.thirdJob.level = jobs.LEVEL_CAP;
   assert.equal(jobs.addTalent(c, node(0, "s1a1"), 1), false, "row closed");
   jobs.addTalent(c, node(0, "s1"), 1);
   for (let i = 0; i < 5; i++) jobs.addTalent(c, node(0, "p0"), 1);
@@ -96,4 +97,22 @@ test("edited saves keep only legal points and old saves are untouched", () => {
   assert.equal(jobs.thirdState(knight()), null);
   assert.equal(jobs.thirdState({ ...knight(), thirdJob: { id: "nope" } }), null);
   assert.equal(jobs.thirdState({ ...c, job: "wizard" }), null);
+});
+
+test("base experience grows with the monster level so levels follow the stages", () => {
+  assert.equal(jobs.basePace(1), 1);
+  assert.equal(jobs.basePace(10), 1, "the first stages are unchanged");
+  for (let level = 20; level < 99; level++) assert.ok(jobs.basePace(level + 1) > jobs.basePace(level));
+  // 一場約給「怪物等級 × 1200」的原始經驗：同級打一場升不到 3 級，也不會低於 0.5 級。
+  const need = level => 30 * level * level * 1.07 ** level;
+  for (let level = 20; level < 99; level++) { const gained = 1200 * level * jobs.basePace(level) / need(level); assert.ok(gained > 0.5 && gained < 3, `${level}: ${gained}`); }
+});
+
+test("job experience raises the third job up to its cap", () => {
+  const c = knight();
+  jobs.changeToThird(c, rune, adapter);
+  assert.equal(jobs.gainThirdExp(c, 250, () => 100), 2);
+  assert.equal(c.thirdJob.exp, 50);
+  jobs.gainThirdExp(c, 1e6, () => 100);
+  assert.deepEqual([c.thirdJob.level, c.thirdJob.exp], [jobs.LEVEL_CAP, 0]);
 });

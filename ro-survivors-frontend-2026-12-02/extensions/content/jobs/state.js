@@ -1,12 +1,14 @@
 // 三轉的資料與規則。不碰畫面、不匯入遊戲主程式，所以單元測試可以直接載入。
 //
 // 三轉疊在原本的角色上：character.job 與 advancedJob 都不變，另外存一格
-//   character.thirdJob = { id, level, talents }
-// 角色一律滿等：等級不用練，70 點天賦一開始就能用，三個分支可以混搭，隨時免費重置。
+//   character.thirdJob = { id, level, exp, talents }
+// 通過指定關卡並練滿 Job 才能轉職，之後靠 Job 經驗升級，每級 1 點天賦；三個分支可以混搭，隨時免費重置。
 // 裝備限制、圖集、存檔驗證與連線協定因此照舊可用，沒有這一格的舊存檔也不受影響。
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
+// 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
+export const DEFAULT_STAGE = "geffen_dungeon";
 
 const defs = new Map(), nodes = new Map();
 export const thirdDefs = defs;
@@ -17,7 +19,7 @@ export const isThirdSkill = id => typeof id === "string" && id.startsWith(SKILL_
 export function defineJob(id, data, layout, module = {}) {
   const names = module.talents ?? [];
   const def = {
-    id, zh: data.zh, en: data.en, from: data.from, hp: 0, ready: !!module.skills,
+    id, zh: data.zh, en: data.en, from: data.from, stage: DEFAULT_STAGE, hp: 0, ready: !!module.skills,
     ...module.requires, outfit: module.outfit, names: module.names, grants: module.grants ?? [], hooks: module.hooks ?? {},
     skills: new Map(), branches: [], nodes: [],
   };
@@ -59,14 +61,15 @@ export function registerJob(def) {
 /** 這個角色的職業可以走的三轉（只列已完成的）。 */
 export const thirdOptions = character => [...defs.values()].filter(def => def.ready && def.from.includes(character?.job));
 
-/** 已轉職時回傳 { def, level, talents, spent, points }，否則 null。資料一律重新驗證。 */
+/** 已轉職時回傳 { def, level, exp, talents, spent, points }，否則 null。資料一律重新驗證。 */
 export function thirdState(character) {
   const saved = character?.thirdJob;
   if (!saved || typeof saved !== "object" || typeof saved.id !== "string") return null;
   const def = defs.get(saved.id);
   if (!def?.ready || !def.from.includes(character.job) || character.warTalentIds) return null;
-  const level = LEVEL_CAP, talents = cleanTalents(def, level, saved.talents), spent = total(talents);
-  return { def, level, talents, spent, points: level - spent };
+  const level = Number.isInteger(saved.level) ? Math.max(1, Math.min(LEVEL_CAP, saved.level)) : 1;
+  const talents = cleanTalents(def, level, saved.talents), spent = total(talents);
+  return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: level - spent };
 }
 
 const total = talents => Object.values(talents).reduce((sum, rank) => sum + rank, 0);
@@ -105,45 +108,39 @@ function cleanTalents(def, level, saved) {
   return kept;
 }
 
-export function changeToThird(character, def) {
-  if (thirdState(character) || !def?.ready || !def.from.includes(character.job)) return false;
-  character.thirdJob = { id: def.id, level: LEVEL_CAP, talents: {} };
+/** 轉職條件。adapter 提供 { cap(character), stageName(id) }。 */
+export function thirdRequirements(character, def, adapter) {
+  const cap = def.jobLevel ?? adapter.cap(character), stage = def.stage;
+  const list = [
+    { zh: `${"Job"} Lv ${cap}`, en: `Job Lv ${cap}`, met: (character.jobLevel ?? 1) >= cap },
+    { zh: `通過 ${adapter.stageName(stage)}`, en: `Clear ${adapter.stageName(stage)}`, met: (character.stagesCleared ?? []).includes(stage) },
+  ];
+  // 有進階二轉的職業要先走完，否則 Job 上限停在 50。
+  const step = glastAdvancement(character);
+  if (step) list.unshift({ zh: `完成進階二轉「${step.zh}」`, en: `Become ${step.en}`, met: hasGlastAdvancement(character) });
+  return list;
+}
+
+export function changeToThird(character, def, adapter) {
+  if (thirdState(character) || !def.ready || !def.from.includes(character.job)) return false;
+  if (!thirdRequirements(character, def, adapter).every(r => r.met)) return false;
+  character.thirdJob = { id: def.id, level: 1, exp: 0, talents: {} };
   return true;
 }
 
-/**
- * 把角色補成滿等三轉；裝備、卡片、關卡進度與已經點好的天賦都不動。
- * rules：{ level: Base 上限, cap(character): Job 上限, promotions(job): 可選的二轉 }。
- * 還沒選二轉的一轉角色只補等級，由玩家在天賦頁選職業。
- */
-export function maxOut(character, { level, cap, promotions }) {
-  if (character.dev || character.warTalentIds) return character;
-  character.level = level;
-  character.exp = 0;
-  if (!thirdState(character) && !promotions(character.job).length) changeToThird(character, thirdOptions(character)[0]);
-  const step = glastAdvancement(character);
-  if (step && !hasGlastAdvancement(character)) character.advancedJob = step.id;
-  character.jobLevel = cap(character);
-  character.jobExp = 0;
-  return character;
-}
-
-/** 建角與轉職時可選的三轉：現在的職業能走的，加上它的二轉能走的。 */
-export const thirdChoices = (character, promotions) => [
-  ...promotions(character.job).flatMap(job => thirdOptions({ job })), ...thirdOptions(character)];
-
-const edit = (character, talents) => {
-  character.thirdJob = { id: character.thirdJob.id, level: LEVEL_CAP, talents };
+const edit = (character, change) => {
+  const { def, level, exp, talents } = thirdState(character);
+  character.thirdJob = { id: def.id, level, exp, talents, ...change };
 };
 export function addTalent(character, node, delta) {
   const state = thirdState(character);
   if (!state || !(delta > 0 ? canAdd(state, node) : canRemove(state, node))) return false;
   const talents = { ...state.talents, [node.id]: (state.talents[node.id] ?? 0) + Math.sign(delta) };
   if (!talents[node.id]) delete talents[node.id];
-  edit(character, talents);
+  edit(character, { talents });
   return true;
 }
-export const resetTalents = character => thirdState(character) && edit(character, {});
+export const resetTalents = character => thirdState(character) && edit(character, { talents: {} });
 
 /** 一鍵配點：把剩下的點數優先給指定分支的兩招、終極天賦與傷害，已經點的不動。 */
 export function recommend(character, branch) {
@@ -157,6 +154,26 @@ export function recommend(character, branch) {
     while (order.some(n => addTalent(character, n, 1))) changed = true;
   }
   return changed;
+}
+
+// ───── 經驗 ─────
+
+/**
+ * Base 經驗依怪物等級放大：原本後期一級要刷上百場，等級跟不上關卡；放大後每張圖約 3～6 場就追上怪物等級。
+ * 超過怪物等級後仍照原規則每級減半，所以等級由打到哪一關決定，不能停在舊關卡練滿。
+ */
+export const basePace = monster => Math.max(1, 0.03 * monster * 1.07 ** monster);
+/** Job 經驗的等級差寬限：Base 超過怪物 8 級以內不扣，職業等級才不會被追得快的 Base 拖住。 */
+export const JOB_GAP = 8;
+
+/** 原職業 Job 滿級後，整場的 Job 經驗改給三轉。曲線與進階二轉的 Job 31～100 級相同。 */
+export function gainThirdExp(character, gained, expNeeded) {
+  const state = thirdState(character);
+  if (!state || !(gained > 0) || state.level >= LEVEL_CAP) return 0;
+  let { level, exp } = state;
+  for (exp += gained; level < LEVEL_CAP && exp >= expNeeded(level + 30);) exp -= expNeeded(level++ + 30);
+  edit(character, { level, exp: level >= LEVEL_CAP ? 0 : Math.floor(exp) });
+  return level - state.level;
 }
 
 // ───── 外觀 ─────

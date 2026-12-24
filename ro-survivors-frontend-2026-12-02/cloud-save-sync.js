@@ -63,5 +63,5 @@ export function reconcileProgress({owner, base, local, cloud, hasLocal, legacy =
   return "restore";
 }
 
-/** 全員滿等後，等級分不出兩份存檔的新舊；累計擊倒每場都會增加。 */
+/** 滿等後，等級分不出兩份存檔的新舊；累計擊倒每場都會增加。 */
 export const totalKills = characters => characters.reduce((sum, character) => sum + (character.record?.totalKills ?? 0), 0);

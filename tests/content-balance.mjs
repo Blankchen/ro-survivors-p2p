@@ -1,5 +1,6 @@
 // 全部關卡共用的難度試算，可以用真的三轉角色（--third=warlock --branch=0，等級 70 滿配點）。量法沿用第五章的試算腳本：讓同階裝備滿配的進階二轉角色由簡單的閃避腳本操作，跑完整場 720 秒。
 //   node tests/content-balance.mjs c5_rift --third=warlock [--branch=0] [--job=wizard] [--tier=7] [--refine=7]
+//   --packs=off 關掉「怪少而強」、--still 站著不動，用來比較走位有沒有用
 //死亡會原地補滿並計次；這是比較各關難度的量尺，不是斷言測試，腳本不喝水、走位也比真人差。
 import { readFile } from "node:fs/promises";
 import { openStageLab } from "./helpers/stage-lab.mjs";
@@ -8,7 +9,7 @@ const args = process.argv.slice(2), option = (name, fallback) => args.find(a => 
 const job = option("job", "knight"), power = Number(option("power", 1)), stages = args.filter(a => !a.startsWith("--"));
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, still }) => {
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
   const stage = We.find(s => s.id === stageId), at = We.indexOf(stage);
   const c = { ...OI(job, true), id: "bal", slot: 0, name: "Bal", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Date.now(),
@@ -22,7 +23,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
   if (def) {
     if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(third + "：轉職條件不符");
-
+    c.thirdJob.level = thirdJobs.LEVEL_CAP;
     const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? 3 : 4;
     const order = def.branches[branch].nodes.filter(n => !n.path || n.path[2] === "b").sort((a, b) => weight(a) - weight(b) || a.row - b.row);
     while (order.some(n => thirdJobs.addTalent(c, n, 1)));
@@ -38,6 +39,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   await Zi(st("bal"), undefined, { ...An, bank: 0 }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop();
+  if (packs === "off") g.monsterMerge = undefined; // 比較「怪少而強」前後
   let offer = null; g.events.onLevelUp = cards => { offer = cards; };
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
   const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
@@ -85,6 +87,11 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     }
     g.touchMove.x = move[0]; g.touchMove.y = move[1];
   };
+  // 每種怪物等級給的原始經驗（還沒套等級差），用來推算升級要幾場。
+  out.exp = {}; const gain = g.charExp.kill;
+  g.charExp.kill = function (level, amount) { out.exp[level] = (out.exp[level] ?? 0) + amount; return gain.call(this, level, amount); };
+  const alive = [], money = { zeny: 0, gear: 0, card: 0 }, take = g.collect;
+  g.collect = function (item, ...rest) { if (item.kind === "zeny") money.zeny += item.value; else if (item.kind === "loot") money.gear++; else if (item.kind === "card") money.card++; return take.call(this, item, ...rest); };
   const seen = new Map(), started = performance.now(); let minute = 0, last = 0;
   for (let i = 0; i < 60 * 900; i++) {
     if (W !== g || g.closeAt >= 0 || g.time > 720) break;
@@ -93,15 +100,17 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
       if (g.pendingLevelUps > 0) { g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); out.picks = (out.picks ?? 0) + 1; } else g.state = "playing";
     } else if (g.state !== "playing") g.state = "playing";
     if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
-    if ((think -= 1) <= 0) { think = 6; steer(); }
+    if ((think -= 1) <= 0) { think = 6; if (!still) steer(); }
     g.step(1 / 60);
+    if (i % 60 === 0) { const n = g.enemies.filter(e => !e.dead).length; out.mobs = Math.max(out.mobs ?? 0, n); alive.push(n); out.items = Math.max(out.items ?? 0, g.pickups.length); }
     for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, 1); out.bosses[b.def.id] = { at: Math.round(g.time), hp: b.maxHp }; }
     for (const b of seen.keys()) if (b.dead && seen.get(b)) { seen.set(b, 0); const o = out.bosses[b.def.id]; o.took = Math.round(g.time - o.at); }
     if (Math.floor(g.time / 120) > minute) { minute++; out.minute.push(Math.round(((g.dealt ?? 0) - last) / 120)); last = g.dealt ?? 0; }
     if (i % 120 === 0) await new Promise(r => setTimeout(r));
     if (performance.now() - started > 195000) { out.timeout = true; break; }
   }
-  out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
+  out.jobCap = g.charExp.jobCap; out.jobMult = g.charExp.jobMult; out.baseMult = g.charExp.baseMult; out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
+  out.mobsAvg = Math.round(alive.reduce((a, n) => a + n, 0) / Math.max(1, alive.length)); out.found = money;
   out.skills = g.weapons.map(w => w.id);
   out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
   out.lostPct = Math.round(out.lost / out.maxHp * 100); delete out.lost;
@@ -112,7 +121,7 @@ const { stages: all } = JSON.parse(await readFile(new URL("../ro-survivors-front
 const lab = await openStageLab({ hook });
 try {
   for (const id of stages) {
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), ilvl: Number(option("ilvl", 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), still: args.includes("--still"), ilvl: Number(option("ilvl", 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
     console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }

@@ -20,22 +20,34 @@ try {
   };
 
   if (!process.argv.includes("party")) {
-  // ── 還沒選二轉的舊角色：等級已補滿，在天賦頁選職業 ──
-  await page.evaluate(() => { const c = jobsLab.hero("rune_knight"); delete c.advancedJob; delete c.spec; delete c.secondarySpec; Object.assign(c, { job: "swordsman", level: 12, jobLevel: 8, talents: {}, stagesCleared: ["payon_cave"] }); return jobsLab.enter(c); });
-  assert.deepEqual(await page.evaluate(() => { const c = jobsLab.read(); return [c.level > 90, c.jobLevel, "thirdJob" in c, c.stagesCleared]; }), [true, 50, false, ["payon_cave"]]);
+  // ── 條件不足不能轉職，符合後由騎士轉成盧恩騎士 ──
+  await page.evaluate(() => { const c = jobsLab.hero("rune_knight"); c.stagesCleared = ["prt_castle", "glast_heim"]; return jobsLab.enter(c); });
   await talents();
   await page.click(".third-tab");
-  assert.equal(await page.locator(".third-change:not([disabled])").count(), 3, "rune knight, royal guard and super novice");
-  await lab.shot(page, "jobs-ui-1-choose");
-  await page.locator(".third-offer").filter({ hasText: "盧恩騎士" }).locator(".third-change").click();
+  assert.equal(await page.locator(".third-change").isDisabled(), true);
+  assert.equal(await page.locator(".third-needs li:not(.met)").count(), 1);
+  await lab.shot(page, "jobs-ui-1-locked");
+  const old = await page.evaluate(() => { const c = jobsLab.read(); c.stagesCleared.push("geffen_dungeon"); jobsLab.save(c); return { name: jobsLab.name(c), third: "thirdJob" in c }; });
+  assert.deepEqual(old, { name: "騎士領主", third: false });
+  await page.reload();
+  await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled);
+  assert.equal(await page.evaluate(() => jobsLab.name(jobsLab.read())), "騎士領主", "a save without the new field loads as before");
+  await page.evaluate(() => jobsLab.enter(jobsLab.read()));
+  await talents();
+  await page.click(".third-tab");
+  await page.click(".third-change");
   await yes(page);
   await page.locator(".third-head").waitFor();
   assert.match(await page.innerText("#cp-title"), /盧恩騎士/);
-  assert.match(await page.innerText(".third-head"), /Lv 70\/70/);
-  say("an old swordsman kept the stage progress and became a full level rune knight");
+  assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
+  say("a knight became a rune knight in the character panel");
 
   // 一轉直接轉三轉的角色，城堡結局不能再把他轉成二轉。
   assert.deepEqual(await page.evaluate(() => [{}, { thirdJob: { id: "super_novice" } }].map(x => jobsLab.awaitsPromotion({ job: "swordsman", ...x }, "prt_castle"))), [true, false]);
+
+  await page.evaluate(() => { const c = jobsLab.read(); c.thirdJob.level = 70; jobsLab.save(c); return jobsLab.enter(c); });
+  await talents();
+  await page.click(".third-tab");
 
   // ── 配點 ──
   const at = key => page.locator(`.talent[data-t="rune_knight.0.${key}"]`);
@@ -122,7 +134,7 @@ try {
   await page.click("#npc-options button:first-of-type");
   await lab.shot(page, "jobs-ui-3-select");
   assert.match(await page.innerText("#charselect"), /盧恩騎士/);
-  say("export and import kept the job and talents");
+  say("export and import kept the job, level and talents");
 
   }
 

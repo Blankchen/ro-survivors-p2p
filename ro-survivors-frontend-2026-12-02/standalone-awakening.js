@@ -23,7 +23,7 @@ export const isAwakeningJob = job => AWAKENING_JOBS.includes(job);
 
 export function isAwakened(character) {
   return !!character && isAwakeningJob(character.job) && !character.promotion
-    // 三轉角色一建立就是滿等，不必先通關城堡。
+    // 早先的版本建角就是滿等三轉，沒有通關紀錄；這些角色維持原樣。
     && (!!character.thirdJob || (character.stagesCleared ?? []).includes(AWAKENING.stage));
 }
 

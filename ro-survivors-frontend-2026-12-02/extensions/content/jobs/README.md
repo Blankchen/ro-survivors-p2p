@@ -1,6 +1,6 @@
 # 三轉職業
 
-三轉疊在原本的角色上：`character.job`、`advancedJob` 不變，另存 `character.thirdJob = { id, level, exp, spec, talents }`。
+三轉疊在原本的角色上：`character.job`、`advancedJob` 不變，另存 `character.thirdJob = { id, level, exp, talents }`。
 每個職業只有一個檔案 `<job>.js`，**新增職業不必改任何共用檔**。名稱、分支、技能清單、圖示、93 個天賦節點都在 `../data/jobs.json`
 （由 `HANS_DATA=<資料夾> node scripts/wiki/jobs.mjs` 產生，不要手改）。
 
