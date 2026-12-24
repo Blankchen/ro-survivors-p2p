@@ -195,6 +195,63 @@ scenario("mesh: battle packets still arrive while nobody has noticed that the ro
   net.end();
 });
 
+const received = n => n.battle.loot.map(d => d.id).sort();
+const ids = (...list) => list.map(n => drop(n).id);
+scenario("mesh: drops between the crash of the room host and its replacement reach everybody exactly once", async () => {
+  const net = network();
+  const { lead, rest: [captain, mate, other] } = await team(net, ["a", "b", "c", "d"]);
+  await fight(captain, [mate, other]);
+  const share = n => assert.ok(captain.battle.run.shareLoot(drop(n)));
+  share(1);
+  // The host dies at any moment while it is passing on the first drop.
+  for (let i = random & 31; i > 0; i--) await 0;
+  net.crash(lead);
+  for (const [n, wait] of [[2, 1], [3, 2], [4, 0.25], [5, 0.25], [6, 0.25], [7, 0.25]]) { share(n); await pass(wait); }
+  await pass(3);
+  const next = one([captain, mate, other]);
+  for (const n of [captain, mate, other]) assert.deepEqual(received(n), ids(1, 2, 3, 4, 5, 6, 7), n.key);
+  // The new host has them on record as well, for its own successor.
+  net.crash(next);
+  const later = captain === next ? [] : [8];
+  if (later.length) share(8);
+  await pass(6);
+  for (const n of [captain, mate, other]) if (n !== next) assert.deepEqual(received(n), ids(1, 2, 3, 4, 5, 6, 7, ...later), n.key);
+  net.end();
+});
+
+scenario("mesh: a drop that the crashing battle host sent to one mate only reaches everybody", async () => {
+  const net = network();
+  const { lead, rest: [captain, first, second] } = await team(net, ["a", "b", "c", "d"]);
+  net.slow(lead, second); // The first mate is ready earlier, and thus the successor.
+  await fight(captain, [first, second]);
+  net.slow(captain, lead);
+  net.slow(captain, second);
+  captain.battle.run.shareLoot(drop(1));
+  for (let i = 0; i < 60; i++) await 0;
+  net.crash(captain);
+  assert.deepEqual([first, second].map(received), [ids(1), []]);
+  await pass(6);
+  assert.equal(second.battle.host, first.me);
+  assert.deepEqual([first, second].map(received), [ids(1), ids(1)]);
+  net.end();
+});
+
+scenario("mesh: a drop that only the next room host heard of reaches everybody", async () => {
+  const net = network();
+  const { lead, rest } = await team(net, ["a", "b", "c"]);
+  await fight(lead, rest);
+  const next = rest.find(n => n.key === rest.map(r => r.key).sort()[0]), other = rest.find(n => n !== next);
+  net.slow(lead, other);
+  lead.battle.run.shareLoot(drop(1));
+  for (let i = 0; i < 60; i++) await 0;
+  net.crash(lead);
+  assert.deepEqual([next, other].map(received), [ids(1), []]);
+  await pass(6);
+  assert.equal(one(rest), next);
+  assert.deepEqual([next, other].map(received), [ids(1), ids(1)]);
+  net.end();
+});
+
 scenario("mesh: packets in somebody else's name are discarded", async () => {
   const net = network();
   const { lead, rest } = await team(net, ["a", "b", "c", "d"]);

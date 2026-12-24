@@ -79,7 +79,8 @@ export function createMesh({ self, post, notify = () => {}, onUpdate = () => {},
     }
     if (lead === self) queueMicrotask(() => endpoints.get(self)?.receive(m));
     else if (orphaned === null && live(lead)) send(lead, { t: "cmd", g: gid, m });
-    else if (!["move", "packet"].includes(m.t) && backlog.length < 64) backlog.push(m);
+    // The client itself repeats moves, packets and unconfirmed loot.
+    else if (!["move", "packet", "loot"].includes(m.t) && backlog.length < 64) backlog.push(m);
     return true;
   }
   const client = createClient(command, notify);

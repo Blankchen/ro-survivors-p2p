@@ -276,6 +276,9 @@ export function createRoom({ onChange = () => {}, onLoot = () => {} } = {}) {
       for (const peer of missing) peer.drop();
       for (const team of new Set([...seats.values()].map(p => p.team).filter(Boolean)))
         broadcast(team.members, { t: "cancel" });
+      // The former host may have recorded a drop without telling everybody.
+      for (const run of new Set([...seats.values()].map(p => p.run).filter(Boolean)))
+        for (const d of [...run.loot.values()].slice(-64)) broadcast(run.ready, { t: "loot", run: run.id, d });
       onChange();
       return result;
     },

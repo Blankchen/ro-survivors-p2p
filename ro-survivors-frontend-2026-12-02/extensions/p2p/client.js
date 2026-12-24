@@ -59,6 +59,15 @@ function battleClient(room, me, send, release) {
   let handlers, online = false, closed = false, host = room.leader, early = [];
   const here = new Set(); // Mates whose battle has loaded.
   const looted = new Set();
+  // Drops that the room has not confirmed, as its host may have disappeared.
+  const pending = new Map();
+  function share(d) {
+    if (validateSharedPartyLoot(d)) pending.set(d.id, d);
+    return write({ t: "loot", d });
+  }
+  function resend() {
+    if (online && host === me) for (const d of [...pending.values()]) write({ t: "loot", d });
+  }
   // The room-code mesh sends packets directly, so one may overtake the room's
   // notice that its sender joined or became the host. Keep it for that notice.
   const fresh = ([, at]) => Date.now() - at < 10000;
@@ -85,8 +94,8 @@ function battleClient(room, me, send, release) {
     targets: d => !online ? [] : (PARTY_TO_HOST.has(d?.k) ? [host] : [...here])
       .filter(i => i !== me && here.has(i) && (d?.k !== "got" || i === d.to)),
     backToLobby: () => false,
-    // The room has a new host. Only an unanswered request must be repeated.
-    retry() { if (!online && !closed && handlers) write({ t: "loaded" }); },
+    // The room has a new host. Only unanswered requests must be repeated.
+    retry() { if (online) resend(); else if (!closed && handlers) write({ t: "loaded" }); },
     disconnected() {
       close();
       handlers?.fatal("私人房間連線已中斷。");
@@ -98,7 +107,7 @@ function battleClient(room, me, send, release) {
       return {
         get online() { return online; },
         send: d => online && write({ t: "packet", d }),
-        shareLoot: d => online && write({ t: "loot", d }),
+        shareLoot: d => online && share(d),
         say: text => online && write({ t: "chat", text: partyText(text, 160) }),
         close,
       };
@@ -131,6 +140,7 @@ function battleClient(room, me, send, release) {
         if (host === m.from && (m.host === me || mates.has(m.host))) {
           host = m.host;
           if (online) handlers.host(host, "left");
+          resend();
           replay();
         }
         break;
@@ -145,7 +155,9 @@ function battleClient(room, me, send, release) {
         const loot = validateSharedPartyLoot(m.d);
         if (!loot || m.from !== undefined && !mate) return;
         if (!online || m.from !== undefined && m.from !== host) return hold(m, at);
+        if (m.from === undefined) pending.delete(loot.id);
         if (looted.has(loot.id)) return;
+        if (m.from !== undefined) pending.set(loot.id, loot);
         looted.add(loot.id);
         handlers.loot?.(loot);
         break;
