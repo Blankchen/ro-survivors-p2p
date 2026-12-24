@@ -1,6 +1,6 @@
 // 天賦頁籤裡的三轉分頁：轉職條件、選專精、配點、重置。沿用遊戲天賦樹的樣式。
 import { thirdOptions, thirdState, thirdRequirements, changeToThird, chooseSpec, addTalent, canAdd, canRemove, pathClosed, rowOpen,
-  resetTalents, resetSpec, thirdNode, LEVEL_CAP, ROW_POINTS } from "./state.js";
+  resetTalents, resetSpec, thirdNode, jobTitle, LEVEL_CAP, ROW_POINTS } from "./state.js";
 import { describeNode } from "./effects.js";
 
 export const THIRD_TAB = "@third";
@@ -10,13 +10,14 @@ const ROWS = 12, COLS = 5, HEIGHT = 58;
 export function createPanel(ui) {
   const { text } = ui;
   const name = thing => text(thing.en, thing.zh);
+  const title = (hero, def) => name(jobTitle(def, hero.look?.gender));
   const adapter = { cap: ui.cap, stageName: ui.stageName };
   const eligible = (hero, def) => thirdRequirements(hero, def, adapter).every(r => r.met);
 
   function tabs(hero, active, html) {
     const state = thirdState(hero), options = state ? [state.def] : thirdOptions(hero);
     if (!options.length) return html;
-    const label = state ? name(state.def) : options.length === 1 ? name(options[0]) : text("Third job", "三轉");
+    const label = state ? title(hero, state.def) : options.length === 1 ? title(hero, options[0]) : text("Third job", "三轉");
     const note = state ? `<b>${state.spent}/${state.level}</b>` : options.some(def => eligible(hero, def))
       ? `<b class="third-ready">${text("Available", "可轉職")}</b>` : `<span class="tree-lock">🔒</span>`;
     const button = `<button class="ro-btn small tree-job third-tab${active === THIRD_TAB ? " active" : ""}" data-job="${THIRD_TAB}">${label} ${note}</button>`;
@@ -27,13 +28,13 @@ export function createPanel(ui) {
   function change(hero, options, index) {
     const cards = options.map((def, i) => {
       const needs = thirdRequirements(hero, def, adapter), open = needs.every(r => r.met);
-      return `<section class="third-offer"><h3>${name(def)}</h3>
+      return `<section class="third-offer"><h3>${title(hero, def)}</h3>
         <ul class="third-needs">${needs.map(r => `<li class="${r.met ? "met" : ""}">${r.met ? "✓" : "✗"} ${name(r)}</li>`).join("")}</ul>
         <div class="third-paths">${def.branches.map(b => `<div><b>${name(b)}</b>${b.skills.map(s =>
           `<span title="${text(...s.text)}"><img src="${ui.icon(s.icon)}" alt="">${name(s)}</span>`).join("")}</div>`).join("")}</div>
         <p class="muted">${text(`Current gear, talents and skills stay. After the change, Job EXP raises the third job up to Lv ${LEVEL_CAP}, one talent point a level.`,
           `現有裝備、天賦與技能全部保留。轉職後 Job 經驗會提升三轉等級，最高 ${LEVEL_CAP} 級，每級 1 點天賦。`)}</p>
-        <button class="ro-btn primary third-change" data-third="${i}"${open ? "" : " disabled"}>${text(`Become ${def.en}`, `轉職為${def.zh}`)}</button></section>`;
+        <button class="ro-btn primary third-change" data-third="${i}"${open ? "" : " disabled"}>${text("Become ", "轉職為")}${title(hero, def)}</button></section>`;
     });
     return `<div class="third-panel">${cards.join("")}</div>`;
   }
@@ -87,7 +88,7 @@ export function createPanel(ui) {
       reset.closest(".cp-reset-row").classList.add("hidden");
       for (const button of board.querySelectorAll(".third-change")) button.onclick = () => {
         const def = options[button.dataset.third];
-        ui.confirm(text("Third job", "三轉"), text(`Become <b>${def.en}</b>?`, `要轉職為 <b>${def.zh}</b> 嗎？`), text("Change job", "轉職"), () => {
+        ui.confirm(text("Third job", "三轉"), text(`Become <b>${title(hero, def)}</b>?`, `要轉職為 <b>${title(hero, def)}</b> 嗎？`), text("Change job", "轉職"), () => {
           if (locked || !changeToThird(read(), def, adapter)) return;
           ui.chime();
           again();
@@ -96,7 +97,7 @@ export function createPanel(ui) {
     } else {
       const { def, spec, spent, level, exp, points } = state, active = spec ?? (def.branches[branch] ? branch : 0);
       const need = level < LEVEL_CAP ? ui.expNeeded(level + 30) : 0;
-      board.innerHTML = tabHtml + `<div class="third-head"><b>${name(def)} Lv ${level}/${LEVEL_CAP}</b>
+      board.innerHTML = tabHtml + `<div class="third-head"><b>${title(hero, def)} Lv ${level}/${LEVEL_CAP}</b>
         <span class="third-exp" title="${need ? `${Math.floor(exp)} / ${need}` : "MAX"}"><i style="width:${need ? Math.min(100, exp / need * 100) : 100}%"></i></span>
         <span>${text("Points left", "剩餘天賦點")} <b>${points}</b></span>
         <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset points", "重置配點")}</button>

@@ -10,12 +10,19 @@ export const out = new URL("test-results/", repo);
 
 // 這個函式會轉成字串附加在主程式後面執行，所以可以直接用主程式裡的名稱。
 function lab() {
-  const rankOne = id => ao(id)[0];
+  // 起始裝備與戰鬥都用固定亂數，兩次試算才能比較。
+  function seeded(run) {
+    const native = Math.random;
+    let n = 7;
+    Math.random = () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    sw(12345);
+    try { return run(); } finally { Math.random = native; }
+  }
   /** 滿級角色。third：分支 0～2 時為三轉滿配點，false 時停在進階二轉。spec：二轉的兩個專精。 */
   function hero(jobId, { third = false, spec = [0, 1], name = "Lab", gender = "m", picks } = {}) {
     const def = thirdJobs.thirdDefs.get(jobId);
     if (!def) throw Error(`${jobId} is not ready`);
-    const job = def.from[0], c = { ...OI(job, true), id: "jobs-lab", slot: 0, name, job, look: { gender, hair: 1, hairColor: 0, cloth: 0 },
+    const job = def.from[0], c = { ...seeded(() => OI(job, true)), id: "jobs-lab", slot: 0, name, job, look: { gender, hair: 1, hairColor: 0, cloth: 0 },
       record: II(), createdAt: Date.now(), level: 99, jobLevel: 100, stats: { str: 60, agi: 50, vit: 40, int: 60, dex: 50, luk: 30 },
       stagesCleared: Object.keys(pt) };
     const step = glastAdvancement(c);
@@ -114,7 +121,7 @@ function lab() {
     let total = 0;
     const native = game.damageEnemy;
     game.damageEnemy = function (e, ...rest) { const hp = e.hp; const result = native.call(this, e, ...rest); total += Math.max(0, hp - e.hp); return result; };
-    try { run(game, seconds); } finally { delete game.damageEnemy; }
+    try { seeded(() => run(game, seconds)); } finally { delete game.damageEnemy; }
     return total / seconds;
   }
 
@@ -126,7 +133,7 @@ function lab() {
       if (skill.heals) game.hp = game.stats.maxHp * 0.5;
       const before = { hp: game.hp }, hits = [], native = game.damageEnemy, status = game.applyStatus, applied = new Set();
       const cast = game.weapons.find(w => w.id === skill.id);
-      if (!cast) throw Error(`${skill.id} was not granted`);
+      if (!cast || !game.loadout.learned.includes(skill.id)) throw Error(`${skill.id} was not granted`);
       game.damageEnemy = function (e, d, o) { const hp = e.hp, r = native.call(this, e, d, o); if (o.src === skill.id) { hits.push(hp - e.hp); for (const k in o) if (o[k] && !["src", "src", "power", "fromX", "fromY", "part", "final", "markTime", "weakenTime", "stunChance"].includes(k)) applied.add(k); } return r; };
       game.applyStatus = function (e, o) { if (o.src === skill.id) for (const k in o) if (o[k] && !["src", "fromX", "fromY"].includes(k)) applied.add(k); return status.call(this, e, o); };
       const buffs = new Set(), wait = 1 + (skill.castTime ?? 0) + Math.min(6, skill.duration ?? 0);
@@ -156,11 +163,12 @@ function lab() {
       const next = [...set.slice(0, -1), id], value = measure(game, next, seconds);
       if (value > dps) { dps = value; set = next.sort((a, b) => solo[b] - solo[a]); }
     }
+    dps = measure(game, set, seconds * 4);
     return { dps: Math.round(dps), base: Math.round(base), set, solo };
   }
 
   Object.assign(window, { jobsLab: { hero, battle, reset, run, measure, castAll, bestSet, skills: we, jobs: thirdJobs, world: () => W, plaza: () => ce,
-    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io,
+    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(),
     captain: () => OV("jobs-lab"), play() { Es.ticker.start(); } } });
 }
@@ -168,7 +176,7 @@ function lab() {
 export async function openLab({ route, viewport = { width: 1180, height: 800 }, locale = "zh-TW" } = {}) {
   await mkdir(out, { recursive: true });
   const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo), stdio: ["ignore", "pipe", "ignore"] });
-  const browsers = [], errors = [];
+  const browsers = [], pages = [], errors = [];
   const close = async () => { await Promise.all(browsers.map(b => b.close())); server.kill(); };
   try {
     const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
@@ -178,6 +186,8 @@ export async function openLab({ route, viewport = { width: 1180, height: 800 }, 
       const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
       browsers.push(browser);
       const page = await (await browser.newContext({ serviceWorkers: "block", locale, bypassCSP: true, viewport })).newPage();
+      page.name = name;
+      pages.push(page);
       page.setDefaultTimeout(60000);
       page.on("pageerror", e => { errors.push(`${name}: ${e.message}`); console.error(name, e.stack); });
       page.on("console", m => { if (/\[(jobs|lab|extensions)\]/.test(m.text())) { console.warn(name, m.text().slice(0, 300)); if (/\[jobs\]/.test(m.text())) errors.push(m.text()); } });
@@ -188,6 +198,6 @@ export async function openLab({ route, viewport = { width: 1180, height: 800 }, 
       await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled, null, { timeout: 120000 });
       return page;
     };
-    return { person, errors, close, url, shot: (page, name) => page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) }) };
+    return { person, pages, errors, close, url, shot: (page, name) => page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, out)) }) };
   } catch (error) { await close(); throw error; }
 }

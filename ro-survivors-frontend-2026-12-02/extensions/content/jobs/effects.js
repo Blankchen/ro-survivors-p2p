@@ -134,7 +134,8 @@ export function installEffects(listeners, isThird, { decal, basic }) {
       game.damageEnemy(enemy, enemy.maxHp * 3, { src: id, part: "Remate" });
     if (has(game, "refresh", id) && enemy.hp <= 0 && ready(game, `refresh.${id}`, 1)) {
       const weapon = game.weapons.find(w => w.id === id);
-      if (weapon) weapon.timer = Math.min(weapon.timer, 0.3);
+      // 施放當下就命中時，主程式接著才會設定冷卻，所以等這次施放結束再縮短。
+      if (weapon) game.schedule(0.02, () => { weapon.timer = Math.min(weapon.timer, 0.3); });
     }
     if (has(game, "chain", id)) {
       const next = game.enemiesInRadius(enemy.x, enemy.y, 220).find(e => e !== enemy && !e.dead);
