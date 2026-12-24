@@ -26,15 +26,31 @@ const mend = (part, reach) => (game, boss) => {
   return .7;
 };
 
+// 頭目名單與基準數值（同 stages-maps.json）。改數值會讓架構另立分身，所以只改出場時間，強弱用關卡腳本的 bossHp／bossDmg 調。
+const BOSSES = {
+  c4_biolab: [["seyren_windsor", 2750000, 182], ["eremes_guile", 3170000, 191], ["whitesmith_howard", 3580000, 201],
+    ["lord_knight_seyren", 3990000, 211], ["assassin_cross_eremes", 14200000, 245]],
+  c4f_newyear: [["c4f_wooden_golem", 2470000, 199], ["c4f_the_paper", 2840000, 207], ["c4f_green_maiden", 3210000, 215],
+    ["c4f_white_lady", 3590000, 223], ["c4f_wanderer", 3960000, 231], ["c4f_zhu_po_long", 16920000, 268]],
+};
+const at = (stage, times) => BOSSES[stage].map(([id, hp, damage], i) => ({ id, t: times[i], hp, damage }));
+const ease = (stage, hp, damage) => ({ bossHp: Object.fromEntries(BOSSES[stage].map(([id, full]) => [id, Math.round(full * hp)])),
+  bossDmg: Object.fromEntries(BOSSES[stage].map(([id]) => [id, damage])) });
+
 export default {
   id: "chapter4",
   stages: ["c4_juperos", "c4_kiel", "c4_biolab", "c4_biolab3", "c4f_dongzhi", "c4f_newyear"],
   tune: {
-    c4_biolab: { mood: "sick" },
+    // 走廊窄、怪物容易擠成一團，同樣數值實測比前後兩關都難，所以調低小怪倍率，並讓騎士領主提早登場，不與十字刺客同時出現。
+    c4_biolab: { mood: "sick", mult: 7.9, hpMult: 1.85, bosses: at("c4_biolab", [100, 220, 330, 435, 540]),
+      script: ease("c4_biolab", .94, .93) },
     // 原本四種有三種是遠程，補兩種近戰實驗體，最後一波才不會只剩彈幕。
     // 這張地圖套紅色調會變成一片秋天草地，實驗體也看不清楚，改用冷色。
     c4_biolab3: { mood: "nether", monsters: ["howard_alt_eisen", "margaretha_sorin", "wickebine_tres", "cecil_damon", "kathryne_keyron", "egnigem_cenia"] },
-    c4f_dongzhi: { mood: "moon" },
+    // 兩張節慶支線與最深處同級，不再往上疊：原數值連三轉的輸出都來不及在時限內打倒豬婆龍。
+    // 冬至把慢而厚的元宵童子、玩具士兵排到後段：原順序最後一波幾乎全是高速雪獸，會被圍死。
+    c4f_dongzhi: { mood: "moon", mult: 8.8, hpMult: 2, monsters: ["c4f_siroma", "c4f_xmas_cookie", "c4f_snowier", "c4f_cruiser", "c4f_dumpling"] },
+    c4f_newyear: { mult: 9.3, hpMult: 1.95, bosses: at("c4f_newyear", [85, 180, 270, 350, 435, 540]), script: ease("c4f_newyear", .84, .94) },
   },
   skills: k => ({
     // ---- 朱諾遺跡：還在運轉的防衛系統 ----
