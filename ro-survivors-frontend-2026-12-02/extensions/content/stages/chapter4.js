@@ -50,7 +50,7 @@ export default {
     // 兩張節慶支線與最深處同級，不再往上疊：原數值連三轉的輸出都來不及在時限內打倒豬婆龍。
     // 冬至把慢而厚的元宵童子、玩具士兵排到後段：原順序最後一波幾乎全是高速雪獸，會被圍死。
     c4f_dongzhi: { mood: "moon", mult: 8.8, hpMult: 2, monsters: ["c4f_siroma", "c4f_xmas_cookie", "c4f_snowier", "c4f_cruiser", "c4f_dumpling"] },
-    c4f_newyear: { mult: 9.3, hpMult: 1.95, bosses: at("c4f_newyear", [85, 180, 270, 350, 435, 540]), script: ease("c4f_newyear", .84, .94) },
+    c4f_newyear: { mult: 9.3, hpMult: 1.95, bosses: at("c4f_newyear", [85, 180, 270, 350, 435, 540]), script: ease("c4f_newyear", .74, .94) },
   },
   skills: k => ({
     // ---- 朱諾遺跡：還在運轉的防衛系統 ----
