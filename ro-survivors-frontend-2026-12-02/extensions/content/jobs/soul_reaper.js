@@ -90,8 +90,8 @@ export default {
     curse_explosion: {
       type: "aoe", tags: ["magic", "area", "ghost"], ground: true, pick: "cluster", range: 340, radius: 145, count: 1,
       damage: 88, power: 2, color: 0xc23fff, sound: "ef_venomsplasher",
-      text: ["Detonates dark energy under the largest group. The toughest one there takes full damage, the rest 30%. Cursed enemies take 40% more.",
-        "在敵人最密集處引爆黑暗能量，其中最強的一名受到完整傷害，其餘 30%。被詛咒的敵人多受 40% 傷害。"],
+      text: ["Detonates dark energy under the largest group. The toughest one there takes full damage, the rest 20%. Cursed enemies take 40% more.",
+        "在敵人最密集處引爆黑暗能量，其中最強的一名受到完整傷害，其餘 20%。被詛咒的敵人多受 40% 傷害。"],
       cast({ game, point, radius, count, targets, repeat, around, area, visualOnly, ring, sheet, str, sparks, sound, shake }) {
         const spots = targets(count, "cluster").map(e => ({ x: e.x, y: e.y }));
         repeat(count, 0.3, i => {
@@ -104,7 +104,7 @@ export default {
           if (i) sound("ef_venomsplasher");
           shake(0.14, 4);
           const chief = visualOnly ? null : around(at).sort((a, b) => b.maxHp - a.maxHp)[0];
-          area(at, e => (e === chief ? 1 : 0.3) * (cursed(game, e) ? 1.4 : 1), { knock: 80 });
+          area(at, e => (e === chief ? 1 : 0.2) * (cursed(game, e) ? 1.4 : 1), { knock: 80 });
         });
       },
     },
