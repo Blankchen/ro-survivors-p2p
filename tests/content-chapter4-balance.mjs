@@ -1,0 +1,116 @@
+// 第四章難度試算（量法沿用無際篇章的試算腳本；招式用章節檔真正的內容）：同階裝備滿配的進階二轉角色由閃避腳本操作，跑完整場 720 秒。
+//   node tests/content-chapter4-balance.mjs c4_juperos --job=wizard [--power=1.45] [--tier=6] [--refine=7]
+// --power 把角色輸出乘上倍率，用來估計三轉（目標為進階二轉的 1.3～1.6 倍）。死亡會原地補滿並計次，所以整場一定跑得完。
+// 這是比較各關相對難度的量尺，不是斷言測試：腳本不會挑卡、不喝水，真人通常打得比它好。
+import { readFile } from "node:fs/promises";
+import { openStageLab } from "./helpers/stage-lab.mjs";
+
+const args = process.argv.slice(2), option = (name, fallback) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const job = option("job", "knight"), power = Number(option("power", 1)), stages = args.filter(a => !a.startsWith("--"));
+
+const hook = `
+window.balance = async (stageId, { job, power, ilvl, refine, tier }) => {
+  const stage = We.find(s => s.id === stageId), at = We.indexOf(stage);
+  const c = { ...OI(job, true), id: "bal", slot: 0, name: "Bal", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Date.now(),
+    level: 99, jobLevel: 100, glastRescued: true, stagesCleared: Object.keys(pt), mvpsDefeated: We.map(s => s.mvp.id) };
+  const step = glastAdvancement(c); if (step) c.advancedJob = step.id;
+  c.jobLevel = Wi(job, c);
+  const melee = ["knight", "crusader", "blacksmith", "assassin", "monk"].includes(job);
+  c.stats = job === "wizard" || job === "priest" || job === "sage" ? { ...zi(), int: 90, dex: 60, vit: 50 } : melee ? { ...zi(), str: 90, vit: 60, agi: 50 } : { ...zi(), dex: 90, agi: 60, vit: 50 };
+  c.spec = 0; c.secondarySpec = 1;
+  const allowed = Mv(c), advanced = activeAdvancedTalents(c);
+  c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
+  const items = Object.values(Ae).filter(p => !p.starter && !Du(p.id) && Ao(c, p));
+  const weapon = p0(c, items, "weapon", ilvl).find(p => Ae[p.g.itemId].jobs?.includes(job)) ?? p0(c, items, "weapon", ilvl)[0];
+  const wear = [["weapon", weapon.g], ...ua.filter(p => p.id !== "weapon" && (p.id !== "shield" || !Vo(Ae[weapon.g.itemId]))).map(p => [p.id, p0(c, items, p.gear, ilvl)[0]?.g]).filter(x => x[1])];
+  c.equipped = {};
+  const bag = Pt(); // 裝備放在帳號共用的背包
+  for (const [slot, g] of wear) { const item = { ...g, uid: "b-" + slot, owner: c.id, refine, tier }; bag.inventory = bag.inventory.filter(i => i.uid !== item.uid); bag.inventory.push(item); c.equipped[slot] = item.uid; }
+  Yo(bag); io(c);
+  const score = Math.round(hl(st("bal")));
+  await Zi(st("bal"), undefined, { ...An, bank: 0 }, stageId);
+  const g = W; await g.world3d.whenReady();
+  Es.ticker.stop();
+  let offer = null; g.events.onLevelUp = cards => { offer = cards; };
+  // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
+  const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
+  g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
+  const out = { stage: stageId, job, power, score, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], lost: 0, byBoss: {}, bosses: {}, minute: [] };
+  // 血量：先墊高再扣，歸零就記一次死亡並補滿。
+  const hurt = g.hurtPlayer;
+  g.hurtPlayer = function (n, from, ...rest) {
+    const before = this.hp; this.hp = before + 1e7;
+    hurt.call(this, n, from, ...rest);
+    const loss = before + 1e7 - this.hp; this.hp = before - loss;
+    if (loss > 0) { out.lost += loss; const key = from?.def?.boss ? from.def.id : "mobs"; out.byBoss[key] = (out.byBoss[key] ?? 0) + loss; }
+    if (this.hp <= 0) { out.deaths.push([Math.round(this.time), from?.def?.id]); this.hp = this.stats.maxHp; }
+  };
+  const damage = g.damageEnemy;
+  g.damageEnemy = function (e, n, ...rest) { const hp = e.hp; const r = damage.call(this, e, n * power, ...rest); this.dealt = (this.dealt ?? 0) + Math.max(0, hp - e.hp); return r; };
+  // 危險區：記下每個預警貼花，結束就移除。
+  const zones = new Set(), native = g.zoneDecal;
+  g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); const end = z.dispose; z.dispose = function () { zones.delete(item); return end.call(this); }; return z; };
+  const inside = ({ z, kind, arg }, x, y) => {
+    const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy), pad = 22;
+    if (kind === "circle") return d < z.w / 2 + pad;
+    if (kind === "ring") return d < z.w / 2 + pad && d > z.w / 2 * arg - pad;
+    if (kind === "cone") { let a = Math.atan2(dy, dx) - z.rotation; a = Math.atan2(Math.sin(a), Math.cos(a)); return d < z.w / 2 + pad && Math.abs(a) < arg + pad / Math.max(40, d); }
+    if (kind === "rect") { const cos = Math.cos(z.rotation), sin = Math.sin(z.rotation); return Math.abs(dx * cos + dy * sin) < z.w / 2 + pad && Math.abs(-dx * sin + dy * cos) < z.h / 2 + pad; }
+    return false;
+  };
+  const want = melee ? 70 : 230, origin = { x: g.player.x, y: g.player.y };
+  let think = 0;
+  const steer = () => {
+    const p = g.player, boss = g.bosses.filter(b => !b.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), live = [...zones].filter(q => g.time - q.born > .25);
+    let best = 1e9, move = [0, 0];
+    for (let i = 0; i <= 16; i++) {
+      const a = i / 16 * Math.PI * 2, r = i === 16 ? 0 : 1; let cost = r * .1;
+      for (const reach of [55, 120]) {
+        const x = p.x + Math.cos(a) * reach * r, y = p.y + Math.sin(a) * reach * r;
+        if (g.walk && !g.walk.walkable(x, y)) cost += 30;
+        for (const q of live) if (inside(q, x, y)) cost += reach === 55 ? 9 : 5;
+        for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee ? .5 : 1.6); }
+        if (boss) cost += Math.abs(Math.hypot(boss.x - x, boss.y - y) - want) / 130;
+        else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
+      }
+      if (cost < best) { best = cost; move = [Math.cos(a) * r, Math.sin(a) * r]; }
+    }
+    g.touchMove.x = move[0]; g.touchMove.y = move[1];
+  };
+  const seen = new Map(), started = performance.now(); let minute = 0, last = 0;
+  for (let i = 0; i < 60 * 900; i++) {
+    if (W !== g || g.closeAt >= 0 || g.time > 720) break;
+    if (g.state === "levelup") {
+      const cards = offer ?? g.rollChoices(); offer = null;
+      if (g.pendingLevelUps > 0) { g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); out.picks = (out.picks ?? 0) + 1; } else g.state = "playing";
+    } else if (g.state !== "playing") g.state = "playing";
+    if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
+    if ((think -= 1) <= 0) { think = 6; steer(); }
+    g.step(1 / 60);
+    for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, 1); out.bosses[b.def.id] = { at: Math.round(g.time), hp: b.maxHp }; }
+    for (const b of seen.keys()) if (b.dead && seen.get(b)) { seen.set(b, 0); const o = out.bosses[b.def.id]; o.took = Math.round(g.time - o.at); }
+    if (Math.floor(g.time / 120) > minute) { minute++; out.minute.push(Math.round(((g.dealt ?? 0) - last) / 120)); last = g.dealt ?? 0; }
+    if (i % 120 === 0) await new Promise(r => setTimeout(r));
+    if (performance.now() - started > 195000) { out.timeout = true; break; }
+  }
+  out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
+  out.skills = g.weapons.map(w => w.id);
+  out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
+  out.lostPct = Math.round(out.lost / out.maxHp * 100); delete out.lost;
+  for (const k in out.byBoss) out.byBoss[k] = Math.round(out.byBoss[k] / out.maxHp * 100) + "%";
+  return out;
+};`;
+const { stages: all } = JSON.parse(await readFile(new URL("../ro-survivors-frontend-2026-12-02/extensions/content/data/stages-maps.json", import.meta.url), "utf8"));
+// 前後章節可能還沒開放，只補關卡清單；第四章不替換。
+const modules = Object.fromEntries([3, 5].map(n => [`extensions/content/stages/chapter${n}.js`,
+  `export default ${JSON.stringify({ id: "chapter" + n, stages: all.filter(s => s.chapter === n).map(s => s.id) })};`]));
+const lab = await openStageLab({ hook, modules });
+try {
+  for (const id of stages) {
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, ilvl: Number(option("ilvl", 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 6)) }]);
+    console.log(JSON.stringify(r));
+    await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
+  }
+  if (lab.errors.length) console.log(lab.errors.join("\n").slice(0, 2000));
+} finally { await lab.close(); }
