@@ -5,6 +5,10 @@ const reported = new Set();
 export const errors = [];
 
 export function activate(next) { engine = next; }
+// 開戰前等規則載入，否則網路慢時整場都沒有套裝效果。最多等 8 秒，載入失敗也照常開戰。
+let loading = Promise.resolve();
+export function loadingRules(promise) { loading = Promise.resolve(promise).catch(() => {}); return promise; }
+export const contentReady = (limit = 8000) => Promise.race([loading, new Promise(done => setTimeout(done, limit))]);
 export const contentSets = () => engine;
 
 // 規則出錯只影響這個效果，不能讓戰鬥停下來。同一個錯誤只回報一次。

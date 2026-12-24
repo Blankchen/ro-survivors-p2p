@@ -31,7 +31,7 @@ import { PRISON_ID, PRISON_NAME, PRISON_TRAITS, PRISON_HINT, KNIGHTS_ID, KNIGHTS
 import { createBiolabStory } from "../standalone-biolab-story.js";
 import { CLOCK_TOWER_ID, CLOCK_TOWER_NAME, CLOCK_TOWER_TRAITS } from "../standalone-clock-tower.js";
 import { TIMEHOLDER, triggerTimeholder, triggerPunk, clockGuardDamage, applyRidewordBonus, captureClockCardTimers, restoreClockCardTimers } from "../standalone-clock-tower-cards.js";
-import { installContentSets, contentActive, contentStats, contentDodge, contentCrit, contentCapture, contentRestore, contentCardHtml, contentItemHtml } from "../extensions/content/sets/bridge.js";
+import { installContentSets, contentActive, contentStats, contentDodge, contentCrit, contentCapture, contentRestore, contentCardHtml, contentItemHtml, contentReady } from "../extensions/content/sets/bridge.js";
 import { installXmasCardHooks, xmasCardOnCrit, xmasCardResistance, xmasIceTitanGuard, captureXmasCardState, restoreXmasCardState, XMAS_BALL_CARD_RATES } from "../standalone-xmas-cards.js";
 import { GEFFEN_DUNGEON_ID, updateBossMelee } from "../standalone-geffen-dungeon.js";
 import { scoreStatChanges } from "../standalone-gear-score.js";
@@ -11239,6 +11239,7 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
   }
   if (!raid && !pt[s]) s="prontera";
   const m=s === DARK_LORD_RAID ? darkLordStage(localParty?.room.members,localParty?.client.me) : pt[s];r5();const f=document.querySelector("#loading .loading-text");f.textContent=d("Entrando en {stage}…",{stage:Th(s)}),gt("loading");
+  await contentReady();
   if (s === ABYSS_RAID) try { await loadAbyssBattle(); } catch (error) {
     console.error(error);
     ve("loading");

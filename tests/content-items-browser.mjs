@@ -47,6 +47,20 @@ window.T={
   assert.equal(await page.locator("#extension-error").count(), 0);
   say("title ready, 592 pieces and 312 cards registered");
 
+  // 套裝規則引用的卡片與裝備：列出遊戲裡沒有的，讓這種規則不會悄悄失效。
+  const unknown = await page.evaluate(async () => {
+    const { CARD_SPECIALS, SETS } = await import("/extensions/content/data/sets-rules.js");
+    const known = id => T.gear[id] || T.cards[id];
+    const pieces = set => set.pairs ?? set.pieces ?? set.groups.flatMap(g => [g.a, g.b]);
+    return {
+      cards: Object.keys(CARD_SPECIALS).filter(id => !T.cards[id]),
+      sets: SETS.map((set, i) => [i, pieces(set).filter(ids => !ids.some(known))]).filter(([, lost]) => lost.length),
+      total: [Object.keys(CARD_SPECIALS).length, SETS.length],
+    };
+  });
+  assert.deepEqual([unknown.cards, unknown.sets], [[], []]);
+  say("every set and card rule has its pieces in the game", JSON.stringify(unknown.total));
+
   // 每一件裝備都找得到能穿的職業，穿上後數值改變。
   const worn = await page.evaluate(() => {
     const problems = [], slots = {}, jobs = T.jobs();
@@ -147,6 +161,7 @@ window.T={
   assert.equal(Object.keys(saved.equipped).length, 10);
   assert.ok(saved.inventory.filter(item => item.cards.some(Boolean)).length >= 8);
   await load();
+  await page.evaluate(async () => (await import("/extensions/content/sets/bridge.js")).contentReady()); // 套裝規則載入後才有加成
   const again = await page.evaluate(() => ({ stats: T.stats(T.hero()), equipped: T.hero().equipped, inventory: T.hero().inventory, cards: T.hero().cards }));
   assert.deepEqual(again, saved);
   say("a character dressed in new gear and cards survives a reload with the same stats");
@@ -213,6 +228,28 @@ window.T={
   await page.waitForTimeout(1200);
   await page.screenshot({ path: fileURLToPath(new URL("content-items-6-result.png", out)) });
   say("after the run the piece is in the saved bag");
+
+  // 網路慢：套裝規則還沒下載完就按開戰，要等到規則載入才進場，整場才有效果。
+  let release;
+  const held = new Promise(done => { release = done; });
+  await page.route("**/extensions/content/data/sets-rules.js", async r => { await held; await r.continue(); });
+  await load();
+  await page.evaluate(() => {
+    T.save(T.make("swordsman"));
+    const hero = T.hero(), weapon = T.add(hero, [...T.items().gear].find(id => T.gear[id].slot === "weapon" && T.can(hero, T.gear[id])), 5);
+    T.wear(hero, weapon.uid); weapon.cards[0] = 4123; T.save(hero);
+  });
+  await page.evaluate(async () => { T.hide(); await T.enter("items-test"); });
+  await page.evaluate(() => T.captain());
+  await page.click('.stg-card[data-i="0"]');
+  await page.click("#stg-go");
+  await page.locator("#npc-options button.primary").click({ timeout: 2500 }).catch(() => {});
+  await page.waitForTimeout(2000);
+  assert.ok(!(await page.evaluate(() => T.world())), "規則還沒載入就開戰了");
+  release();
+  await page.waitForFunction(() => T.world()?.time > .2, null, { timeout: 60000 });
+  assert.ok(await page.evaluate(() => T.world().loadout?.contentActive ?? T.world().contentActive), "開戰後沒有卡片能力");
+  say("on a slow network the battle waits for the card and set rules");
 
   assert.deepEqual(errors, []);
   assert.deepEqual(missing, []);
