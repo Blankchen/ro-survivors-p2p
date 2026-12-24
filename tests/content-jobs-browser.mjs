@@ -189,9 +189,12 @@ try {
   await lab.shot(mate, "jobs-party-3-battle");
   say("the other player sees the third job skill in battle");
   // 卡片保底各算各的：隊友差一隻就滿，房主從 0 開始；房主打死一隻，只有隊友拿到卡。
+  // 場上的招式隨時會打死波利，所以房主先歸零，再設定隊友。
+  await page.evaluate(() => { const g = jobsLab.world(); g.cardPity.restore([]); g.runCards.length = 0; });
   await mate.evaluate(() => { jobsLab.world().cardPity.restore([["poring", 1999.9, 0]]); });
-  await page.evaluate(() => { const g = jobsLab.world(); g.cardPity.restore([]); g.runCards.length = 0; const e = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y }); setTimeout(() => g.killEnemy(e), 1500); });
+  await page.evaluate(() => { const g = jobsLab.world(), e = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y }); setTimeout(() => g.killEnemy(e), 1500); });
   await mate.waitForFunction(() => jobsLab.world().runCards.length === 1);
+  await page.waitForFunction(() => jobsLab.world().cardPity.count("poring") > 0); // 隊友打死的怪會先在隊友端算，房主晚一點收到
   const counts = [];
   for (const p of [page, mate]) counts.push(await p.evaluate(() => [jobsLab.world().runCards.length, jobsLab.world().cardPity.count("poring")]));
   assert.ok(counts[0][0] === 0 && counts[0][1] > 0 && counts[0][1] < 200, `host ${counts[0]}`);
