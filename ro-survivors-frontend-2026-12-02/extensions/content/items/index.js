@@ -1,0 +1,147 @@
+// wiki 的卡片與裝備：登錄、圖示與外觀、掉落。資料由 scripts/wiki/items.mjs 產生。
+//
+// 給之後新增怪物的人：
+//   怪物用 wiki 的 ID 登錄（或在 aliases 寫 { wikiId: gameId }），登錄後呼叫一次
+//     linkMonsterDrops(["scorpion", "hode"]);            // ID 與 wiki 相同
+//     linkMonsterDrops(["my_hode"], { hode: "my_hode" }); // 用了別的 ID
+//   就會補上它的卡片與裝備掉落。不給參數＝檢查目前登錄的全部怪物；重複呼叫不會重複加。
+//   經由 extensions 的 monsters 欄位登錄的怪物不必呼叫，主程式載入完 MOD 後會自動檢查一次。
+//   怪物若已有自己的掉落表，原有的列完全不動，只在後面附加。
+
+const FILES = { cards: "items-cards", gear: "items-gear", drops: "items-drops", aliases: "aliases-items", sources: "items-sources" };
+
+export async function loadItemData(fetcher = fetch) {
+  const read = async name => {
+    const url = new URL(`../data/${name}.json`, import.meta.url);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetcher(url);
+        if (!response.ok) throw Error(`${name}: HTTP ${response.status}`);
+        return await response.json();
+      } catch (error) { if (attempt) throw error; }
+    }
+  };
+  const names = Object.keys(FILES), data = await Promise.all(names.map(name => read(FILES[name])));
+  return Object.fromEntries(names.map((name, i) => [name, data[i]]));
+}
+
+// 主程式一載入就開始下載，和其他啟動檔並行；失敗留給 installItems 的呼叫端處理。
+export const itemData = globalThis.document?.documentElement ? loadItemData() : null;
+itemData?.catch(() => {});
+
+let state = null;
+export const contentItems = () => state;
+
+/** 登錄全部卡片與裝備。要在讀取存檔之前做，否則存檔裡的新裝備會被當成不認得的東西。 */
+export function installItems(tables, data) {
+  if (state) return state;
+  const { gear, cards, innate, names } = tables;
+  for (const item of data.gear) if (gear[item.id]) throw Error(`裝備 ID 重複：${item.id}`);
+  for (const card of data.cards) {
+    if (cards[card.id]) throw Error(`卡片 ID 重複：${card.id}`);
+    for (const { stat } of card.effects) if (!tables.bonuses[stat]) throw Error(`不支援的屬性：${card.id} ${stat}`);
+  }
+  for (const item of data.gear) {
+    const extra = { wiki: true };
+    for (const key of ["wtype", "jobs", "gender", "rare", "base"]) if (item[key] !== undefined) extra[key] = item[key];
+    tables.addGear(item.id, item.slot, 0, [], extra);
+    innate[item.id] = item.star;
+    names[item.nameEn] ??= item.name;
+  }
+  for (const card of data.cards) {
+    tables.addCard(card.id, card.monsterId, card.slot, card.tier, card.effects.map(({ stat, value }) => tables.bonuses[stat](value)));
+    names[card.nameEn] ??= card.name;
+  }
+  const rows = new Map(), cardsOf = new Map();
+  const add = (map, key, value) => map.has(key) ? map.get(key).push(value) : map.set(key, [value]);
+  for (const item of data.gear) for (const { monsterId, rate } of item.sources) add(rows, monsterId, { id: item.id, rate });
+  const known = new Map();
+  for (const [monster, list] of Object.entries(data.drops)) known.set(monster, list.map(([id, rate]) => ({ id, rate })));
+  for (const card of data.cards) add(cardsOf, card.monsterId, card);
+  state = {
+    tables, data, rows, known, cardsOf, linked: new Set(), extraCards: new Map(),
+    original: new Set(Object.keys(tables.monsters)),
+    aliases: Object.fromEntries(Object.entries(data.aliases).filter(([id]) => !/^\d+$/.test(id))),
+    gear: new Set(data.gear.map(item => item.id)), cards: new Set(data.cards.map(card => card.id)),
+  };
+  return state;
+}
+
+/** 名稱、圖示、外觀。沒有自己的圖就借用同部位的，介面不會出現破圖。 */
+export function installItemArt(manifest) {
+  const { data, tables } = state, { items, cards, equipment } = manifest;
+  for (const item of data.gear) {
+    const like = items[item.like];
+    if (items[item.id]) tables.names[items[item.id].name] ??= item.name;
+    else items[item.id] = { name: item.nameEn, icon: like.icon, ...(like.art ? { art: like.art } : {}) };
+    if (item.slot.startsWith("head") && equipment?.headgear?.[item.like]) equipment.headgear[item.id] ??= equipment.headgear[item.like];
+    const looks = item.slot === "weapon" ? equipment?.weapons : item.slot === "shield" ? equipment?.shields : null;
+    for (const genders of Object.values(looks ?? {})) for (const table of Object.values(genders)) {
+      if (table[item.like] !== undefined) table[item.id] ??= table[item.like];
+    }
+  }
+  for (const card of data.cards) {
+    cards[card.id] ??= { name: card.nameEn, image: `cards/wiki-${card.slot}${card.rank === "mvp" ? "-mvp" : ""}.png` };
+  }
+}
+
+/** 替怪物補上掉落，回傳這次處理到的怪物 ID。用法見檔案開頭。 */
+export function linkMonsterDrops(ids, aliases = {}) {
+  if (!state) return [];
+  const { tables, rows, known, cardsOf, linked, extraCards, original } = state;
+  Object.assign(state.aliases, aliases);
+  const from = new Map();
+  for (const [wiki, game] of Object.entries(state.aliases)) from.set(game, [...from.get(game) ?? [], wiki]);
+  const done = [];
+  for (const id of ids ?? Object.keys(tables.monsters)) {
+    if (!tables.monsters[id]) throw Error(`怪物還沒登錄：${id}`);
+    if (linked.has(id)) continue;
+    const wiki = [id, ...from.get(id) ?? []].filter(name => rows.has(name) || known.has(name) || cardsOf.has(name));
+    if (!wiki.length) continue;
+    linked.add(id);
+    done.push(id);
+    const old = original.has(id);
+    const list = tables.gearDrops[id] ?? [], has = new Set(list.map(row => row.id)), added = [];
+    for (const name of wiki) for (const row of [...(old ? [] : known.get(name) ?? []), ...rows.get(name) ?? []]) {
+      if (has.has(row.id)) continue;
+      has.add(row.id);
+      added.push({ ...row });
+    }
+    // 新首領還沒有掉落表：整張表照遊戲原本的規則，每次最多一件。其餘一律走 rollExtraGear。
+    const plain = !old && !list.length && !!tables.monsters[id].boss;
+    if (added.length) tables.gearDrops[id] = [...list, ...added.map(row => plain ? row : { ...row, extra: true })];
+    for (const name of wiki) for (const card of cardsOf.get(name) ?? []) {
+      if (!card.second && !tables.cardDrops[id]) tables.cardDrops[id] = card.id;
+      else if (tables.cardDrops[id] !== card.id) extraCards.set(id, [...extraCards.get(id) ?? [], card]);
+    }
+  }
+  return done;
+}
+
+// 遊戲一般怪物多半掉 1～3 種裝備。wiki 有的怪列了四十幾種，逐件判定會多出十幾倍的裝備，
+// 所以附加的列合成一次判定：總機率等於「補到三種」的份量（至少一種），中了再依掉率挑一件。
+const MOB_KINDS = 3;
+
+/** 附加掉落的判定，回傳裝備 ID 或 null。與原有掉落各自獨立，不會稀釋它。chance(id, rate, boss) 是遊戲的單件機率。 */
+export function rollExtraGear(table, def, multiplier, random, chance) {
+  const extra = table?.filter(row => row.extra);
+  if (!extra?.length) return null;
+  const boss = !!def.boss, weights = extra.map(row => chance(row.id, row.rate, boss));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  const kinds = boss ? 1 : Math.min(extra.length, Math.max(1, MOB_KINDS - (table.length - extra.length)));
+  // 一般怪物的單件機率在遊戲裡會再乘 2，這裡一致。
+  const odds = total / extra.length * kinds * multiplier * (boss ? 1 : 2);
+  if (random() >= Math.min(1, odds, def.gearRollChance ?? 1)) return null;
+  let at = random() * total;
+  for (let i = 0; i < extra.length; i++) if ((at -= weights[i]) < 0) return extra[i].id;
+  return extra.at(-1).id;
+}
+
+// 活動卡沒有自己的怪，掛在同名怪物上，機率是一般卡片的五分之一。
+const SECOND_CARD = .2;
+
+/** 同一隻怪的第二張以後的卡片，各自獨立判定。 */
+export function rollExtraCards(monster, chance, random) {
+  const list = chance > 0 && state?.extraCards.get(monster);
+  return list ? list.filter(card => random() < chance * (card.second ? SECOND_CARD : 1)).map(card => card.id) : [];
+}

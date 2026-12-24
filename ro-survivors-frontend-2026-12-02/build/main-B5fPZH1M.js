@@ -8,6 +8,9 @@ import { loadPortrait } from "../standalone-entry-media.js";
 import { collisionLoader, EnemyCollisions } from "../standalone-collision.js";
 import { requireSheets } from "../standalone-map-assets.js";
 import { extensions, loadLocalExtensions } from "../extensions/index.js";
+import { contentTables } from "./soul_linker-JI7_ZzFw.js";
+import { itemData, installItems, installItemArt, linkMonsterDrops, contentItems, rollExtraGear, rollExtraCards } from "../extensions/content/items/index.js";
+import { createItemsWikiSection } from "../extensions/content/items/wiki.js";
 import {mountDuelBattle} from "../standalone-duel.js";
 import {isDuel} from "../standalone-duel-protocol.js";
 import {createPvpCharacterSnapshots} from "../standalone-pvp-character.js";
@@ -3078,6 +3081,7 @@ updateBuffAuras(e){const t=this.player,s=this.activeBuffs(),n=new Set(s.map(o=>o
   const localFestival=this.localStageLoot&&this.script.season;
   const l=this.isStory||!!this.glastStory||r.length>0||this.serverDrops||!!this.script.season&&!localFestival||!!this.script.arena;
   this.seasonBall(e),this.discSum+=this.stats.discovery,this.discKills++;const c=i*(!e.elite&&!e.def.boss?1/((this.raid?.scale??this.coop?.partyScale())?.count??1):1),u=l||e.def.boss&&(this.difficulty.easy===1||localFestival)?0:(e.def.boss?kl.boss:this.difficulty.easy===1?kl.mob*Lk:kl.mob)*c;o&&ge()<u&&(this.difficulty.easy!==1||this.easyCards++<SN)&&this.dropPickup("card",e.x-14,e.y+4,0,o,Gn),this.serverDrops&&this.dropCap&&!this.isStory&&!r.length&&this.mysteryDrop(e,o,c,i);// A festival pet (Evil Snake Lord, Garm Baby) is the only egg a seasonal stage can drop, and only in its own stage.
+  for(const card of rollExtraCards(e.def.id,u,ge))(this.difficulty.easy!==1||this.easyCards++<SN)&&this.dropPickup("card",e.x+4,e.y+14,0,card,Gn);
   const h=$n[e.def.id],festivalEgg=this.localStageLoot&&(this.stageId==="louyang"&&isStandaloneSnakePet(h)||!!h?.festivalStage&&h.festivalStage===this.stageId);
   h&&!h.from&&(!h.secret||festivalEgg)&&!l&&(!this.script.season||festivalEgg)&&(!h.canDrop||h.canDrop(this,e))&&(this.partyEggs?.canDrop(h.egg)??!this.noEgg.has(h.id))&&
     (h.fixedEggChance == null ? ge()<un(!!e.def.boss)*c : ge() < h.fixedEggChance) &&
@@ -3090,6 +3094,7 @@ updateBuffAuras(e){const t=this.player,s=this.activeBuffs(),n=new Set(s.map(o=>o
     if(this.localStageLoot&&f&&this.itemTier()>=L5){
       for(let roll=1;roll<=rolls;roll++)this.dropJewel(e,roll,null);
     }
+    this.dropExtraGear(e,m,i);
   }
   if(e.def.boss){this.bossKills++,this.rareBossDown(e),e.def.boss==="mvp"&&!this.mvpsKilled.includes(e.def.id)&&this.mvpsKilled.push(e.def.id),((b=this.script.gate)==null?void 0:b.boss)===e.def.id&&this.openGate();for(let k=0;k<12;k++)this.dropGem(e.x+(ge()-.5)*120,e.y+(ge()-.5)*80,Math.ceil(e.def.exp/12));this.dropMeat(e.x,e.y,2),this.dropPickup("zeny",e.x+20,e.y-10,Math.round(e.def.exp*.6)*this.partyZeny(e)),this.bosses=this.bosses.filter(k=>k!==e),this.events.onBosses(this.bosses);for(const k of r)k.speedMult*=1.2,k.damage=Math.round(k.damage*1.25),(v=this.bossBrains.get(k))==null||v.enrage(this),this.events.onAnnounce(d("¡{name} se enfurece!",{name:d(k.def.name)}));e.def.boss==="mvp"&&!this.bosses.some(k=>k.def.boss==="mvp")&&H.music(this.script.bgm),(x=this.story)==null||x.onKill(e)}else this.dropMonsterPickups(e);
   e.elite&&this.spreadAroundChest(s)
@@ -3105,8 +3110,15 @@ dropMonsterPickups(e){
     if(C>0&&this.dropGem(e.x+12,e.y+6,C),e.elite?(this.dropPickup("chest",e.x,e.y+6,0),this.dropMeat(e.x-14,e.y+4),this.dropPickup("zeny",e.x+16,e.y-8,(15+e.def.exp*3)*this.partyZeny(e))):(ge()<.22&&this.dropPickup("zeny",e.x-8,e.y+4,(1+Math.ceil(e.def.exp/2))*this.partyZeny(e)),!this.isStory&&ge()<f7*k&&this.dropPickup("chest",e.x,e.y+6,0)),ge()<(e.elite?m7:p7)&&this.dropPickup("magnet",e.x+6,e.y-12,0),!e.elite){const L=this.time-this.lastMeatAt>(this.isStory?A7:E7)&&this.hp<this.stats.maxHp*.4,T=S7*this.stats.potionDropMult*(this.isStory?T7:1);(L||ge()<T)&&this.dropMeat(e.x+10,e.y)}
 }
 mysteryDrop(e,t,s,n){const o=this.dropCap,i=!!e.def.boss,r=i&&!!this.script.season,l=this.killsBy.get(e.def.id)??1,c=this.dropSeed,u=f=>c!==null?rr(c,e.def.id,l,f):ge();t&&!r&&!(i&&this.difficulty.easy===1)&&this.mysteryCards<o.card&&u(1)<(i?kl.boss:this.difficulty.easy===1?kl.mob*Lk:kl.mob)*s&&(this.mysteryCards++,this.dropMystery(e,1,l,t));const h=i?Math.max(1,e.def.lootRolls??1):1;if(i&&c!==null&&!r&&this.itemTier()>=L5)for(let f=0;f<h;f++)this.dropJewel(e,(l-1)*h+f+1,c);let m=e.def.gearRollChance??this.gearOdds.get(e.def.id);if(m===void 0){let f=1;for(const g of qi[e.def.id]??[])f*=1-Math.min(1,ry(g.id,g.rate,i)*n);m=1-f,this.gearOdds.set(e.def.id,m)}if(!(m<=0)){if(i){const f=e.def.group??e.def.id;for(let g=0;g<h;g++){const y=(l-1)*h+g+1,p=this.bossDrops.get(f)??0;if(p>=(o.boss[f]??0))return;(c!==null?rr(c,e.def.id,y,0):ge())>=m||(this.bossDrops.set(f,p+1),this.dropMystery(e,0,y,t))}return}else{if(this.mobLoot>=o.mob||u(0)>=m)return;this.mobLoot++}this.dropMystery(e,0,l,t)}}dropMystery(e,t,s,n){var i;if(this.dropSeed!==null)return this.dropSeeded(e,t,s,n);const o=this.dropsBy.get(e.def.id)??[0,0];o[t]++,this.dropsBy.set(e.def.id,o),(i=this.onDrop)==null||i.call(this,!!e.def.boss),this.dropPickup("mystery",e.x+(ge()-.5)*60,e.y+10+ge()*20,0,Ux(e.def.id),t,e.def.id)}dropsOut(){return this.dropSeed!==null?Object.fromEntries(this.dropsIdx):Object.fromEntries(this.dropsBy)}dropSeeded(e,t,s,n){var u;const o=this.dropSeed,i=e.def.id,r=this.dropsIdx.get(i)??[[],[],[]];let l,c;if(t){if(!n)return;l=n,c=Gn,r[1].push(s)}else{const h=!!e.def.boss,m=(qi[i]??[]).filter(y=>!Du(y.id)).map(y=>[y.id,ry(y.id,y.rate,h)]);if(l=bP(rr(o,i,s,2),m),l===null)return;const f=Math.round(Math.max(0,this.stats.discovery)*1e3),g=e.def.boss==="mvp"?Fr:e.def.boss==="mini"?iy:0;c=jk(rr(o,i,s,3),GS,g,f/1e3,this.difficulty.easy===1,this.t3n,this.t3Loot),r[0].push(s),r[2].push(f)}this.dropsIdx.set(i,r),(u=this.onDrop)==null||u.call(this,!!e.def.boss),this.dropPickup("drop",e.x+(ge()-.5)*60,e.y+10+ge()*20,t,l,c,i)}
+dropExtraGear(e, minimum, multiplier) {
+  const id = rollExtraGear(qi[e.def.id], e.def, multiplier, ge, ry);
+  if (!id) return;
+  const quality = this.t3Loot ? this.rollT3GearQuality(minimum) : this.rollGearQuality(minimum);
+  this.dropPickup("loot", e.x + (ge() - .5) * 70, e.y + 10 + ge() * 20, 0, id, quality, e.def.id);
+}
 dropEnemyGear(enemy, minimum, multiplier, rolls) {
-  const table = qi[enemy.def.id];
+  // Rows added by extensions/content/items have their own roll in dropExtraGear.
+  const table = qi[enemy.def.id]?.filter(row => !row.extra);
   if (!table?.length) return;
   const drop = id => {
     const quality = this.t3Loot ? this.rollT3GearQuality(minimum) : this.rollGearQuality(minimum);
@@ -5516,10 +5528,16 @@ let standaloneWikiSection=null;function standaloneWikiSections(){return [standal
 function wikiSkillIds(id) {
   return [...new Set([...(Rc[id] ?? []), ...(ug[id] ?? [])])].filter(key => we[key]);
 }
+const itemsWikiSection=createItemsWikiSection({
+  t:glastText,listedGear:eK,listedCards:sK,image:vt,icon:Ee,itemName:kt,cardIcon:menuCard,cardName:jt,
+  stars:id=>ng(id,4).map(b=>b.text(1)),cardEffects:id=>Zt[id].bonuses.map(b=>b.text(1)),monsterName:uu,
+  slotName:slot=>d(ua.find(entry=>entry.gear===slot).name),cardSlotName:slot=>G$[slot](),
+  box:Le,paragraph:Oe,tabs:R1,bindTabs:D1,pane:B1,
+});
 function wikiLibrary(createWikiLibrary) {
   const learn = new Map(Object.values(It).filter(talent => talent.learn).map(talent => [talent.learn, talent]));
   return createWikiLibrary({
-    native: [a3,P9,q9,I9,R9,N9,O9,Q9,z9,H9,tK,...standaloneWikiSections(),nK,oK,K9],
+    native: [a3,P9,q9,I9,R9,N9,O9,Q9,z9,H9,tK,...standaloneWikiSections(),nK,itemsWikiSection,oK,K9],
     tr:S, wikiLink, box:Le, paragraph:Oe, chips:Ng, image:vt, sprite:Tt, art:xs, icon:lo, banner:ra,
     item:kt, card:jt, cardCount:()=>sK().size, presetHelp:()=>standalonePresetHelp(S), santa:XMAS_NPC.sprite,
     challenges:Br, legendaryBonus:Mq, challengeTier:Oi, speeds:hh,
@@ -9479,7 +9497,7 @@ const standalonePvpWeapons=new Map();
 function pvpWeapons(job){
   if(standalonePvpWeapons.has(job))return standalonePvpWeapons.get(job);
   const character={job,look:{gender:"m"}},types=new Map();
-  for(const def of Object.values(Ae).filter(def=>def.slot==="weapon"&&def.wtype&&(Ao(character,def)||Ao({...character,look:{gender:"f"}},def))).sort((a,b)=>a.id-b.id)){
+  for(const def of Object.values(Ae).filter(def=>def.slot==="weapon"&&def.wtype&&!def.wiki&&(Ao(character,def)||Ao({...character,look:{gender:"f"}},def))).sort((a,b)=>a.id-b.id)){
     if(!types.has(def.wtype))types.set(def.wtype,{id:def.id,name:Hm(def.wtype),twoHanded:Vo(def)});
   }
   const first=(zu[_e(job).base??job]??[]).find(id=>Ae[id]?.slot==="weapon");
@@ -10440,6 +10458,8 @@ function checkpointImportantRun(game) {
   });
 }
 async function LV(){var c;const offline=isStandaloneGame();if(offline)installPartyInvitationHint();if(!offline&&!Zc())return u_();
+  // Saved bags may hold wiki gear and cards, so they are registered before any character is read.
+  try { installItems(contentTables, await itemData); } catch (error) { console.error("[content-items]", error); }
   if(offline){
     installSaveTransfer({
       pauseProgressSync: practicing,
@@ -10490,6 +10510,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
   xq();const a=DR();qK(),jD(),N4(()=>!!W&&W.state!=="over"),offline||HB(),at.enabled=!offline,at.login=async(u,h)=>{await YB(u,h),ff()},at.register=JB,at.checkRecovery=QB,at.recover=async(u,h)=>{await ZB(u,h),ff()},at.current=()=>{var u;return((u=ws())==null?void 0:u.name)??null},at.logout=t2,at.hasGuest=sT,Q7(),ec||v4(),I4(),UC(u=>{u.state==="maintenance"?T3():(u.state==="warn"||u.state==="info")&&(ce==null||ce.notice(oh()))}),A4(u=>ce==null?void 0:ce.notice(d(u===1?"El mantenimiento empieza en 1 minuto: termina lo que estés haciendo.":"El mantenimiento empieza en {n} minutos.",{n:u}))),b4({quiet:()=>!W&&!ce&&!towerDefense,playing:()=>!!W||!!towerDefense,saved:()=>progressSaved()}),Gt=ZK(),ec||$d().then(_V);const e=document.getElementById("wiki-btn");e.onclick=()=>i3(),bV(),ec||G4(),a.then(u=>{u.length&&$d().then(()=>u.forEach(h=>QC(h)))}),$d().then(()=>Q4(js())),await Es.init({resizeTo:window,backgroundAlpha:0,antialias:!1,resolution:Hk(Be.resolution),autoDensity:!0}),Qc(u=>{const h=Hk(u.resolution);Es.renderer.resolution!==h&&Es.renderer.resize(window.innerWidth,window.innerHeight,h)}),document.getElementById("stage").appendChild(Es.canvas);const t=()=>{(Es.renderer.screen.width!==window.innerWidth||Es.renderer.screen.height!==window.innerHeight)&&window.dispatchEvent(new Event("resize"))},s=()=>{t(),setTimeout(t,400)};document.addEventListener("visibilitychange",()=>{battleEffects.suspend();document.hidden||s()}),window.addEventListener("pageshow",s),(c=window.visualViewport)==null||c.addEventListener("resize",s);const n=document.querySelector("#loading .loading-text");await Ib;let o=Date.now(),lastPercent=-1;const i=window.setInterval(()=>{Date.now()-o<AV||(clearInterval(i),Gt.fail(d("No se pudo cargar el juego. Pulsa para reintentar."),()=>location.reload()))},5e3);try{await re.load(u=>{o=Date.now();const percent=Math.round(u*100);if(percent===lastPercent)return;lastPercent=percent;n.textContent=d("Cargando assets de Ragnarok… {p}%",{p:percent});Gt.progress(u)}),clearInterval(i)}catch(u){if(clearInterval(i),await Rb())return;n.textContent=d("No se encontraron los assets. Ejecuta primero: npm run extract"),Gt.fail(d("No se pudo cargar el juego. Pulsa para reintentar.")),console.error(u);return}
   // Invalid extension data is deterministic. Do not run service worker repair
   // or clear the player's offline cache on failure or on an explicit retry.
+  if (contentItems()) installItemArt(re.manifest);
   try {
     extensions.validateContent(pt, re.manifest.sprites);
   } catch (error) {
@@ -10519,6 +10540,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
     warning.append(" ", reload);
     document.querySelector(".sp-start-actions").before(warning);
   }
+  linkMonsterDrops();
   ve("loading");let r=z1.create(Es);
 window.addEventListener("ro-perf-toggle",()=>{
   if(!isStandaloneGame())return;

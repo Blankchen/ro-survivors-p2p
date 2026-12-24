@@ -39,7 +39,7 @@ export function createWikiLibrary(data) {
     [group.basics,["news","start","plaza","saves","more"]],
     [group.world,["stages","monsters","festival","special","tower"]],
     [group.character,["jobs","skills","talents","progress","stats","deity","pets"]],
-    [group.loot,["equip","cards","gear","jewels","collection","quality"]],
+    [group.loot,["equip","cards","moregear","gear","jewels","collection","quality"]],
     [group.combat,["run","damage","survival","curves"]],
     [group.online,["online","friends","pvp","guild","war"]],
   ];

@@ -6195,3 +6195,13 @@ export function playMonkFury(game, actor, remaining) {
   if (elapsed > 0) burst.update(elapsed*1000);
   game.addFx(Mt(burst,actor),true);
 }
+
+// Registries for extensions/content/items/. Wiki cards and gear join them before the first save is read.
+export const contentTables = {
+  gear: Lo, gearDrops: Ff, innate: XO, looks: en, addGear: ae, cards: Df, cardDrops: Dr, addCard: de, monsters: _l, names: JL,
+  manifest: () => Ma.manifest,
+  bonuses: { damageMult: X, haste: Ze, speedMult: va, maxHp: He, armor: ra, damageReduction: na, critChance: Me, pierceChance: LO,
+    critMult: Ca, flee: ca, areaMult: Ga, projSpeedMult: Mo, expMult: Sn, pickupRadius: nc, regen: it, regenMoving: nm,
+    regenStill: rc, bossUndeadMult: Dt, bossEliteMult: ps, doubleChance: Lt, zenyMult: wn, stunChance: nn, maxHpPct: Cs,
+    dotDmg: SP, potionMult: wl, castHaste: an, revives: CP, str: lc, agi: rm, vit: g1, int: im, dex: v1, luk: MP },
+};
