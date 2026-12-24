@@ -37,7 +37,7 @@ test("a teammate's replay never touches the battle", () => {
 test("star emperor skills behave differently", () => {
   const main = foe(50, 0, { maxHp: 500 }), side = foe(60, 20);
   const kick = cast("prominence_kick", [main, side]);
-  assert.deepEqual([kick.on(main), kick.on(side)], [1.5, 0.2]);
+  assert.deepEqual([kick.on(main), kick.on(side)], [1.5, 0.12]);
   const advent = cast("star_emperor_advent", [main, side]);
   assert.equal(advent.on(main), 6);
   assert.ok(advent.on(side) < 0.7 && advent.hits.at(-1).extra.stun);

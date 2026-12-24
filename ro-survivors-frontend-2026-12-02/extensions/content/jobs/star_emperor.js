@@ -10,8 +10,8 @@ export default {
     prominence_kick: {
       type: "aoe", tags: ["physical", "melee", "area", "fire"], pick: "cluster", range: 170, radius: 130, count: 1, swing: true,
       power: 1.4, color: 0xff8f2e, sound: "hit_fist3",
-      text: ["A blazing kick at close range. Enemies beside the target take 10%, then a solar flare erupts around it for another 50% (10% to the rest).",
-        "近身踢出灼熱的一腳，旁邊的敵人受到 10% 傷害；0.25 秒後目標身上噴出日珥，再造成 50% 傷害（旁邊 10%）。"],
+      text: ["A blazing kick at close range. Enemies beside the target take 6%, then a solar flare erupts around it for another 50% (6% to the rest).",
+        "近身踢出灼熱的一腳，旁邊的敵人受到 6% 傷害；0.25 秒後目標身上噴出日珥，再造成 50% 傷害（旁邊 6%）。"],
       cast({ game, enemy, point, origin, radius, count, repeat, after, area, slash, ring, sheet, impact, sparks, sound, shake, visualOnly }) {
         repeat(count, 0.36, i => {
           const at = !visualOnly && enemy && !enemy.dead ? { x: enemy.x, y: enemy.y } : point;
@@ -19,14 +19,14 @@ export default {
           slash(from, 95, Math.atan2(at.y - from.y, at.x - from.x), 0xffb347, Math.PI * 1.1, 260);
           impact(at, 34, 1.2);
           if (i) sound("hit_fist4");
-          area(at, e => (e === enemy ? 1 : 0.1) * (i ? 0.6 : 1), { knock: 60 });
+          area(at, e => (e === enemy ? 1 : 0.06) * (i ? 0.6 : 1), { knock: 60 });
           const flare = () => {
             ring(at, radius, 0xff8f2e, 380);
             for (let k = 0; k < 5; k++) sheet("fx_firepillar", near(at, k * 1.257 + i, radius * 0.6), { scale: 0.75, ms: 520 });
             sparks(at, "tex_pok1", { n: 12, tint: 0xffc060, size: 0.55 });
             sound("ef_firehit");
             shake(0.1, 3);
-            area(at, e => (e === enemy ? 0.5 : 0.1) * (i ? 0.6 : 1));
+            area(at, e => (e === enemy ? 0.5 : 0.06) * (i ? 0.6 : 1));
           };
           if (visualOnly) flare(); else after(0.25, flare);
         });
@@ -50,11 +50,11 @@ export default {
     },
     star_emperor_advent: {
       type: "aoe", tags: ["physical", "ranged", "area", "neutral"], ground: true, pick: "cluster", range: 330, radius: 165, count: 4,
-      power: 2.3, color: 0xffe37a, sound: "ef_beginspell",
-      text: ["Four stars home in on the toughest enemy in the area, then the Star Emperor lands on it for double damage. Others take 10%, and regular enemies are stunned for 1 s.",
-        "四顆星星接連砸向範圍內最強的敵人，最後星帝降臨，造成雙倍傷害。其他敵人受到 10%，一般敵人暈眩 1 秒。"],
+      power: 2.7, color: 0xffe37a, sound: "ef_beginspell",
+      text: ["Four stars home in on the toughest enemy in the area, then the Star Emperor lands on it for double damage. Others take 8%, and regular enemies are stunned for 1 s.",
+        "四顆星星接連砸向範圍內最強的敵人，最後星帝降臨，造成雙倍傷害。其他敵人受到 8%，一般敵人暈眩 1 秒。"],
       cast({ point, radius, count, repeat, after, area, around, random, decal, str, sheet, ring, impact, sparks, sound, shake, visualOnly }) {
-        const chief = visualOnly ? null : around(point).sort((a, b) => b.maxHp - a.maxHp)[0], share = e => e === chief ? 1 : 0.1;
+        const chief = visualOnly ? null : around(point).sort((a, b) => b.maxHp - a.maxHp)[0], share = e => e === chief ? 1 : 0.08;
         const spin = random() * Math.PI * 2, end = visualOnly ? 0 : count * 0.16 + 0.22;
         decal({ kind: "circle", ...point, r: radius }, end + 0.4);
         repeat(count, 0.16, i => {
