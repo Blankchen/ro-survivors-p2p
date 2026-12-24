@@ -66,7 +66,7 @@ export function buildContent({ monsters, maps, aliases, chapters = CHAPTERS, eng
     if (plan.monsters[id]) return id;
     const { name, boss, lootRolls, gearRollChance, labHealTarget, group, aura, phaseSprite, summons, flee, hatch, sprout, ...look } = known(base);
     const grown = stats.boss && !boss ? { scale: (look.scale ?? 1) * 1.6, radius: Math.round(look.radius * 1.6) } : {};
-    plan.monsters[id] = named({ ...look, ...grown, id, sprite: look.sprite ?? base, speed: stats.boss ? Math.min(132, Math.max(95, look.speed)) : look.speed,
+    plan.monsters[id] = named({ ...look, ...grown, ...(m.tint !== undefined ? { tint: m.tint } : {}), id, sprite: look.sprite ?? base, speed: stats.boss ? Math.min(132, Math.max(95, look.speed)) : look.speed,
       ...stats, ...(stats.boss === "mvp" ? { lootRolls: 2 } : {}),
       ...(stats.boss && !look.ranged && !look.bossMelee ? { bossMelee: { reach: 40, interval: 1.4, multiplier: .3, impact: .4 } } : {}) }, m.nameEn, m.name);
     plan.variants[id] = m.id;
@@ -79,8 +79,10 @@ export function buildContent({ monsters, maps, aliases, chapters = CHAPTERS, eng
     const m = find(id), def = engine.monsters[own(id)];
     if (!def) return m.boss ? variant(stage, m, newMonster(m), stats) : newMonster(m);
     // 新關卡容許差距；補進既有關卡的必須貼著該關平均，才不會改變原本的強度。
-    const [low, high] = stats === REFERENCE ? [.4, 2.2] : [.95, 1.05];
-    return !def.boss && def.hp > stats.hp * low && def.hp < stats.hp * high && !def.hatch ? own(id) : variant(stage, m, own(id), { level: m.level, ...stats });
+    const fresh = stats === REFERENCE, [low, high] = fresh ? [.4, 2.2] : [.95, 1.05];
+    // 世界王房間的小怪原本沒有掉落，放進新關卡要另立分身才會有。
+    const lootless = fresh && engine.drops && !engine.drops[own(id)]?.length;
+    return !lootless && !def.boss && def.hp > stats.hp * low && def.hp < stats.hp * high && !def.hatch ? own(id) : variant(stage, m, own(id), { level: m.level, ...stats });
   }
   function boss(stage, id, stats) {
     const m = find(id), def = engine.monsters[own(id)];
