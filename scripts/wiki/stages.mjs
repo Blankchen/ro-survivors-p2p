@@ -89,6 +89,8 @@ const GROWTH = {
   3: { mob: 1.06, boss: 1.07, hit: 1.035 }, 4: { mob: 1.05, boss: 1.06, hit: 1.03 },
   5: { mob: 1.04, boss: 1.05, hit: 1.025 }, 60: { mob: 1.02, boss: 1.02, hit: 1.012 },
 };
+// 來源只有英文名的怪物，中文名自己取。
+const NAMES_ZH = { assaulter_captain: "風靈龜隊長", manananggal_queen: "瑪那能革夜后", engkanto_elder: "昂坎圖長老" };
 const NAMES_EN = {
   c4f_dumpling: "Dumpling Child", c4f_xmas_cookie: "Christmas Cookie", c4f_peach_tree: "Enchanted Peach Tree",
   c5f_seal: "Baby Seal", c5f_new_year_doll: "New Year Doll", kiel_d01: "Kiel-D-01", rsx_0806: "RSX-0806", gemini_s58: "Gemini-S58",
@@ -202,7 +204,7 @@ const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const monsters = [...wikiMonsters.values()].sort((a, b) => a.id < b.id ? -1 : 1).map(m => {
   const inStages = m.stages.map(s => EXISTING[s.id] ?? s.id);
   const nameEn = NAMES_EN[m.id] ?? title(m.id);
-  const base = { id: m.id, name: m.name, nameEn };
+  const base = { id: m.id, name: NAMES_ZH[m.id] ?? m.name, nameEn };
   const variantOf = unprefixed(m.id);
   const own = game.monsters[m.id] ?? game.monsters[ALIASES[m.id]];
   if (own && !art.has(m.id)) return { ...base, sprite: own.sprite ?? (game.monsters[m.id] ? m.id : ALIASES[m.id]), level: own.level,
