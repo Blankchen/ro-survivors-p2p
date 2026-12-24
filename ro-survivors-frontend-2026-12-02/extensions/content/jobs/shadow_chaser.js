@@ -40,6 +40,10 @@ const SPELLS = [
   },
 ];
 
+// 對付落單的目標時威力提高，單挑首領才不會太弱。
+const FEW = 3, FEW_BONUS = 2.2;
+const focus = list => list.length <= FEW ? FEW_BONUS : 1;
+
 /** 被包圍或受傷時，閃到離敵人最遠、直線走得到的位置。 */
 function slipAway(game, origin) {
   const near = (at, r) => game.enemiesInRadius(at.x, at.y, r).filter(e => !e.dead);
@@ -77,7 +81,7 @@ export default {
   skills: {
     triangle_shot: {
       type: "projectile", tags: ["physical", "ranged", "projectile", "pierce", "neutral"], range: 400, length: 470, width: 46, count: 3, swing: true,
-      power: 0.5, color: 0xffb0d0, sound: "ef_firearrow",
+      power: 0.14, color: 0xffb0d0, sound: "ef_firearrow",
       text: ["Three arrows from three corners cross on the nearest enemy and fly on into the next one behind it. Your pierce chance may carry them further.",
         "從三個角落同時放箭，箭線在最近的敵人身上交會，再各自射穿後面一名敵人。投射物貫穿率越高，越有機會繼續穿過更多敵人。"],
       cast({ game, point, origin, count, scale, skill, hit, around, beam, impact, ring, sparks, sound, random }) {
@@ -122,15 +126,16 @@ export default {
     },
     fatal_menace: {
       type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 170, radius: 180, swing: true,
-      damage: 92, power: 1, color: 0xff5a7a, sound: "ef_hit4",
-      text: ["Slashes everyone around you; slowed, stunned, blinded or weakened enemies take 25% more. If surrounded or below half HP, you slip to a safer spot nearby, untouchable for 0.4 s.",
-        "砍中身邊所有敵人，被緩速、暈眩、致盲或削弱的敵人多受 25% 傷害。被包圍或 HP 低於一半時，會閃到附近較安全的位置，並有 0.4 秒打不到。"],
-      cast({ game, id, origin, radius, area, slash, ring, sheet, sparks, beam, sound, shake, visualOnly }) {
+      damage: 92, power: 0.28, color: 0xff5a7a, sound: "ef_hit4",
+      text: ["Slashes everyone around you; slowed, stunned, blinded or weakened enemies take 25% more, and 3 or fewer enemies take 120% more. If surrounded or below half HP, you slip to a safer spot nearby, untouchable for 0.4 s.",
+        "砍中身邊所有敵人，被緩速、暈眩、致盲或削弱的敵人多受 25% 傷害；範圍內只有 3 名以下敵人時威力再 +120%。被包圍或 HP 低於一半時，會閃到附近較安全的位置，並有 0.4 秒打不到。"],
+      cast({ game, id, origin, radius, around, area, slash, ring, sheet, sparks, beam, sound, shake, visualOnly }) {
         for (let k = 0; k < 4; k++) slash(origin, radius * (1 - k * 0.16), k * Math.PI / 2, k % 2 ? 0x8a3cff : 0xff5a7a, 2.6, 300 + k * 40);
         ring(origin, radius, 0xff5a7a, 380);
         sparks(origin, "tex_pok1", { n: 10, tint: 0xff5a7a, size: 0.45 });
         shake(0.14, 4);
-        area(origin, e => weakened(game, e) ? 1.25 : 1, { knock: 40 });
+        const power = focus(around(origin));
+        area(origin, e => power * (weakened(game, e) ? 1.25 : 1), { knock: 40 });
         if (visualOnly) return;
         const spot = slipAway(game, origin);
         if (!spot) return;
@@ -144,7 +149,7 @@ export default {
     },
     feint_bomb: {
       type: "aoe", tags: ["physical", "melee", "ground", "area", "fire"], self: true, range: 210, radius: 195, count: 1,
-      damage: 125, power: 1, color: 0xff8a3c, sound: "ef_hiding",
+      damage: 125, power: 0.36, color: 0xff8a3c, sound: "ef_hiding",
       text: ["Leaves a shadow decoy that lures enemies in while you stay hidden for 1.2 s, then it explodes. Extra decoys go off beside other enemies for 60%.",
         "原地留下一具魅影分身引誘敵人靠近，自己隱身 1.2 秒，隨後分身引爆。追加的分身會在其他敵人身旁爆炸，威力 60%。"],
       cast({ game, id, origin, radius, count, area, after, targets, ring, sheet, str, sparks, decal, impact, sound, shake, visualOnly }) {
@@ -171,17 +176,17 @@ export default {
     },
     reproduce: {
       type: "aoe", tags: ["physical", "melee", "ground", "area", "neutral"], ground: true, pick: "cluster", range: 340, radius: 165, count: 6,
-      damage: 24, power: 1, color: 0xb0a0ff, sound: "ef_beginspell",
-      text: ["Copies a random great spell onto the largest group for six strikes: Meteor Storm (25% stun), Storm Gust (20% freeze) or Lord of Vermilion (30% blind).",
-        "隨機抄來一招大魔法，在敵人最密集的地方連降六次：隕石術（25% 暈眩）、暴風雪（20% 冰凍）或怒雷強擊（30% 致盲）。"],
+      damage: 24, power: 0.16, color: 0xb0a0ff, sound: "ef_beginspell",
+      text: ["Copies a random great spell onto the largest group for six strikes: Meteor Storm (25% stun), Storm Gust (20% freeze) or Lord of Vermilion (30% blind). 120% stronger against 3 or fewer enemies.",
+        "隨機抄來一招大魔法，在敵人最密集的地方連降六次：隕石術（25% 暈眩）、暴風雪（20% 冰凍）或怒雷強擊（30% 致盲）。範圍內只有 3 名以下敵人時威力 +120%。"],
       cast(ctx) {
-        const { point, radius, count, area, repeat, ring, decal, sound, random } = ctx, spell = SPELLS[Math.floor(random() * SPELLS.length)];
+        const { point, radius, count, area, around, repeat, ring, decal, sound, random } = ctx, spell = SPELLS[Math.floor(random() * SPELLS.length)];
         decal({ kind: "circle", ...point, r: radius }, count * 0.24 + 0.2);
         ring(point, radius, spell.color, 520);
         repeat(count, 0.24, i => {
           for (let k = 0; k < 2; k++) spell.draw(ctx, polar(point, random() * Math.PI * 2, radius * 0.8 * Math.sqrt(random())));
           if (i % 2 === 0) sound(spell.sound);
-          area(point, 1, spell.effect);
+          area(point, focus(around(point)), spell.effect);
         });
       },
     },

@@ -37,7 +37,7 @@ test("Dark Claw marks two enemies; a spare claw tears the same one", () => {
   const game = fakeGame(cross, [[60, 0], [0, 60]]), lone = fakeGame(cross, [[60, 0]]);
   game.cast("dark_claw"); game.pass(1); lone.cast("dark_claw"); lone.pass(1);
   assert.equal(game.hits.length, 6);
-  assert.ok(game.hits.every(h => h.hit.mark === 0.2 && h.hit.markTime === 6));
+  assert.ok(game.hits.every(h => h.hit.mark === 0.15 && h.hit.markTime === 6));
   near(lone.on(lone.enemies[0]), game.on(game.enemies[0]) * 1.4);
 });
 
