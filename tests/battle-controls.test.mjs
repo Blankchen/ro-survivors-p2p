@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextBattleSpeed, resolveBattleAutoChoice, canSimplifyBattleDrop, battleControlKeys, pickSkillDeity, wantsAutoDeity, wantsAutoSell, readAutoSell } from "../ro-survivors-frontend-2026-12-02/standalone-battle-controls.js";
+import { nextBattleSpeed, resolveBattleAutoChoice, canSimplifyBattleDrop, battleControlKeys, pickSkillDeity, wantsAutoDeity, wantsAutoSell, readAutoSell, readBattlePrefs, writeBattlePrefs, resetBattlePrefs, hidesBattleDrop, battlePrefsHtml, changeBattlePref } from "../ro-survivors-frontend-2026-12-02/standalone-battle-controls.js";
 import { createBattleEffects } from "../ro-survivors-frontend-2026-12-02/standalone-battle-effects.js";
 
 function battleEffects(options = {}) {
@@ -166,4 +166,52 @@ test("the saved sell quality is read back only when it names a known quality", (
 test("an auto-sold drop is not a sell for rolls or unlock presentations", () => {
   assert.equal(canSimplifyBattleDrop({kind:"gear",autoSold:true}), true);
   assert.equal(canSimplifyBattleDrop({kind:"gear",autoSold:true,roll:{}}), false);
+});
+
+const memoryStorage = (entries = {}) => {
+  const map = new Map(Object.entries(entries));
+  return { getItem:key=>map.get(key)??null, setItem:(key,value)=>map.set(key,String(value)), removeItem:key=>map.delete(key) };
+};
+
+test("drop preferences default to showing everything, keep the older auto sell choice and survive bad data", () => {
+  const defaults = {revealFrom:0,revealOther:true,autoPick:false,autoChest:false,autoDeity:false,autoSell:null};
+  assert.deepEqual(readBattlePrefs(memoryStorage()), defaults);
+  assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-auto-sell":"3"})), {...defaults,autoSell:3});
+  assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":"{bad"})), defaults);
+  assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":'{"revealFrom":99,"autoPick":"yes"}'})), defaults);
+  const storage = memoryStorage();
+  writeBattlePrefs({revealFrom:4,autoSell:3,autoChest:true}, storage);
+  assert.deepEqual(readBattlePrefs(storage), {...defaults,revealFrom:4,autoSell:3,autoChest:true});
+  assert.equal(readAutoSell(storage, 6), 3, "The battle toolbar reads the same choice");
+  resetBattlePrefs(storage);
+  assert.deepEqual(readBattlePrefs(storage), defaults);
+});
+
+test("only gear at or above the chosen quality interrupts the fight; rolls always show", () => {
+  const prefs = {revealFrom:4,revealOther:true};
+  assert.equal(hidesBattleDrop(prefs, {kind:"gear",quality:3}), true);
+  assert.equal(hidesBattleDrop(prefs, {kind:"gear",quality:4}), false);
+  assert.equal(hidesBattleDrop(prefs, {kind:"gear",quality:5}), false);
+  assert.equal(hidesBattleDrop({revealFrom:6,revealOther:true}, {kind:"gear",quality:5}), true);
+  assert.equal(hidesBattleDrop({revealFrom:0,revealOther:true}, {kind:"gear",quality:0}), false);
+  assert.equal(hidesBattleDrop(prefs, {kind:"card",quality:0}), false);
+  assert.equal(hidesBattleDrop({revealFrom:0,revealOther:false}, {kind:"card",quality:4}), true);
+  assert.equal(hidesBattleDrop({revealFrom:0,revealOther:false}, {kind:"egg",quality:4}), true);
+  assert.equal(hidesBattleDrop({revealFrom:6,revealOther:false}, {kind:"gear",quality:0,roll:{}}), false);
+  assert.equal(hidesBattleDrop({revealFrom:6,revealOther:false}, {kind:"cosmetic",quality:4}), false);
+});
+
+test("the settings page shows the saved choices and stores changes", () => {
+  const storage = memoryStorage(), qualities = ["一般","優良","稀有","史詩","傳說","遺物"].map(name => ({name}));
+  const text = (es,en,zh) => zh;
+  assert.equal(changeBattlePref({dataset:{check:"muted"},type:"checkbox",checked:true}, storage), false);
+  assert.equal(changeBattlePref({dataset:{battlePref:"revealFrom"},type:"select-one",value:"4"}, storage), true);
+  changeBattlePref({dataset:{battlePref:"autoSell"},type:"select-one",value:"3"}, storage);
+  changeBattlePref({dataset:{battlePref:"autoPick"},type:"checkbox",checked:true}, storage);
+  const html = battlePrefsHtml(text, qualities, storage);
+  assert.match(html, /<option value="4" selected>傳說以上<\/option>/);
+  assert.match(html, /<option value="3" selected>傳說以上<\/option>/);
+  assert.match(html, /data-battle-pref="autoPick" checked/);
+  changeBattlePref({dataset:{battlePref:"autoSell"},type:"select-one",value:""}, storage);
+  assert.equal(readBattlePrefs(storage).autoSell, null);
 });

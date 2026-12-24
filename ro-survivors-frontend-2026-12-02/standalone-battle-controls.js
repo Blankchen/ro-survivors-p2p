@@ -84,6 +84,75 @@ export function readAutoSell(storage, qualities) {
   } catch { return null; /* Session-only setting. */ }
 }
 
+// ⚙ 設定「掉落」分頁：每場開始就套用，存在這台裝置。autoSell 與戰鬥中的「賣出」共用同一個設定。
+const PREFS_KEY = "ro-survivors:battle-prefs";
+const AUTO_KEYS = ["autoPick", "autoChest", "autoDeity"];
+const PREFS_EVENT = "ro-battle-prefs";
+const deviceStorage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
+
+/** revealFrom：這個品質以上的裝備才跳出畫面（0＝全部，等於品質數＝都不跳）；revealOther：卡片與寵物蛋是否跳出。 */
+export function readBattlePrefs(storage = deviceStorage(), qualities = 6) {
+  let saved = {};
+  try { saved = JSON.parse(storage?.getItem(PREFS_KEY) ?? "{}") ?? {}; } catch { /* Defaults. */ }
+  const from = saved.revealFrom;
+  return {
+    revealFrom: Number.isInteger(from) && from >= 0 && from <= qualities ? from : 0,
+    revealOther: saved.revealOther !== false,
+    ...Object.fromEntries(AUTO_KEYS.map(key => [key, saved[key] === true])),
+    autoSell: readAutoSell(storage, qualities),
+  };
+}
+
+export function writeBattlePrefs(patch, storage = deviceStorage(), qualities = 6) {
+  const { autoSell, ...prefs } = { ...readBattlePrefs(storage, qualities), ...patch };
+  try {
+    storage?.setItem(PREFS_KEY, JSON.stringify(prefs));
+    if (autoSell == null) storage?.removeItem(AUTO_SELL_KEY);
+    else storage?.setItem(AUTO_SELL_KEY, String(autoSell));
+  } catch { /* Storage unavailable. */ }
+  globalThis.dispatchEvent?.(new Event(PREFS_EVENT));
+}
+
+export const resetBattlePrefs = storage => writeBattlePrefs(
+  { revealFrom: 0, revealOther: true, autoPick: false, autoChest: false, autoDeity: false, autoSell: null }, storage);
+
+/** 依設定判斷這件掉落要不要暫停戰鬥、跳出畫面。擲骰分配與結果一律照常顯示。 */
+export function hidesBattleDrop(prefs, drop) {
+  if (!canSimplifyBattleDrop(drop)) return false;
+  return drop.kind === "gear" ? Math.max(0, drop.quality) < prefs.revealFrom : !prefs.revealOther;
+}
+
+/** 設定頁的內容；qualities 是由低到高的品質清單。 */
+export function battlePrefsHtml(text, qualities, storage) {
+  const prefs = readBattlePrefs(storage, qualities.length);
+  const row = (title, hint, control, tag = "div") => `<${tag} class="opt-row${tag === "label" ? " opt-check" : ""}"><span><b>${title}</b><small>${hint}</small></span>${control}</${tag}>`;
+  const select = (key, title, options, value) => `<select class="opt-select" data-battle-pref="${key}" aria-label="${title}">${options.map(([id, name]) =>
+    `<option value="${id}"${id === value ? " selected" : ""}>${name}</option>`).join("")}</select>`;
+  const check = (key, title, hint) => row(title, hint, `<input type="checkbox" data-battle-pref="${key}"${prefs[key] ? " checked" : ""}><i class="opt-switch"></i>`, "label");
+  const andUp = name => text(`${name} o mejor`, `${name} or better`, `${name}以上`, `${name} ou melhor`, `${name}以上`);
+  const last = qualities.length - 1;
+  const steps = qualities.map((quality, index) => [index, index === last ? quality.name : andUp(quality.name)]).slice(1);
+  const reveal = text("Mostrar equipo en pantalla", "Show gear pop-up", "裝備跳出畫面", "Mostrar equipamento na tela", "装備の獲得画面");
+  const keep = text("Equipo que conservar", "Gear to keep", "保留的裝備", "Equipamento a manter", "残す装備");
+  return row(reveal, text("El resto solo sale como aviso corto y no detiene el combate", "Anything lower is a short notice and does not pause the fight", "較低品質只顯示簡短提示，不會暫停戰鬥", "O resto aparece só como aviso curto e não pausa a luta", "それ未満は短い通知だけで戦闘は止まりません"),
+    select("revealFrom", reveal, [[0, text("Todo", "All", "全部", "Tudo", "すべて")], ...steps, [last + 1, text("Nunca", "Never", "都不跳出", "Nunca", "表示しない")]], prefs.revealFrom))
+    + check("revealOther", text("Mostrar cartas y mascotas", "Show card and pet pop-ups", "卡片與寵物蛋跳出畫面", "Mostrar cartas e mascotes", "カードとペットの獲得画面"), text("Desactivado, salen como aviso corto", "When off they are short notices", "關閉後改成簡短提示，一樣會拿到", "Desativado, viram avisos curtos", "オフにすると短い通知になります"))
+    + row(keep, text("Lo demás se vende solo al acabar la partida; las cartas nunca se venden", "Anything lower is sold when the run ends; cards are never sold", "較低品質在結算時自動賣成卡普拉點數，卡片不會賣", "O resto é vendido ao fim da partida; cartas nunca são vendidas", "それ未満は終了時に自動売却。カードは売りません"),
+      select("autoSell", keep, [["", text("Todo", "All", "全部", "Tudo", "すべて")], ...steps.map(([index, name]) => [index - 1, name]), [last, text("Nada", "None", "全部賣掉", "Nada", "すべて売却")]], prefs.autoSell ?? ""))
+    + `<div class="opt-section-title">${text("Elegir solo al empezar cada partida", "Choose automatically from the start of each run", "每場一開始就自動選取", "Escolher sozinho desde o início da partida", "開始時から自動で選ぶ")}</div>`
+    + check("autoPick", text("Cartas de habilidad", "Skill cards", "技能卡片", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "優先選已標記的技能", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
+    + check("autoChest", text("Cofres", "Chests", "寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
+    + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"));
+}
+
+/** 設定頁的下拉選單或開關變動；不是這一頁的欄位就回傳 false。 */
+export function changeBattlePref(input, storage) {
+  const key = input?.dataset?.battlePref;
+  if (!key) return false;
+  writeBattlePrefs({ [key]: input.type === "checkbox" ? input.checked : input.value === "" ? null : Number(input.value) }, storage);
+  return true;
+}
+
 export function canSimplifyBattleDrop(drop) {
   return ["gear", "card", "egg"].includes(drop.kind) && !drop.roll && !drop.result;
 }
@@ -143,7 +212,10 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
     if (saved === "1" || saved === "0") autoOpen = saved === "1";
   } catch { /* Session-only setting. */ }
   // The sell threshold is a device setting like the other shortcuts, so it carries into the next run.
-  game.autoSell = qualities.length ? readAutoSell(settingsStorage, qualities.length) : null;
+  let prefs = readBattlePrefs(settingsStorage, qualities.length);
+  game.autoSell = qualities.length ? prefs.autoSell : null;
+  // 新的一場照設定開啟自動選取；接續中的戰鬥之後會由存檔蓋回當時的狀態。
+  for (const key of AUTO_KEYS) if (prefs[key]) game[key] = true;
   const labels = {
     compact: () => text("Omitir presentación del botín", "Skip drop display", "略過掉落展示", "Pular exibição dos drops", "ドロップ表示を省略"),
     autoPick: () => text("Auto habilidades", "Auto skills", "自動選取卡片", "Habilidades auto", "スキル自動"),
@@ -335,6 +407,15 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
     update();
   }
   const menuEvents = new AbortController();
+  // 戰鬥中從暫停選單改設定：立刻套用有變動的項目。
+  globalThis.addEventListener?.(PREFS_EVENT, () => {
+    const next = readBattlePrefs(settingsStorage, qualities.length);
+    if (qualities.length) game.autoSell = next.autoSell;
+    for (const key of AUTO_KEYS) if (next[key] !== prefs[key]) game[key] = next[key];
+    prefs = next;
+    if (sellOpen) setSellOpen(false);
+    update();
+  }, { signal: menuEvents.signal });
   if (sellButton) {
     sellButton.setAttribute("aria-expanded", "false");
     (hud ?? root.parentElement ?? document.body).append(sellMenu);
@@ -427,7 +508,7 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
         done();
         return true;
       }
-      if (!compact || !canSimplifyBattleDrop(drop)) return false;
+      if (!(compact && canSimplifyBattleDrop(drop)) && !hidesBattleDrop(prefs, drop)) return false;
       toast(dropName(drop), drop.quality);
       drop.closed?.();
       done();
