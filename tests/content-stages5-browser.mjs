@@ -1,5 +1,6 @@
 // 第五章：每張關卡用章節檔真正的招式跑完，並檢查本章自製的招式。
 //   node tests/content-stages5-browser.mjs [關卡ID…]      （不給就全部）
+//   node tests/content-stages5-browser.mjs --looks [關卡ID] 每種怪物與頭目排成一排截圖（test-results/looks-<關卡>.png），不做斷言
 //   node tests/content-stages5-browser.mjs --mechanics    雙王、反射、引力、流沙、產卵、回血
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
@@ -9,10 +10,10 @@ import { chapterModules } from "./helpers/stages5-lab.mjs";
 
 const out = new URL("../test-results/", import.meta.url);
 await mkdir(out, { recursive: true });
-const args = process.argv.slice(2), mechanics = args.includes("--mechanics");
+const args = process.argv.slice(2), mechanics = args.includes("--mechanics"), looks = args.includes("--looks");
 const ALL = ["c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift", "c5f_frost", "c5f_lunar"];
 const ids = args.filter(a => !a.startsWith("--")), list = ids.length ? ids : ALL;
-const lab = await openStageLab({ modules: await chapterModules(), hook: "lab.stop = () => Es.ticker.stop();" });
+const lab = await openStageLab({ modules: await chapterModules(), hook: "lab.stop = () => Es.ticker.stop(); lab.go = () => Es.ticker.start();" });
 const { page, errors } = lab;
 let failed = 0;
 async function check(name, fn) {
@@ -24,7 +25,7 @@ async function check(name, fn) {
   await page.evaluate(() => lab.hide());
 }
 
-if (!mechanics) for (const id of list) await check(id, async () => {
+if (!mechanics && !looks) for (const id of list) await check(id, async () => {
   const r = await runStage(page, id, { shot: name => page.screenshot({ path: fileURLToPath(new URL(`stage-${id}-${name}.png`, out)) }) });
   assert.deepEqual(r.gates, { withoutPrevious: false, lowGear: false, open: true, nextBefore: false }, "解鎖條件");
   assert.ok(r.after.next.every(n => n.open), "解鎖下一張");
@@ -61,6 +62,23 @@ const enter = (id, bosses) => page.evaluate(async ({ id, bosses }) => {
   window.ctx = { aim: () => ({ x: w.player.x, y: w.player.y }), rnd: () => .5 };
   window.cast = (boss, name) => { const s = lab.Ec[boss.def.id].find(s => s.name === name); if (!s) throw Error("沒有這招：" + name); hurt.length = 0; boss.busyUntil = 0; return s.run(w, boss, ctx); };
 }, { id, bosses });
+
+if (looks) for (const id of list) await check("外觀 " + id, async () => {
+  await enter(id, []);
+  const names = await page.evaluate(id => {
+    const w = lab.world(), p = w.player, script = lab.pt[id], pool = [...new Set(script.waves.flatMap(v => v.pool))], names = [];
+    const place = (mob, x, y) => { const e = w.spawnEnemy(mob, 1, false, { x, y }); if (!e) return; e.def = { ...e.def, speed: 0, damage: 0, ranged: undefined, bossMelee: undefined }; w.bossBrains.delete(e); Object.assign(e, { x, y }); names.push(lab.uu(mob)); };
+    for (const e of w.enemies) { e.setState("dead"); e.removed = true; }
+    pool.forEach((mob, i) => place(mob, p.x + (i - (pool.length - 1) / 2) * 110, p.y + 120));
+    script.bosses.forEach((b, i, all) => place(b.id, p.x + (i % 4 - (Math.min(4, all.length) - 1) / 2) * 250, p.y - 60 - Math.floor(i / 4) * 200));
+    step(.3);
+    return names;
+  }, id);
+  await page.evaluate(() => { document.querySelector("#announce")?.remove(); lab.go(); });
+  await page.waitForTimeout(4500);
+  await page.screenshot({ path: fileURLToPath(new URL(`looks-${id}.png`, out)) });
+  return names.join("、");
+});
 
 if (mechanics) {
   await check("雙王：減傷、共鳴、暴怒", async () => {
