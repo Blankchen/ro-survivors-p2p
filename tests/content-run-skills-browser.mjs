@@ -11,32 +11,6 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     const state = () => page.evaluate(() => { const g = jobsLab.world(); return { slots: [...g.slots], max: g.maxSkills, auto: g.autoPick, level: g.level, pending: g.pendingLevelUps, state: g.state, picker: !document.querySelector("#picker").classList.contains("hidden") }; });
 
-    // 先放逐兩招：整場的升級卡片都不會出現，也不用掉放逐次數；改成帶著就取消放逐。
-    await page.evaluate(() => jobsLab.captain());
-    await page.locator("#stg-skills").click();
-    await page.locator('#rs-body [data-ban="true"]').click();
-    const tiles = page.locator("#rs-body .tk-tile[data-skill]"), total = await tiles.count(), picked = [];
-    for (let i = 0; i < 3; i++) { picked.push(await tiles.nth(i).getAttribute("data-skill")); await tiles.nth(i).click(); }
-    assert.equal(await page.locator("#rs-body .tk-tile.banned").count(), 3);
-    await lab.shot(page, `run-skills-${size}-0-banish`);
-    await tiles.nth(0).click();
-    await page.locator('#rs-body [data-ban="false"]').click();
-    await tiles.nth(1).click();
-    assert.deepEqual(await page.evaluate(() => [jobsLab.read().runBans, jobsLab.read().runSkills]), [[picked[2]], [picked[1]]]);
-    await page.locator('#rs-body [data-ban="true"]').click();
-    await tiles.nth(1).click();
-    assert.deepEqual(await page.evaluate(() => [jobsLab.read().runBans, jobsLab.read().runSkills]), [[picked[2], picked[1]], []]);
-    await page.locator("#rs-close").click();
-    assert.match(await page.locator("#stg-skills").textContent(), /0\/7 🚫2/);
-    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
-    const offered = await page.evaluate(() => { const g = jobsLab.world(), seen = new Set(); for (let i = 0; i < 400; i++) for (const card of [...g.rollChoices(), ...g.freshChoices()]) seen.add(card.id);
-      return { seen: [...seen], banned: [...g.banished], used: g.perksMax.banish - g.perksLeft.banish }; });
-    assert.deepEqual([...offered.banned].sort(), picked.slice(1).sort());
-    assert.ok(offered.seen.length === total - 2 && picked.slice(1).every(id => !offered.seen.includes(id)), JSON.stringify(offered));
-    assert.equal(offered.used, 0);
-    await page.evaluate(async () => { const c = jobsLab.read(); c.runBans = []; jobsLab.save(c); await jobsLab.enter(jobsLab.read()); });
-    await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
-
     // 沒選過：照舊從空格子開始。
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
     const plain = await state();
@@ -101,6 +75,43 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     // 二轉仍是 5 格。
     await page.evaluate(async () => { const c = jobsLab.hero("guillotine_cross", { third: false }); await jobsLab.enter(c); await jobsLab.launch("jobs-lab", "payon"); });
     assert.equal((await state()).max, 5);
+    // 放逐：沒帶的整場不出現；帶著的停在 1 級，升級都給別招。不用掉戰鬥中的放逐次數。
+    {
+    const page = await lab.person(size + "-banish");
+    page.setDefaultTimeout(20000);
+    await page.evaluate(async () => jobsLab.enter(jobsLab.hero("guillotine_cross", { third: 0 })));
+    await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
+    await page.evaluate(() => jobsLab.captain());
+    await page.locator("#stg-skills").click();
+    const tiles = page.locator("#rs-body .tk-tile[data-skill]"), ids = [];
+    for (let i = 0; i < 4; i++) ids.push(await tiles.nth(i).getAttribute("data-skill"));
+    await tiles.nth(0).click(); await tiles.nth(1).click();
+    await page.locator('#rs-body [data-ban="true"]').click();
+    for (const i of [0, 2, 3]) await tiles.nth(i).click();
+    await tiles.nth(3).click();
+    assert.equal(await page.locator("#rs-body .tk-tile.banned").count(), 1);
+    assert.match(await page.locator("#rs-body .tk-tile.capped").innerText(), /只要 1 級/);
+    await page.mouse.move(0, 0);
+    await lab.shot(page, `run-skills-${size}-0-banish`);
+    assert.deepEqual(await page.evaluate(() => [jobsLab.read().runSkills, jobsLab.read().runBans]), [[ids[0], ids[1]], [ids[0], ids[2]]]);
+    await page.locator("#rs-close").click();
+    assert.match(await page.locator("#stg-skills").textContent(), /2\/7 🚫2/);
+    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
+    const run = await page.evaluate(() => {
+      const g = jobsLab.world(), seen = new Set(), rank = id => g.weapons.find(w => w.id === id)?.rank ?? g.passiveRank.get(id);
+      for (let i = 0; i < 100; i++) for (const card of [...g.rollChoices(), ...g.freshChoices(), ...g.upgradeChoices()]) seen.add(card.id);
+      const slots = [...g.slots];
+      g.pendingLevelUps += 40; g.openLevelUp();
+      return { seen: [...seen], slots, ranks: slots.map(rank), used: g.perksMax.banish - g.perksLeft.banish };
+    });
+    assert.deepEqual([...run.slots].sort(), ids.slice(0, 2).sort());
+    assert.ok(!run.seen.includes(ids[0]) && !run.seen.includes(ids[2]) && run.seen.includes(ids[1]) && run.seen.includes(ids[3]), JSON.stringify(run));
+    assert.equal(run.used, 0);
+    await page.waitForFunction(() => jobsLab.world().pendingLevelUps === 0 && jobsLab.world().state === "playing");
+    const after40 = await page.evaluate(ids => { const g = jobsLab.world(); return ids.map(id => g.weapons.find(w => w.id === id)?.rank ?? g.passiveRank.get(id) ?? 0); }, ids);
+    console.log(size, "ranks after 40 level-ups", after40);
+    assert.ok(after40[0] === 1 && after40[1] > 1 && after40[2] === 0, String(after40));
+    }
     assert.deepEqual(lab.errors, []);
     console.log(size, "PASS", chosen.length);
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `run-skills-${size}-failed`); throw error; } finally { await lab.close(); }

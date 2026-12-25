@@ -76,7 +76,7 @@ import { installPartyPickerTaps } from "../standalone-party-picker-taps.js";
 import { createSkillJewelCatalog } from "../standalone-skill-jewels.js";
 import { createStandaloneJeweler, MAX_CRAFT_COUNT } from "../standalone-jeweler.js";
 import { towerSkillSelection } from "../standalone-tower-skills.js";
-import { activeBans, toggleBan, bring, extraSlots, savedSkills, autoCards, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
+import { activeBans, toggleBan, extraSlots, savedSkills, autoCards, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
 import { createStandaloneTowerStore, StandaloneTowerError } from "../standalone-tower.js";
 import { createStandaloneTowerRuntime } from "../standalone-tower-runtime.js";
 import { battlePace } from "../standalone-battle-pace.js";
@@ -5649,22 +5649,27 @@ function openRunSkills(id,done){
       bar.append(button);
     }
     grid.before(bar);
-    for(const tile of grid.querySelectorAll("button[data-skill]")){
-      const key=tile.dataset.skill,banned=bans.includes(key);
+    for(const tile of grid.querySelectorAll("[data-skill],[data-fixed]")){
+      const fixed=tile.dataset.fixed,key=fixed??tile.dataset.skill,banned=bans.includes(key),brought=plan.equipped.includes(key);
       if(banned){
-        tile.classList.add("banned");
-        tile.querySelector("small").textContent=glastText("Banished","已放逐","Banida");
-        const mark=document.createElement("i");mark.textContent="🚫";tile.append(mark);
+        // 帶著的停在開場等級，其他的整場不出現。
+        tile.classList.add(brought?"capped":"banned");
+        tile.querySelector("small").textContent=!brought?glastText("Banished","已放逐","Banida"):fixed?glastText("No upgrades","不再升級","Sem melhorias"):glastText("Level 1 only","只要 1 級","Só nível 1");
+        const mark=tile.querySelector("i")??tile.appendChild(document.createElement("i"));
+        mark.textContent=brought?"🔒1":"🚫";
       }
       if(!banning)continue;
-      tile.disabled=false;
+      if(fixed){
+        tile.tabIndex=0;tile.setAttribute("role","button");tile.style.cursor="pointer";
+        tile.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tile.click()}};
+      }else tile.disabled=false;
       tile.setAttribute("aria-pressed",String(banned));
       tile.onclick=()=>{H.ui("ef_blessing",.25);edit(c=>toggleBan(c,key))};
     }
-    const left=plan.pool.length-bans.length;
+    const left=plan.pool.length-bans.filter(key=>!plan.equipped.includes(key)).length;
     if(banning||left<plan.max)root.querySelector(".info-panel .muted").textContent=left<plan.max
       ?glastText(`Only ${left} skills are left for ${plan.max} slots, so some slots will stay empty.`,`只剩 ${left} 招可用，佔不滿 ${plan.max} 格，空的格子整場都會空著。`)
-      :glastText("Banished skills never show up as level-up cards. It costs none of your Banish uses.","放逐的技能整場都不會出現在升級卡片，也不會用掉戰鬥中的放逐次數。再點一次可取消。");
+      :glastText("Banish a skill you bring and it stays at level 1, so level-ups go to the others. Banish any other and it never shows up.","放逐「帶著」的技能：保留 1 級效果，升級都給其他技能。放逐其他技能：整場都不會出現。再點一次可取消。");
   }
   function draw(){
     const character=st(id);
@@ -5672,7 +5677,7 @@ function openRunSkills(id,done){
     // 三轉與進階技能排前面，不用捲到底才找得到。
     const rank=key=>thirdJobs.isThirdSkill(key)?0:late.includes(key)?1:2;
     plan.pool.sort((x,y)=>rank(x)-rank(y));
-    renderTowerSkills(part("body"),plan,next=>{H.ui("ef_blessing",.25);edit(c=>bring(c,next))},{
+    renderTowerSkills(part("body"),plan,next=>{H.ui("ef_blessing",.25);edit(c=>c.runSkills=next)},{
       title:glastText("Starting skills","開場技能","Habilidades iniciais"),
       hint:glastText("You start every expedition with these skills. Slots you leave empty fill up from level-up cards.","每次遠征一開場就會帶著這些技能。沒選滿的格子，升級時再補。","Você começa cada expedição com estas habilidades. Os espaços vazios são preenchidos ao subir de nível."),
     });

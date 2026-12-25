@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { activeBans, savedBans, toggleBan, bring, extraSlots, savedSkills, autoCards, runStart, pickLevelCard, THIRD_SLOTS } from "../ro-survivors-frontend-2026-12-02/extensions/content/run-skills.js";
+import { activeBans, savedBans, toggleBan, extraSlots, savedSkills, autoCards, runStart, pickLevelCard, THIRD_SLOTS } from "../ro-survivors-frontend-2026-12-02/extensions/content/run-skills.js";
 import { towerSkillSelection } from "../ro-survivors-frontend-2026-12-02/standalone-tower-skills.js";
 
 test("third jobs carry more skills", () => {
@@ -17,16 +17,14 @@ test("a run starts with the chosen skills; without a choice it starts as before"
   assert.equal(autoCards({ runAuto: true }), true);
 });
 
-test("a skill is either brought or banished, and only reachable ones count", () => {
+test("banishing leaves the chosen skills alone, and only reachable ones count", () => {
   const c = { runSkills: ["a", "b"], runBans: ["c", 4, "c", "gone"] }, plan = () => towerSkillSelection(["a", "b", "c", "d"], ["d"], savedSkills(c), 3);
   assert.deepEqual(savedBans(c), ["c", "gone"]);
   assert.deepEqual(activeBans(c, plan()), ["c"]);
-  toggleBan(c, "a");
-  assert.deepEqual([c.runSkills, activeBans(c, plan())], [["b"], ["c", "a"]]);
-  bring(c, ["b", "c"]);
-  assert.deepEqual([c.runSkills, activeBans(c, plan())], [["b", "c"], ["a"]]);
   toggleBan(c, "a"); toggleBan(c, "d");
-  assert.deepEqual(activeBans(c, plan()), [], "a talent's skill can't be banished");
+  assert.deepEqual([c.runSkills, activeBans(c, plan())], [["a", "b"], ["c", "a", "d"]]);
+  toggleBan(c, "c");
+  assert.deepEqual(activeBans(c, plan()), ["a", "d"]);
   assert.deepEqual(savedBans(undefined), []);
 });
 

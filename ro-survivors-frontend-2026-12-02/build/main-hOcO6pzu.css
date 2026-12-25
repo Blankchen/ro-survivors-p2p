@@ -33,3 +33,5 @@
 .tk-tile.banned{border-color:#c0504d;background:linear-gradient(#fff,#f7dcdc)}
 .tk-tile.banned .tk-tile-ico{filter:grayscale(1);opacity:.6}
 .tk-tile.banned small{color:#a33}
+.tk-tile.capped{border-color:#c98a1b;background:linear-gradient(#fff,#fdeccb);box-shadow:0 0 0 2px #c98a1b59}
+.tk-tile.capped small,.tk-tile.capped i{color:#8a5a00}
