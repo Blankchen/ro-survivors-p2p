@@ -188,24 +188,26 @@ test("drop preferences default to showing everything, keep the older auto sell c
 });
 
 test("a boss slows a fast solo run to 1x until it falls or the player taps the speed button", () => {
-  const slow = createBossSlow(memoryStorage()), game = {bosses:[], script:{}};
+  const MVP = {def:{boss:"mvp"}}, slow = createBossSlow(memoryStorage()), game = {bosses:[], script:{}};
   assert.equal(slow.speed(game, 3), 3);
-  game.bosses = [{}];
+  game.bosses = [{def:{boss:"mini"}}];
+  assert.equal(slow.speed(game, 3), 3, "Mini bosses keep the chosen speed");
+  game.bosses = [{def:{boss:"mini"}}, MVP];
   assert.equal(slow.speed(game, 3), 1);
   assert.equal(slow.speed(game, 1), 1);
   assert.equal(slow.release(game, 3), true, "The first tap only brings the chosen speed back");
   assert.equal(slow.speed(game, 3), 3);
   assert.equal(slow.release(game, 3), false, "Later taps change the speed");
-  game.bosses = [{dead:true}];
+  game.bosses = [{...MVP, dead:true}];
   assert.equal(slow.speed(game, 3), 3);
-  game.bosses = [{}];
+  game.bosses = [MVP];
   assert.equal(slow.speed(game, 3), 1, "The next boss slows the run again");
   assert.equal(slow.release(game, 1), false);
   assert.equal(slow.speed(game, 2), 2, "A speed picked during the fight counts at once");
   assert.equal(slow.speed(null, 2), 2);
   for (const patch of [{coop:{}}, {standaloneParty:{}}, {endless:{}}, {isStory:true}, {script:{worldRun:{}}}, {script:{raid:{}}}, {script:{guildWar:{}}}])
-    assert.equal(createBossSlow(memoryStorage()).speed({bosses:[{}], script:{}, ...patch}, 2), 2);
-  assert.equal(createBossSlow(memoryStorage({"ro-survivors:battle-prefs":'{"bossSlow":false}'})).speed({bosses:[{}], script:{}}, 3), 3);
+    assert.equal(createBossSlow(memoryStorage()).speed({bosses:[MVP], script:{}, ...patch}, 2), 2);
+  assert.equal(createBossSlow(memoryStorage({"ro-survivors:battle-prefs":'{"bossSlow":false}'})).speed({bosses:[MVP], script:{}}, 3), 3);
 });
 
 test("only gear at or above the chosen quality interrupts the fight; rolls always show", () => {

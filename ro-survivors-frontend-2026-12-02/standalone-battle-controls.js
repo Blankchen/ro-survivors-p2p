@@ -145,14 +145,14 @@ export function battlePrefsHtml(text, qualities, storage) {
     + check("autoChest", text("Cofres", "Chests", "寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
     + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"))
     + `<div class="opt-section-title">${text("Velocidad", "Battle speed", "戰鬥速度", "Velocidade", "戦闘速度")}</div>`
-    + check("bossSlow", text("1× contra jefes", "1× while a boss is up", "頭目出現時改成 1 倍速", "1× contra chefes", "ボス出現中は1倍速"), text("Vuelve a tu velocidad al derrotarlo; toca el botón de velocidad para volver antes", "Your speed returns when it falls; tap the speed button to return sooner", "打倒後自動恢復原本的倍速；戰鬥中點倍速按鈕可提早恢復", "Sua velocidade volta ao derrotá-lo; toque no botão de velocidade para voltar antes", "倒すと元の速度に戻ります。速度ボタンで先に戻せます"));
+    + check("bossSlow", text("1× contra MVP", "1× while an MVP is up", "MVP 出現時改成 1 倍速", "1× contra MVPs", "MVP出現中は1倍速"), text("Vuelve a tu velocidad al derrotarlo; toca el botón de velocidad para volver antes", "Your speed returns when it falls; tap the speed button to return sooner", "打倒後自動恢復原本的倍速；戰鬥中點倍速按鈕可提早恢復", "Sua velocidade volta ao derrotá-lo; toque no botão de velocidade para voltar antes", "倒すと元の速度に戻ります。速度ボタンで先に戻せます"));
 }
 
-/** 單人遠征開 2×／3× 時，頭目在場就暫時用 1×；玩家按倍速按鈕可在這批頭目期間取消。 */
+/** 單人遠征開 2×／3× 時，MVP 在場就暫時用 1×，小頭目不減速；玩家按倍速按鈕可在這隻 MVP 期間取消。 */
 export function createBossSlow(storage) {
   let enabled = readBattlePrefs(storage).bossSlow, released = null;
   globalThis.addEventListener?.(PREFS_EVENT, () => { enabled = readBattlePrefs(storage).bossSlow; });
-  const bossUp = game => !!game?.bosses?.some(boss => !boss.dead && !boss.removed);
+  const bossUp = game => !!game?.bosses?.some(boss => boss.def?.boss === "mvp" && !boss.dead && !boss.removed);
   const solo = game => !game.coop && !game.standaloneParty && !game.endless && !game.isStory &&
     !game.script?.worldRun && !game.script?.raid && !game.script?.guildWar;
   const slowed = (game, chosen) => {
