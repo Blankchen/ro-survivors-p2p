@@ -1020,6 +1020,18 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .en-legends li img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .en-legends small { display: block; color: #6a7487; }
 .legend-tag { color: #d0533f; }
+.prime-tag { color: #b8761a; font-weight: 700; }
+.prime-tag small { display: block; color: #56617a; font-weight: 400; }
+.en-lines li.prime { min-height: 32px; background: #fff0c4; box-shadow: inset 0 0 0 1px #d99a1c; }
+.en-lines:not(.en-locks) li.prime { min-height: 0; }
+.dr-prime { color: #ffd86b; font-size: 20px; font-weight: 800; text-shadow: 0 0 12px #ff9d00, 0 2px 3px #000; }
+#drop-reveal.prime { --q: #ffc83d !important; }
+.go-items img.prime { outline: 2px solid #ffc83d; box-shadow: 0 0 8px #ffb400; }
+.en-from { grid-template-columns: 1fr; max-height: 28dvh; }
+.en-from img { flex: none; width: 28px; height: 28px; object-fit: contain; }
+.en-from small, .en-preview small { display: block; color: #56617a; }
+.en-preview { max-height: 26dvh; margin-top: 8px; overflow-y: auto; }
+.en-lost { margin-top: 4px; color: #b3372a; font-weight: 700; }
 .go-orb-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .go-orb-list span { display: inline-flex; align-items: center; gap: 4px; }
 .go-orbs img { width: 20px; height: 20px; object-fit: contain; }

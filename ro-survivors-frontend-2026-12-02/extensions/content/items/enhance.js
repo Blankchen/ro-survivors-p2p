@@ -2,6 +2,7 @@
 // 打洞功能已移除；以前打好的孔（item.holes）與鑲著的卡片照舊有效。
 // 和漢斯版不同：升星失敗不掉星，改成每失敗一次下次成功率 +10 個百分點，成功後歸零；裝備、卡片與寶石都不會損壞。
 // 舊存檔沒有這些欄位就當 0。
+import { primeIndex } from "./prime.js";
 
 export const PITY = 10;
 export const STAR_POWER = 1.05; // 每星 ×1.05，逐星相乘，再和精煉倍率相乘
@@ -40,10 +41,11 @@ export function starUp(item, def, random = Math.random) {
 
 const key = affix => `${affix.stat}:${affix.skill ?? ""}`;
 /** 重抽第 index 條詞綴：roll() 產生一組同品質同階級的新詞綴，取同一個位置（崇高石多加的那條沒有對應位置，隨便取一條），一定換成別的種類，也不和其他條重複。
+    極品詞條不能換；tier 是裝備階級。
     找不到就回傳 null，不改裝備。 */
-export function reforge(item, index, roll) {
+export function reforge(item, index, roll, tier = item.tier) {
   const old = item.affixes?.[index];
-  if (!old) return null;
+  if (!old || index === primeIndex(item.affixes, tier)) return null;
   const taken = new Set(item.affixes.map(key));
   for (let n = 0; n < 300; n++) {
     const fresh = roll(), affix = fresh[index] ?? fresh[n % (fresh.length || 1)];

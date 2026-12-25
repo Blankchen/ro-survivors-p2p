@@ -179,7 +179,8 @@ export function changeBattlePref(input, storage) {
 }
 
 export function canSimplifyBattleDrop(drop) {
-  return ["gear", "card", "egg"].includes(drop.kind) && !drop.roll && !drop.result;
+  // 極品詞條很少見，一律完整展示。
+  return ["gear", "card", "egg"].includes(drop.kind) && !drop.roll && !drop.result && !drop.prime;
 }
 
 export function battleControlKeys(game) {
