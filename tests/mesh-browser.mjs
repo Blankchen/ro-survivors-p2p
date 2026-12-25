@@ -77,6 +77,7 @@ try {
     await hidden(".sp-tabs", "#sp-cloud", ".sp-account-pane", "[data-legacy-account-copy]");
     await shot("guest-1-title");
     await page.click("#sp-play");
+    await page.click("#cc-cancel"); // Without characters the game goes straight to creating one.
     await page.locator("#charselect:not(.hidden)").waitFor();
     await page.evaluate(() => testGuest.make());
     await hidden("#pb-register", "#save-cloud", "#save-friends", "#save-guild");

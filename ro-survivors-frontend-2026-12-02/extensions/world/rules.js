@@ -33,7 +33,10 @@ export function readMessage(event) {
   let shown = null;
   if (!bye && room && CODE.test(room.code) && Number.isInteger(room.size) && room.size >= 1 && room.size <= 8) {
     const title = clean(room.title, MAX_TITLE);
-    shown = { code: room.code, size: room.size, title: hasLink(title) ? "" : title, version: /^[0-9a-f]{12}$/.test(room.version) ? room.version : "" };
+    shown = { code: room.code, size: room.size, title: hasLink(title) ? "" : title, version: /^[0-9a-f]{12}$/.test(room.version) ? room.version : "", map: null };
+    // 房裡有人開著地圖：可以直接走進去。
+    const { map } = room;
+    if (map && /^[a-z0-9_]{1,40}$/.test(map.stage) && Number.isInteger(map.size) && map.size >= 1 && map.size <= 3) shown.map = { stage: map.stage, size: map.size };
   }
   const selling = !bye && Array.isArray(data.sell) ? data.sell.slice(0, MAX_SELLING).filter(row => row && typeof row === "object" &&
     typeof row.uid === "string" && row.uid.length <= 96 && Number.isSafeInteger(row.price) && row.price >= 0 && row.price <= MAX_PRICE &&

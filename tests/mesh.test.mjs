@@ -357,6 +357,80 @@ for (const fighting of [false, true]) scenario(`mesh: a crash of the room host a
   }
   net.end();
 });
+// 像傳送門：一個人先開圖，其他人之後才走進去。
+for (const how of ["leave", "crash"]) scenario(`mesh: an open map starts alone and mates step in during the battle (${how})`, async () => {
+  const net = network();
+  const { list, lead, rest } = await team(net, ["a", "b", "c", "d"]);
+  const [owner, late, last] = Math.random() < .5 ? rest : [lead, ...rest], spare = list.find(n => ![owner, late, last].includes(n));
+  assert.equal(owner.mesh.client.map({ trip }), "");
+  await pass(1);
+  assert.ok(owner.battle.online);
+  assert.equal(owner.battle.room.members.length, 1);
+  for (const n of [late, last, spare]) assert.deepEqual(n.mesh.client.maps.map(m => [m.name, m.size]), [["Player " + owner.key, 1]]);
+  const { run } = late.mesh.client.maps[0];
+  assert.equal(late.mesh.client.map({ run }), "");
+  await pass(1);
+  assert.ok(late.battle.online && owner.battle.mates.has(late.me) && late.battle.mates.has(owner.me));
+  assert.equal(late.battle.host, owner.me);
+  owner.battle.run.send({ k: "go", secs: 0 });
+  late.battle.run.send({ k: "hits", h: [[1, 5]] });
+  await settle();
+  assert.deepEqual([late.battle.data.length, owner.battle.data.length], [1, 1]);
+  assert.deepEqual(spare.mesh.maps.map(m => [m.run, m.size]), [[run, 2]]);
+  last.mesh.client.map({ run });
+  await pass(1);
+  assert.equal(last.battle.mates.size, 2);
+  // 滿三人就進不去。
+  assert.equal(spare.mesh.client.map({ run }), "");
+  await pass(1);
+  assert.equal(spare.battle, undefined);
+  assert.match(spare.notes.at(-1), /已滿/);
+  // 開圖的人走了，其他人繼續，空位再開放。
+  net[how](owner);
+  await pass(how === "leave" ? 1 : 8);
+  const left = [late, last], host = left.find(n => n.battle.host === n.me);
+  assert.ok(host);
+  for (const n of left) assert.deepEqual([n.battle.fatal, n.battle.mates.size, n.battle.host], [undefined, 1, host.me]);
+  assert.equal(spare.mesh.client.maps[0]?.size, 2);
+  assert.equal(spare.mesh.client.map({ run }), "");
+  await pass(1);
+  assert.equal(spare.battle.mates.size, 2);
+  spare.battle.run.close();
+  await pass(1);
+  spare.enter();
+  await pass(1);
+  // 打完就關門。
+  host.battle.run.send({ k: "over", win: true });
+  await pass(1);
+  assert.deepEqual(spare.mesh.client.maps, []);
+  for (const n of left) { n.battle.run.close(); n.enter(); }
+  await pass(1);
+  for (const n of [...left, spare]) assert.deepEqual([n.others.size, n.team ?? null, n.mesh.maps.length], [2, null, 0]);
+  net.end();
+});
+
+scenario("mesh: newcomers move to the room with a battle, whoever has the smaller room id", async () => {
+  const net = network();
+  const owner = net.add("a");
+  owner.enter();
+  await pass(1);
+  assert.equal(owner.mesh.client.map({ trip }), "");
+  await pass(1);
+  assert.ok(owner.battle.online);
+  const { gid } = owner.mesh.info;
+  // 另外兩人可能已經自成一間較大的房。
+  const late = net.add("b"), last = net.add("c");
+  await pass(8);
+  assert.equal(one([owner, late, last]).mesh.info.gid, gid);
+  assert.equal(owner.battle.fatal, undefined);
+  late.enter();
+  await pass(1);
+  assert.equal(late.mesh.client.map({ run: late.mesh.client.maps[0].run }), "");
+  await pass(1);
+  assert.ok(owner.battle.mates.has(late.me));
+  net.end();
+});
+
 test("mesh: the scenarios above covered every outcome", () => {
   for (const [what, times] of Object.entries(starts)) assert.ok(times > SEEDS / 50, `${what}: ${times}`);
 });

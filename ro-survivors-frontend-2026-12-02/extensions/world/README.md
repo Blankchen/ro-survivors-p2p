@@ -19,6 +19,10 @@
 - 手機時間不準時中繼站會拒收，所以用網站回應的時間校正。
 - 本機（127.0.0.1）不連公開中繼站。要實測請用 `python serve_local.py --allow-relays` 並加上 `?world=1`。
 
+## 進入別人的地圖
+
+房主公布房間時一併公布開著的地圖（名稱與人數），列表上會顯示「進入地圖」。聊天點名字選「一起打」可直接邀請對方：自己已開圖就邀進同一張，邀請用 kind 20043 傳送（不保存）。在廣場或別的房間都能直接換房，不必重新載入網頁。
+
 ## 交易
 
 雙方都在線才能交易，沒有離線擺攤。可以交易裝備、卡片與卡普拉點數；初始裝備、穿在身上的、鑲著寶石的不行。
@@ -36,4 +40,4 @@
 - 收到的裝備會檢查格式與數值上限，但無法證明是打來的。
 - 公布「交出」的瞬間網路中斷很久，極少數情況可能一方成交、一方退回。
 
-測試：`node --test tests/world.test.mjs tests/trade.test.mjs`、`node tests/world-browser.mjs`、`node tests/trade-browser.mjs`。
+測試：`node --test tests/world.test.mjs tests/trade.test.mjs`、`node tests/world-browser.mjs`、`node tests/trade-browser.mjs`、`node tests/map-browser.mjs`。

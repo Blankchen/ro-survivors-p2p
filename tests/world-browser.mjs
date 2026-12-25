@@ -73,7 +73,7 @@ try {
   await b.click("#world-ask [data-yes]");
   for (const p of [a, b]) await p.waitForFunction(() => /公開房間 2\/8/.test(document.querySelector("#mesh-status").textContent));
 
-  // 晚來的人：看得到之前的對話與房間；在廣場加入會先回首頁再自動接上。
+  // 晚來的人：看得到之前的對話與房間；在廣場加入不必重新載入網頁。
   const c = await person("c");
   await c.evaluate(() => worldTest.plaza("小波利"));
   await c.waitForFunction(() => document.documentElement.dataset.worldAt === "town");
@@ -88,9 +88,10 @@ try {
   await c.locator("#world-list [data-code]:enabled").waitFor();
   await shot(c, "7-plaza-rooms");
   await c.click("#world-list [data-code]");
-  await Promise.all([c.waitForEvent("framenavigated"), c.click("#world-ask [data-yes]")]);
-  await c.locator("#mesh-room").waitFor();
+  await c.evaluate(() => { window.samePage = true; });
+  await c.click("#world-ask [data-yes]");
   for (const p of [a, b, c]) await p.waitForFunction(() => /公開房間 3\/8/.test(document.querySelector("#mesh-status").textContent));
+  assert.equal(await c.evaluate(() => window.samePage), true, "Joining from the plaza keeps the page");
 
   // 主機離開後由別人接手，房間仍列在清單上。
   const d = await person("d");

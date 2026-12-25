@@ -10430,6 +10430,7 @@ function mountStandaloneBattleShortcuts(game,hud) {
 
 
 let leaveTownExtensions, leaveBattleExtensions;
+const stageName = id => We.find(stage => stage.id === id)?.name ?? null;
 function mountTownExtensions(map, characterId) {
   // The visible plaza is ready. Menu media must never hold the loading screen.
   void re.entryMedia?.warmMenu().catch(error => console.warn("[menu media]", error));
@@ -10450,7 +10451,11 @@ function mountTownExtensions(map, characterId) {
     plaza.partyHooks = { ...plaza.partyHooks, blocked, view: undefined, start: undefined };
     return Object.freeze({ blocked, start });
   } : undefined;
-  leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, name: st(characterId)?.name, usePlaza });
+  leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, name: st(characterId)?.name, usePlaza,
+    pickTrip: done => { if (ce === plaza && !W) chooseStandalonePartyTrip(characterId, trip => { ve("stages"); done(trip); }, () => {}); },
+    // Entering the plaza again is how it moves to another room.
+    reenter: () => { if (ce === plaza && !W) return os(characterId); },
+    stageName });
 }
 
 // Registries for extensions/content/import and the trade check, read once when needed.
@@ -10540,7 +10545,8 @@ function friendScene() {
 function expeditionProgressionEvents() {
   return { onLevelUp: (T) => {
     const q = W;
-    if (q.autoPick) {
+    // Stepping into an open map brings many levels at once: only the last three are picked by hand.
+    if (q.autoPick || q.standaloneParty?.room.map && q.pendingLevelUps > 3) {
       queueMicrotask(() => {
         W !== q || q.state !== "levelup" || q.pendingLevelUps <= 0 || (q.choose(dE(q, T)), q.state !== "levelup" && Ts());
       });
@@ -11148,7 +11154,7 @@ window.addEventListener("ro-perf-toggle",()=>{
   if (offline && Tn().length) void re.entryMedia?.selection?.warm();
   if (offline) {
     const skipTitle = canSkipTitle(Tn().length);
-    const dispose = extensions.mount("ready", { language: Be.lang, cleanText: text => eC(text, "strict"), trade: worldTrade });
+    const dispose = extensions.mount("ready", { language: Be.lang, cleanText: text => eC(text, "strict"), trade: worldTrade, stageName });
     window.addEventListener("pagehide", event => { if (!event.persisted) dispose(); });
     // 已經有角色就直接到角色列表，不必先按「開始遊戲」。
     if (skipTitle) setTimeout(() => {

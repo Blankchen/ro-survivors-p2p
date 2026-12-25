@@ -11,6 +11,15 @@
 - `config.js`：`appId`、自訂中繼站、TURN。發布自己的站前請改掉 `appId`。
 - `../p2p/room.js`、`../p2p/client.js`：沿用原本的私人廣場，增加狀態備份、還原與重試。
 
+## 開地圖邀人
+
+廣場左上的「開地圖邀人」會開一張開著的地圖：自己先進去打，同房的人隨時可以走進同一場戰鬥，最多 3 人。
+
+- 開圖時可選擇公開（列在世界頻道）或只給知道房號的朋友。
+- 晚進來的人由戰鬥主機同步等級與時間，補的升級除最後三級外自動選。
+- 開圖的人離開後其他人續打，空位再開放；打完或全滅就關閉。
+- 兩間同房號的房間合併時，沒有戰鬥的那間移過去；戰鬥中的人不能換房，否則兩邊會互等。
+
 ## 連不上時的提示
 
 面板會分別說明四種原因，恢復後提示自動消失：
@@ -34,6 +43,7 @@ node --test tests/mesh.test.mjs
 node tests/mesh-browser.mjs          # 主機正常關閉
 node tests/mesh-browser.mjs crash    # 主機當掉
 node tests/content-connect-browser.mjs  # 連線問題與版本不同的提示
+node tests/map-browser.mjs           # 開地圖、中途加入、邀請
 node tests/mesh-relay-live.mjs       # 經公開中繼站配對
 ```
 

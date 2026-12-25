@@ -37,7 +37,7 @@ export const showCode = code => code.slice(0, 5) + "-" + code.slice(5);
 
 // Trystero introduces the browsers and keeps a direct channel to each one.
 // Any member still online answers newcomers, so the code outlives its creator.
-export async function openRoom(code, { notify, onUpdate, onProblems }) {
+export async function openRoom(code, { notify, onUpdate, onProblems, onMaps }) {
   const version = await runningVersion();
   const room = joinRoom({
     appId: config.appId, password: code, identity: "none", turnConfig: config.turn,
@@ -55,7 +55,7 @@ export async function openRoom(code, { notify, onUpdate, onProblems }) {
   const { peerId: self } = await room.getSelf();
   const channel = room.makeAction("mesh", { maxPayloadBytes: LIMITS.size });
   mesh = createMesh({
-    self, version, notify, onUpdate,
+    self, version, notify, onUpdate, onMaps,
     post: (key, message) => { channel.send(JSON.stringify(message), { target: key }).catch(() => {}); },
     onBlock: key => room.getPeers()[key]?.connection?.close(),
   });

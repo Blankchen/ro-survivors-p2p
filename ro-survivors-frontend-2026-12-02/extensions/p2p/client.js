@@ -8,6 +8,8 @@ const player = p => {
   return profile && pos && id(p.id) ? { ...profile, ...pos, id: p.id } : null;
 };
 
+const runId = value => typeof value === "string" && /^[a-f0-9-]{36}$/.test(value);
+
 // Map only supported game actions to the wire. In particular, never forward
 // the native hello, full character profile, links, or account-level actions.
 export function command(m) {
@@ -36,19 +38,30 @@ export function command(m) {
       const trip = expedition(m.trip);
       return trip && { t, trip };
     }
+    case "mapOpen": {
+      const trip = expedition(m.trip);
+      return trip && { t, trip };
+    }
+    case "mapJoin": return runId(m.run) && { t, run: m.run };
     default: return null;
   }
 }
 
-function partyView(m, me) {
-  if (!Array.isArray(m.members) || m.members.length < 2 || m.members.length > PARTY_LIMIT) return null;
+function memberView(row) {
+  const profile = validatePartyProfile(row);
+  if (!profile || !id(row.id)) return null;
+  const { job, promotion, gender } = profile.look;
+  return { ...profile, job, promotion, gender, id: row.id, mid: row.id,
+    ...stats(row), online: row.online === true, inRun: row.inRun === true, channel: 1 };
+}
+// An open map may have a single player; a party has at least two.
+function partyView(m, me, least = 2) {
+  if (!Array.isArray(m.members) || m.members.length < least || m.members.length > PARTY_LIMIT) return null;
   const members = [];
   for (const row of m.members) {
-    const profile = validatePartyProfile(row);
-    if (!profile || !id(row.id) || members.some(p => p.id === row.id)) return null;
-    const { job, promotion, gender } = profile.look;
-    members.push({ ...profile, job, promotion, gender, id: row.id, mid: row.id,
-      ...stats(row), online: row.online === true, inRun: row.inRun === true, channel: 1 });
+    const member = memberView(row);
+    if (!member || members.some(p => p.id === member.id)) return null;
+    members.push(member);
   }
   if (![me, m.leader].every(key => members.some(p => p.id === key))) return null;
   return { members, me, leader: m.leader };
@@ -81,6 +94,13 @@ function battleClient(room, me, send, release) {
     for (const [m, at] of list) receive(m, at);
   }
   const write = data => !closed && send({ ...data, run: room.run });
+  // Somebody stepped into this open map.
+  function meet(row) {
+    const member = room.map && memberView(row);
+    if (!member || member.id === me || mates.has(member.id) || mates.size >= PARTY_LIMIT - 1) return;
+    mates.set(member.id, member);
+    room.members = [...room.members.filter(p => p.id !== member.id), member];
+  }
   function close() {
     if (closed) return;
     closed = true;
@@ -106,7 +126,10 @@ function battleClient(room, me, send, release) {
       else write({ t: "loaded" });
       return {
         get online() { return online; },
-        send: d => online && write({ t: "packet", d }),
+        send(d) {
+          if (online && room.map && host === me && ["win", "over"].includes(d?.k)) write({ t: "shut" });
+          return online && write({ t: "packet", d });
+        },
         shareLoot: d => online && share(d),
         say: text => online && write({ t: "chat", text: partyText(text, 160) }),
         close,
@@ -117,7 +140,9 @@ function battleClient(room, me, send, release) {
   function receive(m, at) {
     if (closed || room.run !== m.run) return;
     // Everything else is repeated once the map has loaded.
+    if (m.t === "mate") return meet(m.member);
     if (!handlers) { if (m.t === "left") mates.delete(m.from); return; }
+    if (m.t === "welcomeRun" && Array.isArray(m.members)) for (const row of m.members.slice(0, PARTY_LIMIT)) meet(row);
     const mate = mates.get(m.from);
     switch (m.t) {
       case "welcomeRun":
@@ -183,14 +208,15 @@ function battleClient(room, me, send, release) {
   }
 }
 
-export function createClient(send, notify) {
-  let view, battle, closed = false;
+export function createClient(send, notify, onMaps = () => {}) {
+  let view, battle, closed = false, maps = [];
+  const setMaps = list => { maps = list; onMaps(); };
   return {
     attach(usePlaza) {
       if (closed) return;
       const api = usePlaza(class {
         constructor(presence, on) {
-          let me, team, offered, approved, disposed = false;
+          let me, team, offered, approved, wanted, disposed = false;
           const proposal = trip => JSON.stringify([team?.leader, team?.members.map(p => p.id), trip]);
           // The same trip and party, except for members that have left since.
           const agreed = trip => {
@@ -220,10 +246,25 @@ export function createClient(send, notify) {
             const packet = command({ ...presence(), t: "enter" });
             if (packet) send(packet);
           };
+          this.blocked = trip => api.blocked(trip);
+          /** { trip } opens a map, { run } steps into one. Returns why not, or an empty string. */
+          this.map = ({ trip, run }) => {
+            if (!this.online || disposed || closed) return "廣場還沒連上，請稍候再試。";
+            if (team) return "你在隊伍裡，請先離開隊伍，或由隊長找遠征隊長出發。";
+            const goal = trip ?? maps.find(m => m.run === run)?.trip;
+            if (!goal) return "這張地圖已經關閉。";
+            const packet = command(trip ? { t: "mapOpen", trip } : { t: "mapJoin", run });
+            const reason = packet ? api.blocked(goal) : "這個地圖或難度不支援組隊。";
+            if (reason) return reason;
+            wanted = { trip: JSON.stringify(packet.trip ?? goal), run };
+            send(packet);
+            return "";
+          };
           // Moved to another room: same plaza, new identity.
           this.rejoin = () => {
             this.online = false;
-            team = approved = offered = null;
+            team = approved = offered = wanted = null;
+            setMaps([]);
             on.party(null);
             on.partyCheckEnd("cancel");
             this.retry();
@@ -292,6 +333,30 @@ export function createClient(send, notify) {
                 approved = offered = null;
                 on.partyCheckEnd("cancel");
                 break;
+              case "maps":
+                if (Array.isArray(m.maps)) setMaps(m.maps.slice(0, MAX_PLAYERS).map(row => ({ run: row?.run, trip: expedition(row?.trip),
+                  name: name(row?.name) ? row.name : "", size: row?.size }))
+                  .filter(row => runId(row.run) && row.trip && row.name && number(row.size, PARTY_LIMIT, 1)));
+                break;
+              case "nomap":
+                if (!wanted) return;
+                wanted = null;
+                notify("這張地圖已滿或已關閉。");
+                break;
+              case "map": {
+                const trip = expedition(m.trip), group = partyView(m, me, 1);
+                if (battle || !trip || !group || !runId(m.run)) return;
+                // Never step into something this player did not ask for.
+                if (!wanted || wanted.run && wanted.run !== m.run || JSON.stringify(trip) !== wanted.trip || api.blocked(trip)) {
+                  send({ t: "return", run: m.run });
+                  return this.retry();
+                }
+                wanted = null;
+                const room = { ...group, mode: "coop", trip, run: m.run, phase: "running", map: true };
+                battle = battleClient(room, me, send, () => { battle = null; });
+                api.start(battle, room);
+                break;
+              }
               case "begin": {
                 const trip = expedition(m.trip);
                 if (battle || !team || !trip || typeof m.run !== "string" || !/^[a-f0-9-]{36}$/.test(m.run)) return;
@@ -317,6 +382,10 @@ export function createClient(send, notify) {
       });
     },
     get busy() { return !!battle; },
+    /** Open maps of this room, as last heard in the plaza. */
+    get maps() { return maps; },
+    get ready() { return !!view?.online; },
+    map: request => view ? view.map(request) : "請先進入廣場。",
     targets: d => battle?.targets(d) ?? [],
     retry() { if (battle) battle.retry(); else view?.retry(); },
     rejoin() { view?.rejoin(); },

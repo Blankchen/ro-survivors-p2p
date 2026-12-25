@@ -43,8 +43,8 @@ export function readState(s) {
         !seats.every(p => int(p.id, s.sequence) && p.id > 0 && text(p.key) && (!p.present || p.profile && p.position))) return null;
     const group = list => Array.isArray(list) && list.length <= PARTY_LIMIT && unique(list) && list.every(i => ids.includes(i));
     const teams = s.teams.map(({ leader, members }) => ({ leader, members }));
-    const runs = s.runs.map(({ id, trip, host, members, ready, loot }) => ({
-      id, trip: expedition(trip), host, members, ready, loot: loot && loot.slice(0, 4096).map(validateSharedPartyLoot).filter(Boolean),
+    const runs = s.runs.map(({ id, trip, map, open, host, members, ready, loot }) => ({
+      id, trip: expedition(trip), ...(map === true ? { map, open: open === true } : {}), host, members, ready, loot: loot && loot.slice(0, 4096).map(validateSharedPartyLoot).filter(Boolean),
     }));
     if (!teams.every(t => group(t.members) && t.members.includes(t.leader)) || !unique(teams.flatMap(t => t.members)) ||
         !runs.every(r => text(r.id) && r.trip && group(r.members) && group(r.ready) && r.members.includes(r.host) &&
@@ -54,7 +54,7 @@ export function readState(s) {
 }
 
 // `post(key, message)` sends to one linked browser, in order.
-export function createMesh({ self, version = "", post, notify = () => {}, onUpdate = () => {}, onBlock = () => {}, timing = TIMING, now = Date.now }) {
+export function createMesh({ self, version = "", post, notify = () => {}, onUpdate = () => {}, onBlock = () => {}, onMaps = () => {}, timing = TIMING, now = Date.now }) {
   const links = new Map(); // key -> { live, heard, same, stranger, gid, epoch, lead, size, up }
   let gid, epoch, lead, state, room = null, endpoints = new Map();
   let checked = 0, orphaned = null, joining = null, backlog = [], closed = false, scheduled = false, last = now(), awake = -Infinity;
@@ -93,11 +93,13 @@ export function createMesh({ self, version = "", post, notify = () => {}, onUpda
     else if (!["move", "packet", "loot"].includes(m.t) && backlog.length < 64) backlog.push(m);
     return true;
   }
-  const client = createClient(command, notify);
+  const client = createClient(command, notify, onMaps);
 
+  // A battle keeps its players where they are, so the other room has to move.
+  const held = () => client.busy || state.runs.length > 0;
   function beat(key) {
     const hello = { t: "hb", v: version };
-    const m = { ...hello, g: gid, e: epoch, lead, size: state.seats.length, up: lead === self || orphaned === null && live(lead) };
+    const m = { ...hello, g: gid, e: epoch, lead, size: state.seats.length, held: held(), up: lead === self || orphaned === null && live(lead) };
     // Silent links are included: that is how both sides discover a recovery.
     for (const k of key ? [key] : links.keys()) post(k, links.get(k)?.same ? m : hello);
   }
@@ -208,9 +210,12 @@ export function createMesh({ self, version = "", post, notify = () => {}, onUpda
       beat();
       return update();
     }
-    // Two rooms with the same code: the smaller one moves to the larger one.
+    // Two rooms with the same code: the one without a battle moves, otherwise
+    // the smaller one. Else a player in an open map and a newcomer would wait
+    // for each other until the battle ends.
     // Members left behind by their lead follow at once.
-    if (orphaned !== null ? i.up : (i.size > state.seats.length || i.size === state.seats.length && i.gid < gid)) join(i.lead, i.gid);
+    const size = state.seats.length;
+    if (orphaned !== null ? i.up : i.held !== held() ? i.held : i.size > size || i.size === size && i.gid < gid) join(i.lead, i.gid);
   }
   function seat(key) {
     if (lead !== self) return beat(key);
@@ -255,7 +260,7 @@ export function createMesh({ self, version = "", post, notify = () => {}, onUpda
     switch (m.t) {
       case "hb":
         if (!text(m.g) || !text(m.lead) || !int(m.e) || !int(m.size, MAX_PLAYERS)) return;
-        Object.assign(link, { gid: m.g, epoch: m.e, lead: m.lead, size: m.size, up: m.up === true });
+        Object.assign(link, { gid: m.g, epoch: m.e, lead: m.lead, size: m.size, held: m.held === true, up: m.up === true });
         // The answer came from somebody who no longer leads that room: ask again.
         if (joining?.key === key && (m.lead !== key || m.g !== joining.gid)) joining = null;
         consider(key);
@@ -340,6 +345,8 @@ export function createMesh({ self, version = "", post, notify = () => {}, onUpda
   return {
     client,
     get info() { return { gid, epoch, lead, size: state.seats.length, orphaned: orphaned !== null }; },
+    /** Open maps as the room itself knows them, also while this player is in a battle. */
+    get maps() { return state.runs.filter(r => r.open).map(r => ({ run: r.id, stage: r.trip.stage, size: r.members.length })); },
     get members() {
       const list = [...links.values()];
       return { linked: list.filter(l => l.live && l.same).length, strangers: list.filter(l => l.stranger).length };

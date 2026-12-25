@@ -1,7 +1,7 @@
 import config from "./config.js";
 import { connect, loadKey, publicKeyOf } from "./relays.js";
 import { runningVersion, sameVersion } from "../mesh/version.js";
-import { createWorld, createSendGate, clean, tagOf, CHAT_KIND, LIVE_KIND, MAX_TEXT, MAX_TITLE, MAX_NAME, BEACON_SECONDS, CODE, TRADE_KIND, DEAL_KIND } from "./rules.js";
+import { createWorld, createSendGate, clean, tagOf, CHAT_KIND, LIVE_KIND, MAX_TEXT, MAX_TITLE, MAX_NAME, BEACON_SECONDS, CODE, hasLink, TRADE_KIND, DEAL_KIND } from "./rules.js";
 import { createMarket } from "./market.js";
 
 const store = { get(key) { try { return localStorage.getItem("ro-world:" + key); } catch { return null; } },
@@ -23,9 +23,9 @@ async function clockOffset() {
   } catch { return 0; }
 }
 
-export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
+export function createWorldView({ rooms, stageName = () => null, cleanText, place, trade }) {
   let offset = 0, net = null, disposed = false, version = "", tab = "chat", opened = false, unread = 0;
-  let online = 0, title = "", lastBeacon = -Infinity, beaconTimer, soon, ask = null, market = null, toastTimer;
+  let online = 0, lastBeacon = -Infinity, beaconTimer, soon, ask = null, market = null, toastTimer;
   let blocked = [];
   try { blocked = JSON.parse(store.get("blocked") ?? "[]").filter(key => /^[0-9a-f]{64}$/.test(key)); } catch { /* Start empty. */ }
   let storage;
@@ -50,7 +50,7 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
     <div id="world-rooms"><div id="world-list"></div>
       <form id="world-open"><input id="world-title" maxlength="${MAX_TITLE}" autocomplete="off" aria-label="房間說明" placeholder="想打什麼？（可不填）"><button class="ro-btn small primary">開公開房間</button></form><button type="button" class="ro-btn small" id="world-code">輸入朋友的房號／目前房間</button></div>
     <div id="world-market"></div>
-    <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small" data-more></button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
+    <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small" data-more></button><button type="button" class="ro-btn small" data-play></button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
     <p id="world-note" role="status"></p>
     <label id="world-auto"><input type="checkbox"> 打開遊戲時自動連上世界頻道</label>`;
   const toastBox = el("button", { type: "button", id: "world-toast", hidden: true });
@@ -84,7 +84,7 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
         draw();
       };
       if (!market) return question(`封鎖 ${person}？之後不再顯示這個人的訊息與房間。`, "封鎖", block);
-      question(`要對 ${person} 做什麼？封鎖後不再顯示這個人的訊息、房間與出售。`, "邀請交易", () => market.ask(message.key, message.name), { more: "封鎖", other: block });
+      question(`要對 ${person} 做什麼？封鎖後不再顯示這個人的訊息、房間與出售。`, "邀請交易", () => market.ask(message.key, message.name), { more: "封鎖", other: block, play: "一起打", together: () => invite(message.key, person) });
     };
     row.append(el("time", { textContent: clockText(message.at) }), who, " " + cleanText(message.text));
     return row;
@@ -96,20 +96,21 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
     if (bottom) log.scrollTop = log.scrollHeight;
   }
   function drawRooms() {
-    const mine = rooms.shared?.code, list = world.rooms();
+    const mine = rooms.shared?.code, list = world.rooms().sort((a, b) => !!b.map - !!a.map);
     get("list").replaceChildren(...list.map(room => {
-      const old = !sameVersion(version, room.version), full = room.size >= 8, own = room.code === mine;
-      const join = el("button", { type: "button", className: "ro-btn small", disabled: old || full || own || !!rooms.busy || place.at === "battle",
-        textContent: own ? "已在房內" : old ? "版本不同" : full ? "已滿" : "加入" });
+      const old = !sameVersion(version, room.version), own = room.code === mine, full = room.size >= 8 && !own;
+      const stage = room.map && stageName(room.map.stage), open = stage && room.map.size < 3;
+      const join = el("button", { type: "button", className: "ro-btn small", disabled: old || full || own && !open || place.at === "battle",
+        textContent: old ? "版本不同" : full ? "已滿" : open ? "進入地圖" : own ? "已在房內" : "加入" });
       join.dataset.code = room.code;
-      join.onclick = () => question("加入後，房裡的人可能看得到你的 IP 位址。要加入嗎？", "加入", () => enter({ code: room.code, title: room.title }));
+      join.onclick = () => question(`${rooms.busy && !own ? "會離開目前的房間。" : ""}加入後，房裡的人可能看得到你的 IP 位址。要加入嗎？`, "加入", () => enter({ code: room.code, title: room.title, map: !!open }));
       return el("div", { className: "room" }, el("span", {}, el("b", { textContent: cleanText(room.title) || "一起玩" }),
-        el("small", { textContent: `${show(room.name)}#${tagOf(room.key)}・${room.size}/8 人` })), join);
+        el("small", { textContent: `${show(room.name)}#${tagOf(room.key)}・${room.size}/8 人${stage ? `・🌀 ${stage}（${room.map.size}/3）` : ""}` })), join);
     }));
     if (!list.length) get("list").append(el("p", { className: "empty", textContent: "目前沒有公開房間，開一間讓大家加入吧！" }));
     if (place.at === "battle") get("list").prepend(el("p", { className: "empty", textContent: "戰鬥結束後就能加入房間。" }));
     get("open").hidden = !!rooms.busy || place.at === "battle";
-    get("code").hidden = place.at !== "title";
+    get("code").hidden = place.at === "battle";
   }
   function draw() {
     for (const node of panel.querySelectorAll("[data-tab]")) node.setAttribute("aria-selected", String(node.dataset.tab === tab));
@@ -124,10 +125,10 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
   }
   let frame = 0;
   const redraw = () => { frame ||= setTimeout(() => { frame = 0; if (!disposed) draw(); }, 80); };
-  function question(text, yes, run, { no = "取消", refuse, more = "", other } = {}) {
+  function question(text, yes, run, { no = "取消", refuse, more = "", other, play = "", together } = {}) {
     if (ask) answer("no");
-    ask = { yes: run, no: refuse, more: other };
-    for (const [name, label] of [["no", no], ["more", more], ["yes", yes]]) {
+    ask = { yes: run, no: refuse, more: other, play: together };
+    for (const [name, label] of [["no", no], ["more", more], ["play", play], ["yes", yes]]) {
       const choice = get("ask").querySelector(`[data-${name}]`);
       choice.textContent = label; choice.hidden = !label;
     }
@@ -144,7 +145,7 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
     const shared = rooms.shared;
     const sell = market?.publicRows() ?? [];
     void net.send(LIVE_KIND, { n: place.name || "", ...extra, ...(sell.length ? { sell } : {}),
-      ...(shared?.isLead ? { room: { code: shared.code, size: shared.size, title: shared.title, version } } : {}) });
+      ...(shared?.isLead ? { room: { code: shared.code, size: shared.size, title: shared.title, version, map: shared.maps.find(m => m.size < 3) ?? shared.maps[0] } } : {}) });
   }
   function beaconSoon(delay) {
     clearTimeout(soon);
@@ -153,7 +154,7 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
   function received(event) {
     let hi = false;
     if (event.kind === TRADE_KIND || event.kind === DEAL_KIND) {
-      if (event.pubkey !== me && event.tags.some(tag => tag[0] === "p" && tag[1] === me)) market?.receive(event);
+      if (event.pubkey !== me && event.tags.some(tag => tag[0] === "p" && tag[1] === me)) if (!invited(event)) market?.receive(event);
       return;
     }
     if (event.kind === LIVE_KIND && event.pubkey !== me) try { hi = JSON.parse(event.content)?.hi === true; } catch { /* Ignored below. */ }
@@ -194,14 +195,40 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
     redraw();
   }
 
-  /** room: { code?, title } — 沒有 code 就開新房間。 */
+  // ── 邀人進房間：直接傳給對方，不會出現在聊天裡。
+  const invitedAt = new Map();
+  async function invite(to, person) {
+    const { shared } = rooms;
+    if (!shared) return note("你還沒有公開房間。先在廣場按「開地圖邀人」，或開一間公開房間，再邀請對方。");
+    const sent = await net?.send(TRADE_KIND, { t: "invite", n: place.name || "", code: shared.code, title: shared.title, version, map: shared.maps.find(m => m.size < 3) }, { to });
+    note(sent ? `已邀請 ${person}。` : "目前沒有連線，邀請沒有送出。");
+  }
+  function invited(event) {
+    let data;
+    try { data = JSON.parse(event.content); } catch { return false; }
+    if (data?.t !== "invite") return false;
+    const now = clock(), key = event.pubkey;
+    if (!CODE.test(data.code) || event.created_at < now - 60 || invitedAt.get(key) > now - 10) return true;
+    invitedAt.set(key, now);
+    const name = clean(data.n, MAX_NAME), who = `${show(hasLink(name) || !name ? "冒險者" : name)}#${tagOf(key)}`;
+    const stage = typeof data.map?.stage === "string" ? stageName(data.map.stage) : null;
+    if (!sameVersion(version, data.version)) return toast(`${who} 邀你一起打，但你們的遊戲版本不同，請重新整理後再加入。`), true;
+    if (place.at === "battle" || market?.active || ask) return toast(`${who} 邀你一起打${stage ? `「${stage}」` : ""}，忙完可到「公開房間」加入。`), true;
+    if (!opened) toggle(true);
+    question(`${who} 邀你一起打${stage ? `「${stage}」` : ""}。${rooms.busy && rooms.shared?.code !== data.code ? "會離開目前的房間。" : ""}房裡的人可能看得到你的 IP 位址。`, "加入",
+      () => enter({ code: data.code, title: hasLink(clean(data.title, MAX_TITLE)) ? "" : data.title, map: !!stage }), { no: "拒絕" });
+    return true;
+  }
+
+  /** room: { code?, title, map } — 沒有 code 就開新房間；map：進房後直接走進地圖。 */
   async function enter(room) {
     if (!room || room.code !== undefined && !CODE.test(room.code)) return;
-    room = { code: room.code, title: clean(room.title, MAX_TITLE) };
-    if (place.at !== "title") return reopen(room);
-    title = room.title;
     toggle(false);
-    await rooms.open(room);
+    if (room.map) toast("正在進入房間…");
+    if (!await rooms.go({ code: room.code, title: clean(room.title, MAX_TITLE), map: room.map === true }) || !room.map) return void (toastBox.hidden = true);
+    if (place.at !== "title") return toast("已進房間，正在走進地圖…");
+    toast("已進房間。選好角色進入遊戲，就會直接走進地圖。");
+    if (document.getElementById("splash")?.matches(":not(.hidden)")) document.getElementById("sp-play")?.click();
   }
   async function say(text) {
     const problem = gate(text, clock());
@@ -232,7 +259,7 @@ export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
     draw();
     if (tab === "chat") get("log").scrollTop = get("log").scrollHeight;
   };
-  for (const name of ["no", "more", "yes"]) get("ask").querySelector(`[data-${name}]`).onclick = () => answer(name);
+  for (const name of ["no", "more", "play", "yes"]) get("ask").querySelector(`[data-${name}]`).onclick = () => answer(name);
   get("form").onsubmit = async e => {
     e.preventDefault();
     const input = get("input"), text = input.value;
