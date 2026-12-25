@@ -208,9 +208,9 @@ try {
   await openGlast();
   const bosses = [
     // Each pair is [max HP, attack] at the default sliders.
-    { id: "skeleton_general", level: 54, easy: [700000, 35], normal: [980000, 49], strong: [1715000, 74] },
-    { id: "abysmal_knight", level: 55, easy: [850000, 36], normal: [1190000, 51], strong: [2082500, 77] },
-    { id: "dark_lord", level: 56, easy: [1900000, 49], normal: [2660000, 68], strong: [4655000, 102] },
+    { id: "skeleton_general", level: 54, easy: [420000, 35], normal: [588000, 49], strong: [1029000, 74] },
+    { id: "abysmal_knight", level: 55, easy: [510000, 36], normal: [714000, 51], strong: [1249500, 77] },
+    { id: "dark_lord", level: 56, easy: [1140000, 49], normal: [1596000, 68], strong: [2793000, 102] },
   ];
   const cards = page.locator("#stg-detail .stg-boss");
   assert.deepEqual(await cards.evaluateAll(rows => rows.map(row => row.dataset.mob)), bosses.map(b => b.id));

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 
 function arena() {
   const game = { time: 10, player: { x: 0, y: 0, dead: false }, hiddenUntil: 0, hits: [], jobs: [],
@@ -61,4 +61,9 @@ test("bosses take turns, and one boss alone keeps its own pace", () => {
 
 test("only later stages are eased", () => {
   assert.deepEqual([0, 460, 490, 970, 1000, 1540].map(damageEase), [1, 1, .65, .65, .55, .55]);
+});
+
+test("bosses past the first maps have less HP, and every last boss allows two more minutes", () => {
+  assert.deepEqual([0, 200, 280, 760, 1540].map(bossHpEase), [1, 1, .6, .6, .6]);
+  assert.deepEqual([120, 180].map(bossTime), [240, 300]);
 });

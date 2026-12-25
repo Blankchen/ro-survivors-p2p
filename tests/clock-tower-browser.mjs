@@ -211,10 +211,10 @@ try {
   });
   assert.deepEqual(combat.monsters, ["alarm","clock","elder","punk","rideword"]);
   assert.deepEqual(combat.bosses, [
-    ["angry_clock",2073803], ["c_tower_manager",2649859], ["timeholder",5440531],
+    ["angry_clock",1244282], ["c_tower_manager",1589915], ["timeholder",3264319],
   ]);
   assert.deepEqual(combat.skills, ["鐘擺連擊","時間暫停","整點鐘聲","午夜十二刻"]);
-  assert.ok(Math.abs(combat.deadline - 720) < .1);
+  assert.ok(Math.abs(combat.deadline - 840) < .1);
   const ending = await page.evaluate(() => {
     const t = window.clockTest, w = t.world();
     w.state="playing";
@@ -251,7 +251,7 @@ try {
     w.spawn(.05);
     w.spawnHold=true;
     const boss=w.bosses[0], brain=w.bossBrains.get(boss);
-    if (boss.maxHp!==3108875 || brain.skills.length!==3) throw Error("Normal Timeholder");
+    if (boss.maxHp!==1865325 || brain.skills.length!==3) throw Error("Normal Timeholder");
     const p=w.player;
     boss.x=p.x-300; boss.y=p.y;
     const index=brain.skills.findIndex(skill=>skill.name==="Detener el tiempo");

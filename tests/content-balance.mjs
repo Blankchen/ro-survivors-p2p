@@ -27,8 +27,8 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   else { const step = glastAdvancement(c); if (step) c.advancedJob = step.id; }
   if (arrive) { c.stagesCleared = We.slice(0, at).map(s => s.id); c.mvpsDefeated = We.slice(0, at).map(s => s.mvp.id); }
   c.jobLevel = Math.min(jobLevel, Wi(job, c));
-  const melee = ["knight", "crusader", "blacksmith", "assassin", "monk", "alchemist", "taekwon", "swordsman", "merchant", "thief"].includes(job);
-  c.stats = job === "wizard" || job === "priest" || job === "sage" || job === "mage" || job === "acolyte" ? { ...zi(), int: 90, dex: 60, vit: 50 } : melee ? { ...zi(), str: 90, vit: 60, agi: 50 } : { ...zi(), dex: 90, agi: 60, vit: 50 };
+  const melee = ["knight", "crusader", "blacksmith", "assassin", "monk", "alchemist", "taekwon", "star_gladiator", "rogue", "swordsman", "merchant", "thief"].includes(job);
+  c.stats = job === "wizard" || job === "priest" || job === "sage" || job === "soul_linker" || job === "mage" || job === "acolyte" ? { ...zi(), int: 90, dex: 60, vit: 50 } : melee ? { ...zi(), str: 90, vit: 60, agi: 50 } : { ...zi(), dex: 90, agi: 60, vit: 50 };
   if (arrive) { // 依等級縮小素質，主素質先點到和等級差不多，再點其他
     const goal = c.stats, main = Object.keys(goal).sort((a, b) => goal[b] - goal[a]).slice(0, 3);
     c.level = level; c.stats = zi();
@@ -116,8 +116,8 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   const alive = [], money = { zeny: 0, gear: 0, card: 0 }, take = g.collect;
   g.collect = function (item, ...rest) { if (item.kind === "zeny") money.zeny += item.value; else if (item.kind === "loot") money.gear++; else if (item.kind === "card") money.card++; return take.call(this, item, ...rest); };
   const seen = new Map(), started = performance.now(); let minute = 0, last = 0;
-  for (let i = 0; i < 60 * 900; i++) {
-    if (W !== g || g.closeAt >= 0 || g.time > 720) break;
+  for (let i = 0; i < 60 * 960; i++) {
+    if (W !== g || g.closeAt >= 0 || g.time > 900) break;
     if (g.state === "levelup") {
       const cards = offer ?? g.rollChoices(); offer = null;
       if (g.pendingLevelUps > 0) { g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); out.picks = (out.picks ?? 0) + 1; } else g.state = "playing";

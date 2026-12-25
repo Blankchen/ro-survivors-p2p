@@ -327,7 +327,7 @@ try {
   assert.deepEqual(combat.monsters, ["deviruchi","ghoul","hunter_fly","marionette","nightmare","whisper"]);
   assert.deepEqual(combat.bosses, ["nightmare_lord","mighty_deviruchi","doppelganger"]);
   assert.deepEqual(combat.skills,["幽冥斬","狂怒","死靈瞬襲","死靈十字斬"]);
-  assert.ok(Math.abs(combat.deadline - 720) < .1);
+  assert.ok(Math.abs(combat.deadline - 840) < .1);
   const ending = await page.evaluate(() => {
     const w = window.geffenTest.world();
     w.state="playing";

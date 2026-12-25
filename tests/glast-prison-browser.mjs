@@ -156,7 +156,7 @@ try {
   assert.deepEqual(run.monsters,
     ["injustice", "phendark", "prison_cramp", "prison_hunter_fly", "rybio", "skel_prisoner", "zombie_prisoner"]);
   assert.deepEqual(run.bosses, ["rybio_boss", "injustice_boss", "zealotus"]);
-  assert.ok(Math.abs(run.deadline - 720) < .1);
+  assert.ok(Math.abs(run.deadline - 840) < .1);
 
   const skills = await page.evaluate(() => {
     const t = window.prison, w = t.world(), boss = w.bosses[0], player = w.player;

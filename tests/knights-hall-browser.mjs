@@ -162,7 +162,7 @@ try {
   assert.ok(Math.abs(run.encounters[0] - 270) < .1);
   assert.deepEqual(run.monsters, ["alice", "hall_khalitzburg", "hall_rideword", "raydric", "raydric_archer"]);
   assert.deepEqual(run.bosses, ["whisper_boss", "mighty_raydric", "dark_illusion"]);
-  assert.ok(Math.abs(run.deadline - 720) < .1);
+  assert.ok(Math.abs(run.deadline - 840) < .1);
 
   const skills = await page.evaluate(() => {
     const t = window.knights, w = t.world(), boss = w.bosses[0], player = w.player;

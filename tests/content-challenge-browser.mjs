@@ -77,7 +77,7 @@ try {
         w.nextBoss = script.bosses.length - 1; w.time = script.bosses.at(-1).t - .1;
         while (w.mvpUntil < 0) await new Promise(r => setTimeout(r, 50));
         out.limit = w.mvpUntil - w.time;
-        const normal = script.mvpTime; out.normal = normal ?? null;
+        const normal = (script.mvpTime ?? 120) + 120; /* 主王時限一律多給兩分鐘 */ out.normal = normal;
         w.time = w.mvpUntil - .2;
         out.result = await over;
       }
