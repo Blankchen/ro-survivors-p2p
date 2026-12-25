@@ -10446,7 +10446,7 @@ function mountTownExtensions(map, characterId) {
     plaza.partyHooks = { ...plaza.partyHooks, blocked, view: undefined, start: undefined };
     return Object.freeze({ blocked, start });
   } : undefined;
-  leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, usePlaza });
+  leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, name: st(characterId)?.name, usePlaza });
 }
 
 // Extra expeditions and monsters live in extensions/content/stages (see its README).
@@ -11131,7 +11131,7 @@ window.addEventListener("ro-perf-toggle",()=>{
   // Read only the local roster. Never block the title or load parts for empty saves.
   if (offline && Tn().length) void re.entryMedia?.selection?.warm();
   if (offline) {
-    const dispose = extensions.mount("ready", { language: Be.lang });
+    const dispose = extensions.mount("ready", { language: Be.lang, cleanText: text => eC(text, "strict") });
     window.addEventListener("pagehide", event => { if (!event.persisted) dispose(); });
   }
   const splashTown = document.getElementById("sp-town");
@@ -11780,7 +11780,7 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
   if (standalone && !i) {
     const game = W;
     leaveBattleExtensions = extensions.mount("battle", {
-      stage: s, job: a.job, party: !!localParty, resumed: !!(e || h), language: Be.lang,
+      stage: s, job: a.job, name: a.name, party: !!localParty, resumed: !!(e || h), language: Be.lang,
       stats: () => Object.freeze({ time: game.time, kills: game.kills, level: game.level }),
     });
   }

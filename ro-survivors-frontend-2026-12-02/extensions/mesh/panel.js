@@ -3,7 +3,7 @@ import { openRoom, newCode, readCode, showCode, CODE_LENGTH } from "./network.js
 import { explain } from "./problems.js";
 import { latestVersion } from "./version.js";
 
-export function createPanel(entry) {
+export function createPanel(entry, onChange = () => {}) {
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = new URL("./panel.css", import.meta.url).href;
@@ -27,12 +27,12 @@ export function createPanel(entry) {
   ].join("");
   document.body.append(dialog);
   const get = key => dialog.querySelector("#mesh-" + key);
-  let net, info, code, opening = 0, plazaButton, problems = [], outdated, compared = 0;
+  let net, info, code, shared = null, told = "", opening = 0, plazaButton, problems = [], outdated, compared = 0;
   const note = text => { get("note").textContent = text; };
   const notify = text => { note(text); if (!dialog.open) dialog.showModal(); };
   function update() {
     const busy = opening > 0 && !net;
-    const title = !net ? "房號連線（免主機）" : info?.orphaned ? "更換主機中…" : `房間 ${info.size}/${MAX_PLAYERS} 人`;
+    const title = !net ? "房號連線（免主機）" : info?.orphaned ? "更換主機中…" : `${shared ? "公開" : ""}房間 ${info.size}/${MAX_PLAYERS} 人`;
     const label = net && problems.length ? "⚠️ " + title : title;
     entry.textContent = label;
     if (plazaButton) plazaButton.textContent = net ? label : "房間已關閉";
@@ -47,6 +47,9 @@ export function createPanel(entry) {
     get("status").textContent = busy ? "正在開啟…"
       : net ? title + (info.isLead ? "。目前由你的瀏覽器擔任主機" : "。目前由其他成員擔任主機") + "，任何人離線都會自動換人接手。"
       : plazaButton ? "已離開房間，請回首頁重新連線。" : "輸入朋友給的房號，或建立新房間。";
+    // Whoever hosts announces a public room; tell the world channel what changed.
+    const now = shared && net && info ? `${code} ${info.size} ${info.isLead}` : "";
+    if (now !== told) { told = now; onChange(); }
   }
   // Tell the members apart: who has to reload, this browser or the other one?
   async function compare(mine) {
@@ -60,11 +63,11 @@ export function createPanel(entry) {
     opening = 0;
     problems = [];
     const old = net;
-    net = info = code = null;
+    net = info = code = shared = null;
     old?.close();
     update();
   }
-  async function enter(value) {
+  async function enter(value, room = null) {
     if (net || opening) return;
     if (!globalThis.RTCPeerConnection || !crypto.subtle) return note("請使用支援 WebRTC 的瀏覽器，並透過 HTTPS 或本機開啟。");
     const turn = opening = Date.now();
@@ -89,9 +92,10 @@ export function createPanel(entry) {
       if (opening !== turn) return void opened.close();
       net = opened;
       code = value;
+      shared = room;
       const { size, lead, orphaned } = net.mesh.info;
       info ??= { size, orphaned, isLead: true, lead };
-      note("把房號傳給朋友即可加入。按「完成」後開始遊戲，在噴泉廣場會合。");
+      note(shared ? "公開房間：世界頻道上的人都能加入。按「完成」後開始遊戲，在噴泉廣場會合。" : "把房號傳給朋友即可加入。按「完成」後開始遊戲，在噴泉廣場會合。");
     } catch (error) {
       console.warn("[mesh]", error);
       note("無法開啟房間，請檢查網路後再試。");
@@ -124,12 +128,15 @@ export function createPanel(entry) {
   };
   get("close").onclick = get("done").onclick = () => dialog.close();
   dialog.onkeydown = dialog.onkeyup = e => e.stopPropagation();
-  const open = () => { note(""); update(); dialog.showModal(); };
+  const open = () => { note(""); update(); if (!dialog.open) dialog.showModal(); };
   window.addEventListener("pagehide", unload);
   update();
   return {
     open,
     get info() { return net?.mesh.info; },
+    get busy() { return !!(net || opening); },
+    get shared() { return shared && net && info ? { code, title: shared.title, size: info.size, isLead: info.isLead } : null; },
+    openShared({ code: value, title = "" }) { open(); return enter(value ?? newCode(), { title }); },
     attach(usePlaza) {
       if (!net) return;
       net.mesh.client.attach(usePlaza);

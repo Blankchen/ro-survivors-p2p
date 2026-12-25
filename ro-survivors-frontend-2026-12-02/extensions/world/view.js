@@ -1,0 +1,251 @@
+import config from "./config.js";
+import { connect, loadKey, publicKeyOf } from "./relays.js";
+import { runningVersion, sameVersion } from "../mesh/version.js";
+import { createWorld, createSendGate, clean, tagOf, CHAT_KIND, LIVE_KIND, MAX_TEXT, MAX_TITLE, MAX_NAME, BEACON_SECONDS, CODE } from "./rules.js";
+
+const store = { get(key) { try { return localStorage.getItem("ro-world:" + key); } catch { return null; } },
+  set(key, value) { try { value == null ? localStorage.removeItem("ro-world:" + key) : localStorage.setItem("ro-world:" + key, value); } catch { /* This visit only. */ } } };
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const clockText = at => new Date(at * 1000).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+// 手機時間不準時中繼站會拒收，所以用網站回應的時間校正。
+async function clockOffset() {
+  try {
+    const response = await fetch(new URL("../../sw.js", import.meta.url), { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const at = Date.parse(response.headers.get("date"));
+    const offset = Number.isFinite(at) ? at / 1000 + (Number(response.headers.get("age")) || 0) - Date.now() / 1000 : 0;
+    return Math.abs(offset) > 5 ? offset : 0;
+  } catch { return 0; }
+}
+
+export function createWorldView({ rooms, reopen, cleanText, place }) {
+  let offset = 0, net = null, disposed = false, version = "", tab = "chat", opened = false, unread = 0;
+  let online = 0, title = "", lastBeacon = -Infinity, beaconTimer, soon, ask = null;
+  let blocked = [];
+  try { blocked = JSON.parse(store.get("blocked") ?? "[]").filter(key => /^[0-9a-f]{64}$/.test(key)); } catch { /* Start empty. */ }
+  let storage;
+  try { storage = localStorage; } catch { /* Private mode. */ }
+  const key = loadKey(storage), me = publicKeyOf(key);
+  const clock = () => Date.now() / 1000 + offset;
+  const blockedSet = new Set(blocked), world = createWorld({ me, blocked: blockedSet, now: clock }), gate = createSendGate();
+  let seenAt = Number(store.get("seen")) || 0;
+
+  const css = el("link", { rel: "stylesheet", href: new URL("./world.css", import.meta.url).href });
+  document.head.append(css);
+  // Fixed, local markup. Names, messages and titles are only ever set as text.
+  const button = el("button", { type: "button", id: "world-button" });
+  button.innerHTML = '<span aria-hidden="true">💬</span><b hidden></b>';
+  const panel = el("section", { id: "world-panel", lang: "zh-Hant", hidden: true });
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "世界聊天與公開房間");
+  panel.innerHTML = `<header class="ro-title"><strong>世界頻道</strong><span id="world-status" role="status"></span><button type="button" id="world-close" aria-label="關閉">×</button></header>
+    <nav role="tablist"><button type="button" role="tab" data-tab="chat">聊天</button><button type="button" role="tab" data-tab="rooms">公開房間</button></nav>
+    <div id="world-chat"><div id="world-log" role="log" aria-live="polite"></div>
+      <form id="world-form"><input id="world-input" maxlength="${MAX_TEXT}" autocomplete="off" enterkeyhint="send" aria-label="世界聊天訊息" placeholder="所有玩家都看得到…"><button class="ro-btn small primary">送出</button></form></div>
+    <div id="world-rooms"><div id="world-list"></div>
+      <form id="world-open"><input id="world-title" maxlength="${MAX_TITLE}" autocomplete="off" aria-label="房間說明" placeholder="想打什麼？（可不填）"><button class="ro-btn small primary">開公開房間</button></form></div>
+    <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
+    <p id="world-note" role="status"></p>
+    <label id="world-auto"><input type="checkbox"> 打開遊戲時自動連上世界頻道</label>`;
+  document.body.append(button, panel);
+  const get = id => panel.querySelector("#world-" + id);
+  const note = text => { get("note").textContent = text; };
+
+  function status() {
+    get("status").textContent = !net ? "未連線" : online ? `約 ${world.online} 人在線` : "連線中…";
+    const badge = button.querySelector("b");
+    badge.hidden = !unread;
+    badge.textContent = unread > 99 ? "99+" : String(unread);
+    button.setAttribute("aria-label", unread ? `世界頻道，${unread} 則未讀` : "世界頻道");
+    get("input").disabled = !online;
+  }
+  const show = name => `${cleanText(name)}`;
+  function line(message) {
+    const row = el("p", { className: message.key === me ? "mine" : "" });
+    const who = el("button", { type: "button", className: "who", textContent: show(message.name) }, el("small", { textContent: "#" + tagOf(message.key) }));
+    if (message.key !== me) who.onclick = () => question(`封鎖 ${show(message.name)}#${tagOf(message.key)}？之後不再顯示這個人的訊息與房間。`, "封鎖", () => {
+      world.block(message.key);
+      store.set("blocked", JSON.stringify([...blockedSet].slice(-300)));
+      draw();
+    });
+    row.append(el("time", { textContent: clockText(message.at) }), who, " " + cleanText(message.text));
+    return row;
+  }
+  function drawChat() {
+    const log = get("log"), bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    log.replaceChildren(...world.lines.map(line));
+    if (!world.lines.length) log.append(el("p", { className: "empty", textContent: online ? "還沒有人說話，先打聲招呼吧！" : "正在連上世界頻道…" }));
+    if (bottom) log.scrollTop = log.scrollHeight;
+  }
+  function drawRooms() {
+    const mine = rooms.shared?.code, list = world.rooms();
+    get("list").replaceChildren(...list.map(room => {
+      const old = !sameVersion(version, room.version), full = room.size >= 8, own = room.code === mine;
+      const join = el("button", { type: "button", className: "ro-btn small", disabled: old || full || own || !!rooms.busy || place.at === "battle",
+        textContent: own ? "已在房內" : old ? "版本不同" : full ? "已滿" : "加入" });
+      join.dataset.code = room.code;
+      join.onclick = () => question("加入後，房裡的人可能看得到你的 IP 位址。要加入嗎？", "加入", () => enter({ code: room.code, title: room.title }));
+      return el("div", { className: "room" }, el("span", {}, el("b", { textContent: cleanText(room.title) || "一起玩" }),
+        el("small", { textContent: `${show(room.name)}#${tagOf(room.key)}・${room.size}/8 人` })), join);
+    }));
+    if (!list.length) get("list").append(el("p", { className: "empty", textContent: "目前沒有公開房間，開一間讓大家加入吧！" }));
+    if (place.at === "battle") get("list").prepend(el("p", { className: "empty", textContent: "戰鬥結束後就能加入房間。" }));
+    get("open").hidden = !!rooms.busy || place.at === "battle";
+  }
+  function draw() {
+    for (const node of panel.querySelectorAll("[data-tab]")) node.setAttribute("aria-selected", String(node.dataset.tab === tab));
+    get("chat").hidden = tab !== "chat";
+    get("rooms").hidden = tab !== "rooms";
+    if (opened) { if (tab === "chat") drawChat(); else drawRooms(); }
+    const count = world.rooms().length;
+    panel.querySelector('[data-tab="rooms"]').textContent = count ? `公開房間（${count}）` : "公開房間";
+    status();
+  }
+  let frame = 0;
+  const redraw = () => { frame ||= setTimeout(() => { frame = 0; if (!disposed) draw(); }, 80); };
+  function question(text, yes, run) {
+    ask = run;
+    get("ask").querySelector("p").textContent = text;
+    get("ask").querySelector("[data-yes]").textContent = yes;
+    get("ask").hidden = false;
+    get("ask").querySelector("[data-yes]").focus();
+  }
+  const answer = yes => { const run = ask; ask = null; get("ask").hidden = true; if (yes) run?.(); };
+
+  // 每分鐘報到一次；擔任主機的人順便公布公開房間。
+  function beacon(extra = {}) {
+    if (!net || !online || document.hidden && !rooms.shared) return;
+    lastBeacon = clock();
+    const shared = rooms.shared;
+    void net.send(LIVE_KIND, { n: place.name || "", ...extra,
+      ...(shared?.isLead ? { room: { code: shared.code, size: shared.size, title: shared.title, version } } : {}) });
+  }
+  function beaconSoon(delay) {
+    clearTimeout(soon);
+    soon = setTimeout(beacon, delay);
+  }
+  function received(event) {
+    let hi = false;
+    if (event.kind === LIVE_KIND && event.pubkey !== me) try { hi = JSON.parse(event.content)?.hi === true; } catch { /* Ignored below. */ }
+    const change = world.add(event);
+    if (!change) return;
+    // 有新人進來：散開時間回報，讓對方很快看到人數與房間。
+    if (hi && clock() - lastBeacon > 15) beaconSoon(300 + Math.random() * 4000);
+    if (change === "line" && event.pubkey !== me && event.created_at > seenAt && !(opened && tab === "chat")) unread++;
+    if (change === "line" && opened && tab === "chat") markSeen();
+    redraw();
+  }
+  const markSeen = () => { unread = 0; seenAt = Math.max(seenAt, world.lines.at(-1)?.at ?? 0); store.set("seen", String(seenAt)); };
+
+  async function start() {
+    if (net || disposed) return;
+    // 本機開發與自動測試不連公開中繼站；加上 ?world=1 才連。
+    const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !new URLSearchParams(location.search).has("world");
+    const urls = config.relays.filter(url => !local || url.startsWith("ws://127.0.0.1"));
+    if (!urls.length || !globalThis.WebSocket || !crypto.subtle) return;
+    const [value, build] = await Promise.all([clockOffset(), runningVersion()]);
+    if (disposed || net) return;
+    offset = value; version = build;
+    let greeted = false;
+    net = connect({ urls, topic: config.topic, key, clock, onEvent: received, skip: id => blockedSet.has(id),
+      onStatus(count) {
+        const first = !online && count;
+        online = count;
+        if (first) setTimeout(() => { beacon(greeted ? {} : { hi: true }); greeted = true; }, 400);
+        redraw();
+      } });
+    beaconTimer = setInterval(() => { beacon(); redraw(); }, BEACON_SECONDS * 1000);
+    redraw();
+  }
+  function stop() {
+    if (!net) return;
+    clearInterval(beaconTimer);
+    net.close(); net = null; online = 0;
+    redraw();
+  }
+
+  /** room: { code?, title } — 沒有 code 就開新房間。 */
+  async function enter(room) {
+    if (!room || room.code !== undefined && !CODE.test(room.code)) return;
+    room = { code: room.code, title: clean(room.title, MAX_TITLE) };
+    if (place.at !== "title") return reopen(room);
+    title = room.title;
+    toggle(false);
+    await rooms.open(room);
+  }
+  async function say(text) {
+    const problem = gate(text, clock());
+    if (problem) return note(problem), false;
+    note("");
+    if (await net?.send(CHAT_KIND, { n: clean(place.name, MAX_NAME), text: clean(text, MAX_TEXT) })) return true;
+    note("目前沒有連線，訊息沒有送出。");
+    return false;
+  }
+  function toggle(next = !opened) {
+    opened = next;
+    panel.hidden = !next;
+    button.setAttribute("aria-expanded", String(next));
+    if (!next) { answer(false); note(""); return; }
+    if (!net) void start();
+    if (tab === "chat") markSeen();
+    draw();
+    get("log").scrollTop = get("log").scrollHeight;
+  }
+
+  button.onclick = () => toggle();
+  get("close").onclick = () => { toggle(false); button.focus({ preventScroll: true }); };
+  panel.querySelector("nav").onclick = e => {
+    const next = e.target.closest("[data-tab]")?.dataset.tab;
+    if (!next) return;
+    tab = next; note("");
+    if (tab === "chat") markSeen();
+    draw();
+    if (tab === "chat") get("log").scrollTop = get("log").scrollHeight;
+  };
+  get("ask").querySelector("[data-no]").onclick = () => answer(false);
+  get("ask").querySelector("[data-yes]").onclick = () => answer(true);
+  get("form").onsubmit = async e => {
+    e.preventDefault();
+    const input = get("input"), text = input.value;
+    if (await say(text)) { if (input.value === text) input.value = ""; get("log").scrollTop = get("log").scrollHeight; }
+  };
+  get("open").onsubmit = e => {
+    e.preventDefault();
+    question("公開房間任何人都能加入，房裡的人可能看得到你的 IP 位址。要開嗎？", "開房間", () => enter({ title: get("title").value }));
+  };
+  const auto = get("auto").querySelector("input");
+  auto.checked = store.get("off") !== "1";
+  auto.onchange = () => { store.set("off", auto.checked ? null : "1"); if (auto.checked) void start(); else stop(); };
+  // 打字與捲動不要傳到遊戲。
+  const keep = e => { if (e.type === "keydown" && e.key === "Escape") { if (ask) answer(false); else toggle(false); } e.stopPropagation(); };
+  for (const type of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "touchstart", "touchmove", "wheel", "dblclick"])
+    for (const node of [panel, button]) node.addEventListener(type, keep, { passive: true });
+  const visible = () => { if (!document.hidden && net) { net.wake(); if (clock() - lastBeacon > BEACON_SECONDS) beaconSoon(1500); } };
+  document.addEventListener("visibilitychange", visible);
+  // 手機鍵盤會蓋住畫面下方，把面板往上推。
+  const keyboard = globalThis.visualViewport, lift = () => panel.style.setProperty("--world-keyboard", `${Math.max(0, Math.round(innerHeight - keyboard.height - keyboard.offsetTop))}px`);
+  for (const type of ["resize", "scroll"]) keyboard?.addEventListener(type, lift);
+  rooms.onChange = () => { if (clock() - lastBeacon > 5) beacon(); else beaconSoon(5000); redraw(); };
+  if (auto.checked) void start();
+  draw();
+  document.documentElement.dataset.worldAt = place.at;
+  return {
+    enter, say,
+    moved(next) { place = next; document.documentElement.dataset.worldAt = place.at; redraw(); },
+    get info() { return { online, people: world.online, lines: world.lines, rooms: world.rooms(), unread, me }; },
+    destroy() {
+      if (net && online) void net.send(LIVE_KIND, { bye: true });
+      disposed = true;
+      clearTimeout(soon); clearTimeout(frame); stop();
+      document.removeEventListener("visibilitychange", visible);
+      for (const type of ["resize", "scroll"]) keyboard?.removeEventListener(type, lift);
+      rooms.onChange = null;
+      delete document.documentElement.dataset.worldAt;
+      button.remove(); panel.remove(); css.remove();
+    },
+  };
+}

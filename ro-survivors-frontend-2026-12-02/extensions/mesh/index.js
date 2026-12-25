@@ -1,6 +1,16 @@
 import { runningVersion } from "./version.js";
 
-let panel;
+let panel, load;
+
+// The world channel opens public rooms through the same panel.
+export const rooms = {
+  onChange: null,
+  /** { code, title }：加入公開房間；沒有 code 就開一間新的。 */
+  async open(room) { if (load) (await load())?.openShared(room); },
+  /** 目前所在的公開房間，或 null。 */
+  get shared() { return panel?.shared ?? null; },
+  get busy() { return !!panel?.busy; },
+};
 export const mesh = {
   id: "mesh", apiVersion: 1,
   hooks: {
@@ -14,19 +24,20 @@ export const mesh = {
       entry.style.gridColumn = "1 / -1";
       entry.textContent = "房號連線（免主機）";
       document.querySelector(".sp-start-actions").append(entry);
+      load = async () => {
+        const { createPanel } = await import("./panel.js");
+        if (entry.isConnected) return panel ??= createPanel(entry, () => rooms.onChange?.());
+      };
       entry.onclick = async () => {
         entry.disabled = true;
         try {
-          const { createPanel } = await import("./panel.js");
-          if (!entry.isConnected) return;
-          panel ??= createPanel(entry);
-          panel.open();
+          (await load())?.open();
         } catch (error) {
           console.warn("[mesh]", error.name);
           entry.textContent = "房號連線載入失敗，點此重試";
         } finally { entry.disabled = false; }
       };
-      return () => { panel?.destroy(); panel = null; entry.remove(); };
+      return () => { load = null; panel?.destroy(); panel = null; entry.remove(); };
     },
     town({ usePlaza }) {
       if (usePlaza) return panel?.attach(usePlaza);

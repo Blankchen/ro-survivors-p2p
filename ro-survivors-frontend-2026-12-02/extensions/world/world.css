@@ -1,0 +1,43 @@
+#world-button {
+  position: fixed; z-index: 9; left: max(6px, env(safe-area-inset-left)); top: 46%; width: 42px; height: 42px; padding: 0;
+  border: 1px solid #ffffff80; border-radius: 50%; background: #1b3058b8; font-size: 20px; line-height: 40px; cursor: pointer; touch-action: manipulation;
+}
+#world-button b { position: absolute; top: -6px; right: -8px; min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #d5352f; color: #fff; font: 700 12px/20px system-ui, sans-serif; }
+/* The title screen is layer 30; game windows start at 10. */
+[data-world-at="title"] #world-button { z-index: 31; }
+[data-world-at="battle"] #world-button { opacity: .75; }
+#world-panel {
+  position: fixed; z-index: 60; left: max(56px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 380px; height: min(480px, calc(100dvh - 40px));
+  display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; border: 1px solid var(--ro-border, #506a95); border-radius: 12px;
+  color: var(--ro-text, #243959); background: #f8faff; box-shadow: 0 12px 40px #12274760; font: 14px/1.5 system-ui, sans-serif; user-select: text;
+}
+#world-panel [hidden], #world-panel[hidden] { display: none !important; }
+#world-panel header { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 14px; flex: none; }
+#world-status { flex: 1; font-size: 12px; font-weight: 400; }
+#world-close { border: 0; background: none; color: inherit; font-size: 24px; width: 40px; height: 36px; cursor: pointer; }
+#world-panel nav { display: flex; flex: none; border-bottom: 1px solid #c4d2e8; }
+#world-panel nav button { flex: 1; min-height: 38px; border: 0; background: none; color: #52698f; font: inherit; cursor: pointer; }
+#world-panel nav [aria-selected="true"] { color: #1f4f9c; font-weight: 700; box-shadow: inset 0 -3px #3f73c4; }
+#world-chat, #world-rooms { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#world-log, #world-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
+#world-log p { margin: 0 0 5px; overflow-wrap: anywhere; }
+#world-log time { margin-right: 6px; color: #8494ad; font-size: 11px; }
+#world-log .who { border: 0; padding: 0; background: none; color: #2a5ca8; font: inherit; font-weight: 700; cursor: pointer; }
+#world-log .mine .who { color: #2c7a45; cursor: default; }
+#world-log .who small { margin-left: 1px; color: #8494ad; font-weight: 400; }
+#world-panel .empty { margin: 6px 0; color: #6c7f9f; text-align: center; }
+#world-panel form { display: flex; gap: 8px; flex: none; padding: 8px 10px; border-top: 1px solid #c4d2e8; }
+#world-panel form input { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid #90a5c4; border-radius: 6px; background: #fff; color: #1f345a; font: 16px/1.3 system-ui, sans-serif; }
+#world-panel form button, #world-list button, #world-ask button { flex: none; margin: 0; min-height: 38px; white-space: nowrap; }
+#world-list .room { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #dde6f3; }
+#world-list .room span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#world-list .room small { display: block; color: #6c7f9f; }
+#world-ask { position: absolute; inset: auto 10px 10px; padding: 12px; border: 1px solid #d9a36a; border-radius: 10px; background: #fff4e3; color: #6d3a10; box-shadow: 0 4px 20px #12274740; }
+#world-ask p { margin: 0 0 10px; }
+#world-ask div { display: flex; gap: 8px; justify-content: flex-end; }
+#world-note { flex: none; margin: 0; padding: 0 12px 6px; color: #a5441c; }
+#world-note:empty { display: none; }
+#world-auto { flex: none; padding: 0 12px 8px; color: #52698f; font-size: 12px; }
+@media (max-width: 600px) {
+  #world-panel { left: 8px; right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--world-keyboard, 0px)); width: auto; height: min(62dvh, 520px, calc(100dvh - var(--world-keyboard, 0px) - 16px)); }
+}

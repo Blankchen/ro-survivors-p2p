@@ -72,7 +72,7 @@ try {
     });
     const hidden = async (...ids) => { for (const id of ids) assert.equal(await page.locator(id).evaluateAll(list => list.some(e => e.checkVisibility())), false, id); };
     const shot = name => page.screenshot({ path: new URL(`mesh-${mode}-${name}.png`, out).pathname.slice(process.platform === "win32" ? 1 : 0) });
-    await page.goto(site);
+    await page.goto(site + "?nomod=world"); // Off localhost the world channel would dial public relays.
     await page.waitForFunction(() => window.testGuest && !document.querySelector("#sp-play")?.disabled && document.querySelector("#sp-mesh")?.checkVisibility());
     await hidden(".sp-tabs", "#sp-cloud", ".sp-account-pane", "[data-legacy-account-copy]");
     await shot("guest-1-title");
