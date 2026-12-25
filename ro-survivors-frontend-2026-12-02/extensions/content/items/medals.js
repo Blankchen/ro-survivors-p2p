@@ -1,8 +1,7 @@
-// 遠征勳章：每場遠征結算都會拿到，用來衝裝、升星與打洞。概念參考漢斯版（一般關卡掉勳章、打孔要存勳章），數量是自己定的。
+// 遠征勳章：每場遠征結算都會拿到，用來衝裝與升星。概念參考漢斯版（一般關卡掉勳章），數量是自己定的。
 // 記在共用倉庫的 materials 裡，所以存檔、匯出與雲端備份不用另外處理。
 export const MEDAL = "medal";
 export const REFINE_COST = Object.freeze([2, 2, 2, 2, 5, 5, 5, 10, 10, 10]); // 衝到 +1～+10，每試一次的枚數
-export const SOCKET_COST = 100;
 export const FULL_RUN = 600; // 打滿幾秒才拿全額，免得一直開短場
 
 export const held = stash => Math.max(0, Math.floor(stash?.materials?.[MEDAL] ?? 0));

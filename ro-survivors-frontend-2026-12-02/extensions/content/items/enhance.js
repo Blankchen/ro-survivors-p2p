@@ -1,7 +1,7 @@
-// 升星、打洞、洗鍊。規則參考漢斯版。升星與打洞收遠征勳章（medals.js），洗鍊收卡普拉點與礦石。
+// 升星、洗鍊。規則參考漢斯版。升星收遠征勳章，洗鍊收卡普拉點與礦石。
+// 打洞功能已移除；以前打好的孔（item.holes）與鑲著的卡片照舊有效。
 // 和漢斯版不同：升星失敗不掉星，改成每失敗一次下次成功率 +10 個百分點，成功後歸零；裝備、卡片與寶石都不會損壞。
 // 舊存檔沒有這些欄位就當 0。
-import { SOCKET_COST } from "./medals.js";
 
 export const PITY = 10;
 export const STAR_POWER = 1.05; // 每星 ×1.05，逐星相乘，再和精煉倍率相乘
@@ -13,9 +13,6 @@ export const STARS = Object.freeze([
 ]);
 export const REFORGE = Object.freeze({ kafra: 2300, ore: 2 });
 export const MAX_HOLES = 6;
-
-/** 卡片孔總上限（品質自帶＋打的）。 */
-export const socketCap = (slot, twoHanded = false) => slot === "weapon" ? twoHanded ? 6 : 5 : slot === "shield" ? 4 : 3;
 
 const whole = (value, max) => Number.isInteger(value) ? Math.min(max, Math.max(0, value)) : 0;
 export const stars = item => whole(item?.star, STARS.length);
@@ -30,12 +27,6 @@ export function nextStar(item, def) {
   const chance = Math.min(100, step.rate + PITY * starFails(item));
   return { ...step, level: stars(item) + 1, chance, triesLeft: 1 + Math.ceil((100 - chance) / PITY) };
 }
-/** 下一個孔的費用，一定成功；每個孔一樣貴。 */
-export function nextHole(item, def, twoHanded = false) {
-  const count = item.cards.length + 1;
-  if (!def || def.starter || holes(item) >= MAX_HOLES || count > socketCap(def.slot, twoHanded)) return null;
-  return { medals: SOCKET_COST, level: count, chance: 100, triesLeft: 1 };
-}
 
 /** 升星一次並直接改 item，回傳是否成功。材料由呼叫端檢查與扣除。 */
 export function starUp(item, def, random = Math.random) {
@@ -44,12 +35,6 @@ export function starUp(item, def, random = Math.random) {
   if (random() * 100 >= step.chance) { item.starFails = starFails(item) + 1; return false; }
   item.star = step.level;
   delete item.starFails;
-  return true;
-}
-export function punch(item, def, twoHanded = false) {
-  if (!nextHole(item, def, twoHanded)) return false;
-  item.holes = holes(item) + 1;
-  item.cards = [...item.cards, null];
   return true;
 }
 

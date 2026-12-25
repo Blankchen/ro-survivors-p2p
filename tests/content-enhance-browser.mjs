@@ -1,4 +1,4 @@
-// 裝備強化：真的按背包、裝備頁與鐵匠的按鈕。每場遠征拿勳章，失敗只扣勳章、保底必成；多打的孔能鑲卡，重新整理、匯出再匯入都還在。
+// 裝備強化：真的按背包、裝備頁與鐵匠的按鈕。每場遠征拿勳章，失敗只扣勳章、保底必成；以前打好的孔照舊能鑲卡，重新整理、匯出再匯入都還在。
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { openLab } from "./helpers/jobs-lab.mjs";
@@ -8,7 +8,7 @@ const hook = `;window.enhanceTest = {
   seed(medal = 300, kafra = 100000) {
     const id = "enhance", hero = {...OI("swordsman"), id, name:"Smith", job:"swordsman", level:99, starterGiven:true, slot:0, look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:II(), createdAt:Date.now()};
     hero.equipped = {weapon:"sword"}; sd([hero]);
-    Yo({...Pt(), kafra, inventory:[{...Lh(1105,4), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, star:3, affixes:Sh(5,4,1105,"swordsman"), cards:[4115,null,null,null]},
+    Yo({...Pt(), kafra, inventory:[{...Lh(1105,4), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, star:3, affixes:Sh(5,4,1105,"swordsman"), holes:1, cards:[4115,null,null,null,null]},
       {...Lh(2601,1), uid:"ring", quality:3, tier:4, ilvl:40, affixes:[], cards:[null]}], cards:{4115:1}, materials:{[Ut.oridecon]:100,[Ut.elunium]:100,[Ut.emveretarcon]:3, medal}});
   },
   town: () => { Gt.hide(); return os("enhance"); }, plaza: () => ce, panel: () => document.querySelector("#lobby-char").click(),
@@ -63,11 +63,10 @@ try {
   assert.equal((await T("item", "sword")).star, 5);
 
   const saved = (await T("bag")).medal;
-  await roll("holes", .999999);
-  assert.equal((await T("bag")).medal, saved - 100);
   let sword = await T("item", "sword");
-  assert.deepEqual([sword.holes, sword.cards], [1, [4115, null, null, null, null]]);
-  assert.match(await row("holes").innerText(), /已經到上限/);
+  assert.equal(await row("holes").count(), 0, "打洞已移除");
+  assert.doesNotMatch(await page.locator("#enhance").innerText(), /打洞/);
+  assert.deepEqual([sword.holes, sword.cards], [1, [4115, null, null, null, null]], "以前打好的孔要留著");
 
   // 洗鍊：先確認才扣材料，只換選定的那一條，而且一定是別的種類。
   const old = await T("item", "sword"), money = await T("bag");
@@ -85,13 +84,13 @@ try {
   assert.match(await page.locator("#en-note").innerText(), /洗鍊完成：.+/);
   await roll("refine", .999999);
   assert.equal((await T("item", "sword")).refineFails, 1);
-  assert.equal((await T("bag")).medal, saved - 110);
+  assert.equal((await T("bag")).medal, saved - 10);
   await lab.shot(page, "enhance-after");
   await page.locator("#en-close").click();
   assert.match(await page.locator("#smith-detail .eq-name").innerText(), /★5/, "鐵匠畫面要跟著更新");
   assert.equal(await T("card", "sword"), null);
 
-  // 重新載入不會把多打的孔收回。
+  // 重新載入不會把以前打好的孔收回，孔裡也還能鑲卡。
   await load();
   sword = await T("item", "sword");
   assert.deepEqual([sword.cards.length, sword.cards[4], sword.star, sword.holes], [5, 4115, 5, 1]);
@@ -143,8 +142,8 @@ try {
 
   // 勳章不夠時按鈕停用，並寫還差多少；打完一場就會增加。
   await T("seed", 4); await T("open", "sword");
-  assert.ok(await go("star").isDisabled()); assert.ok(await go("holes").isDisabled());
-  assert.match(await row("holes").innerText(), /還差 96 枚/);
+  assert.ok(await go("star").isDisabled());
+  assert.match(await row("star").innerText(), /還差 \d+ 枚/);
   await page.waitForTimeout(400);
   await lab.shot(page, "medals-short");
   await page.locator("#en-close").click();

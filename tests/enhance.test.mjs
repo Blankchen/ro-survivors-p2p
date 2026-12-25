@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { holes, nextHole, nextStar, punch, reforge, socketCap, STARS, starPower, stars, starUp } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
+import * as enhance from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
+import { holes, nextStar, reforge, STARS, starPower, stars, starUp } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
 import { sanitizeInspectProfile } from "../ro-survivors-frontend-2026-12-02/standalone-town-inspect-protocol.js";
 
 const weapon = { slot: "weapon" }, ring = { slot: "acc" }, worst = () => .999999;
@@ -20,17 +21,9 @@ test("the worst rolls still gain a star exactly when the counter reaches 100%, a
   assert.ok(Math.abs(starPower(piece({ star: 10 })) - 1.05 ** 10) < 1e-12);
 });
 
-test("sockets always open, up to the total for the slot", () => {
-  for (const [def, two, cap] of [[weapon, true, 6], [weapon, false, 5], [{ slot: "shield" }, false, 4], [ring, false, 3]]) {
-    assert.equal(socketCap(def.slot, two), cap);
-    for (let from = 0; from <= cap; from++) {
-      const gear = piece({ cards: Array(from).fill(4001) });
-      while (punch(gear, def, two));
-      assert.equal(gear.cards.length, cap); assert.equal(holes(gear), cap - from);
-      assert.deepEqual(gear.cards.slice(0, from), Array(from).fill(4001));
-    }
-  }
-  assert.equal(nextHole(piece({ cards: [null, null] }), weapon).medals, nextHole(piece({ cards: [] }), weapon).medals);
+test("sockets can no longer be added, and those already opened still count", () => {
+  for (const name of ["punch", "nextHole"]) assert.equal(enhance[name], undefined);
+  assert.equal(holes(piece({ holes: 2 })), 2);
 });
 
 test("reforging swaps only the chosen line for a type the piece does not have", () => {
@@ -47,7 +40,7 @@ test("reforging swaps only the chosen line for a type the piece does not have", 
 
 test("starting gear is refused; missing or broken values count as zero", () => {
   const item = piece(), def = { slot: "weapon", starter: true };
-  assert.equal(starUp(item, def, () => 0), false); assert.equal(punch(item, def), false);
+  assert.equal(starUp(item, def, () => 0), false);
   assert.deepEqual(item, piece());
   for (const star of [undefined, null, -1, 1.5, "3", NaN]) assert.equal(starPower(piece({ star })), 1);
   assert.equal(stars(piece({ star: 99 })), 10);
