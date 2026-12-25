@@ -5,6 +5,7 @@
 #world-button b { position: absolute; top: -6px; right: -8px; min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #d5352f; color: #fff; font: 700 12px/20px system-ui, sans-serif; }
 /* The title screen is layer 30; game windows start at 10. */
 [data-world-at="title"] #world-button { z-index: 31; }
+body:has(.phone-sheet:not([hidden]), #charcreate:not(.hidden)) #world-button { display: none; }
 [data-world-at="battle"] #world-button { opacity: .75; }
 #world-panel {
   position: fixed; z-index: 60; left: max(56px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 380px; height: min(480px, calc(100dvh - 40px));
@@ -29,6 +30,7 @@
 #world-panel form { display: flex; gap: 8px; flex: none; padding: 8px 10px; border-top: 1px solid #c4d2e8; }
 #world-panel form input { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid #90a5c4; border-radius: 6px; background: #fff; color: #1f345a; font: 16px/1.3 system-ui, sans-serif; }
 #world-panel form button, #world-list button, #world-ask button { flex: none; margin: 0; min-height: 38px; white-space: nowrap; }
+#world-code { flex: none; margin: 0 10px 8px; min-height: 38px; }
 #world-list .room { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #dde6f3; }
 #world-list .room span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #world-list .room small { display: block; color: #6c7f9f; }

@@ -7,6 +7,8 @@ export const rooms = {
   onChange: null,
   /** { code, title }：加入公開房間；沒有 code 就開一間新的。 */
   async open(room) { if (load) (await load())?.openShared(room); },
+  /** 打開房號連線的視窗（輸入朋友給的房號）。 */
+  async panel() { if (load) (await load())?.open(); },
   /** 目前所在的公開房間，或 null。 */
   get shared() { return panel?.shared ?? null; },
   get busy() { return !!panel?.busy; },

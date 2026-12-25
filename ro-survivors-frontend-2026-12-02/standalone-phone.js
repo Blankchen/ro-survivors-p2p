@@ -97,7 +97,9 @@ function mountPhone() {
   profile.prepend(account);
   const save = button(top, "ro-btn phone-save", "cloud", () => openSheet(save, ["save-code-actions", "save-transfer-actions"]));
   const saveName = add(save, "span", "");
-  const more = button(top, "ro-btn phone-more", "menu", () => openSheet(more, ["btn-options","wiki-btn","talents-btn","news-btn","sp-lang"]));
+  const more = button(top, "ro-btn phone-more", "menu", () => openSheet(more, [
+    ...document.documentElement.classList.contains("quick-start") ? ["save-code-actions", "save-transfer-actions"] : [],
+    "btn-options","wiki-btn","talents-btn","news-btn","sp-lang"]));
   const manage = button(title, "phone-manage", "manage", () => openSheet(manage,
     ["slot-info", "btn-rename", "btn-move", "btn-sort", "btn-delete"]));
   const manageName = add(manage, "span", "");

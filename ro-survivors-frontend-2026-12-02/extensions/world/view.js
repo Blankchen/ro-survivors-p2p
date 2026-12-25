@@ -47,7 +47,7 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     <div id="world-chat"><div id="world-log" role="log" aria-live="polite"></div>
       <form id="world-form"><input id="world-input" maxlength="${MAX_TEXT}" autocomplete="off" enterkeyhint="send" aria-label="世界聊天訊息" placeholder="所有玩家都看得到…"><button class="ro-btn small primary">送出</button></form></div>
     <div id="world-rooms"><div id="world-list"></div>
-      <form id="world-open"><input id="world-title" maxlength="${MAX_TITLE}" autocomplete="off" aria-label="房間說明" placeholder="想打什麼？（可不填）"><button class="ro-btn small primary">開公開房間</button></form></div>
+      <form id="world-open"><input id="world-title" maxlength="${MAX_TITLE}" autocomplete="off" aria-label="房間說明" placeholder="想打什麼？（可不填）"><button class="ro-btn small primary">開公開房間</button></form><button type="button" class="ro-btn small" id="world-code">輸入朋友的房號／目前房間</button></div>
     <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
     <p id="world-note" role="status"></p>
     <label id="world-auto"><input type="checkbox"> 打開遊戲時自動連上世界頻道</label>`;
@@ -95,6 +95,7 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     if (!list.length) get("list").append(el("p", { className: "empty", textContent: "目前沒有公開房間，開一間讓大家加入吧！" }));
     if (place.at === "battle") get("list").prepend(el("p", { className: "empty", textContent: "戰鬥結束後就能加入房間。" }));
     get("open").hidden = !!rooms.busy || place.at === "battle";
+    get("code").hidden = place.at !== "title";
   }
   function draw() {
     for (const node of panel.querySelectorAll("[data-tab]")) node.setAttribute("aria-selected", String(node.dataset.tab === tab));
@@ -217,6 +218,7 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     e.preventDefault();
     question("公開房間任何人都能加入，房裡的人可能看得到你的 IP 位址。要開嗎？", "開房間", () => enter({ title: get("title").value }));
   };
+  get("code").onclick = () => { toggle(false); void rooms.panel(); };
   const auto = get("auto").querySelector("input");
   auto.checked = store.get("off") !== "1";
   auto.onchange = () => { store.set("off", auto.checked ? null : "1"); if (auto.checked) void start(); else stop(); };

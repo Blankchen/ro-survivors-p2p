@@ -142,3 +142,9 @@
 .save-foreign-row { display: block; padding: 8px 4px; cursor: pointer; }
 .save-foreign-row input { width: 18px; height: 18px; vertical-align: middle; }
 .save-panel details ol { margin: 6px 0; padding-left: 1.4em; }
+
+/* standalone-quick-start.js: save buttons stay folded until they are asked for. */
+html.quick-start:not(.phone-ui) .select-window:not(.saves-open) :is(#save-code-actions, #save-transfer-actions) { display: none; }
+#save-toggle { margin: 0; margin-inline-start: auto; }
+.saves-open #save-code-actions:not(.hidden) ~ #save-toggle { margin-inline-start: 8px; }
+html.phone-ui #save-toggle, html.quick-start.saves-backed.phone-ui #charselect .phone-toolbar .phone-save { display: none; }
