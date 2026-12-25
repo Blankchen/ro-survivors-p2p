@@ -4950,7 +4950,10 @@ function WU(a,e){
     ["armor", d("Armadura")], ["shield", d("Escudo")], ["garment", d("Capa")],
     ["shoes", d("Calzado")], ["acc", d("Accesorios")],
   ];
-  parts.setAttribute("aria-label", d("Armaduras"));
+  // Armor narrows by slot, weapons by type. Only types in the bag get a button.
+  const partOf = item => { const gear = Ae[item.itemId]; return gear.slot === "weapon" ? gear.wtype ?? "other" : gear.slot; };
+  const weaponParts = () => [["", S("Todos los tipos", "All types", "全部類型", "Todos os tipos", "全種類")],
+    ...Object.entries(Jd).map(([key, label]) => [key, label()]), ["other", S("Otras", "Other", "其他", "Outras", "その他")]];
   const skillOptions = gearSkillOptions(t);
   const smithSkills = createInventorySkills({
     ...skillOptions, root: xo("smith-skills"),
@@ -4990,7 +4993,7 @@ function WU(a,e){
   const matchesCategory = (entry, filter) =>
     (filter.weapon === null || entry.weapon === filter.weapon) && smithSkills.matches(entry.item);
   const matches = (entry, filter) => matchesCategory(entry, filter) &&
-    (filter.id !== "armor" || !part || Ae[entry.item.itemId].slot === part);
+    (filter.id === "all" || !part || partOf(entry.item) === part);
   const activeFilter=()=>j0.find(filter=>filter.id===L$)??j0[0];
   // Preserve inventory order for ties even after a piece moves up the list.
   const compare=(left,right)=>right.equipped-left.equipped||right.score-left.score||left.order-right.order;
@@ -5016,17 +5019,19 @@ function WU(a,e){
       list.scrollTop = 0;
       renderList();
     };
-    parts.hidden = L$ !== "armor";
+    const weapons = L$ === "weapon";
+    parts.hidden = L$ === "all";
+    parts.setAttribute("aria-label", d(weapons ? "Armas" : "Armaduras"));
     if (parts.hidden) return;
     const counts = new Map();
     for (const entry of candidates) {
-      if (entry.weapon || !smithSkills.matches(entry.item)) continue;
-      const key = Ae[entry.item.itemId].slot;
+      if (entry.weapon !== weapons || !smithSkills.matches(entry.item)) continue;
+      const key = partOf(entry.item);
       counts.set(key, (counts.get(key) ?? 0) + 1);
       counts.set("", (counts.get("") ?? 0) + 1);
     }
     if (!counts.has(part)) part = "";
-    parts.innerHTML = armorParts.map(([key, label]) => {
+    parts.innerHTML = (weapons ? weaponParts().filter(([key]) => !key || counts.has(key)) : armorParts).map(([key, label]) => {
       const count = counts.get(key) ?? 0;
       return `<button type="button" class="inv-chip${part === key ? " active" : ""}" data-part="${key}" aria-pressed="${part === key}"${!count && key ? " disabled" : ""}>${Ns(label)} <small>${count}</small></button>`;
     }).join("");
@@ -5034,7 +5039,7 @@ function WU(a,e){
       if (part === chip.dataset.part) return;
       stopBatch();
       part = chip.dataset.part;
-      if (s && part && Ae[r(s).itemId].slot !== part) {
+      if (s && part && partOf(r(s)) !== part) {
         s = null;
         j$.delete(selectionKey);
         n = "";
@@ -5096,7 +5101,7 @@ function WU(a,e){
       if(!list.childElementCount)list.innerHTML=emptyList();
       s=null;
       j$.delete(selectionKey);
-      // Removing the last piece of a slot can return the filter to all armor.
+      // Removing the last piece of a kind can return the filter to all of them.
       if (part) renderList();
       else renderFilters();
     }else{
@@ -5935,7 +5940,7 @@ const K9={id:"pets",name:()=>S("Pets","Pets","寵物","Mascotes","ペット"),su
       ${Le(S("Cómo funcionan","How they work","運作方式","Como funcionam","仕組み"),Oe(S("Al llegar a Nv 20 en un stage eliges la Deity de una de tus skills (todas las que llevas). Entra con rango 1 y sube un rango cada 10 niveles (Nv 30, 40, 50…), sin tope: los números de abajo crecen con él. Ya no sale en los cofres; su hueco es aparte del de los Artefactos. En la Endless Tower eliges una al empezar y sube un rango cada 10 pisos.","When you reach Lv 20 in a stage you pick the Deity of one of your skills (any you carry). It starts at rank 1 and goes up a rank every 10 levels (Lv 30, 40, 50…), with no cap: the numbers below grow with it. It no longer comes from chests; its slot is separate from the Artifacts. In the Endless Tower you pick one at the start and it goes up a rank every 10 floors.","在關卡中達到 Lv 20 時，你可以為一個技能選擇神祇（任何你攜帶的技能）。它從 1 級開始，每 10 級提升一級（Lv 30、40、50…），沒有上限：下方的數字會隨之成長。它不再從寶箱出現；它的欄位與神器分開。在無盡之塔中，你會在開始時選一個，每 10 層提升一級。","Ao chegar ao Nv 20 em um estágio, você escolhe a Divindade de uma das suas habilidades (qualquer uma que leve). Ela começa no grau 1 e sobe um grau a cada 10 níveis (Nv 30, 40, 50…), sem limite: os números abaixo crescem com ela. Não sai mais dos baús; o espaço dela é separado do dos Artefatos. Na Torre sem Fim você escolhe uma ao começar e ela sobe um grau a cada 10 andares.","ステージでLv 20に到達すると、持っているスキルから1つ選んで神格を得ます。ランク1から始まり、10レベルごと（Lv 30、40、50…）に上限なくランクが上がり、下の数値も伸びます。宝箱からはもう出ず、スロットは神器とは別です。エンドレスタワーでは開始時に1つ選び、10階ごとにランクが上がります。"))+vs("wk-deity-rank",S("Rango","Rank","等級","Faixa","ランク"),1,10,sm))}
       ${Le(`${S("Artefactos","Artifacts","神器","Artefatos","神器")} <span class="wk-count">${e.length}</span>`,`<div class="wk-items">${e.map(o=>`<div class="wk-item">${vt(Ee(o.icon))}<div><b>${d(o.name)}</b><small>${o.text(o.range[0])} → ${o.text(o.range[1])}</small></div></div>`).join("")}</div>`+Oe(S("Salen en los cofres, en su propio hueco. Valen para cualquier job. Cada refinado suma otra tirada.","They come from chests, in their own slot. They work for any job. Each refine adds another roll.","從寶箱取得，放在自己的欄位。任何職業都適用。每次精煉再加一次數值。","Saem dos baús, no próprio espaço. Valem para qualquer classe. Cada refino soma outro sorteio.","宝箱から出て、専用スロットに入ります。どの職業でも有効です。精錬するたびに効果が1つ追加されます。")))}
       ${R1(a.map(o=>[o.key,`${vt(o.icon,"wk-tab-ic")}${s(o)}`]),Xd)}
-      ${t}`},bind:a=>{D1(a,s=>Xd=s);const e=a.querySelector("#wk-deity-rank"),t=a.querySelector("#wk-deity-rank-v");e.oninput=()=>{sm=+e.value,t.textContent=e.value,a.querySelectorAll("[data-dsk]").forEach(s=>s.innerHTML=H$(s.dataset.dsk,sm))}}};let Yd="weapon";const Z9=["weapon","shield","head_top","head_mid","head_low","armor","garment","shoes","acc"],Jd={단검:()=>S("Dagas","Daggers","短劍","Adagas","短剣"),검:()=>S("Espadas","Swords","單手劍","Espadas","片手剣"),양손검:()=>S("Espadas a dos manos","Two-handed swords","雙手劍","Espadas de duas mãos","両手剣"),카타르:()=>"Katar",창:()=>S("Lanzas","Spears","單手矛","Lanças","片手槍"),양손창:()=>S("Lanzas a dos manos","Two-handed spears","雙手矛","Lanças de duas mãos","両手槍"),도끼:()=>S("Hachas","Axes","單手斧","Machados","片手斧"),양손도끼:()=>S("Hachas a dos manos","Two-handed axes","雙手斧","Machados de duas mãos","両手斧"),클럽:()=>S("Mazas","Maces","鈍器","Maças","鈍器"),너클:()=>S("Nudillos","Knuckles","拳套","Soqueiras","ナックル"),롯드:()=>S("Varas","Rods","法杖","Cajados","ロッド"),책:()=>S("Libros","Books","書","Livros","本"),활:()=>S("Arcos","Bows","弓","Arcos","弓"),악기:()=>S("Instrumentos","Instruments","樂器","Instrumentos","楽器"),채찍:()=>S("Látigos","Whips","鞭子","Chicotes","鞭"),권총:()=>S("Pistolas","Pistols","手槍","Pistolas","ハンドガン"),라이플:()=>S("Rifles","Rifles","步槍","Rifles","ライフル"),샷건:()=>S("Escopetas","Shotguns","散彈槍","Espingardas","ショットガン"),수리검:()=>"Huuma"},n3=(a,e)=>`<img class="wk-orb" src="${Ee(Fc[a])}" alt="">${d(Xs[a])}${e?` <small>(${nR[a].map(([t])=>Ue[t].nameF).join("/")})</small>`:""}`;let R0=null;function eK(){if(R0)return R0;const a=new Map,e=(t,s)=>{const n=Ae[t];if(!n||Du(t)||n.starter)return;let o=a.get(t);o||a.set(t,o=[]),o.some(i=>i.stage===s.stage&&i.mob===s.mob&&i.ball===s.ball)||o.push(s)};return We.forEach((t,s)=>{var o;if(!t.map||t.storyOnly)return;for(const i of t.monsters)for(const r of qi[i]??[])e(r.id,{stage:s,mob:i,boss:!1});for(const i of[...t.minis.map(r=>r.id),t.mvp.id])for(const r of qi[i]??[])e(r.id,{stage:s,mob:i,boss:!0});const n=(o=pt[t.id])==null?void 0:o.reward;n&&e(n,{stage:s,mob:null,boss:!1})}),MAYA_WORLD_LOOT.forEach(({id})=>e(id,{stage:We.length,mob:"maya",boss:true})),R0=a}
+      ${t}`},bind:a=>{D1(a,s=>Xd=s);const e=a.querySelector("#wk-deity-rank"),t=a.querySelector("#wk-deity-rank-v");e.oninput=()=>{sm=+e.value,t.textContent=e.value,a.querySelectorAll("[data-dsk]").forEach(s=>s.innerHTML=H$(s.dataset.dsk,sm))}}};let Yd="weapon";const Z9=["weapon","shield","head_top","head_mid","head_low","armor","garment","shoes","acc"],Jd={단검:()=>S("Dagas","Daggers","短劍","Adagas","短剣"),검:()=>S("Espadas","Swords","單手劍","Espadas","片手剣"),양손검:()=>S("Espadas a dos manos","Two-handed swords","雙手劍","Espadas de duas mãos","両手剣"),카타르:()=>S("Katar","Katar","拳刃","Katar","カタール"),창:()=>S("Lanzas","Spears","單手矛","Lanças","片手槍"),양손창:()=>S("Lanzas a dos manos","Two-handed spears","雙手矛","Lanças de duas mãos","両手槍"),도끼:()=>S("Hachas","Axes","單手斧","Machados","片手斧"),양손도끼:()=>S("Hachas a dos manos","Two-handed axes","雙手斧","Machados de duas mãos","両手斧"),클럽:()=>S("Mazas","Maces","鈍器","Maças","鈍器"),너클:()=>S("Nudillos","Knuckles","拳套","Soqueiras","ナックル"),롯드:()=>S("Varas","Rods","法杖","Cajados","ロッド"),책:()=>S("Libros","Books","書","Livros","本"),활:()=>S("Arcos","Bows","弓","Arcos","弓"),악기:()=>S("Instrumentos","Instruments","樂器","Instrumentos","楽器"),채찍:()=>S("Látigos","Whips","鞭子","Chicotes","鞭"),권총:()=>S("Pistolas","Pistols","手槍","Pistolas","ハンドガン"),라이플:()=>S("Rifles","Rifles","步槍","Rifles","ライフル"),샷건:()=>S("Escopetas","Shotguns","散彈槍","Espingardas","ショットガン"),수리검:()=>S("Huuma","Huuma","風魔飛鏢","Huuma","風魔手裏剣")},n3=(a,e)=>`<img class="wk-orb" src="${Ee(Fc[a])}" alt="">${d(Xs[a])}${e?` <small>(${nR[a].map(([t])=>Ue[t].nameF).join("/")})</small>`:""}`;let R0=null;function eK(){if(R0)return R0;const a=new Map,e=(t,s)=>{const n=Ae[t];if(!n||Du(t)||n.starter)return;let o=a.get(t);o||a.set(t,o=[]),o.some(i=>i.stage===s.stage&&i.mob===s.mob&&i.ball===s.ball)||o.push(s)};return We.forEach((t,s)=>{var o;if(!t.map||t.storyOnly)return;for(const i of t.monsters)for(const r of qi[i]??[])e(r.id,{stage:s,mob:i,boss:!1});for(const i of[...t.minis.map(r=>r.id),t.mvp.id])for(const r of qi[i]??[])e(r.id,{stage:s,mob:i,boss:!0});const n=(o=pt[t.id])==null?void 0:o.reward;n&&e(n,{stage:s,mob:null,boss:!1})}),MAYA_WORLD_LOOT.forEach(({id})=>e(id,{stage:We.length,mob:"maya",boss:true})),R0=a}
 const wikiLink = (id, text, target = "") =>
   `<button type="button" class="wk-jump" data-wk-go="${id}" data-target="${target}">${text}</button>`;
 
