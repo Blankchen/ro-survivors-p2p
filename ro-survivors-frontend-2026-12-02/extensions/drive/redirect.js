@@ -6,14 +6,17 @@ const lifetime = 15 * 60000;
 export const inApp = () => navigator.standalone === true
   || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 
-export function leaveForGoogle(clientId, scope, prompt) {
+export function leaveForGoogle(clientId, scope, prompt, {hint, auto} = {}) {
   const state = crypto.randomUUID();
   // iOS can return in a fresh page, where sessionStorage would be empty.
-  localStorage.setItem(pendingKey, JSON.stringify({state, at: Date.now()}));
+  localStorage.setItem(pendingKey, JSON.stringify({state, at: Date.now(), auto}));
   const query = new URLSearchParams({client_id: clientId, redirect_uri: new URL("./", document.baseURI).href,
     response_type: "token", scope, state, include_granted_scopes: "false"});
   if (prompt) query.set("prompt", prompt);
-  location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + query);
+  if (hint) query.set("login_hint", hint);
+  const url = "https://accounts.google.com/o/oauth2/v2/auth?" + query;
+  // Nobody pressed anything, so "back" should not lead there either.
+  if (auto) location.replace(url); else location.assign(url);
 }
 
 // Only an answer to the request this browser made is accepted.
@@ -36,6 +39,7 @@ function takeAnswer() {
   } catch { /* Without a request there is nothing to accept. */ }
   const {hash} = location;
   history.replaceState(history.state, "", location.pathname + location.search);
-  return readAnswer(hash, pending);
+  const answer = readAnswer(hash, pending);
+  return answer && pending.auto ? {...answer, auto: true} : answer;
 }
 export const returned = globalThis.window === globalThis && globalThis.location ? takeAnswer() : null;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { continues, decide, outdated, sortFiles } from "../ro-survivors-frontend-2026-12-02/extensions/drive/sync.js";
 import { readAnswer } from "../ro-survivors-frontend-2026-12-02/extensions/drive/redirect.js";
+import { mayContinue } from "../ro-survivors-frontend-2026-12-02/extensions/drive/auto.js";
 import { backupReminder } from "../ro-survivors-frontend-2026-12-02/save-guard.js";
 
 const file = (n, digest, parent, more) => ({ id: "f" + n, digest, parent, createdTime: new Date(Date.UTC(2026, 11, 1) + n * 60000).toISOString(), ...more });
@@ -95,4 +96,9 @@ test("only a recent answer to this browser's own request is accepted", () => {
     assert.equal(readAnswer(hash, asked, now), null);
   assert.deepEqual(readAnswer("#state=s1&error=access_denied", pending, 2000), { error: "access_denied" });
   assert.deepEqual(readAnswer("#state=s1&access_token=t", pending, 2000), { error: "unknown" });
+});
+
+test("the automatic sign-in needs an earlier one and stops after two attempts without an answer", () => {
+  for (const [state, allowed] of [[{}, false], [{ used: true }, true], [{ used: true, tries: 1 }, true], [{ used: true, tries: 2 }, false], [{ tries: 0 }, false]])
+    assert.equal(mayContinue(state), allowed);
 });

@@ -2,11 +2,11 @@
 // browser stays the one the game uses; see sync.js for how the two are compared.
 import {progressDigest, totalKills} from "../../cloud-save-sync.js";
 import {progressSaved} from "../../save-storage.js";
-import {createDrive, loadGoogle, scope, signIn} from "./google.js";
+import {continueSilently, maxTries, mayContinue, readState, scope, stateKey, undisturbed} from "./auto.js";
+import {createDrive, loadGoogle, signIn} from "./google.js";
 import {inApp, leaveForGoogle, returned} from "./redirect.js";
 import {decide, outdated, sortFiles} from "./sync.js";
 
-const stateKey = "ro-survivors.drive.v1";
 const interval = 60000, tick = 5000, retryAfter = 120000;
 const charactersKey = "ro-survivors.characters.v1";
 const problems = {
@@ -19,8 +19,7 @@ const problems = {
 export function installDrive({clientId, saves, translateDate = date => new Date(date).toLocaleString("zh-TW")}) {
   const {readLocal, snapshot, hasLocal, validate, summarize, restore, canManage, canRestore, pauseProgressSync, onBackup} = saves;
   let token, email = "", files = [], pending, busy = false, message = "", failed = false;
-  let waiting = false, checkedAt = 0, retryAt = 0, lastLocal, saved = {}, generation = 0;
-  try { saved = JSON.parse(localStorage.getItem(stateKey)) ?? {}; } catch { /* Start as a new device. */ }
+  let waiting = false, checkedAt = 0, retryAt = 0, lastLocal, saved = readState(), generation = 0, renewing = false, expired = false;
   const drive = createDrive(() => token.value);
   const connected = () => !!token && Date.now() < token.expires;
 
@@ -69,7 +68,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     select.textContent = connected() ? short : "Google 雲端";
     entry.toggleAttribute("data-attention", !!pending || failed || waiting || !!saved.used && !connected());
     status.textContent = message || (busy ? "同步中…"
-      : connected() ? `已連上${email ? " " + email : ""}。每分鐘最多上傳一次，切換裝置前請等這裡顯示已同步。`
+      : connected() ? `已連上${email ? " " + email : ""}。每分鐘最多上傳一次，切換裝置前請等這裡顯示已同步。下次打開遊戲會自動連上，載入最新的存檔。`
       : saved.used ? `上次同步：${translateDate(saved.at)}。Google 授權過期了，按一下就能繼續同步。`
       : "存檔會放進你自己的 Google 雲端硬碟。遊戲只能讀寫自己的資料夾，看不到你的其他檔案。");
     body.replaceChildren();
@@ -107,11 +106,15 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   }
   async function start(granted) {
     token = granted;
+    expired = false;
     generation++;
     pending = null;
     email = "";
-    drive.email().then(value => { email = value; update(); }).catch(() => {});
+    // The address tells Google which account to continue with next time.
+    drive.email().then(value => { email = value; remember({email: value}); update(); }).catch(() => {});
     await sync(true);
+    // Only a permission that works may be renewed by itself again.
+    if (connected() && !failed) remember({tries: 0});
   }
 
   async function connect(prompt) {
@@ -134,8 +137,10 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   function disconnect() {
     generation++;
     token = pending = null;
+    expired = false;
     files = [];
     failed = false;
+    remember({tries: maxTries, email: undefined});
     message = "已中斷連線。這台裝置的存檔不受影響，雲端的存檔也還在。";
     update();
   }
@@ -218,7 +223,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
       if (turn === generation) {
         failed = true;
         retryAt = Date.now() + retryAfter;
-        if (error.status === 401) token = null;
+        if (error.status === 401) { token = null; expired = true; }
         else message = error.message === "Cloud save is damaged" ? "雲端這份存檔已損毀，沒有載入。可以改選其他版本。"
           : error.status === 403 ? "Google 拒絕了這次同步，可能是雲端硬碟空間不足或授權被取消。進度仍保存在這台裝置。"
           : "這次沒有同步成功，稍後會自動再試。進度仍保存在這台裝置。";
@@ -267,8 +272,18 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     const now = readLocal();
     return !lastLocal || now.size !== lastLocal.size || [...now].some(([key, value]) => lastLocal.get(key) !== value);
   };
+  // The permission lasts an hour. Back on the title or character screen, get a new
+  // one without a window, so that this device sends or receives the latest save.
+  async function renew() {
+    if (renewing || connected() || !mayContinue(readState())) return;
+    renewing = true;
+    const free = () => canRestore() && undisturbed() && !document.hidden;
+    try { if (free()) await continueSilently(clientId, async () => await progressSaved() && free()); }
+    finally { setTimeout(() => { renewing = false; }, interval); }
+  }
   const timer = setInterval(() => {
-    if (token && !connected()) { token = null; update(); }
+    if (token && !connected()) { token = null; expired = true; update(); }
+    if (expired && !document.hidden) void renew();
     if (!connected() || busy || pending || document.hidden) return;
     if (waiting) {
       if (!canRestore()) return;
@@ -295,8 +310,10 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   if (saved.used && !inApp()) loadGoogle().catch(() => {});
   // Coming back from Google. Show the panel, so that the result is visible.
   const denied = returned && (returned.error ?? (returned.scope.split(" ").includes(scope) ? null : "scope_missing"));
-  if (denied) message = problems[denied] ?? "沒有連上 Google，請再試一次。";
-  if (returned) open(); else update();
+  // Google wants the player to choose or sign in: leave it to the button.
+  if (denied && returned.auto) remember({tries: maxTries});
+  else if (denied) message = problems[denied] ?? "沒有連上 Google，請再試一次。";
+  if (returned && !returned.auto) open(); else update();
   if (returned && !denied) void start(returned);
   return () => { clearInterval(timer); dialog.remove(); entry.remove(); select.remove(); css.remove(); };
 }

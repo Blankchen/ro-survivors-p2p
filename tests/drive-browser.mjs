@@ -48,7 +48,7 @@ try {
   }
   const list = page => page.evaluate(() => testSave.list());
   const shot = (page, name) => page.screenshot({ path: fileURLToPath(new URL(`drive-${name}.png`, out)) });
-  const settled = (page, text) => page.waitForFunction(text => document.querySelector("#sp-drive").textContent === text, text);
+  const settled = (page, text) => page.waitForFunction(text => document.querySelector("#sp-drive")?.textContent === text, text);
   const synced = page => settled(page, "Google 雲端：已同步");
   const connect = async page => {
     await page.click("#sp-drive");
@@ -76,7 +76,7 @@ try {
   await synced(pc);
   await pc.locator("#drive-status", { hasText: "player@example.com" }).waitFor();
   assert.deepEqual(google.newest().map(c => [c.name, c.record.totalKills]), [["Alice", 12]]);
-  assert.equal(await pc.evaluate(() => JSON.stringify(localStorage).includes("player@example.com") || JSON.stringify(localStorage).includes('"test"')), false);
+  assert.equal(await pc.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('"test"')), false);
   await shot(pc, "2-synced");
   await close(pc);
   step("the computer uploaded its save; closing the sign-in window first did no harm");
@@ -181,32 +181,87 @@ try {
   step("offline and expired sessions keep local progress and recover");
 
   await phone.evaluate(async () => { testSave.kills(42); await (await import("./save-storage.js")).progressStorage.flush(); });
+  const silent = google.visits.length;
   await visit(phone);
-  assert.equal(await phone.innerText("#sp-drive"), "連上 Google 雲端存檔");
-  await phone.waitForFunction(() => globalThis.google);
-  await phone.click("#sp-drive");
   await synced(phone);
-  assert.equal(await phone.evaluate(() => signIns), 1);
   assert.equal(google.newest()[0].record.totalKills, 42);
-  step("after reopening the page one press continues the sync");
+  assert.equal(google.visits.length, silent + 1);
+  assert.deepEqual([google.visits.at(-1).prompt, google.visits.at(-1).login_hint], ["none", "player@example.com"]);
+  assert.equal(await phone.locator("dialog[open]").count(), 0);
+  assert.equal(phone.url(), url);
+  assert.equal(await phone.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes("access_token")), false);
+  step("reopening the page continues the sync without a press");
+
+  // The other device has not been touched since: opening it is enough.
+  await visit(pc);
+  await synced(pc);
+  assert.deepEqual(await list(pc), [["Alice", 42]]);
+  await shot(pc, "7-latest");
+  step("opening the game on the other device loads the latest save by itself");
+
+  // Google wants an answer: no window, no message, no circles. One press repairs it.
+  google.ask = true;
+  let asked = google.visits.length;
+  await visit(pc);
+  await settled(pc, "連上 Google 雲端存檔");
+  await pc.waitForFunction(() => JSON.parse(localStorage.getItem("ro-survivors.drive.v1")).tries === 2);
+  await visit(pc);
+  await settled(pc, "連上 Google 雲端存檔");
+  await pc.waitForTimeout(1500);
+  assert.equal(google.visits.length, asked + 1);
+  assert.equal(await pc.locator("dialog[open]").count(), 0);
+  google.ask = false;
+  await pc.waitForFunction(() => globalThis.google);
+  await pc.click("#sp-drive");
+  await synced(pc);
+  await close(pc);
+  step("when Google wants the player, the button waits and works");
+
+  // An hour later on the title screen, with another device ahead.
+  await phone.evaluate(() => testSave.kills(43));
+  await now(phone);
+  asked = google.visits.length;
+  await pc.evaluate(() => { const real = Date.now; Date.now = () => real() + 3600000; });
+  while (google.visits.length === asked) await pc.waitForTimeout(100);
+  await synced(pc);
+  assert.deepEqual(await list(pc), [["Alice", 43]]);
+  step("an expired permission is renewed on the title screen");
+
+  // In the plaza nothing may leave the page.
+  await pc.click("#sp-play");
+  await pc.locator("#charselect:not(.hidden)").waitFor();
+  await pc.click("#btn-play");
+  await pc.waitForFunction(() => testSave.plaza() && document.querySelector("#charselect").matches(".hidden"));
+  asked = google.visits.length;
+  await pc.evaluate(() => { const real = Date.now; Date.now = () => real() + 3600000; });
+  await settled(pc, "連上 Google 雲端存檔");
+  await pc.waitForTimeout(6000);
+  assert.equal(google.visits.length, asked);
+  step("the page never leaves a running game");
 
   // Nobody presses anything here: progress is sent once a minute has passed.
-  await phone.evaluate(() => { testSave.kills(43); const real = Date.now; Date.now = () => real() + 70000; });
-  for (let i = 0; google.newest()[0].record.totalKills !== 43; i++) { assert.ok(i < 100, "no automatic upload"); await phone.waitForTimeout(100); }
+  await phone.evaluate(() => { testSave.kills(44); const real = Date.now; Date.now = () => real() + 70000; });
+  for (let i = 0; google.newest()[0].record.totalKills !== 44; i++) { assert.ok(i < 100, "no automatic upload"); await phone.waitForTimeout(100); }
   await synced(phone);
   step("new progress was uploaded by itself");
 
-  const damaged = [...google.files.values()].find(f => f.appProperties.kills === "12");
+  const damaged = [...google.files.values()].find(f => f.appProperties.kills === "43");
   damaged.appProperties.digest = "0".repeat(64);
+  await phone.click("#sp-drive");
   await phone.click("text=立即同步");
   await synced(phone);
-  await phone.locator("#drive-versions > div", { hasText: "擊倒 12" }).locator("button").click();
+  await phone.locator("#drive-versions > div", { hasText: "擊倒 43" }).locator("button").click();
   await phone.click("#ro-drive .primary");
   await phone.locator("#drive-status", { hasText: "已損毀" }).waitFor();
-  assert.deepEqual(await list(phone), [["Alice", 43]]);
+  assert.deepEqual(await list(phone), [["Alice", 44]]);
   await phone.click("text=中斷連線");
-  assert.deepEqual(await list(phone), [["Alice", 43]]);
-  step("a damaged cloud save is never loaded");
+  assert.deepEqual(await list(phone), [["Alice", 44]]);
+  assert.equal(await phone.evaluate(() => JSON.stringify(localStorage).includes("player@example.com")), false);
+  const off = google.visits.length;
+  await visit(phone);
+  await phone.waitForTimeout(1500);
+  assert.equal(google.visits.length, off);
+  step("a damaged cloud save is never loaded; disconnecting also stops the automatic sign-in");
 
   // Opened from the home screen: no second window, the page goes to Google and back.
   const app = await device("app", "test.apps.googleusercontent.com", phoneSize, () => Object.defineProperty(navigator, "standalone", { value: true }));
@@ -225,22 +280,18 @@ try {
   await app.click("#sp-drive");
   await go();
   await synced(app);
-  assert.deepEqual(await list(app), [["Alice", 43]]);
+  assert.deepEqual(await list(app), [["Alice", 44]]);
   assert.equal(app.url(), url);
   assert.equal(google.visits.at(-1).redirect_uri, url);
   assert.equal(google.visits.at(-1).prompt, "select_account");
   assert.equal(await app.evaluate(() => typeof google), "undefined");
   assert.equal(await app.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes("access_token")), false);
   await shot(app, "6-app");
-  await visit(app);
-  const visits = google.visits.length;
   await app.evaluate(async () => { testSave.kills(50); await (await import("./save-storage.js")).progressStorage.flush(); });
-  await app.click("#sp-drive");
-  while (google.visits.length === visits) await app.waitForTimeout(50);
-  await home();
+  await visit(app);
   await synced(app);
   assert.equal(google.newest()[0].record.totalKills, 50);
-  assert.equal(google.visits.at(-1).prompt, undefined);
+  assert.equal(google.visits.at(-1).prompt, "none");
   step("the home screen app goes to Google and back, and refuses an answer it did not ask for");
 
   assert.ok(!google.log.some(line => /supabase/.test(line)));

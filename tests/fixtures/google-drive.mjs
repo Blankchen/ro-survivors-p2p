@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 
 export function fakeGoogle() {
   const files = new Map(), log = [];
-  const google = { files, log, visits: [], deny: false, state: null, offline: false, expired: false, async attach(context) {
+  const google = { files, log, visits: [], deny: false, ask: false, state: null, offline: false, expired: false, async attach(context) {
     await context.route(/^https:/, async route => {
       const request = route.request(), url = new URL(request.url()), method = request.method();
       if (url.href.startsWith("https://accounts.google.com/gsi/client")) return route.fulfill({ contentType: "text/javascript", body: `
@@ -13,7 +13,7 @@ export function fakeGoogle() {
             : o.callback({ access_token: "test", expires_in: 3600, scope: o.scope }), 20); } }) } } };` });
       if (url.href.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) {
         google.visits.push(Object.fromEntries(url.searchParams));
-        const answer = google.deny ? { error: "access_denied" } : { access_token: "test", token_type: "Bearer", expires_in: 3600, scope: url.searchParams.get("scope") };
+        const answer = google.deny ? { error: "access_denied" } : google.ask && url.searchParams.get("prompt") === "none" ? { error: "interaction_required" } : { access_token: "test", token_type: "Bearer", expires_in: 3600, scope: url.searchParams.get("scope") };
         const back = url.searchParams.get("redirect_uri") + "#" + new URLSearchParams({ state: google.state ?? url.searchParams.get("state"), ...answer });
         return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
       }

@@ -1,7 +1,7 @@
 // Google sign-in and the hidden folder that only this game can read.
 import {compressSave, maxFileBytes} from "../../save-code.js";
+import {scope} from "./auto.js";
 
-export const scope = "https://www.googleapis.com/auth/drive.appdata";
 const script = "https://accounts.google.com/gsi/client";
 const api = "https://www.googleapis.com/drive/v3";
 const uploads = "https://www.googleapis.com/upload/drive/v3/files";
