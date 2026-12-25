@@ -21,6 +21,7 @@ try {
   assert.equal(await left(), "30");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
   for (const box of await page.locator(".star-node").all()) { const { width, height } = await box.boundingBox(); assert.ok(width >= 40 && height >= 40); }
+  assert.deepEqual(await page.evaluate(async () => { const { ICONS } = await import(new URL("extensions/content/star/art.js", document.baseURI)); return ICONS.filter(id => !window.jobsLab.icon(id)); }), [], "每個節點的圖示都存在");
   await lab.shot(page, "star-empty");
 
   // 先看說明，不會直接花點。
@@ -68,7 +69,7 @@ try {
   await page.locator("[data-plan]").nth(1).click();
   assert.equal(await left(), "0");
   await page.locator('.star-side.right').click();
-  assert.match(await page.locator(".star-hint").innerText(), /服事/);
+  assert.match(await page.locator(".star-crest").innerText(), /服事/);
   await page.locator('.star-side.left').click();
   await page.locator(".star-board").scrollIntoViewIfNeeded();
   await lab.shot(page, "star-full");

@@ -1,5 +1,6 @@
 // 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
 import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setStart, picksStart, plans, applyPlan } from "./chart.js";
+import { nodeIcon, regionIcon, regionScene } from "./art.js";
 import { describeStar, starName, mainSkill, COMPANIONS } from "./effects.js";
 
 export const STAR_TAB = "@star";
@@ -33,7 +34,7 @@ export function createPanel(ui) {
   function planRow(hero) {
     return `<div class="star-plans">${plans(hero).map(plan => {
       const node = NODES.get(plan.id);
-      return `<button class="ro-btn" data-plan="${plan.id}"><b>${escape(name(node))}</b><small>${escape(describeStar(node, null, text).lines[0])}</small></button>`;
+      return `<button class="ro-btn" data-plan="${plan.id}"><img src="${ui.icon(nodeIcon(node))}" alt=""><span><b>${escape(name(node))}</b><small>${escape(describeStar(node, null, text).lines[0])}</small></span></button>`;
     }).join("")}</div>`;
   }
 
@@ -46,12 +47,13 @@ export function createPanel(ui) {
     const dots = nodes.map(n => {
       const cls = ["star-node", n.type, state.owned.has(n.id) ? "on" : "", path.includes(n.id) ? "next" : "", gone.length > 1 && gone.includes(n.id) ? "gone" : "", view.node === n.id ? "picked" : ""].filter(Boolean).join(" ");
       const label = n.type === "big" || n.type === "keystone" ? `<em>${escape(name(n))}</em>` : "";
-      const mark = n.type === "start" ? "★" : n.type === "socket" ? state.cards[n.id] ? "◆" : "◇" : "";
+      const mark = n.type === "socket" ? `<span>${state.cards[n.id] ? "◆" : "◇"}</span>` : `<img src="${ui.icon(nodeIcon(n))}" alt="">`;
       return `<button class="${cls}" data-node="${n.id}" style="left:${n.x}%;top:${n.y}px" aria-label="${escape(starName(n, text))}"><i>${mark}</i>${label}</button>`;
     }).join("");
     const i = REGIONS.indexOf(region), side = step => REGIONS[(i + step + REGIONS.length) % REGIONS.length];
     const edge = (step, arrow) => `<button class="star-side ${step < 0 ? "left" : "right"}" data-region="${side(step).id}">${step < 0 ? arrow : ""}${name(side(step))}${step > 0 ? arrow : ""}</button>`;
-    return `<div class="star-board" style="height:${HEIGHT}px;--star:${region.color}"><svg viewBox="0 0 100 ${HEIGHT}" preserveAspectRatio="none">${lines}</svg>${edge(-1, "‹ ")}${edge(1, " ›")}${dots}</div>`;
+    return `<div class="star-board" style="height:${HEIGHT}px;--star:${region.color};--scene:url('${regionScene(region.id)}')">
+      <div class="star-crest"><img src="${ui.icon(regionIcon(region.id))}" alt=""><b>${name(region)}</b><small>${text(region.hint[1], region.hint[0])}</small></div><svg viewBox="0 0 100 ${HEIGHT}" preserveAspectRatio="none">${lines}</svg>${edge(-1, "‹ ")}${edge(1, " ›")}${dots}</div>`;
   }
 
   function cardPicker(hero, state, node) {
@@ -73,7 +75,7 @@ export function createPanel(ui) {
       : why === "keystones" ? text(`Only ${KEYSTONE_LIMIT} keystones at a time.`, `基石最多同時點 ${KEYSTONE_LIMIT} 個，要先退掉一個。`)
         : why === "sockets" ? text(`Only ${SOCKET_LIMIT} card stars at a time.`, `星位最多同時開 ${SOCKET_LIMIT} 個，要先退掉一個。`) : "";
     const others = node.bridge === undefined ? [] : [node.from, node.into].filter(id => id !== view.region);
-    return `<div class="star-title"><b>${escape(starName(node, text))}</b><small>${kind}</small></div>${info.lines.map(line => `<p>${escape(line)}</p>`).join("")}
+    return `<div class="star-title ${node.type}">${nodeIcon(node) ? `<img src="${ui.icon(nodeIcon(node))}" alt="">` : ""}<b>${escape(starName(node, text))}</b><small>${kind}</small></div>${info.lines.map(line => `<p>${escape(line)}</p>`).join("")}
       ${info.bad ? `<p class="req">${text("Cost: ", "代價：")}${escape(info.bad)}</p>` : ""}${info.now ? `<p class="muted">${escape(info.now)}</p>` : ""}
       ${node.type === "socket" && owned ? cardPicker(hero, state, node) : ""}${reason ? `<p class="req">${reason}</p>` : ""}
       <div class="btn-row">${owned ? node.id === state.start ? "" : `<button class="ro-btn" data-act="drop">${gone.length > 1 ? text(`Refund ${gone.length} stars`, `退掉（連帶共 ${gone.length} 點）`) : text("Refund", "退掉這點")}</button>`
@@ -111,8 +113,7 @@ export function createPanel(ui) {
       ${view.open === "plans" ? planRow(hero) : ""}
       ${picksStart(hero) ? `<div class="star-start"><small>${text("Start from (resets the chart)", "起點（更換會重置星盤）")}</small>${REGIONS.map(r => `<button data-start="${r.id}" class="${state.start === `${r.id}.s` ? "on" : ""}">${name(r)}</button>`).join("")}</div>` : ""}
       ${mainRow(hero, pool)}
-      <div class="star-regions">${REGIONS.map(r => `<button data-region="${r.id}" class="${r === region ? "on" : ""}" style="--star:${r.color}"><b>${name(r)}</b><small>${count(r.id)}/18</small></button>`).join("")}</div>
-      <p class="muted star-hint">${name(region)}：${text(region.hint[1], region.hint[0])}</p>
+      <div class="star-regions">${REGIONS.map(r => `<button data-region="${r.id}" class="${r === region ? "on" : ""}" style="--star:${r.color}"><img src="${ui.icon(regionIcon(r.id))}" alt=""><b>${name(r)}</b><small>${count(r.id)}/18</small></button>`).join("")}</div>
       ${board(state, region)}<div class="star-detail">${detail(hero, state, sources)}</div>${summary(state, sources)}</div>`;
 
     const again = () => render({ ...options, tabs: tabs(read(), STAR_TAB, tabHtml.replace(/<button class="ro-btn small tree-job star-tab.*?<\/button>/s, "")) });
