@@ -54,14 +54,14 @@ export function punch(item, def, twoHanded = false) {
 }
 
 const key = affix => `${affix.stat}:${affix.skill ?? ""}`;
-/** 重抽第 index 條詞綴：roll() 產生一組同品質同階級的新詞綴，取同一個位置，一定換成別的種類，也不和其他條重複。
+/** 重抽第 index 條詞綴：roll() 產生一組同品質同階級的新詞綴，取同一個位置（崇高石多加的那條沒有對應位置，隨便取一條），一定換成別的種類，也不和其他條重複。
     找不到就回傳 null，不改裝備。 */
 export function reforge(item, index, roll) {
   const old = item.affixes?.[index];
   if (!old) return null;
   const taken = new Set(item.affixes.map(key));
   for (let n = 0; n < 300; n++) {
-    const affix = roll()[index];
+    const fresh = roll(), affix = fresh[index] ?? fresh[n % (fresh.length || 1)];
     if (affix && !taken.has(key(affix))) {
       item.affixes = item.affixes.map((entry, i) => i === index ? affix : entry);
       return affix;

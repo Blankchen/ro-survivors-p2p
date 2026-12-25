@@ -997,6 +997,24 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .en-cost img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
 .en-go .ro-btn { flex: none; min-width: 84px; min-height: 36px; }
 .en-go small { display: block; }
+.en-lines { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.en-lines li { padding: 2px 7px; background: #eef3fb; border-radius: 4px; }
+.en-orb img { flex: none; width: 26px; height: 26px; }
+.en-orb > span { flex: 1; }
+.en-orb small { color: #6a7487; }
+.en-orb small.own { display: inline; font-weight: 700; }
+.en-legends summary { min-height: 32px; line-height: 32px; cursor: pointer; }
+.en-legends ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.en-legends li { display: flex; align-items: center; gap: 8px; }
+.en-legends li img { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.en-legends small { display: block; color: #6a7487; }
+.legend-tag { color: #d0533f; }
+.go-orb-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.go-orb-list span { display: inline-flex; align-items: center; gap: 4px; }
+.go-orbs img { width: 20px; height: 20px; object-fit: contain; }
+.go-unique { display: flex; align-items: center; gap: 8px; }
+.go-unique img { width: 32px; height: 32px; }
+.go-unique b { display: block; color: #d0533f; }
 #en-note { color: #2f7d45; font-weight: 600; }
 #en-note.bad { color: #a42e26; }
 #smith-enhance[hidden] { display: none; }
