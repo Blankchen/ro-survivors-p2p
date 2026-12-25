@@ -746,6 +746,7 @@ for (const ids of Object.values(skillGroups)) {
 }
 
 export const isAdvancedSkill = id => byId.has(id);
+export const advancedSkillGroups = skillGroups;
 
 export function skillCardDamageMultiplier(game, hit, secondJobSkills) {
   // Final hits (e.g. critical splash) already include the original hit's damage.

@@ -1,4 +1,5 @@
 // 魅影追蹤者（流氓）：匯聚箭、詛咒假面、分身詐術與偷來的魔法。
+import { hasThirdKit } from "./state.js";
 const JOB = "shadow_chaser", GRIMOIRE = "shadowGrimoire", GRIMOIRE_SKILL = "third_auto_shadow_spell";
 const polar = (at, angle, r) => ({ x: at.x + Math.cos(angle) * r, y: at.y + Math.sin(angle) * r });
 const weakened = (game, e) => Math.max(e.slowUntil, e.stunUntil, e.blindUntil, e.weakUntil) > game.time;
@@ -64,7 +65,7 @@ export default {
   outfit: { hue: 330, saturation: 0.9, light: 0.9 },
   hooks: {
     hit(game, enemy, dealt, hit) {
-      if (game.stats.ext.thirdJob !== JOB || hit.part || hit.final || !(dealt > 0) || !(game.buffValue(GRIMOIRE) > 0)) return;
+      if (!hasThirdKit(game, JOB) || hit.part || hit.final || !(dealt > 0) || !(game.buffValue(GRIMOIRE) > 0)) return;
       const tools = grimoires.get(game);
       if (!tools || game.time < tools.next && tools.next - game.time < 1 || tools.random() >= 0.2) return;
       tools.next = game.time + 0.15;

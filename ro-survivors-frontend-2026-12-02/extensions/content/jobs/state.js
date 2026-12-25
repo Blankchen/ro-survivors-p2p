@@ -13,6 +13,8 @@ export const DEFAULT_STAGE = "geffen_dungeon";
 
 const defs = new Map(), nodes = new Map();
 export const thirdDefs = defs;
+/** 這場有沒有某個三轉的專屬機制：本人就是這個職業，或從技能星圖點亮了它的技能。 */
+export const hasThirdKit = (game, job) => game.stats.ext.thirdJob === job || !!game.stats.ext.starFree?.jobs?.has(job);
 export const thirdNode = id => nodes.get(id);
 export const isThirdSkill = id => typeof id === "string" && id.startsWith(SKILL_PREFIX);
 

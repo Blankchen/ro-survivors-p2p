@@ -1,4 +1,5 @@
 // 遊俠（獵人）：追著敵群移動的箭雨、會散開的炸彈、電網陷阱，以及座狼。
+import { hasThirdKit } from "./state.js";
 const shocked = (game, e) => e.stunUntil > game.time || e.freezeUntil > game.time;
 const slowed = (game, e) => e.slowUntil > game.time;
 
@@ -20,7 +21,7 @@ function arrowRain({ beam, random }, at, radius, n, color) {
 
 // 恐懼之風的追加箭與座狼的默契都看「物理攻擊命中」，追加傷害帶有 part，不會再觸發自己。
 function hit(game, enemy, dealt, info) {
-  if (game.stats.ext.thirdJob !== "ranger" || info.part || !(dealt > 0)) return;
+  if (!hasThirdKit(game, "ranger") || info.part || !(dealt > 0)) return;
   if (info.src === game.basicAttack) {
     const warg = game.weapons.find(w => w.id === "third_warg_strike");
     if (warg && warg.timer > 0.3) warg.timer = Math.max(0.3, warg.timer - 0.15);

@@ -88,3 +88,27 @@
 .star-sum summary { min-height: 40px; line-height: 40px; color: var(--gold); cursor: pointer; }
 .star-sum ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .star-node.picked i { animation: none; } }
+
+/* 技能星圖 */
+.star-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.star-panel :is(.star-modes, .sky-lines, .sky-jobs) button { min-height: 44px; padding: 0 4px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(#2c3b68, #1d294d); color: var(--ink); font: inherit; }
+.star-panel :is(.star-modes, .sky-lines, .sky-jobs) .on { border-color: #ffe3a0; background: linear-gradient(#6b5526, #3f3217); color: #ffe3a0; }
+.star-panel :is(.star-modes, .sky-lines, .sky-jobs) small { display: inline-block; min-width: 16px; margin-left: 4px; border-radius: 8px; background: var(--gold); color: #2b1c05; font-size: 11px; line-height: 16px; text-align: center; }
+.star-modes button { font-weight: 700; }
+.sky-lines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.sky-lines b { font-weight: 400; font-size: 13px; }
+.sky-jobs { display: flex; gap: 5px; margin-top: 6px; }
+.sky-jobs button { flex: 1; }
+.sky-slots { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.star-panel .sky-slots > * { width: 38px; height: 38px; padding: 0; box-sizing: border-box; border: 1px dashed var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
+.star-panel .sky-slots .on { border: 2px solid var(--gold); overflow: hidden; }
+.sky-slots img { width: 100%; height: 100%; }
+.sky-board { padding: 8px 0 4px; }
+.sky-title { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 4px 12px 0; padding-bottom: 4px; border-bottom: 1px solid rgb(233 196 106 / 35%); }
+.sky-title b { color: var(--gold); }
+.sky-stars { position: relative; }
+.sky-node { width: 74px; height: 62px; margin: -22px 0 0 -37px; }
+.sky-node i { top: 22px; }
+.star-node.sky-node i img { filter: grayscale(.35) brightness(.85); }
+.star-node.sky-node.on i img { filter: none; }
+.star-node.sky-node em { top: 45px; max-width: 74px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }

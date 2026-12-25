@@ -1,5 +1,6 @@
 // 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
 import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setStart, picksStart, plans, applyPlan } from "./chart.js";
+import { allowed, light, unlight } from "./sky.js";
 import { nodeIcon, regionIcon, regionScene } from "./art.js";
 import { describeStar, starName, mainSkill, COMPANIONS } from "./effects.js";
 
@@ -9,7 +10,7 @@ const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "
 
 export function createPanel(ui) {
   const { text } = ui, name = row => text(row.en, row.zh), regionOf = id => REGIONS.find(r => r.id === id);
-  const view = { hero: null, region: null, node: null, open: null, undo: null };
+  const view = { mode: "sky", line: null, job: null, skill: null, hero: null, region: null, node: null, open: null, undo: null };
 
   function tabs(hero, active, html) {
     const state = starState(hero);
@@ -92,19 +93,64 @@ export function createPanel(ui) {
     }).join("")}</ul></details>`;
   }
 
+  // ───── 技能星圖 ─────
+  const TIER = { 1: ["一轉", "First"], 2: ["二轉", "Second"], 3: ["進階", "Advanced"], 4: ["三轉", "Third"] };
+  const TYPE = { single: ["單體", "Single"], aoe: ["範圍", "Area"], control: ["控制", "Control"], projectile: ["投射", "Projectile"], buff: ["增益", "Buff"], multi: ["多段", "Multi-hit"], zone: ["地面", "Zone"], orbit: ["環繞", "Orbit"] };
+  const LINES = { swordsman: "swordsman", acolyte: "acolyte", mage: "mage", thief: "thief", archer: "archer", merchant: "merchant", taekwon: "swordsman", ninja: "thief", gunslinger: "archer", novice: "acolyte" };
+  const stripped = html => String(html ?? "").replace(/<[^>]+>/g, "");
+
+  function sky(hero) {
+    const rows = ui.sky(), plan = ui.plan(hero), foreign = ui.foreign(hero), native = plan.pool.filter(id => !foreign.includes(id));
+    const lines = Object.keys(LINES).filter(line => rows.some(row => row.line === line)), mine = ui.rules.chain(hero.job);
+    if (!lines.includes(view.line)) view.line = lines.includes(mine[0]) ? mine[0] : lines[0];
+    const inLine = rows.filter(row => row.line === view.line), jobs = [...new Set(inLine.map(row => row.job))];
+    if (!jobs.includes(view.job)) view.job = jobs.includes(mine.at(-1)) ? mine.at(-1) : jobs[0];
+    const title = job => (inLine.find(row => row.job === job) ?? rows.find(row => row.job === job)).name, lineName = line => rows.find(row => row.line === line).name;
+    const lit = id => plan.equipped.includes(id), sum = list => list.reduce((n, row) => n + row.skills.filter(lit).length, 0), badge = n => n ? `<small>${n}</small>` : "";
+    const sections = inLine.filter(row => row.job === view.job).map(row => {
+      const place = i => [12.5 + i % 4 * 25, Math.floor(i / 4) * 88 + 34 + (i % 2 ? 14 : 0)], height = Math.ceil(row.skills.length / 4) * 88 + 14;
+      // 同一排由左到右相連，換排時接到正下方，看起來像一條星座。
+      const order = row.skills.map((_, i) => Math.floor(i / 4) % 2 ? Math.min(row.skills.length - 1, Math.floor(i / 4) * 4 + 3) - i % 4 : i);
+      const path = order.slice(1).map((to, i) => { const [a, b] = [place(order[i]), place(to)], on = lit(row.skills[order[i]]) && lit(row.skills[to]); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${on ? "on" : ""}"/>`; }).join("");
+      const open = native.includes(row.skills[0]) || allowed(hero, row.skills[0]);
+      return `<div class="sky-title"><b>${escape(row.name)}</b><small>${text(TIER[row.tier][1], TIER[row.tier][0])}${open ? "" : ` 🔒 ${text("reach this tier first", "自己也要轉到這一階")}`}</small></div>
+        <div class="sky-stars" style="height:${height}px"><svg viewBox="0 0 100 ${height}" preserveAspectRatio="none">${path}</svg>${row.skills.map((id, i) => { const [x, y] = place(i);
+          return `<button class="star-node big sky-node${lit(id) ? " on" : ""}${view.skill === id ? " picked" : ""}" data-skill="${id}" style="left:${x}%;top:${y}px"><i><img src="${ui.icon(ui.skills[id].icon)}" alt=""></i><em>${escape(skillName(id))}</em></button>`; }).join("")}</div>`;
+    }).join("");
+    const slots = Array.from({ length: plan.max }, (_, i) => { const id = plan.equipped[i]; return id ? `<button class="on" data-skill="${id}" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>` : "<span></span>"; }).join("");
+    return `<div class="star-head"><span>${text("Carried", "帶著的技能")} <b>${plan.equipped.length}</b><small>/${plan.max}</small></span></div><div class="sky-slots">${slots}</div>
+      <p class="muted">${text("Light any skill of any class; it is ready from the start of the next run.", "所有職業的技能都能點亮，不限自己的職業，下一場一開始就帶著。")}</p>
+      <div class="sky-lines">${lines.map(line => `<button data-line="${line}" class="${line === view.line ? "on" : ""}"><b>${escape(lineName(line))}</b>${badge(sum(rows.filter(row => row.line === line)))}</button>`).join("")}</div>
+      ${jobs.length > 1 ? `<div class="sky-jobs">${jobs.map(job => `<button data-skyjob="${job}" class="${job === view.job ? "on" : ""}">${escape(title(job))}${badge(sum(inLine.filter(row => row.job === job)))}</button>`).join("")}</div>` : ""}
+      <div class="star-board sky-board" style="--star:${regionOf(LINES[view.line]).color};--scene:url('${regionScene(LINES[view.line])}')">${sections}</div>
+      <div class="star-detail">${skyDetail(hero, plan, native, rows)}</div>`;
+  }
+  function skyDetail(hero, plan, native, rows) {
+    const id = view.skill, skill = ui.skills[id], row = rows.find(r => r.skills.includes(id));
+    if (!skill || !row) return `<p class="muted">${text("Tap a skill to see it.", "點一招看說明，再決定要不要帶。")}</p>`;
+    const on = plan.equipped.includes(id), fixed = plan.fixed.includes(id), own = native.includes(id), full = plan.equipped.length >= plan.max, open = own || allowed(hero, id), type = TYPE[skill.type], main = mainSkill(hero) === id;
+    return `<div class="star-title"><img src="${ui.icon(skill.icon)}" alt=""><b>${escape(skillName(id))}</b><small>${escape(row.name)}${type ? `・${text(type[1], type[0])}` : ""}</small></div>
+      <p>${escape(stripped(skill.desc?.(1)))}</p>
+      ${own ? "" : `<p class="muted">${text("From another class: no weapon or shield needed, and it uses your highest attack.", "外職技能：不用換武器或盾牌，用你最高的攻擊力計算。")}</p>`}
+      ${fixed ? `<p class="muted">${text("Granted by a talent, always carried.", "天賦給的技能，固定帶著。")}</p>` : !on && !open ? `<p class="req">${text("Reach this job tier first.", "自己也要轉到這一階才能點亮。")}</p>` : !on && full ? `<p class="req">${text(`All ${plan.max} slots are used. Remove one first.`, `已經帶滿 ${plan.max} 招，先拿下一招。`)}</p>` : ""}
+      <div class="btn-row">${fixed ? "" : on ? `<button class="ro-btn" data-act="unlight">${text("Remove", "拿下這招")}</button>` : `<button class="ro-btn primary" data-act="light"${full || !open ? " disabled" : ""}>${text("Light it", "點亮帶上")}</button>`}
+      ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
+  }
+
   function render(options) {
     const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
     const hero = read(), state = starState(hero);
     if (!state) return false;
     ensureStyle();
-    if (view.hero !== hero.id) Object.assign(view, { hero: hero.id, region: null, node: null, open: null, undo: null });
+    if (view.hero !== hero.id) Object.assign(view, { line: null, job: null, skill: null, hero: hero.id, region: null, node: null, open: null, undo: null });
     const start = NODES.get(state.start), region = regionOf(view.region ?? start.region ?? start.from);
     view.region = region.id;
     const pool = ui.pool(hero), sources = ui.sources(hero), { points } = state, count = id => [...state.owned].filter(n => NODES.get(n).region === id).length;
     const where = ui.rules.openAll() ? text(`All ${MAX_POINTS} points are open while testing.`, `測試期間直接開放 ${MAX_POINTS} 點。`)
       : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
     resetButton.closest(".cp-reset-row").classList.add("hidden");
-    root.innerHTML = `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">
+    const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button></div>`;
+    root.innerHTML = view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
       <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${points.total}</small></span>
         <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>
         ${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
@@ -131,6 +177,13 @@ export function createPanel(ui) {
     };
     const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset, el); };
     on(".tree-job", data => { close(); onJob(data.job); });
+    on("[data-mode]", data => { view.mode = data.mode; again(); });
+    on("[data-line]", data => { view.line = data.line; view.job = view.skill = null; again(); });
+    on("[data-skyjob]", data => { view.job = data.skyjob; view.skill = null; again(); });
+    on("[data-skill]", data => { view.skill = data.skill; const row = ui.sky().find(r => r.skills.includes(data.skill)); if (row) { view.line = row.line; view.job = row.job; } again(); reveal(root); });
+    on("[data-act=light]", () => change(target => { const plan = ui.plan(target), foreign = ui.foreign(target); return light(target, view.skill, { native: plan.pool.filter(id => !foreign.includes(id)), carried: plan.equipped, max: plan.max }); }));
+    on("[data-act=unlight]", () => change(target => unlight(target, view.skill)));
+    on("[data-act=main]", () => change(target => setMain(target, view.skill)));
     on("[data-region]", data => { view.region = data.region; if (NODES.get(view.node)?.region) view.node = null; again(); });
     on("[data-node]", data => { view.node = data.node; again(); reveal(root); });
     on("[data-open]", data => { view.open = view.open === data.open ? null : data.open; again(); });

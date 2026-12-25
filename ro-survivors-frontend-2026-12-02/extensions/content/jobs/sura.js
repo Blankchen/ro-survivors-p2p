@@ -1,4 +1,5 @@
 // 修羅（武道家）：氣彈、連擊與霸體拳法。氣彈每 3 秒自然凝聚一顆，三條分支各有一招會把它們全部打出去。
+import { hasThirdKit } from "./state.js";
 const JOB = "sura", KI = "suraKi", KI_MAX = 5, KI_SECONDS = 3;
 const SPENDERS = ["third_skynet_blow", "third_rampage_blaster", "third_tiger_cannon"];
 const nextKi = new WeakMap();
@@ -22,7 +23,7 @@ export default {
   outfit: { hue: 24, saturation: 1.05, light: 0.98 },
   hooks: {
     tick(game) {
-      if (game.stats.ext.thirdJob !== JOB) return;
+      if (!hasThirdKit(game, JOB)) return;
       const next = nextKi.get(game) ?? 0;
       // 時間可能因為接續遠征而倒退，所以也要檢查間隔是否合理。
       if (game.time < next && next - game.time <= KI_SECONDS) return;

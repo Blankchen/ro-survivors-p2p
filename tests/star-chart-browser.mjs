@@ -11,7 +11,7 @@ try {
     await page.evaluate(() => { window.jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]')?.click(); });
     await page.waitForSelector(".star-tab", { state: "visible" });
     await page.locator(".star-tab").click();
-    await page.waitForSelector(".star-board");
+    await page.locator('[data-mode="chart"]').click();
     await page.waitForTimeout(300);
   };
   const saved = () => page.evaluate(() => window.jobsLab.read().starChart ?? null), left = () => page.locator(".star-head b").innerText();

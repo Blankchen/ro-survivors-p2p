@@ -1,4 +1,5 @@
 // 獵靈士（悟靈士）：艾斯法術、詛咒與收割來的靈魂。
+import { hasThirdKit } from "./state.js";
 const near = (at, angle, distance) => ({ x: at.x + Math.cos(angle) * distance, y: at.y + Math.sin(angle) * distance });
 const JOB = "soul_reaper", MAX_SOULS = 10;
 // 每場戰鬥收集到的靈魂數；被詛咒的敵人 → 到期時間。兩者都不存檔。
@@ -10,7 +11,7 @@ export default {
   outfit: { hue: 286, saturation: 0.9, light: 0.9 },
   hooks: {
     kill(game, enemy) {
-      if (game.stats.ext.thirdJob !== JOB) return;
+      if (!hasThirdKit(game, JOB)) return;
       if (game.weapons.some(w => w.id === "third_soul_explosion")) gather(game, 1);
       if (!cursed(game, enemy)) return;
       // 詛咒會在宿主死後傳給最近的一名敵人，剩餘時間照舊。
