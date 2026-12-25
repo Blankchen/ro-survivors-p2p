@@ -5,9 +5,11 @@
 //   4. 發起的人看到對方的「交出」就收下。沒等到（對方斷線）則向中繼站查證，確定沒有才拿回東西。
 // 任何一步關掉網頁，下次打開都會依寄放紀錄把它做完。這裡不碰畫面，方便單獨測試。
 import { TRADE_KIND, DEAL_KIND, clean, MAX_NAME, MAX_TEXT, hasLink } from "./rules.js";
+import { ORBS, isOrb, held } from "../content/items/orbs.js";
 
-const PENDING = "ro-trade:pending";
-export const MAX_GEAR = 8, MAX_CARDS = 12;
+// 有通貨石的紀錄另外放：同一個瀏覽器還開著舊版分頁時，舊版看不懂通貨石，不能讓它來收尾。
+const PENDING = "ro-trade:pending", ORB_PENDING = "ro-trade:pending-orbs";
+export const MAX_GEAR = 8, MAX_CARDS = 12, MAX_ORBS = 9999;
 export const ASK_SECONDS = 40, SILENT_SECONDS = 35, HEARTBEAT_SECONDS = 6, DEAL_SECONDS = 45, GRACE_SECONDS = 30, MAX_SKEW = 15;
 const WRONG_CLOCK = "兩台裝置的時間差太多，請先把時間設成自動校正再交易。";
 const ID = /^[0-9a-f]{32}$/;
@@ -21,7 +23,9 @@ const randomId = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 export const lineOf = async item => ID.test(item.lid) ? item.lid : digest(`gear:${item.uid}:${item.itemId}`);
 export const handsOf = item => whole(item?.hands, 1e6) ? item.hands : 0;
 export const emptyOffer = () => ({ gear: [], cards: [], ores: [], kafra: 0 });
-export const isEmpty = offer => !offer.gear.length && !offer.cards.length && !offer.kafra;
+export const isEmpty = offer => !offer.gear.length && !offer.cards.length && !offer.orbs?.length && !offer.kafra;
+/** 對方的版本看得懂的通貨石；舊版不會告訴我們，就是一種都不行。 */
+const orbsOf = value => Array.isArray(value) ? Object.keys(ORBS).filter(id => value.includes(id)) : [];
 
 /** 對方傳來的內容：只留看得懂、數量合理的部分；有一項不對就整份不收。 */
 export function readOffer(value, stash) {
@@ -39,7 +43,15 @@ export function readOffer(value, stash) {
     ids.add(row[0]);
     cards.push([row[0], row[1]]);
   }
-  return { gear, cards, ores: [], kafra: value.kafra };
+  const orbs = [], kinds = new Set();
+  if (value.orbs !== undefined && !Array.isArray(value.orbs)) return null;
+  for (const row of value.orbs ?? []) {
+    if (!Array.isArray(row) || row.length !== 2 || typeof row[0] !== "string" || !isOrb(row[0]) || !whole(row[1], MAX_ORBS) || !row[1] || kinds.has(row[0])) return null;
+    kinds.add(row[0]);
+    orbs.push([row[0], row[1]]);
+  }
+  // 沒有通貨石時不加欄位，內容（與雙方比對的雜湊）才會和舊版一樣。
+  return { gear, cards, ores: [], kafra: value.kafra, ...(orbs.length ? { orbs } : {}) };
 }
 
 /** 從背包拿出 offer；少任何一樣就回傳 null，原本的不動。 */
@@ -56,13 +68,24 @@ export function take(account, offer) {
     if (!cards[id]) delete cards[id];
   }
   if (!((account.kafra ?? 0) >= offer.kafra)) return null;
-  return { ...account, inventory, cards, kafra: (account.kafra ?? 0) - offer.kafra };
+  const materials = { ...account.materials };
+  for (const [id, count] of offer.orbs ?? []) {
+    const left = held(account, id) - count;
+    if (!(left >= 0)) return null;
+    if (left) materials[id] = left; else delete materials[id];
+  }
+  return { ...account, inventory, cards, kafra: (account.kafra ?? 0) - offer.kafra, ...(offer.orbs?.length ? { materials } : {}) };
 }
 export function give(account, offer) {
   const cards = { ...account.cards }, have = new Set(account.inventory.map(item => item.uid));
   for (const [id, count] of offer.cards) cards[id] = (cards[id] ?? 0) + count;
-  return { ...account, inventory: [...account.inventory, ...offer.gear.filter(item => !have.has(item.uid))], cards, kafra: (account.kafra ?? 0) + offer.kafra };
+  const materials = { ...account.materials };
+  for (const [id, count] of offer.orbs ?? []) materials[id] = held(account, id) + count;
+  return { ...account, inventory: [...account.inventory, ...offer.gear.filter(item => !have.has(item.uid))], cards, kafra: (account.kafra ?? 0) + offer.kafra, ...(offer.orbs?.length ? { materials } : {}) };
 }
+/** offer 裡的每樣東西目前各有多少。用來判斷中斷前背包到底存好了沒。 */
+const holdings = (account, offer) => JSON.stringify([offer.gear.map(item => account.inventory.some(own => own.uid === item.uid)), offer.cards.map(([id]) => account.cards[id] ?? 0),
+  (offer.orbs ?? []).map(([id]) => held(account, id)), account.kafra ?? 0]);
 
 /**
  * net：{ send(kind, data, { to, marks, days }) → { event, accepted: Promise<數量> } | null, query(filter) → { events, answered } }
@@ -72,8 +95,11 @@ export function give(account, offer) {
 export function createTrade({ me, net, stash, storage, clock, ui, name, busy = () => "", lock = run => run(), every = setInterval, stopEvery = clearInterval }) {
   let deal = null, asking = null, incoming = null, settling = false;
   const askedAt = new Map();
-  const load = () => { try { return JSON.parse(storage.getItem(PENDING)); } catch { return null; } };
-  const store = value => { if (value) storage.setItem(PENDING, JSON.stringify(value)); else storage.removeItem(PENDING); };
+  const readRecord = key => { try { return JSON.parse(storage.getItem(key)); } catch { return null; } };
+  const load = () => readRecord(PENDING) ?? readRecord(ORB_PENDING);
+  const slotOf = record => record.give.orbs?.length || record.get.orbs?.length ? ORB_PENDING : PENDING;
+  const store = record => storage.setItem(slotOf(record), JSON.stringify(record));
+  const drop = record => storage.removeItem(slotOf(record));
   const send = (to, data) => net.send(TRADE_KIND, data, { to });
   const own = item => stash.read().inventory.find(row => row.uid === item.uid);
 
@@ -106,11 +132,11 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
     if (!silent) void send(other, { t: "cancel", id });
     ui.end(reason);
   }
-  function begin(id, other, otherName, leads, listing) {
+  function begin(id, other, otherName, leads, listing, orbs) {
     asking = incoming = null;
     askedAt.delete(other); // 談成過的人可以馬上再邀請。
-    deal = { id, other, otherName, leads, mine: emptyOffer(), theirs: emptyOffer(), turn: 1, theirTurn: 0, lock: null, theirLock: null, ok: false, theirOk: false, heard: clock(), sentAt: 0, hash: null, problem: "" };
-    ui.open(otherName, listing, leads);
+    deal = { id, other, otherName, leads, orbs, mine: emptyOffer(), theirs: emptyOffer(), turn: 1, theirTurn: 0, lock: null, theirLock: null, ok: false, theirOk: false, heard: clock(), sentAt: 0, hash: null, problem: "" };
+    ui.open(otherName, listing, leads, orbs);
     void refresh();
     tell();
   }
@@ -149,9 +175,11 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
     if (!deal || deal.id !== id || deal.hash !== hash || load()) return null;
     const account = stash.read(), rest = take(account, mine);
     if (!rest || mine.gear.some(item => !stash.tradable(own(item) ?? {}))) { end("你已經沒有這些東西，交易取消。"); return null; }
-    const record = { id, hash, other, otherName, leads, give: back, get, lines, until: Math.floor(clock()) + DEAL_SECONDS, event: null, sent: false };
+    const record = { id, hash, other, otherName, leads, give: back, get, lines, until: Math.floor(clock()) + DEAL_SECONDS, event: null, sent: false, fresh: holdings(account, back) };
     store(record);
-    if (!stash.write(rest)) { store(null); end("這台裝置存不下進度，交易取消。"); return null; }
+    if (!stash.write(rest)) { drop(record); end("這台裝置存不下進度，交易取消。"); return null; }
+    delete record.fresh;
+    store(record);
     return record;
   }
   const publish = record => net.send(DEAL_KIND, { t: "give", id: record.id, h: record.hash, g: record.lines, until: record.until },
@@ -176,9 +204,14 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
   }
 
   async function finish(record, done) {
-    const next = give(stash.read(), done ? record.get : record.give);
-    if (!stash.write(next)) return; // 下次再試，紀錄還在。
-    store(null);
+    const offer = done ? record.get : record.give, now = stash.read();
+    // after 相同：上次已經存進背包，只是還沒清掉紀錄就中斷了，不能再給一次。
+    if (record.after !== holdings(now, offer)) {
+      const next = give(now, offer);
+      store({ ...record, after: holdings(next, offer) });
+      if (!stash.write(next)) return store({ ...record, after: undefined }); // 下次再試，紀錄還在。
+    }
+    drop(record);
     ui.done(done, record);
   }
   /** 依寄放紀錄把交易做完。published：確定自己的「交出」已經公布。 */
@@ -188,6 +221,12 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
     return Promise.resolve(lock(async () => {
       const record = load();
       if (!record) return;
+      if (record.fresh) {
+        // 剛寫下紀錄就中斷：東西還在背包裡，也還沒交出，直接作廢。
+        if (record.fresh === holdings(stash.read(), record.give)) { drop(record); ui.done(false, record); return; }
+        delete record.fresh;
+        store(record);
+      }
       if (published || reply?.id === record.id && reply.h === record.hash) return finish(record, true);
       const { events, answered } = await net.query({ kinds: [DEAL_KIND], "#x": [record.id] });
       const decisive = record.leads ? record.other : me;
@@ -222,13 +261,13 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
       if (askedAt.size > 300) askedAt.delete(askedAt.keys().next().value);
       const reason = deal || incoming || asking || load() ? "對方正在和別人交易。" : Math.abs(event.created_at - now) > MAX_SKEW ? WRONG_CLOCK : busy();
       if (reason) return void send(from, { t: "no", id: data.id, why: reason });
-      incoming = { id: data.id, from, name: clean(data.n, MAX_NAME) || "冒險者", at: now, listing: typeof data.want === "string" ? data.want.slice(0, 96) : "" };
+      incoming = { id: data.id, from, name: clean(data.n, MAX_NAME) || "冒險者", at: now, orbs: orbsOf(data.orbs), listing: typeof data.want === "string" ? data.want.slice(0, 96) : "" };
       if (hasLink(incoming.name)) incoming.name = "冒險者";
       ui.asked(incoming);
     } else if (asking?.id === data.id && asking.to === from) {
       // 簽收有期限，兩邊時間對不上就可能一邊成交、一邊退回。
       if (data.t === "yes" && Math.abs(event.created_at - now) > MAX_SKEW) { asking = null; void send(from, { t: "cancel", id: data.id }); ui.askEnd(WRONG_CLOCK); }
-      else if (data.t === "yes") begin(data.id, from, asking.name, true, "");
+      else if (data.t === "yes") begin(data.id, from, asking.name, true, "", orbsOf(data.orbs));
       else if (data.t === "no") { asking = null; ui.askEnd(clean(data.why, 40) || "對方現在不想交易。"); }
     } else if (incoming?.id === data.id && incoming.from === from && data.t === "cancel") { incoming = null; ui.askEnd("對方取消了交易邀請。"); }
     else if (deal?.id === data.id && deal.other === from) {
@@ -284,23 +323,23 @@ export function createTrade({ me, net, stash, storage, clock, ui, name, busy = (
       const mine = busy();
       if (mine) return mine;
       asking = { id: randomId(), to, name: otherName, at: clock() };
-      void send(to, { t: "ask", id: asking.id, n: name(), want });
+      void send(to, { t: "ask", id: asking.id, n: name(), want, orbs: Object.keys(ORBS) });
       return "";
     },
     stopAsking() { if (asking) { void send(asking.to, { t: "cancel", id: asking.id }); asking = null; } },
     answer(yes) {
       if (!incoming) return;
-      const { id, from, name: otherName, listing } = incoming;
+      const { id, from, name: otherName, listing, orbs } = incoming;
       incoming = null;
       const reason = yes ? busy() : "";
       if (!yes || reason) return void send(from, { t: "no", id, why: reason });
-      void send(from, { t: "yes", id });
-      begin(id, from, otherName, false, listing);
+      void send(from, { t: "yes", id, orbs: Object.keys(ORBS) });
+      begin(id, from, otherName, false, listing, orbs);
     },
     offer(mine) {
       if (!deal || deal.working) return;
-      const next = readOffer({ gear: mine.gear.map(item => own(item) ?? item), cards: mine.cards, kafra: mine.kafra }, stash);
-      if (!next) return false;
+      const next = readOffer({ gear: mine.gear.map(item => own(item) ?? item), cards: mine.cards, orbs: mine.orbs, kafra: mine.kafra }, stash);
+      if (!next || next.orbs?.some(([id]) => !deal.orbs.includes(id))) return false;
       deal.mine = next;
       deal.turn++; deal.lock = null; deal.ok = false;
       void refresh().then(tell);

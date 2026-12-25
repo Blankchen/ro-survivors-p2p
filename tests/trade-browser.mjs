@@ -14,7 +14,7 @@ const hook = `
 window.tradeTest = { read:()=>Pt(), write:s=>Yo(s), roster(name){ io({...OI("swordsman"),id:"w",slot:0,name,job:"swordsman",look:{gender:"m",hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),level:20,jobLevel:10}); },
   async plaza() { Gt.hide(); await os("w"); }, async battle() { cl(); await Zi(st("w"),undefined,{...An,pace:1},"prontera"); },
   gear(uid) { const id=Number(Object.keys(Ae).find(id=>!Ae[id].starter&&Ae[id].slot==="weapon"&&ig(Number(id),3)>0)); return {uid,itemId:id,cards:Array(ig(id,3)).fill(null),quality:3,refine:4,affixes:Sh(3,3,id,"swordsman"),ilvl:20,tier:3}; },
-  card:()=>Number(Object.keys(Zt)[0]) };`;
+  card:()=>Number(Object.keys(Zt)[0]), orbs:()=>Object.keys(orbs.ORBS), name:orbName };`;
 async function person(name, viewport) {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
   browsers.push(browser);
@@ -112,6 +112,73 @@ try {
   assert.equal(await b.innerText("#tr-my-state"), "");
   await b.click("#tr-cancel");
   await toast(a, "取消"); await a.locator("#trade").waitFor({ state: "hidden" });
+
+  // 通貨石：雙方輸入數量、改數量要重按 OK、成交後總數不變，重新整理後還在。
+  const ids = await a.evaluate(() => tradeTest.orbs()), [orb, orb2] = ids, names = await a.evaluate(() => tradeTest.orbs().map(tradeTest.name));
+  await a.evaluate(ids => { const s = tradeTest.read(); s.materials = { medal: 5, ...Object.fromEntries(ids.map((id, i) => [id, 12 + i])) }; tradeTest.write(s); }, ids);
+  await b.evaluate(id => { const s = tradeTest.read(); s.materials = { [id]: 3 }; tradeTest.write(s); }, orb2);
+  const total = async () => { const bags = [await bag(a), await bag(b)]; return ids.map(id => bags.reduce((sum, s) => sum + (s.materials[id] ?? 0), 0)); }, had = await total();
+  await list(b, (await bag(b)).inventory.find(item => item.hands === 1).uid, 7);
+  await market(a); await a.locator("[data-buy]").first().waitFor();
+  await buy(a, b, await a.locator("[data-buy]").first().getAttribute("data-buy"));
+  const row = (page, id) => page.locator(`#tr-inv [data-orb-row="${id}"]`);
+  for (const page of [a, b]) await page.click('#tr-filters [data-f="orbs"]');
+  assert.equal(await a.locator("#tr-inv [data-orb-row]").count(), ids.length, "勳章不在清單上");
+  assert.match(await row(a, orb).innerText(), new RegExp(`${names[0]}[\\s\\S]*擁有 12`));
+  await row(a, orb).locator("input").fill("99999"); await row(a, orb).locator("input").press("Enter");
+  assert.equal(await row(a, orb).locator("input").inputValue(), "12", "不能超過擁有的數量");
+  await row(a, orb).locator("input").fill("4"); await row(a, orb).locator("input").press("Enter");
+  await row(a, orb2).locator('[data-add="1"]').click();
+  await row(a, orb2).locator('[data-add="1"]').click();
+  await row(a, orb2).locator('[data-add="-1"]').click();
+  // 對方改內容、定時回報時，打到一半的數字不能被清掉。
+  await row(a, orb2).locator("input").fill("6");
+  await row(b, orb2).locator('[data-add="9999"]').click();
+  await a.locator(`#tr-theirs-items [data-orb="${orb2}"]`, { hasText: "×3" }).waitFor();
+  await a.waitForTimeout(6500);
+  assert.equal(await row(a, orb2).locator("input").inputValue(), "6");
+  await row(a, orb2).locator("input").press("Enter");
+  await b.locator(`#tr-theirs-items [data-orb="${orb2}"]`, { hasText: "×6" }).waitFor();
+  assert.match(await b.innerText("#tr-theirs-items"), new RegExp(`${names[0]}\\s*×4`));
+  await b.click("#tr-lock");
+  await a.waitForFunction(() => /OK/.test(document.querySelector("#tr-their-state").textContent));
+  await shot(a, "7-orbs");
+  assert.deepEqual(await a.evaluate(() => [document.documentElement, ...document.querySelectorAll("#trade .trade-window, #trade .panel-body, #tr-inv, #tr-mine-items, #tr-theirs-items, #tr-inv .tr-orb")]
+    .filter(n => n.scrollWidth > n.clientWidth + 1).map(n => `${n.id}.${n.className} ${n.scrollWidth}>${n.clientWidth}`)), [], "手機不用左右捲動");
+  await row(a, orb).locator('[data-add="1"]').click();
+  await b.waitForFunction(() => !document.querySelector("#tr-my-state").textContent);
+  await b.locator(`#tr-theirs-items [data-orb="${orb}"]`, { hasText: "×5" }).waitFor();
+  await shot(b, "7-orbs-desktop");
+  await a.click("#tr-lock"); await b.click("#tr-lock");
+  await Promise.all([settled(a), settled(b)]);
+  assert.ok(await row(a, orb).locator("input").isDisabled());
+  await a.click("#tr-confirm"); await b.click("#tr-confirm");
+  await Promise.all([toast(a, "交易完成"), toast(b, "交易完成")]);
+  assert.match(await a.innerText("#world-toast"), new RegExp(`${names[0]} ×5`));
+  assert.deepEqual(await total(), had);
+  const traded = [(await bag(a)).materials, (await bag(b)).materials];
+  assert.deepEqual([traded[0][orb], traded[0][orb2], traded[0].medal], [7, 10, 5]);
+  assert.deepEqual(traded[1], { [orb]: 5, [orb2]: 6 });
+  await market(a); await a.locator("#world-market details summary").click();
+  assert.match(await a.innerText("#world-market details"), new RegExp(`給出 .*${names[0]} ×5.*得到 .*${names[1]} ×3`));
+  await a.locator("#world-market details").scrollIntoViewIfNeeded(); await shot(a, "8-orbs-log");
+  // 買家這次載入的是不會附上通貨石清單的版本（和舊版送出的邀請一樣）。
+  const current = await readFile(new URL("../ro-survivors-frontend-2026-12-02/extensions/world/trade.js", import.meta.url), "utf8"), older = current.replaceAll(", orbs: Object.keys(ORBS) }", " }");
+  assert.notEqual(older, current);
+  await b.route("**/extensions/world/trade.js", r => r.fulfill({ contentType: "text/javascript", body: older }));
+  await Promise.all([a, b].map(async page => { await page.reload(); await ready(page); }));
+  assert.deepEqual([(await bag(a)).materials, (await bag(b)).materials], traded);
+  await Promise.all([a, b].map(page => page.evaluate(() => tradeTest.plaza())));
+
+  // 對方是舊版：清楚說明不能放通貨石，其他東西照常。
+  await market(b); await b.locator('[data-buy="sword1"]').waitFor();
+  await buy(b, a, "sword1");
+  await a.click('#tr-filters [data-f="orbs"]');
+  assert.match(await a.innerText("#tr-inv"), /舊版，不能交易通貨石/);
+  assert.equal(await a.locator("#tr-inv [data-orb-row]").count(), 0);
+  await shot(a, "9-orbs-old");
+  await b.click("#tr-cancel"); await a.locator("#trade").waitFor({ state: "hidden" });
+  if (await a.locator("#world-panel").isHidden()) await a.click("#world-button");
 
   // 戰鬥中不能交易。
   await b.evaluate(() => tradeTest.battle());

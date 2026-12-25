@@ -2,6 +2,7 @@
 import { createTrade, readOffer } from "./trade.js";
 import { MAX_SELLING, MAX_PRICE, tagOf } from "./rules.js";
 import { gearPiece } from "../content/import/foreign.js";
+import { ORBS, held } from "../content/items/orbs.js";
 
 const SELL = "sell", LOG = "ro-trade:log", MAX_LOG = 20, MAX_AFFIXES = 8;
 const el = (tag, props = {}, ...children) => {
@@ -47,7 +48,7 @@ export function createMarket({ game, box, view, cleanText }) {
 
   const account = () => {
     const all = game.read(), equipped = worn();
-    return { ...all, inventory: all.inventory.filter(item => free(item, equipped)), materials: {} };
+    return { ...all, inventory: all.inventory.filter(item => free(item, equipped)), materials: Object.fromEntries(Object.keys(ORBS).filter(id => held(all, id)).map(id => [id, held(all, id)])) };
   };
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
   const history = () => { const rows = read(LOG, []); return Array.isArray(rows) ? rows : []; };
@@ -81,13 +82,13 @@ export function createMarket({ game, box, view, cleanText }) {
           { yes: "開始交易", no: "拒絕", run: () => { asked = false; trade.answer(true); }, refuse: () => { asked = false; trade.answer(false); } });
       },
       askEnd(text) { asked = false; view.closeQuestion(); if (text) view.toast(text); },
-      open(name, listing, leads) {
+      open(name, listing, leads, orbs) {
         asked = false;
         view.closeQuestion(); view.leave();
         partner = cleanText(name);
         const row = leads ? buying : selling().find(row => row.uid === listing);
         buying = null;
-        win = game.window(partner, { account, missing }, {
+        win = game.window(partner, { account, missing, orbs }, {
           offer(mine) { if (trade.offer(mine) === false) win?.setNote("這樣東西不能交易。"); },
           lock() { const problem = trade.lock(); if (problem) win.setNote(problem); },
           confirm: () => trade.confirm(), cancel: () => trade.cancel(), chat: text => trade.say(text),
@@ -124,6 +125,7 @@ export function createMarket({ game, box, view, cleanText }) {
   function missing(offer) {
     const bag = account(), list = offer.gear.filter(item => !bag.inventory.some(own => own.uid === item.uid)).map(game.gearName);
     for (const [id, count] of offer.cards) if (!((bag.cards[id] ?? 0) >= count)) list.push(game.cardName(id));
+    for (const [id, count] of offer.orbs ?? []) if (held(bag, id) < count) list.push(game.orbName(id));
     if (bag.kafra < offer.kafra) list.push("卡普拉點數");
     return list;
   }
