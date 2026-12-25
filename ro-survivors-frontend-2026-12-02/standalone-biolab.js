@@ -207,7 +207,7 @@ const labels = {
   "Shadow Step": ["Shadow Step", "暗影步"], "Venom Slash": ["Venom Slash", "毒刃"],
   "Double Strafe": ["Double Strafe", "二連矢"], "Arrow Shower": ["Arrow Shower", "箭雨"],
   "Hammer Fall": ["Hammer Fall", "大地之擊"],
-  "Axe Tornado": ["Axe Tornado", "旋風斧"], "Katar Rush": ["Katar Rush", "拳刃連擊"],
+  "Axe Tornado": ["Axe Tornado", "戰斧颶風"], "Katar Rush": ["Katar Rush", "拳刃連擊"],
   "Hunter's Volley": ["Hunter's Volley", "獵人齊射"],
   "Knight's Charge": ["Knight's Charge", "騎士衝鋒"], "Knight's Slash": ["Knight's Slash", "騎士斬擊"],
   "Pillars of Light": ["Pillars of Light", "聖光柱"],
