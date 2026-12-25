@@ -10453,7 +10453,7 @@ async function installStageContent() {
     const { installStages } = await import("../extensions/content/stages/index.js");
     stageContent = await installStages({
       stages: We, menu: stageMenu, stageInfo: sn, scripts: pt, monsters: Xe, traits: jr, trait: te, skillsOf: Ec, drops: qi, cards: dg,
-      sprites: re.manifest.sprites, Gloom: Pp, text: (en, zh) => S(en, en, zh, en, en), summoned: run => Dh.get(run),
+      sprites: re.manifest.sprites, sheets: re.sheets, Gloom: Pp, text: (en, zh) => S(en, en, zh, en, en), summoned: run => Dh.get(run),
       allowParty(ids) { allowPartyStages(ids); for (const id of ids) standalonePartyStages.add(id); },
       skills: { K, charge: Qa, cone: aa, burst: ba, leap: Na, barrage: Za, summon: Vt, repeat: es, blink: wp, rings: Fy, spokes: D2, poison: O2,
         fire: kp, spray: uO, burrow: (...args) => hr(xp(...args)), lanes: lz, gap: rz, chain: dz, pillars: glz, meteor: bossMeteorStorm },

@@ -7,7 +7,8 @@ const json = async (path, base = root) => JSON.parse(await readFile(new URL(path
 const monsters = await json("extensions/content/data/stages-monsters.json"), maps = await json("extensions/content/data/stages-maps.json");
 const aliases = await json("extensions/content/data/aliases-stages.json"), manifest = await json("assets/manifest.json");
 const game = await json("scripts/wiki/stages-game.json", new URL("../", import.meta.url));
-const { buildContent } = await import(new URL("extensions/content/stages/index.js", root));
+const bossSheets = await json("extensions/content/data/boss-sheets.json");
+const { buildContent, expandSheet } = await import(new URL("extensions/content/stages/index.js", root));
 const { onStageMonster, announceMonster } = await import(new URL("extensions/content/stages/drops.js", root));
 const load = async name => (await import(new URL(`extensions/content/stages/${name}.js`, root))).default;
 const chapters = await Promise.all(["chapter1", "chapter2", "chapter3", "chapter4", "chapter5", "endless"].map(load));
@@ -29,12 +30,30 @@ test("46 張關卡都有去處，487 種怪物都有名稱與存在的圖集", (
   assert.equal(monsters.length, 487);
   assert.equal(new Set(monsters.map(m => m.id)).size, 487);
   for (const m of monsters) {
-    assert.ok(m.name && m.nameEn && Object.hasOwn(manifest.sprites, m.sprite), m.id);
+    assert.ok(m.name && m.nameEn && (Object.hasOwn(manifest.sprites, m.sprite) || Object.hasOwn(bossSheets, m.sprite.replace("boss_", ""))), m.id);
     assert.ok(m.level >= 1 && m.level <= 99 && m.hp > 0 && m.hp < 5e7, m.id);
   }
   assert.deepEqual(monsters.filter(m => !/[\u4e00-\u9fff]/.test(m.name)).map(m => m.id), ["rsx_0806"], "除了機型代號都要有中文名");
   for (const [wiki, own] of Object.entries(aliases.monsters)) assert.ok(game.monsters[own] && monsters.some(m => m.id === wiki), wiki);
   for (const s of maps.stages) assert.ok(manifest.maps[s.map] || manifest.maps.includes?.(s.map), s.map);
+});
+
+test("官方外型的頭目：圖檔存在，影格都在圖內，八個方向與五個動作齊全", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const files = new Set(await readdir(new URL("assets/sprites/bosses/", root))), used = new Set(monsters.map(m => m.sprite));
+  assert.equal(files.size, Object.keys(bossSheets).length);
+  for (const [job, sheet] of Object.entries(bossSheets)) {
+    assert.ok(files.has(job + ".png") && used.has("boss_" + job), job);
+    const png = await readFile(new URL(`assets/sprites/bosses/${job}.png`, root)), width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+    const { frames, actions } = expandSheet(sheet);
+    for (const [x, y, w, h] of frames) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height, job);
+    assert.deepEqual(Object.keys(actions).sort(), ["attack", "die", "hurt", "idle", "walk"]);
+    for (const { dirs, sounds } of Object.values(actions)) {
+      assert.equal(dirs.length, 8);
+      for (const row of dirs) assert.ok(row.length && row.every(i => frames[i]), job);
+      for (const at of Object.keys(sounds)) assert.ok(Number(at) < dirs[0].length, job);
+    }
+  }
 });
 
 test("只有第一周目，沒有周目倍率", async () => {

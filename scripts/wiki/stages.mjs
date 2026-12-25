@@ -230,6 +230,32 @@ const monsters = [...wikiMonsters.values()].sort((a, b) => a.id < b.id ? -1 : 1)
   };
 });
 
+// 頭目換成官方外型：畫面上的高度維持原本設計，種族、屬性、體型改用官方值。
+const readGame = async path => JSON.parse(await readFile(new URL(path, new URL("../../../assets/", out)), "utf8"));
+const sheets = JSON.parse(await readFile(new URL("boss-sheets.json", out), "utf8")), heights = new Map();
+const spritePaths = (await readGame("manifest.json")).sprites;
+const oldHeight = async sprite => {
+  if (!heights.has(sprite)) {
+    const sheet = await readGame(spritePaths[sprite]);
+    heights.set(sprite, Math.max(...sheet.actions.idle.dirs[0].map(i => sheet.frames[i][3] * (sheet.frames[i][6] ?? 1))));
+  }
+  return heights.get(sprite);
+};
+for (const line of (await readFile(new URL("boss-art.txt", here), "utf8")).split(/\r?\n/)) {
+  if (!line || line.startsWith("#")) continue;
+  const [id, job, traits, keepTint] = line.split(" "), m = monsters.find(m => m.id === id), sheet = sheets[job];
+  if (!m || m.exists) throw Error(`不是新頭目：${id}`);
+  if (!sheet) continue;
+  const height = Math.max(...sheet.a.idle[1].map(i => sheet.f[i][3] * (sheet.z ?? 1)));
+  m.scale = Math.round(clamp(await oldHeight(m.sprite) * (m.scale ?? 1) / height, 1, 3) * 100) / 100;
+  m.sprite = `boss_${job}`;
+  if (!keepTint) delete m.tint;
+  if (traits !== "-") {
+    [m.race, m.element, m.size] = traits.split("/");
+    if (m.race === "undead") m.undead = true; else delete m.undead;
+  }
+}
+
 // ---- 檢查 ----
 const last = stages.map(s => s.bosses.at(-1).id);
 if (new Set(last).size !== last.length) throw Error("每關的最後一隻頭目必須不同，否則解鎖會混在一起");

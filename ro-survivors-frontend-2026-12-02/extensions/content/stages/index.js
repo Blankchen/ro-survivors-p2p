@@ -196,8 +196,26 @@ function commit(plan, engine) {
   }
 }
 
+/** 精簡圖集還原成遊戲格式：八個方向由「朝下、朝上」兩組與左右鏡像組成。 */
+export function expandSheet({ f, a, s = {}, z = 1 }) {
+  const flipped = f.map(([x, y, w, h, ox, oy]) => [x, y, w, h, w - ox - 1, oy, z, 1]), mirror = row => row.map(i => i + f.length);
+  return { frames: [...f.map(frame => [...frame, z]), ...flipped], actions: Object.fromEntries(Object.entries(a).map(([name, [delay, down, up]]) =>
+    [name, { delay, dirs: [down, down, mirror(up), mirror(up), up, up, mirror(down), mirror(down)], sounds: s[name] ?? {} }])) };
+}
+
+// 官方外型的頭目圖集：只登記，圖檔等到真的要顯示時才下載。
+function installSheets(data, { sprites, sheets }) {
+  const Sheet = sheets.get("baphomet").constructor;
+  for (const [job, sheet] of Object.entries(data)) {
+    const id = `boss_${job}`, file = `sprites/bosses/${job}`;
+    sprites[id] = `${file}.json`;
+    sheets.set(id, new Sheet(id, new URL(`../../../assets/${file}.png`, import.meta.url).href, expandSheet(sheet)));
+  }
+}
+
 export async function installStages(engine) {
-  const [monsters, maps, aliases] = await Promise.all(["stages-monsters", "stages-maps", "aliases-stages"].map(load));
+  const [monsters, maps, aliases, sheets] = await Promise.all(["stages-monsters", "stages-maps", "aliases-stages", "boss-sheets"].map(load));
+  installSheets(sheets, engine);
   engine.aliases = aliases.monsters;
   const plan = buildContent({ monsters, maps, aliases, engine });
   commit(plan, engine);
