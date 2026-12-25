@@ -244,6 +244,12 @@
 #shop-swap .cx-targets { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; }
 #shop-swap .cx-row { grid-template-columns: 30px minmax(0, 1fr) auto auto; }
 #shop-swap .cx-row > img { width: 24px; image-rendering: pixelated; }
+#shop-buy .ore-row > img { width: 24px; height: 24px; object-fit: contain; }
+#shop .tabs { flex-wrap: wrap; }
+.ps-odds { margin: 6px 0; font-weight: 700; }
+.ps-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.ps-slots .ro-btn { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 4px; }
+.ps-slots small { font-weight: 400; }
 #shop-swap .bon-list { margin: 0; padding: 0; list-style: none; }
 
 /* 鐵匠：累積失敗的保底進度 */

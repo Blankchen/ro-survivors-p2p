@@ -64,6 +64,8 @@ test("only later stages are eased", () => {
 });
 
 test("bosses past the first maps have less HP, and every last boss allows two more minutes", () => {
-  assert.deepEqual([0, 135, 165, 280, 760, 1540].map(bossHpEase), [1, 1, .6, .6, .6, .6]);
+  assert.deepEqual([0, 135, 165, 280, 760, 1540].map(gs => bossHpEase(gs)), [1, 1, .6, .6, .6, .6]);
+  for (const [stage, gs] of [["sunken", 40], ["byalan", 110], ["payon_cave", 165]]) assert.ok(bossHpEase(gs, stage) < bossHpEase(gs), stage);
+  assert.equal(bossHpEase(135, "payon"), 1);
   assert.deepEqual([120, 180].map(bossTime), [240, 300]);
 });

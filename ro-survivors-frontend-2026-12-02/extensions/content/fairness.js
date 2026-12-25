@@ -39,8 +39,11 @@ export function tookTurn(game, boss) { turns.set(game, { boss, at: game.time });
 /** 裝備分數剛達到門檻的角色也要撐得住：後段關卡的怪物傷害打折。 */
 export const damageEase = gsMin => gsMin >= 1000 ? .55 : gsMin >= 490 ? .65 : 1;
 
+/** 前期三關另外調低：剛到這裡的法師單體傷害不足，海底洞窟和斐揚洞穴的主王原本時限內打不完。 */
+const EARLY_BOSS_EASE = Object.freeze({ sunken: .6, byalan: .35, payon_cave: .2 });
+
 /** 剛達到門檻的角色要能在時限內打倒主王：斐揚洞穴（165）以後的頭目血量打折，更前面的本來就夠快。 */
-export const bossHpEase = gsMin => gsMin >= 165 ? .6 : 1;
+export const bossHpEase = (gsMin, stage) => EARLY_BOSS_EASE[stage] ?? (gsMin >= 165 ? .6 : 1);
 
 /** 打主王的時限（秒）在關卡原本的設定上再多給一段；時間到仍會下隕石。 */
 export const BOSS_EXTRA_SECONDS = 120;
