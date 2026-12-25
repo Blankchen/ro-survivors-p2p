@@ -132,7 +132,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     if (i % 120 === 0) await new Promise(r => setTimeout(r));
     if (performance.now() - started > 195000) { out.timeout = true; break; }
   }
-  out.jobCap = g.charExp.jobCap; out.jobMult = g.charExp.jobMult; out.baseMult = g.charExp.baseMult; out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
+  out.jobCap = g.charExp.jobCap; out.jobExp = Math.round(g.charExp.job); out.jobMult = g.charExp.jobMult; out.baseMult = g.charExp.baseMult; out.time = Math.round(g.time); out.level = g.level; out.kills = g.kills;
   out.mobsAvg = Math.round(alive.reduce((a, n) => a + n, 0) / Math.max(1, alive.length)); out.found = money;
   // 這場撿到的裝備與卡片全部賣掉能換多少卡普拉點數；精煉礦石只能用點數買。
   money.kafra = g.runLoot.reduce((sum, i) => sum + $_(M_(Ae[i.id]), { quality: i.quality, affixes: i.affixes, cards: [], tier: i.tier }), 0) + g.runCards.reduce((sum, id) => sum + Vd(id), 0);

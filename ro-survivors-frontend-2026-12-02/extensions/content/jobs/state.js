@@ -170,7 +170,7 @@ export const basePace = monster => Math.max(1, 0.03 * monster * 1.07 ** monster)
 /** Job 經驗的等級差寬限：Base 超過怪物 8 級以內不扣，職業等級才不會被追得快的 Base 拖住。 */
 export const JOB_GAP = 8;
 
-/** 原職業 Job 滿級後，整場的 Job 經驗改給三轉。曲線與進階二轉的 Job 31～100 級相同。 */
+/** 轉職後，整場的 Job 經驗同時給三轉；原職業還沒滿級（測試期間可以提早轉職）也一樣。曲線與進階二轉的 Job 31～100 級相同。 */
 export function gainThirdExp(character, gained, expNeeded) {
   const state = thirdState(character);
   if (!state || !(gained > 0) || state.level >= LEVEL_CAP) return 0;

@@ -99,7 +99,7 @@ export function createPanel(ui) {
         <span>${text("Points left", "剩餘天賦點")} <b>${points}</b></span>
         <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset points", "重置配點")}</button>
         <button class="ro-btn small third-auto"${points ? "" : " disabled"}>${text("Suggested build", "推薦配點")}</button></div>
-        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}</p>
+        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}${points || level >= LEVEL_CAP ? "" : ` <b>${text("Points used up. Finish an expedition to level up; each level gives one point.", "點數用完了，打一場遠征就會升級，每升一級多 1 點。")}</b>`}</p>
         <div class="tree-tabs">${def.branches.map((b, i) => `<button class="tree-tab${i === active ? " active" : ""}" data-b="${i}"><img src="${ui.icon(b.skills[0].icon)}" alt=""><span>${name(b)}</span></button>`).join("")}</div>` +
         def.branches.map((_, i) => tree(hero, state, i, i === active)).join("");
       reset.closest(".cp-reset-row").classList.add("hidden");
