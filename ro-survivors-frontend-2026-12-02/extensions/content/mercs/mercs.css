@@ -44,12 +44,11 @@
 #merc-hud { position: absolute; left: 10px; top: 118px; width: 148px; padding: 5px 7px; pointer-events: auto; color: white; font-size: 12px;
   background: rgb(16 24 44 / 72%); border: 1px solid rgb(255 255 255 / 28%); border-radius: 8px; }
 .merc-hud-top { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
-.merc-hud-hp { height: 5px; margin: 4px 0; overflow: hidden; border-radius: 3px; background: rgb(0 0 0 / 55%); }
-.merc-hud-hp i { display: block; height: 100%; background: #4aa3ff; }
+.merc-hud-aid { height: 5px; margin: 4px 0; overflow: hidden; border-radius: 3px; background: rgb(0 0 0 / 55%); }
+.merc-hud-aid i { display: block; height: 100%; background: #ffe08a; }
 .merc-hud-stance { display: flex; gap: 4px; }
 .merc-hud-stance button { flex: 1; min-height: 24px; padding: 2px 0; font: inherit; color: white; cursor: pointer; background: rgb(255 255 255 / 12%);
   border: 1px solid rgb(255 255 255 / 25%); border-radius: 5px; }
 .merc-hud-stance button[aria-pressed=true] { color: #1c2a44; background: #ffe08a; border-color: #ffe08a; }
-#merc-hud.down { opacity: .7; }
 /* 窄畫面的加速與自動面板在左側，往右讓開 */
 @media (max-width: 620px) { #merc-hud { left: 72px; } }

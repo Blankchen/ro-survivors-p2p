@@ -1,13 +1,13 @@
 // The mercenary captain's window: hire, change kind, choose the stance, lend gear.
-import { KINDS, SLOTS, HIRE_COST, SWAP_COST, REVIVES, REVIVE_SECONDS, mercenaryOf, gearOf, refusal, priceOf } from "./rules.js";
+import { KINDS, SLOTS, HIRE_COST, SWAP_COST, mercenaryOf, gearOf, refusal, priceOf } from "./rules.js";
 import { mercenaryLook, gearRules, loadStyle } from "./look.js";
 
 const ABOUT = {
-  warrior: ["近身戰鬥，血量最多，會用旋風斬清掉身邊的怪物。", "Melee. The sturdiest, with a whirlwind for crowds."],
-  mage: ["遠距離範圍魔法，霜爆會讓怪物變慢，但很怕被圍。", "Ranged area magic. Frost Burst slows. Fragile."],
-  archer: ["射程最遠，落箭可打一群怪物。", "The longest range, and arrows for groups."],
-  thief: ["攻擊最快，疾刺適合對付單一強敵。", "The fastest attacks. Flurry for a single strong foe."],
-  priest: ["你受傷時會補血，攻擊力較低。", "Heals you when you are hurt. Deals less damage."],
+  warrior: ["輔助：你受到的傷害 -18%。近身戰鬥，用旋風斬清怪。", "Support: you take 18% less damage. Melee, with a whirlwind for crowds."],
+  mage: ["輔助：你的傷害 +15%。遠距離範圍魔法，霜爆讓怪物變慢。", "Support: you deal 15% more damage. Ranged area magic; Frost Burst slows."],
+  archer: ["輔助：你的暴擊率 +12%。射程最遠，落箭打一群怪物。", "Support: +12% critical chance. The longest range, and arrows for groups."],
+  thief: ["輔助：你的移動速度與閃避 +12%。攻擊最快，疾刺適合打首領。", "Support: +12% speed and flee. The fastest attacks; Flurry for bosses."],
+  priest: ["輔助：你的傷害 +12%，受傷時每 6 秒補 8% 生命。攻擊力較低。", "Support: you deal 12% more damage, and it heals 8% every 6 s when you are hurt. Weaker attacks."],
 };
 const SLOT_NAMES = { weapon: ["武器", "Weapon"], armor: ["身體", "Armor"], acc1: ["飾品", "Accessory"], head_top: ["頭上", "Headgear"] };
 const element = (tag, className = "", text) => {
@@ -107,7 +107,7 @@ export function openCaptain(heroId, kit, onClose = () => {}) {
     side.append(canvas, element("b", "", kit.kindName(merc.kind)), element("small", "", `Lv ${hero.level}・${kit.jobName(person)}`));
     const sheet = element("dl", "merc-sheet");
     for (const [name, value] of [["STR", person.stats.str], ["AGI", person.stats.agi], ["VIT", person.stats.vit], ["INT", person.stats.int], ["DEX", person.stats.dex], ["LUK", person.stats.luk],
-      [T(["暴擊", "Crit"]), `${Math.round(stats.critChance * 100)}%`], [T(["閃避", "Flee"]), `${Math.round(stats.flee * 100)}%`], ["DEF", Math.round(stats.def)]])
+      [T(["暴擊", "Crit"]), `${Math.round(stats.critChance * 100)}%`]])
       sheet.append(element("dt", "", name), element("dd", "", String(value)));
     const group = (label, options, current, pick) => {
       const row = element("div", "merc-choice");
@@ -163,8 +163,8 @@ export function openCaptain(heroId, kit, onClose = () => {}) {
     if (!hero) return close();
     const merc = mercenaryOf(hero), scroll = body.querySelector(".merc-list")?.scrollTop ?? 0;
     const intro = element("p", "merc-intro", T([
-      `傭兵會在廣場跟著你，也會陪你單人遠征和單人討伐，自己找怪物打，等級跟你一樣。組隊、無限塔、塔防和 Ms008 的挑戰不帶傭兵。倒下 ${REVIVE_SECONDS} 秒後歸隊，每場最多 ${REVIVES} 次；回廣場就恢復，不收費。`,
-      `A mercenary follows you in the plaza, joins solo expeditions and solo raids, and fights on its own at your level. Not in parties, the Endless Tower, tower defense or Ms008's challenge. It returns ${REVIVE_SECONDS} s after falling, up to ${REVIVES} times per run.`]));
+      `傭兵會在廣場跟著你，也會陪你單人遠征和單人討伐，自己找怪物打，等級跟你一樣。組隊、無限塔、塔防和 Ms008 的挑戰不帶傭兵。怪物不會攻擊傭兵，它會一直幫你打怪並定時施放輔助技能。`,
+      `A mercenary follows you in the plaza, joins solo expeditions and solo raids, and fights on its own at your level. Not in parties, the Endless Tower, tower defense or Ms008's challenge. Monsters never attack it; it keeps fighting and casts its support skill on you.`]));
     const purse = element("p", "merc-purse", T([`卡普拉點數：${kit.points()}`, `Kafra Points: ${kit.points()}`]));
     body.replaceChildren(intro, purse, note, !merc || choosing ? kinds(hero, merc) : details(hero, merc));
     actions.replaceChildren(...merc ? [button(choosing ? T(["返回", "Back"]) : T([`更換職業（${SWAP_COST} 點）`, `Change kind (${SWAP_COST})`]), () => { choosing = !choosing; say(""); render(); })] : [],

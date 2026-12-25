@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as rules from "../ro-survivors-frontend-2026-12-02/extensions/content/mercs/rules.js";
-import { addMercenaryGear, mercenaryTarget, mercenaryAllowed } from "../ro-survivors-frontend-2026-12-02/extensions/content/mercs/hooks.js";
+import { AIDS, aidSkill, mercenaryAid, addMercenaryGear, mercenaryAllowed } from "../ro-survivors-frontend-2026-12-02/extensions/content/mercs/hooks.js";
 import { gearRules } from "../ro-survivors-frontend-2026-12-02/extensions/content/mercs/look.js";
+import { buffKey, effectiveBuff, visibleBuffs } from "../ro-survivors-frontend-2026-12-02/standalone-stealth.js";
 
 const defs = {
   1: { slot: "weapon", wtype: "검" }, 2: { slot: "weapon", wtype: "활" }, 3: { slot: "armor" }, 4: { slot: "acc" }, 5: { slot: "weapon", wtype: "검", starter: true },
@@ -25,8 +26,8 @@ test("old and damaged saves read as no mercenary or as a repaired one", () => {
   for (const mercenary of [undefined, null, 3, "x", {}, { kind: "dragon" }, { kind: "constructor" }, { kind: ["mage"] }]) assert.equal(rules.mercenaryOf({ mercenary }), null);
   assert.deepEqual(rules.mercenaryOf({ mercenary: { kind: "mage", stance: "?", equipped: { weapon: 5, armor: "a", shoes: "b" } } }),
     { v: 1, kind: "mage", stance: "guard", active: true, equipped: { armor: "a" } });
-  assert.deepEqual(rules.restoreState(undefined), { hp: 1, down: 0, falls: 0, power: 1, x: null, y: null });
-  assert.deepEqual(rules.restoreState({ hp: 9, down: -4, falls: 99, power: NaN, x: "1" }), { hp: 1, down: 0, falls: 3, power: 1, x: null, y: null });
+  assert.deepEqual(rules.restoreState(undefined), { aidIn: 1, power: 1, x: null, y: null });
+  assert.deepEqual(rules.restoreState({ hp: 0, down: 30, falls: 3, aidIn: -4, power: NaN, x: "1" }), { aidIn: 0, power: 1, x: null, y: null });
 });
 
 test("a piece is worn by one person only", () => {
@@ -60,15 +61,15 @@ test("attributes spend the level's points and nothing more", () => {
   }
 });
 
-test("damage settles between 35 and 50% of the player's, whatever the player's build", () => {
+test("damage settles between 45 and 60% of the player's, whatever the player's build", () => {
   for (const build of [.2, 1, 6]) for (const kind of ["warrior", "archer"]) {
     const band = rules.bandFor(kind, .5);
     let power = 1;
     for (let i = 0; i < 60; i++) power = rules.adjustPower(power, 1000 * build, 420 * power, band);
     const share = 420 * power / (1000 * build);
-    assert.ok(share >= .34 && share <= .51, `${build}: ${share}`);
+    assert.ok(share >= .44 && share <= .61, `${build}: ${share}`);
   }
-  assert.ok(rules.bandFor("warrior", .1)[0] < .16, "bad gear lowers the guarantee");
+  assert.ok(rules.bandFor("warrior", .1)[0] < rules.bandFor("warrior", .5)[0] * .75, "bad gear lowers the guarantee");
   assert.equal(rules.adjustPower(1.3, 0, 50, [.3, .5]), 1.3);
   assert.deepEqual([rules.limitHit(100, 900), rules.limitHit(100, 60), rules.limitHit(100, -5)], [100, 60, 15]);
 });
@@ -87,16 +88,25 @@ test("guard fights around the player, hunt around itself", () => {
   assert.equal(rules.fieldOf("hunt", .3), rules.FIELD.hunt);
 });
 
-test("monsters turn to it only when it is the nearest, bosses never", () => {
-  const player = { x: 0, y: 0, dead: false }, game = { player, mercenary: { decoy: { x: 100, y: 0, dead: false } } };
-  const pick = (x, def = {}) => mercenaryTarget(game, { x, y: 0, def }, player);
-  assert.equal(pick(110), game.mercenary.decoy);
-  assert.equal(pick(20), null);
-  assert.equal(pick(400), null);
-  assert.equal(pick(110, { boss: "mvp" }), null);
-  game.mercenary.decoy.dead = true;
-  assert.equal(pick(110), null);
-  assert.equal(mercenaryTarget({ player }, { x: 1, y: 0, def: {} }, player), null);
+test("every kind has a support skill that keeps the player's stronger buff", () => {
+  assert.deepEqual(Object.keys(AIDS), Object.keys(rules.KINDS));
+  for (const [kind, aid] of Object.entries(AIDS)) {
+    const skill = aidSkill(kind);
+    assert.equal(mercenaryAid(skill), aid);
+    assert.ok(aid.secs > rules.AID_EVERY, "no gap between two casts");
+    for (const [stat, value] of Object.entries(aid.buffs)) {
+      const game = { time: 5, buffs: new Map() }, put = (v, by) => game.buffs.set(buffKey(stat, by), { value: v, until: 9, skill: by });
+      put(value, skill);
+      assert.equal(effectiveBuff(game, stat).value, value);
+      put(value / 2, "own");
+      assert.equal(effectiveBuff(game, stat).value, value);
+      put(value * 2, "own");
+      put(value, skill);
+      assert.equal(effectiveBuff(game, stat).value, value * 2);
+      assert.deepEqual([...visibleBuffs(game)].map(([, buff]) => buff.skill), ["own"]);
+    }
+  }
+  for (const other of ["blessing", "mercenary_x", undefined]) assert.equal(mercenaryAid(other), undefined);
 });
 
 test("solo expeditions only", () => {

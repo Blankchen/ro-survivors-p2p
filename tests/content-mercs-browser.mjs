@@ -47,7 +47,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   if(g.state==="levelup"){if(g.hand?.level?.length)g.choose(dE(g,g.hand.level));else g.state="playing";if(g.state==="levelup"&&!g.pendingLevelUps)g.state="playing";}
   else if(g.state!=="playing"&&g.state!=="over")g.state="playing";
   if(g.needsSkillDeity?.()){const s=g.skillDeitySkills?.()[0];if(s)g.chooseSkillDeity(s);}},
- darkLord:DARK_LORD_RAID,companion:()=>{const p=ce,c=p?.companion;return c&&{kind:c.kind,side:Math.abs(c.avatar.x-p.player.x),gap:Math.hypot(c.avatar.x-p.player.x,c.avatar.y-p.player.y),labels:document.querySelectorAll('.merc-name').length}},
+ buffIcon:PC,buffTip:a4,darkLord:DARK_LORD_RAID,companion:()=>{const p=ce,c=p?.companion;return c&&{kind:c.kind,side:Math.abs(c.avatar.x-p.player.x),gap:Math.hypot(c.avatar.x-p.player.x,c.avatar.y-p.player.y),labels:document.querySelectorAll('.merc-name').length}},
  go:stage=>{Ws();return Zi(st('mod-test'),undefined,{...An},stage)},southGate:()=>enterStandaloneSouthGate('mod-test',()=>{}),
  stages:()=>We.filter(s=>!s.season).map(s=>[s.id,s.tier]),
  // A character of one job with fitting gear and a mercenary with gear of the same level.
@@ -71,13 +71,13 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   for(let i=0;kind&&!g.mercenary&&i<200;i++)await new Promise(r=>setTimeout(r,50));
   if(merge)g.monsterMerge=(await import('../extensions/content/mercs/merge.js')).createMerge({above});
   Es.ticker.stop();return {gear:Object.keys(c.mercenary?.equipped??{}),ratio:kind?K5(st('mod-test')).damageMult:0};},
- async fight(seconds,dt=.04){const g=W,until=g.time+seconds,t0=performance.now();let falls=0,peak=0,real=0,ms=0,ticks=0;
+ async fight(seconds,dt=.04){const g=W,until=g.time+seconds,t0=performance.now();let peak=0,real=0,ms=0,ticks=0;
   for(let i=0;g===W&&g.time<until&&g.state!=="over";i++){testGame.pick(g);g.hp=Math.max(g.hp,g.stats.maxHp*.6);
    const a=Math.floor(g.time/6)*2.4;g.touchMove.x=Math.cos(a)*.8;g.touchMove.y=Math.sin(a)*.8;const s=performance.now();g.step(dt);ms+=performance.now()-s;ticks++;
    if(i%25===0){const alive=g.enemies.filter(e=>!e.dead);real+=alive.length;peak=Math.max(peak,alive.length);}
    if(i%250===0)await new Promise(r=>setTimeout(r));if(performance.now()-t0>100000)break;}
   const sum=m=>[...(m??new Map()).values()].reduce((a,b)=>a+b,0),merc=sum(g.dmgLog.get("mercenary")),all=[...g.dmgLog.values()].reduce((n,m)=>n+sum(m),0);
-  return {time:Math.round(g.time),level:g.level,kills:g.kills,merc,player:all-merc,power:g.mercenary?.power,falls:g.mercenary?.falls,peak,bodies:Math.round(real/Math.max(1,ticks/25)),stepMs:+(ms/ticks).toFixed(2)};},
+  return {time:Math.round(g.time),level:g.level,kills:g.kills,merc,player:all-merc,power:g.mercenary?.power,peak,bodies:Math.round(real/Math.max(1,ticks/25)),stepMs:+(ms/ticks).toFixed(2)};},
  leave:()=>os('mod-test'),resume:run=>Zi(st('mod-test'),run,run.difficulty,run.stage),finish:()=>W.events.onGameOver(true),run:()=>st('mod-test').record.runs};
 ` }));
     await page.goto(url, { timeout: 90000 });
@@ -179,34 +179,50 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
       return w.kills - before;
     });
     assert.ok(kill > 0, "it kills monsters by itself");
-    // Falling, coming back, and the state inside the run save.
-    const fall = await page.evaluate(() => {
-      const w = testGame.world(), m = w.mercenary;
-      m.stats.flee = 0;
-      m.hurt(1e9);
-      const down = m.snapshot().mercenary, chased = !m.decoy.dead;
-      for (let i = 0; i < 60 * 31 && m.down > 0; i++) { w.hp = w.stats.maxHp; if (w.state === "levelup") w.state = "playing"; w.step(1 / 60); }
-      return { down, chased, back: m.hp / m.maxHp, dead: m.avatar.dead, saved: JSON.parse(JSON.stringify(w.snapshot())).mercenary };
+    // Monsters chase the player even with the mercenary right next to them.
+    const ignored = await page.evaluate(() => {
+      const w = testGame.world(), m = w.mercenary, e = w.enemies.find(e => !e.dead && !e.def.boss);
+      const spot = [m.avatar.x, m.avatar.y];
+      [m.avatar.x, m.avatar.y] = [e.x + 5, e.y];
+      const target = w.chaseTarget(e);
+      [m.avatar.x, m.avatar.y] = spot;
+      return target === w.player;
     });
-    assert.equal(fall.down.down, 30);
-    assert.equal(fall.chased, false);
-    assert.equal(fall.dead, false);
-    assert.ok(fall.back > .4 && fall.back <= 1, `back with ${fall.back}`);
-    assert.equal(fall.saved.falls, 1);
-    say("it fell and came back after 30 s", JSON.stringify(fall.saved));
-    // Leaving and resuming the run: same health, falls and stance.
+    assert.ok(ignored, "monsters ignore it");
+    // Every kind's support skill reaches the engine and is shown with an icon.
+    const aids = await page.evaluate(async () => {
+      const w = testGame.world(), m = w.mercenary, own = m.kind, ownAid = m.aid, out = {};
+      const [{ AIDS }, { KINDS }] = await Promise.all([import("./extensions/content/mercs/hooks.js"), import("./extensions/content/mercs/rules.js")]);
+      for (const kind of Object.keys(AIDS)) {
+        w.buffs.clear();
+        Object.assign(m, { kind: KINDS[kind], aid: AIDS[kind], aidIn: 0, healIn: 0 });
+        w.hp = w.stats.maxHp * .5;
+        const plain = w.damageMultiplier();
+        m.support(.01);
+        const [shown] = w.activeBuffs();
+        out[kind] = { stats: Object.keys(AIDS[kind].buffs).every(stat => w.buffValue(stat) === AIDS[kind].buffs[stat]), icon: !!testGame.buffIcon(w, shown.skill),
+          tip: testGame.buffTip(w, shown.key).includes(AIDS[kind].name[1]), damage: w.damageMultiplier() / plain, hp: w.hp / w.stats.maxHp };
+      }
+      Object.assign(m, { kind: own, aid: ownAid });
+      w.buffs.clear();
+      return out;
+    });
+    say("support skills", JSON.stringify(aids));
+    for (const [kind, aid] of Object.entries(aids)) assert.ok(aid.stats && aid.icon && aid.tip, kind);
+    assert.ok(aids.mage.damage > 1.14 && aids.priest.damage > 1.11);
+    assert.ok(aids.priest.hp > .57 && aids.mage.hp < .51, "only the priest heals");
+    // Leaving and resuming the run, also from a save of when it could still fall.
     const resumed = await page.evaluate(async () => {
       const run = JSON.parse(JSON.stringify(testGame.world().snapshot()));
-      run.mercenary.hp = .37;
+      Object.assign(run.mercenary, { hp: 0, down: 20, falls: 3 });
       await testGame.leave();
       await testGame.resume(run);
       for (let i = 0; !testGame.world().mercenary && i < 200; i++) await new Promise(r => setTimeout(r, 50));
       const m = testGame.world().mercenary, dialog = document.querySelector("#npc-dialog:not(.hidden)");
       if (dialog) { console.log("dialog", dialog.textContent.trim().slice(0, 200)); dialog.classList.add("hidden"); }
-      return [Math.round(m.hp / m.maxHp * 100), m.falls, m.stance, document.querySelectorAll("#merc-hud").length];
+      return [m.avatar.dead, m.avatar.view.visible, m.stance, document.querySelectorAll("#merc-hud").length];
     });
-    assert.ok(resumed[0] >= 37 && resumed[0] <= 60, `resumed with ${resumed[0]}% health`);
-    assert.deepEqual(resumed.slice(1), [1, "hunt", 1]);
+    assert.deepEqual(resumed, [false, true, "hunt", 1]);
     await page.evaluate(() => testGame.finish());
     await page.locator("#gameover:not(.hidden)").waitFor({ timeout: 15000 });
     await page.click("#btn-restart");

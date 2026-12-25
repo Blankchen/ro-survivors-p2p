@@ -1,6 +1,21 @@
 // The small part of the mercenary system the engine needs at all times: which
-// pieces mercenaries are wearing, and which monsters go for one in battle.
+// pieces mercenaries are wearing, and how the buffs they cast are shown.
 // Everything else (window, combat) is loaded when it is first needed.
+
+import { separateBuffs } from "../../../standalone-stealth.js";
+
+// What each kind casts on its employer: name, icon, seconds, and the engine's buffs.
+export const AIDS = Object.freeze({
+  warrior: { name: ["Guard Stance", "守護架式"], icon: "cr_autoguard", secs: 22, buffs: { reduction: .18 } },
+  mage: { name: ["Amplify Magic", "魔力增幅"], icon: "hw_magicpower", secs: 22, buffs: { damage: .15 } },
+  archer: { name: ["Focus", "集中"], icon: "ac_concentration", secs: 22, buffs: { crit: .12 } },
+  thief: { name: ["Swift Step", "疾風步"], icon: "mer_incagi", secs: 22, buffs: { speed: .12, flee: .12 } },
+  priest: { name: ["Blessing", "祝福"], icon: "mer_blessing", secs: 22, buffs: { blessing: .12 } },
+});
+// Slots of their own: a mercenary never replaces a stronger buff of the player, the higher one counts.
+export const aidSkill = kind => `mercenary_${kind}`;
+for (const [kind, aid] of Object.entries(AIDS)) separateBuffs(aidSkill(kind), Object.keys(aid.buffs));
+export const mercenaryAid = skill => AIDS[/^mercenary_(\w+)$/.exec(skill)?.[1]];
 
 const wornBy = character => Object.values(character?.equipped ?? {}).filter(Boolean);
 
@@ -16,15 +31,6 @@ export function addMercenaryGear(worn, characters) {
       worn.set(uid, `${hero.name}的傭兵`);
     }
   return worn;
-}
-
-// Common monsters fight whoever is nearest. Bosses always follow the player.
-export const GUARDING_REACH = 170;
-export function mercenaryTarget(game, enemy, target) {
-  const merc = game.mercenary?.decoy;
-  if (!merc || merc.dead || enemy.def.boss || target !== game.player) return null;
-  const mine = Math.hypot(merc.x - enemy.x, merc.y - enemy.y);
-  return mine < GUARDING_REACH && (game.player.dead || mine < Math.hypot(target.x - enemy.x, target.y - enemy.y)) ? merc : null;
 }
 
 // Solo expeditions and solo raids. Parties already have company, and one more fighter
