@@ -1,14 +1,15 @@
-// 升星、打洞、洗鍊。規則參考漢斯版，手續費依兩邊礦石的價差換算成五分之一。
+// 升星、打洞、洗鍊。規則參考漢斯版。升星與打洞收遠征勳章（medals.js），洗鍊收卡普拉點與礦石。
 // 和漢斯版不同：升星失敗不掉星，改成每失敗一次下次成功率 +10 個百分點，成功後歸零；裝備、卡片與寶石都不會損壞。
 // 舊存檔沒有這些欄位就當 0。
+import { SOCKET_COST } from "./medals.js";
+
 export const PITY = 10;
 export const STAR_POWER = 1.05; // 每星 ×1.05，逐星相乘，再和精煉倍率相乘
-/** 第 1～10 星：基本成功率（%）、卡普拉點、神之金屬（武器）／鋁（其他）的數量。 */
+/** 第 1～10 星：基本成功率（%）與每試一次的勳章數。 */
 export const STARS = Object.freeze([
-  ...[100, 100, 100, 100].map(rate => ({ rate, kafra: 10, ore: 2 })),
-  { rate: 90, kafra: 200, ore: 2 },
-  ...[80, 60].map(rate => ({ rate, kafra: 200, ore: 5 })),
-  ...[40, 30, 20].map(rate => ({ rate, kafra: 2300, ore: 5 })),
+  ...[100, 100, 100, 100].map(rate => ({ rate, medals: 5 })),
+  ...[90, 80, 60].map(rate => ({ rate, medals: 10 })),
+  ...[40, 30, 20].map(rate => ({ rate, medals: 20 })),
 ]);
 export const REFORGE = Object.freeze({ kafra: 2300, ore: 2 });
 export const MAX_HOLES = 6;
@@ -29,11 +30,11 @@ export function nextStar(item, def) {
   const chance = Math.min(100, step.rate + PITY * starFails(item));
   return { ...step, level: stars(item) + 1, chance, triesLeft: 1 + Math.ceil((100 - chance) / PITY) };
 }
-/** 下一個孔的費用，一定成功；孔越多越貴。 */
+/** 下一個孔的費用，一定成功；每個孔一樣貴。 */
 export function nextHole(item, def, twoHanded = false) {
   const count = item.cards.length + 1;
   if (!def || def.starter || holes(item) >= MAX_HOLES || count > socketCap(def.slot, twoHanded)) return null;
-  return { kafra: 3000 * count, ore: 5 * count, level: count, chance: 100, triesLeft: 1 };
+  return { medals: SOCKET_COST, level: count, chance: 100, triesLeft: 1 };
 }
 
 /** 升星一次並直接改 item，回傳是否成功。材料由呼叫端檢查與扣除。 */

@@ -30,7 +30,7 @@ test("sockets always open, up to the total for the slot", () => {
       assert.deepEqual(gear.cards.slice(0, from), Array(from).fill(4001));
     }
   }
-  assert.ok(nextHole(piece({ cards: [null, null] }), weapon).kafra > nextHole(piece({ cards: [] }), weapon).kafra);
+  assert.equal(nextHole(piece({ cards: [null, null] }), weapon).medals, nextHole(piece({ cards: [] }), weapon).medals);
 });
 
 test("reforging swaps only the chosen line for a type the piece does not have", () => {

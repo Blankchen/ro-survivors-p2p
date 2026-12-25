@@ -615,7 +615,7 @@ async function verifyImportantActions(base) {
   const page = await startDevice(base, {width: 1280, height: 900}, oldCharacter, true, {
     gameHook: `
       window.shopTest = {
-        ore: Ut.phracon,
+        ore: "medal",
         smith: id => WU(id, () => {}),
         async practice(id) {
           Gt.hide(); Es.ticker.stop();
@@ -653,7 +653,7 @@ async function verifyImportantActions(base) {
     const {progressStorage} = await import("./save-storage.js");
     const ore = window.shopTest.ore;
     const inventory = ["sell", "upgrade"].map(uid => ({uid, itemId:1105, tier:1, quality:0, refine:0, cards:[], affixes:[]}));
-    progressStorage.setItem(key, JSON.stringify({kafra:125, materials:{[ore]:2}, inventory}));
+    progressStorage.setItem(key, JSON.stringify({kafra:125, materials:{[ore]:4}, inventory}));
     window.saveRequests = [];
     const send = window.fetch;
     window.fetch = (input, init) => {
@@ -684,9 +684,9 @@ async function verifyImportantActions(base) {
   for (const level of [1, 2]) {
     const refined = await commit(() => page.locator("#smith-go").click());
     assert.equal(refined[stashKey].inventory.find(item => item.uid === "upgrade").refine, level);
-    assert.equal(refined[stashKey].materials[ore] ?? 0, 2 - level);
+    assert.equal(refined[stashKey].materials[ore] ?? 0, 4 - 2 * level);
   }
-  assert.equal(writes.length, before + 2, "never save the ore deduction without its refinement");
+  assert.equal(writes.length, before + 2, "never save the medal deduction without its refinement");
   await page.locator("#smith-close").click();
   // Keep a real, unsynced local change pending so a sync attempt would commit.
   const beforePractice = writes.length;
@@ -824,7 +824,7 @@ async function verifyCloudRefining(base) {
   const writes = [];
   let takenOver = false;
   const page = await startDevice(base, {width: 1100, height: 800}, oldCharacter, true, {
-    gameHook: "window.smithTest = {ore:Ut.phracon, open:id=>WU(id,()=>{})};",
+    gameHook: "window.smithTest = {ore:"medal", open:id=>WU(id,()=>{})};",
     rpc(name, args) {
       if (name === "ro_cloud_claim") return {lease_id:lease, head:row && {revision:row.revision, updated_at:row.updated_at}};
       assert.equal(name, "ro_cloud_commit");
@@ -842,7 +842,7 @@ async function verifyCloudRefining(base) {
     const {progressStorage} = await import("./save-storage.js");
     const ore = window.smithTest.ore;
     const inventory = ["batch","handoff"].map(uid => ({uid, itemId:1105, tier:1, quality:0, refine:0, cards:[], affixes:[]}));
-    progressStorage.setItem(key, JSON.stringify({materials:{[ore]:10}, inventory}));
+    progressStorage.setItem(key, JSON.stringify({materials:{[ore]:20}, inventory}));
     progressStorage.setItem(stashKey, JSON.stringify({materials:{[ore]:22}, inventory}));
     return ore;
   }, {key, stashKey});
@@ -866,8 +866,8 @@ async function verifyCloudRefining(base) {
   await auto.click();
   await confirm.click();
   await saved;
-  assert.equal(writes.at(-1).materials[ore], 6);
-  for (const stash of writes) assert.equal(stash.materials[ore] + level(stash, "batch"), 10);
+  assert.equal(writes.at(-1).materials[ore], 12);
+  for (const stash of writes) assert.equal(stash.materials[ore] + 2 * level(stash, "batch"), 20);
   const guest = await page.evaluate(async k => JSON.parse((await import("./save-storage.js")).progressStorage.getItem(k)), stashKey);
   assert.equal(guest.materials[ore], 22);
   assert.equal(level(guest, "batch"), 0);
@@ -878,7 +878,7 @@ async function verifyCloudRefining(base) {
   await page.locator("#cloud-device[open]").waitFor({timeout:5000});
   await page.waitForTimeout(450);
   assert.equal(level(await local(), "handoff"), 1);
-  assert.equal((await local()).materials[ore], 5);
+  assert.equal((await local()).materials[ore], 10);
   assert.equal(level(writes.at(-1), "handoff"), 0);
   await page.context().close();
 }

@@ -9,11 +9,11 @@ const hook = `;window.refineTest = {
     const id = "refine";
     sd([{...OI("swordsman"), id, name:"Refiner", job:"swordsman", starterGiven:true, slot:0, look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:II(), createdAt:Date.now()}]);
     Yo({...Pt(), inventory:[{...Lh(1105,1), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, affixes:[], cards:[4115,null], jewels:["r.bash.0"]},
-      {...Lh(2303,1), uid:"coat", quality:3, tier:4, ilvl:40, refine:4, affixes:[], cards:[]}], cards:{}, materials:{[Ut.oridecon]:30,[Ut.emveretarcon]:3}});
+      {...Lh(2303,1), uid:"coat", quality:3, tier:4, ilvl:40, refine:4, affixes:[], cards:[]}], cards:{}, materials:{[Ut.oridecon]:30, medal:300}});
   },
   smith: () => WU("refine", () => {}),
   sword: () => Pt().inventory.find(i => i.uid === "sword"),
-  ore: () => Pt().materials[Ut.oridecon] ?? 0,
+  medals: () => Pt().materials.medal ?? 0,
 };`;
 const lab = await openLab();
 try {
@@ -23,7 +23,7 @@ try {
   await load();
   await page.evaluate(() => { document.getElementById("splash").classList.add("hidden"); window.refineTest.seed(); window.refineTest.smith(); });
   const go = page.locator("#smith-go"), pity = page.locator("#smith-detail .ref-pity"), rate = page.locator("#smith-detail .pct");
-  const state = () => page.evaluate(() => ({ item: window.refineTest.sword(), ore: window.refineTest.ore() }));
+  const state = () => page.evaluate(() => ({ item: window.refineTest.sword(), medals: window.refineTest.medals() }));
   const worst = () => go.evaluate(b => { const native = Math.random; try { Math.random = () => .999999; b.click(); } finally { Math.random = native; } });
   await page.locator('#smith-list [data-uid="sword"]').click();
   const start = await state();
@@ -33,7 +33,7 @@ try {
   assert.equal(await rate.innerText(), "60%");
   assert.match(await pity.innerText(), /成功率 60% \(40% \+ 20%\)，最多再 5 次必定成功/);
   assert.match(await page.locator("#smith-detail .ref-result").innerText(), /\+8 精煉失敗.*沒有損壞。下次成功率 60%/);
-  assert.deepEqual(await state(), { item: { ...start.item, refineFails: 2 }, ore: start.ore - 2 });
+  assert.deepEqual(await state(), { item: { ...start.item, refineFails: 2 }, medals: start.medals - 20 });
   await lab.shot(page, "refine-desktop");
   await page.setViewportSize(PHONE);
   await go.scrollIntoViewIfNeeded();
@@ -70,18 +70,18 @@ try {
   await worst();
   const done = await state();
   const { refineFails, ...rest } = start.item;
-  assert.deepEqual(done, { item: { ...rest, refine: 8 }, ore: start.ore - 7 }, "第 7 次必成，累積歸零，其餘不變");
+  assert.deepEqual(done, { item: { ...rest, refine: 8 }, medals: start.medals - 70 }, "第 7 次必成，累積歸零，其餘不變");
   assert.equal(await rate.innerText(), "30%");
 
   // 連續衝裝：失敗也會繼續，直到目標；確認視窗寫平均與最多消耗。
   await page.locator("#smith-target").selectOption("10");
   await page.locator("#smith-auto").click();
-  assert.match(await page.locator("#npc-text").innerText(), /平均／最多消耗 .*× 5\.4／17/);
+  assert.match(await page.locator("#npc-text").innerText(), /平均／最多消耗 .*× 54／170/);
   await page.waitForTimeout(400);
   await lab.shot(page, "refine-confirm");
   await page.locator("#npc-options button.primary").click();
   await page.waitForFunction(() => window.refineTest.sword().refine === 10, null, { timeout: 15000 });
-  assert.ok((await state()).ore >= start.ore - 7 - 17);
+  assert.ok((await state()).medals >= start.medals - 70 - 170);
   assert.equal(await page.locator("#smith .ref-warn").count(), 0);
   assert.deepEqual(lab.errors, []);
   console.log("content refine browser: ok");

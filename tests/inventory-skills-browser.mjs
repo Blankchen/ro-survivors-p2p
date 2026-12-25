@@ -59,7 +59,7 @@ window.skillServices = {
     ];
     sd([{...OI("swordsman"), id, name:"測試劍士", job:"swordsman", starterGiven:true, slot:0,
       look:{gender:"m",hair:1,hairColor:0,cloth:0},record:II(),createdAt:Date.now(),equipped:{weapon:"worn"}}]);
-    Yo({...Pt(),inventory,cards:{4115:2},materials:{[Ut.phracon]:3,[Ut.emveretarcon]:1}});
+    Yo({...Pt(),inventory,cards:{4115:2},materials:{medal:9}});
   },
   shop:()=>KU(()=>{},"skill-services"),
   smith:()=>WU("skill-services",()=>{}),
@@ -76,12 +76,13 @@ window.skillServices = {
       piece("break",1105,{refine:4,jewels:["r.bash.0"],cards:[4115]}),
       piece("max",1105,{refine:10}),
     ];
-    Yo({...Pt(),inventory,cards:{},materials:{[Ut.phracon]:7,[Ut.emveretarcon]:2}});
+    Yo({...Pt(),inventory,cards:{},materials:{medal:19}});
   },
+  pay(medal) { Yo({...Pt(),materials:{medal}}); },
   batchSave() {
     const {inventory,cards,materials} = Pt();
     return {broken:inventory.find(it=>it.uid==="break"),levels:Object.fromEntries(inventory.map(it=>[it.uid,it.refine])),
-      ore:materials[Ut.phracon]??0, next:materials[Ut.emveretarcon]??0, cards};
+      medals:materials.medal??0, cards};
   },
 };`;
 const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], {cwd: repo});
@@ -376,7 +377,7 @@ try {
     await select("worn");
     await target.selectOption("10");
     await auto.click();
-    assert.match(await page.locator("#npc-text").innerText(),/× 7[.]5／24/);
+    assert.match(await page.locator("#npc-text").innerText(),/× 102／298/);
     assert.equal(await page.locator("#npc-text .ref-warn").count(),0);
     await page.screenshot({path:fileURLToPath(new URL("smith-confirm-risk.png",results)),animations:"disabled"});
     await page.locator("#npc-options button:first-of-type").click();
@@ -389,15 +390,17 @@ try {
     await smith.locator('[data-uid="coat"] b').first().filter({hasText:/^\+4 /}).waitFor();
     assert.equal(await target.inputValue(),"5","after the safe levels the default is one level at a time");
     assert.ok(await auto.isEnabled());
-    assert.equal((await snapshot()).ore,1);
+    assert.equal((await snapshot()).medals,7);
+    await page.evaluate(()=>window.skillServices.pay(2));
     await select("worn");
     await auto.click();
     await confirm.click();
-    await smith.locator(".ref-result").filter({hasText:/礦石不足/}).waitFor();
+    await smith.locator(".ref-result").filter({hasText:/勳章不足/}).waitFor();
     assert.equal((await snapshot()).levels.worn,1);
-    assert.equal((await snapshot()).ore,0);
+    assert.equal((await snapshot()).medals,0);
     await select("max");
     assert.ok(await auto.isDisabled() && await target.isDisabled());
+    await page.evaluate(()=>window.skillServices.pay(10));
     await select("break");
     assert.equal(await target.inputValue(),"5");
     await target.selectOption("7");
@@ -413,7 +416,7 @@ try {
     assert.deepEqual([broken.levels.break,broken.broken.refineFails],[4,1]);
     assert.deepEqual([broken.broken.jewels,broken.broken.cards.filter(Boolean)],[["r.bash.0"],[4115]]);
     assert.deepEqual(broken.cards,{});
-    assert.equal(broken.next,1);
+    assert.equal(broken.medals,5);
     assert.ok(await auto.isEnabled(),"a failure leaves the piece ready for another try");
     assert.equal(errors.length,0);
     console.log("Inventory skill checks passed", {mine,largePages:total});
