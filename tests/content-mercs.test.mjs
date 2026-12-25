@@ -104,6 +104,9 @@ test("solo expeditions only", () => {
   assert.equal(mercenaryAllowed(solo), true);
   for (const change of [{ standalone: false }, { coop: {} }, { replay: {} }, { endless: {} }, { stage: { story: "x" } }, { stage: { arena: {} } }, { stage: { noMercenary: true } }])
     assert.equal(mercenaryAllowed({ ...solo, ...change }), false);
+  // Everybody passes through the castle; other story maps stay without company.
+  assert.equal(mercenaryAllowed({ ...solo, stage: { story: {} }, stageId: "prt_castle" }), true);
+  assert.equal(mercenaryAllowed({ ...solo, stage: { story: {} }, stageId: "sunken_story" }), false);
 });
 
 const { MERGE, createMerge, mergeCrowd } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/mercs/merge.js");

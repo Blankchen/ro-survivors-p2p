@@ -27,10 +27,11 @@ export function mercenaryTarget(game, enemy, target) {
   return mine < GUARDING_REACH && (game.player.dead || mine < Math.hypot(target.x - enemy.x, target.y - enemy.y)) ? merc : null;
 }
 
-// Solo expeditions only. Parties already have company, and one more fighter per
-// player would have to be simulated by the host and sent to everybody.
-export function mercenaryAllowed({ standalone, coop, replay, endless, stage }) {
-  return !!standalone && !coop && !replay && !endless && !stage?.story && !stage?.arena && !stage?.noMercenary;
+// Solo expeditions and solo raids. Parties already have company, and one more fighter
+// per player would have to be simulated by the host and sent to everybody. The castle is
+// a story map that everybody passes through like any other stage, so it counts as one.
+export function mercenaryAllowed({ standalone, coop, replay, endless, stage, stageId }) {
+  return !!standalone && !coop && !replay && !endless && (!stage?.story || stageId === "prt_castle") && !stage?.arena && !stage?.noMercenary;
 }
 
 let failures = 0;

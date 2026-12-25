@@ -72,7 +72,7 @@ export function openCaptain(heroId, kit, onClose = () => {}) {
     hero.mercenary = next;
     choosing = false;
     return merc ? T(["已更換傭兵，穿不了的裝備留在背包。", "Changed. Gear it can't use stays in your bag."])
-      : T(["雇用完成！下次單人遠征會和你同行。", "Hired! It joins your next solo expedition."]);
+      : T(["雇用完成！它會跟著你，單人遠征和討伐都會同行。", "Hired! It follows you and joins solo expeditions and raids."]);
   });
   const lend = uid => change((hero, merc) => {
     const item = hero.inventory.find(entry => entry.uid === uid), person = mercenaryLook(hero, kit, merc);
@@ -163,8 +163,8 @@ export function openCaptain(heroId, kit, onClose = () => {}) {
     if (!hero) return close();
     const merc = mercenaryOf(hero), scroll = body.querySelector(".merc-list")?.scrollTop ?? 0;
     const intro = element("p", "merc-intro", T([
-      `傭兵會陪你單人遠征，自己找怪物打，等級跟你一樣。組隊、無盡之塔和劇情關卡不帶傭兵。倒下 ${REVIVE_SECONDS} 秒後歸隊，每場最多 ${REVIVES} 次；回廣場就恢復，不收費。`,
-      `A mercenary joins solo expeditions and fights on its own at your level. Not in parties, the Endless Tower or stories. It returns ${REVIVE_SECONDS} s after falling, up to ${REVIVES} times per run.`]));
+      `傭兵會在廣場跟著你，也會陪你單人遠征和單人討伐，自己找怪物打，等級跟你一樣。組隊、無限塔、塔防和 Ms008 的挑戰不帶傭兵。倒下 ${REVIVE_SECONDS} 秒後歸隊，每場最多 ${REVIVES} 次；回廣場就恢復，不收費。`,
+      `A mercenary follows you in the plaza, joins solo expeditions and solo raids, and fights on its own at your level. Not in parties, the Endless Tower, tower defense or Ms008's challenge. It returns ${REVIVE_SECONDS} s after falling, up to ${REVIVES} times per run.`]));
     const purse = element("p", "merc-purse", T([`卡普拉點數：${kit.points()}`, `Kafra Points: ${kit.points()}`]));
     body.replaceChildren(intro, purse, note, !merc || choosing ? kinds(hero, merc) : details(hero, merc));
     actions.replaceChildren(...merc ? [button(choosing ? T(["返回", "Back"]) : T([`更換職業（${SWAP_COST} 點）`, `Change kind (${SWAP_COST})`]), () => { choosing = !choosing; say(""); render(); })] : [],

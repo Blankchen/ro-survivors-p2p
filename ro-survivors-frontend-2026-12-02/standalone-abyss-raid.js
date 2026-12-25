@@ -179,6 +179,7 @@ export function abyssBattle(Game, effects) {
       player.x = (start[0] + .5 + Math.cos(turn) * gap) * cell;
       player.y = (start[1] + .5 + Math.sin(turn) * gap) * cell;
       if (this.pet) [this.pet.x, this.pet.y] = [player.x, player.y];
+      this.mercenary?.arrive();
       this.walk?.updateFlow(player.x, player.y);
       // Whatever is still on its way to the hero comes along.
       for (const item of this.pickups) if (!item.dead) [item.x, item.y] = [player.x + 40, player.y];

@@ -1,6 +1,7 @@
 // Hire a mercenary in the plaza, lend it gear, take it on a solo expedition, compare
 // both stances, resume, finish, export and import; then a party of two goes without it.
-//   node tests/content-mercs-browser.mjs [solo|party|balance]
+// `places` checks where it shows up: plaza, south gate, castle and solo raids.
+//   node tests/content-mercs-browser.mjs [solo|places|party|balance]
 import { strict as assert } from "node:assert";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -46,6 +47,8 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
   if(g.state==="levelup"){if(g.hand?.level?.length)g.choose(dE(g,g.hand.level));else g.state="playing";if(g.state==="levelup"&&!g.pendingLevelUps)g.state="playing";}
   else if(g.state!=="playing"&&g.state!=="over")g.state="playing";
   if(g.needsSkillDeity?.()){const s=g.skillDeitySkills?.()[0];if(s)g.chooseSkillDeity(s);}},
+ darkLord:DARK_LORD_RAID,companion:()=>{const p=ce,c=p?.companion;return c&&{kind:c.kind,side:Math.abs(c.avatar.x-p.player.x),gap:Math.hypot(c.avatar.x-p.player.x,c.avatar.y-p.player.y),labels:document.querySelectorAll('.merc-name').length}},
+ go:stage=>{Ws();return Zi(st('mod-test'),undefined,{...An},stage)},southGate:()=>enterStandaloneSouthGate('mod-test',()=>{}),
  stages:()=>We.filter(s=>!s.season).map(s=>[s.id,s.tier]),
  // A character of one job with fitting gear and a mercenary with gear of the same level.
  async trial({stage,job,level,ilvl,kind,bare,merge,above}){
@@ -252,6 +255,70 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     await fresh.shot("8-phone-battle");
     say("the exported save brings the mercenary and its gear to another browser");
     await Promise.all(browsers.splice(0).map(b => b.close()));
+  }
+
+  if (!only || only === "places") {
+    const page = await person("Carol");
+    await page.evaluate(() => testGame.enter("Carol", 99, { job: "assassin", jobLevel: 50 }));
+    await page.waitForFunction(() => testGame.plaza()?.npcs.some(n => n.id === "mercenary"));
+    assert.ok(!await page.evaluate(() => testGame.companion()), "nobody follows before hiring");
+    await page.evaluate(() => testGame.open());
+    await page.click('.merc-kind[data-kind="warrior"] button');
+    await page.waitForFunction(() => testGame.companion()?.kind === "warrior");
+    await page.click('.merc-slot[data-slot="weapon"]');
+    await page.click('.merc-item[data-uid="m-sword"]');
+    await page.click('.merc-choice [data-value="false"]');
+    await page.waitForFunction(() => !testGame.companion());
+    await page.click('.merc-choice [data-value="true"]');
+    await page.waitForFunction(() => testGame.companion());
+    await page.click(".merc-close");
+    // It walks after the player and never leaves a second one behind.
+    await page.keyboard.down("ArrowDown");
+    await page.waitForTimeout(2500);
+    await page.keyboard.up("ArrowDown");
+    await page.waitForFunction(() => testGame.companion().gap < 90);
+    assert.ok((await page.evaluate(() => testGame.companion())).side > 35, "beside the player, not behind");
+    assert.equal((await page.evaluate(() => testGame.companion())).labels, 1);
+    await page.waitForTimeout(500);
+    await page.shot("6-plaza");
+    await page.evaluate(() => testGame.southGate());
+    await page.waitForFunction(() => testGame.companion(), null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
+    await page.shot("7-south-gate");
+    say("follows in the plaza and at the south gate; resting hides it");
+    for (const name of ["prt_castle", "abyss_03", "dark_lord"]) {
+      const stage = name === "dark_lord" ? await page.evaluate(() => testGame.darkLord) : name;
+      await page.evaluate(stage => testGame.go(stage), stage);
+      await page.waitForFunction(() => testGame.world()?.mercenary, null, { timeout: 60000 });
+      // The trial starts once ten cards are picked.
+      if (name === "dark_lord") await page.waitForFunction(() => {
+        const w = testGame.world();
+        w.god = true;
+        if (w.state === "levelup" && !w.autoPick) document.querySelector("#pk-bar button:last-child")?.click();
+        return w.state === "playing" && w.time > 0;
+      }, null, { polling: 100 });
+      const fight = await simulate(page, 40);
+      assert.ok(fight.time > 30, `${name}: ${fight.state} at ${fight.time} s`);
+      assert.ok(await page.evaluate(() => { const { mercenary: { avatar }, player } = testGame.world(); return Math.hypot(avatar.x - player.x, avatar.y - player.y) < 1100; }), name);
+      if (name === "abyss_03") {
+        const moved = await page.evaluate(() => {
+          const w = testGame.world(), from = [w.player.x, w.player.y];
+          Object.assign(w.raid.state, { floor: 1, floorAt: w.raid.state.time, moveAt: 0 });
+          w.raid.enterFloor();
+          const { avatar } = w.mercenary;
+          return { floor: w.raid.floor, player: Math.hypot(w.player.x - from[0], w.player.y - from[1]), gap: Math.hypot(avatar.x - w.player.x, avatar.y - w.player.y) };
+        });
+        assert.ok(moved.floor === 1 && moved.player > 500 && moved.gap < 150, `it comes along to the next floor: ${JSON.stringify(moved)}`);
+      }
+      say(name, `damage ${Math.round(fight.merc)} vs ${Math.round(fight.player)}, ${fight.state} at ${fight.time | 0} s`);
+      await page.waitForTimeout(500);
+      await page.shot(`8-${name}`);
+      await page.evaluate(() => testGame.leave());
+      await page.waitForFunction(() => testGame.companion());
+    }
+    await page.evaluate(() => testGame.go("mvp_arena"));
+    await page.getByText("這個關卡不能帶傭兵。").first().waitFor();
+    say("fights in the castle and solo raids, and says so where it can't");
   }
 
   if (!only || only === "party") {

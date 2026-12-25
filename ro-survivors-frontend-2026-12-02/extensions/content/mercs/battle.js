@@ -89,6 +89,8 @@ class Mercenary {
     this.path = null;
     this.stuck = 0;
   }
+  // The player was moved to another part of the map.
+  arrive() { this.target = null; this.place(...this.beside()); }
   clear(x, y) { return !this.game.walk || this.game.walk.lineClear(this.avatar.x, this.avatar.y, x, y); }
   // One step towards a point, around walls. Returns the direction walked.
   walkTo(x, y, dt, hurry) {
