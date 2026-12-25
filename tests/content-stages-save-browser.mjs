@@ -89,7 +89,9 @@ try {
   await page.click("#npc-options .primary");
   await page.locator("#npc-text").filter({ hasText: "存檔已匯入" }).waitFor();
   const back = await page.evaluate(() => lab.st("old0"));
-  assert.deepEqual([back.mvpsDefeated, back.stagesCleared], [["zealotus", "c2_glast_dark_lord", "lord_of_the_dead"], ["c2_glast", "c2_nif"]]);
+  // 過關紀錄由全部角色共用，所以會多出其他角色打過的頭目。
+  for (const mvp of ["zealotus", "c2_glast_dark_lord", "lord_of_the_dead"]) assert.ok(back.mvpsDefeated.includes(mvp), mvp);
+  assert.deepEqual(back.stagesCleared, ["c2_glast", "c2_nif"]);
   assert.deepEqual(errors, []);
   console.log("ok  匯出匯入保留新關卡進度");
 } finally { await now.close(); }

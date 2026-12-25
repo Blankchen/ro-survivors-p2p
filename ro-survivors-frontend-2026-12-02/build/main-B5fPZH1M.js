@@ -12,7 +12,7 @@ import { contentTables } from "./soul_linker-JI7_ZzFw.js";
 import { itemData, installItems, installItemArt, linkMonsterDrops, contentItems, rollExtraGear, rollExtraCards } from "../extensions/content/items/index.js";
 import { createItemsWikiSection } from "../extensions/content/items/wiki.js";
 import { thirdJobs } from "../extensions/content/jobs/index.js";
-import { progress, canChangeJob, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
+import { progress, canChangeJob, shareClears, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
 import { planEquipment, planChanges, applyPlan } from "../extensions/content/auto-equip.js";
 import { swing, afterGrace, waitsTurn, tookTurn, damageEase } from "../extensions/content/fairness.js";
 import { thirdJobFx } from "./soul_linker-JI7_ZzFw.js";
@@ -686,7 +686,8 @@ function js(){
   migrateShieldVisibility(characters);
   const e = characters.map(BI), t = new Set(a.inventory.map(n => n.uid));
   for (const hero of e) if (hero.mvpsDefeated) hero.mvpsDefeated = hallClearIds(hero.mvpsDefeated);
-  let s = VI(e);
+  const shared = shareClears(e);
+  let s = VI(e) || shared;
   for(const n of e){if(n.inventory=a.inventory,n.cards=a.cards,Jm.set(n,Qr()),!n.starterGiven){rC(n);for(const r of n.inventory)t.add(r.uid);s=!0}const o=Object.keys(pt).find(r=>{var l;return pt[r].jobWeapon&&((l=n.stagesCleared)==null?void 0:l.includes(r))});for(const r of o?NI(n,o):[])n.inventory.push({...Lh(r.id,ig(r.id,r.quality)),quality:r.quality,affixes:r.affixes,ilvl:r.ilvl,tier:r.tier,isNew:!0}),s=!0;for(const[r,l]of Object.entries(n.equipped))l&&!t.has(l)&&(delete n.equipped[r],s=!0);if(equipSoulLinkerRod(n))s=!0;const i=n.inventory.find(r=>r.uid===n.equipped.weapon);n.equipped.shield&&Vo(i&&Ae[i.itemId])&&(delete n.equipped.shield,s=!0)}return WI(a.inventory,e)&&(s=!0),XI(a)&&(s=!0),s&&(Yo(a),sd(e)),e}function uC(a){for(let e=0;e<bg;e++)if(!(a&1<<e))return e;return-1}function VI(a){let e=0,t=!1;for(const o of a){const i=1<<o.slot;e&i&&(t=!0),e|=i}if(!t)return!1;let s=!1,n=0;for(const o of[...a].sort((i,r)=>(i.createdAt??0)-(r.createdAt??0))){if(n&1<<o.slot){const i=uC(e);if(i<0)continue;o.slot=i,e|=1<<i,s=!0}n|=1<<o.slot}return s}function WI(a,e){let t=!1;for(const s of a){const n=Ae[s.itemId];if(!n||n.starter||s.tier&&BL(s.affixes))continue;const o=En(s),i=e.find(r=>Object.values(r.equipped).includes(s.uid))??e[0];s.tier=o,s.affixes=Sh(s.quality??0,o,s.itemId,i==null?void 0:i.job),t=!0}return t}function XI(a){let e=!1;for(const t of a.inventory){const s=ig(t.itemId,t.quality??0)+enhance.holes(t);if(t.cards.length===s)continue;const n=t.cards.filter(o=>!!o);for(const o of n.splice(s))a.cards[o]=(a.cards[o]??0)+1;t.cards=Array.from({length:s},(o,i)=>n[i]??null),e=!0}return e}function st(a){return js().find(e=>e.id===a)}function sd(a){jw(xa(Cw),a.map(({inventory:e,cards:t,...s})=>s))}function YI(a){const e=Jm.get(a);if(e===void 0||e===Qr())return;const t=Pt();a.inventory=t.inventory,a.cards=t.cards,Jm.set(a,Qr())}function io(a,earnedJewels,earnedBalls){
   saveCharacterWithStash(a, undefined, earnedJewels, earnedBalls);
 }
