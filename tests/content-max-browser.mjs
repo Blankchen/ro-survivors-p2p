@@ -53,14 +53,15 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await open({ advancedJob: "lord_knight", jobLevel: 100, stagesCleared: ["prt_castle", "glast_heim", "geffen_dungeon"] });
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
-    await page.locator(".third-head").waitFor();
-    assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
+    await page.locator(".asc-core").waitFor();
+    assert.match(await page.innerText(".asc-core"), /盧恩騎士/);
+    assert.equal((await hero()).thirdJob.level, 1);
     const grown = await page.evaluate(id => jobsLab.settle(id, { charExp: { base: 0, job: 60000 } }), id);
     assert.ok(grown.thirdJob.level > 1 && grown.thirdJob.level < 70 && grown.jobLevel === 100, JSON.stringify(grown.thirdJob));
     await open({});
-    await page.click(".third-auto");
-    const spent = await page.evaluate(id => { const s = jobsLab.jobs.thirdState(jobsLab.all().find(c => c.id === id)); return [s.spent, s.level, s.exp]; }, id);
-    assert.deepEqual(spent, [grown.thirdJob.level, grown.thirdJob.level, grown.thirdJob.exp], "the suggested build spends only earned points");
+    const points = await page.evaluate(async id => { const chart = await import(new URL("extensions/content/star/chart.js", document.baseURI)), c = jobsLab.all().find(c => c.id === id), s = chart.starState(c), a = chart.ascendancy(c); return [s.points.fromLevel, s.points.total - s.points.fromLevel - s.points.fromBoss, s.left, a.total, a.left]; }, id);
+    assert.ok(points[0] > 20 && points[0] < 45, JSON.stringify(points));
+    assert.deepEqual(points.slice(1), [0, 0, Math.floor(8 * grown.thirdJob.level / 70), 0], "點數照等級給，推薦路線只花拿到的點數");
     await lab.shot(page, `level-${size}-3-third`);
     // 推薦屬性只用目前等級的點數。
     await page.locator('[data-tab="stats"]').first().click().catch(() => {});

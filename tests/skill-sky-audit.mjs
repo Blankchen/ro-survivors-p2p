@@ -1,4 +1,4 @@
-// 外職技能稽核：騎士與法師各自點亮全部職業的每一招，實際放一次；不能出錯，攻擊技能要打得出傷害。用法：node tests/skill-sky-audit.mjs [knight 三轉 id]
+// 天賦樹技能稽核：各自點亮全部職業的每一招，實際放一次；不能出錯，攻擊技能要打得出傷害。用法：node tests/skill-sky-audit.mjs [knight 三轉 id]
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const job = process.argv[2] ?? "rune_knight", part = Number(process.argv[3] ?? 0), of = Number(process.argv[4] ?? 1);
@@ -6,10 +6,10 @@ const lab = await openLab();
 try {
   const page = await lab.person("sky");
   const result = await page.evaluate(async ({ job, part, of }) => {
-    const L = jobsLab, c = L.hero(job, { third: 0 }), all = L.sky().flatMap(row => row.skills.map(id => ({ id, tier: row.tier, line: row.line }))), out = { total: all.length, bad: [], none: [], hits: {} };
+    const C = await import(new URL("extensions/content/star/chart.js", document.baseURI)), L = jobsLab, c = L.hero(job, { third: 0 }), all = L.sky().flatMap(row => row.skills.map(id => ({ id, tier: row.tier, line: row.line }))), out = { total: all.length, bad: [], none: [], hits: {} };
     const game = await L.battle(c, 6);
     for (const { id } of all.filter((_, i) => i % of === part)) {
-      c.starChart = { v: 1, skills: [id] };
+      c.skillTree = { v: 1, nodes: [], asc: [0, 0, 0] }; if (C.nodeOf(id)) C.take(c, id);
       try {
         const load = L.loadout(c);
         if (!load.learned.includes(id) && !L.native(c).includes(id)) out.bad.push(`${id}: not granted`);

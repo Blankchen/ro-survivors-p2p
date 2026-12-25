@@ -10,8 +10,8 @@ export const FALCON_BEHIND = Object.freeze([5, 6, 7]);
 // beside the Hunter's head (see SHOULDER in scripts/build_falcon_assets.py).
 export const FALCON_LIFT = 82;
 
-export function hasFalcon(character) {
-  return FALCON_JOBS.includes(character?.job) && (character?.talents?.[FALCON_TALENT] ?? 0) > 0;
+export function hasFalcon(character, talents) {
+  return FALCON_JOBS.includes(character?.job) && ((talents ?? character?.talents)?.[FALCON_TALENT] ?? 0) > 0;
 }
 
 export function falconRole(dir) {

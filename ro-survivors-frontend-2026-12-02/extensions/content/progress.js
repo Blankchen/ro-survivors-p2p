@@ -4,6 +4,8 @@ export const progress = {
   skipStory: true,
   /** 測試期間：全部關卡開放，轉職不看等級。正式玩時改成 false，就恢復「打完前一關」與職業等級條件。 */
   openAll: true,
+  /** 大天賦樹與昇華。改成 false 會回到各職業分開的天賦頁（舊配點都還在存檔裡）。 */
+  skillTree: true,
 };
 /** 不測試時，二轉、覺醒與進階二轉需要的職業等級。 */
 export const CHANGE_JOB_LEVEL = 50;

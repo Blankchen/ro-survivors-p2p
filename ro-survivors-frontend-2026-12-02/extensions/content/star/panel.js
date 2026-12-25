@@ -1,60 +1,50 @@
-// 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
-import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setStart, picksStart, plans, applyPlan } from "./chart.js";
-import { allowed, light, unlight } from "./sky.js";
-import { nodeIcon, regionIcon, regionScene } from "./art.js";
-import { describeStar, starName, mainSkill, COMPANIONS } from "./effects.js";
+// 天賦頁籤：大天賦樹（拖曳、縮放、搜尋）與三轉職業的昇華。手機優先，點節點先看說明與要花幾點，再按按鈕確定。
+import { LINES, KEYSTONE_LIMIT, SOCKET_LIMIT, ASCEND_POINTS, ARM_STEPS, graph, nodeOf, lineOf, starState, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setPath, setStart, picksStart, plans, applyPlan, ascendancy, armStep, setArm, passiveRank, ascendRank, isInfusion } from "./chart.js";
+import { carry, leave, starSkills } from "./sky.js";
+import { nodeIcon } from "./art.js";
+import { describeStar, starName, mainSkill, LIT_BONUS } from "./effects.js";
 
-export const STAR_TAB = "@star";
-const HEIGHT = 496;
+export const STAR_TAB = "@star", ASCEND_TAB = "@third";
 const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const plain = html => String(html ?? "").replace(/<[^>]+>/g, "");
+const SIZE = { small: 13, skill: 34, big: 29, socket: 23, keystone: 38, start: 56 };
+const MIN = .085, MAX = 1.5, EDGE = 1950;
 
 export function createPanel(ui) {
-  const { text } = ui, name = row => text(row.en, row.zh), regionOf = id => REGIONS.find(r => r.id === id);
-  const view = { mode: "sky", line: null, job: null, skill: null, hero: null, region: null, node: null, open: null, undo: null };
+  const { text } = ui, name = row => text(row.en, row.zh), skillName = id => ui.skills[id]?.name ?? id;
+  const view = { hero: null, x: 0, y: 0, zoom: 0, node: null, find: "", open: null, undo: null, full: false, arm: null };
+  const pictures = new Map();
+  let paint = () => {};
+  function picture(icon) {
+    if (!icon) return null;
+    if (!pictures.has(icon)) { const img = new Image(); img.onload = () => paint(); img.src = ui.icon(icon) ?? ""; pictures.set(icon, img); }
+    const img = pictures.get(icon);
+    return img.complete && img.naturalWidth ? img : null;
+  }
 
   function tabs(hero, active, html) {
     const state = starState(hero);
     if (!state) return html;
-    const on = active === STAR_TAB, own = on ? html.replaceAll("tree-job active", "tree-job") : html;
-    const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b></button>`;
-    return own ? own.replace(/<\/div>\s*$/, `${button}</div>`) : `<div class="tree-jobs"><button class="ro-btn small tree-job${on ? "" : " active"}" data-job="${hero.job}">${ui.jobName(hero)}</button>${button}</div>`;
+    const asc = ascendancy(hero), button = (tab, on, body, cls) => `<button class="ro-btn small tree-job ${cls}${on ? " active" : ""}" data-job="${tab}">${body}</button>`;
+    return `<div class="tree-jobs">${button(STAR_TAB, active !== ASCEND_TAB, `✦ ${text("Talent tree", "天賦樹")} <b>${state.spent}/${state.points.total}</b>`, "star-tab")}${button(ASCEND_TAB, active === ASCEND_TAB,
+      `${text("Ascendancy", "昇華")} ${asc ? `<b>${asc.total - asc.left}/${asc.total}</b>` : `<span class="tree-lock">🔒</span>`}`, "third-tab")}</div>`;
   }
 
-  const skillName = id => ui.skills[id]?.name ?? id;
-  function currentMain(hero, pool) { const id = mainSkill(hero); return pool.includes(id) ? id : null; }
-
-  function mainRow(hero, pool) {
-    const id = currentMain(hero, pool), saved = Array.isArray(hero.runSkills) ? hero.runSkills : [];
-    const missing = id && saved.length && !saved.includes(id);
-    return `<section class="star-main"><div class="star-main-now">${id ? `<img src="${ui.icon(ui.skills[id].icon)}" alt="">` : ""}<span><small>${text("Main skill", "主修技能")}</small><b>${id ? escape(skillName(id)) : text("Not chosen", "還沒選")}</b></span>
-      <button class="ro-btn small" data-open="main">${view.open === "main" ? text("Close", "收起") : text("Choose", "更換")}</button></div>
-      ${missing ? `<p class="req">${text("This skill is not in your starting skills.", "這招不在你的開場技能裡，記得帶上才會生效。")}</p>` : ""}
-      ${view.open === "main" ? `<div class="star-skills">${pool.map(key => `<button data-main="${key}" class="${key === id ? "on" : ""}"><img src="${ui.icon(ui.skills[key].icon)}" alt=""><span>${escape(skillName(key))}${COMPANIONS.has(key) ? `<small>${text("companion", "夥伴")}</small>` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
+  // ───── 說明 ─────
+  const nodeName = node => node.type === "skill" ? skillName(node.skill) : node.talents ? node.talents.map(id => ui.talent(id)?.name).join("＋") : starName(node, text);
+  const needs = talent => talent.needsShield ? text("needs a shield", "要裝盾牌") : talent.weapons ? text("needs its weapon type", "要裝對應武器") : "";
+  /** 技能點亮後的兩種精通各給什麼。 */
+  function sides(id) {
+    const own = graph().mastery[id], late = ui.lateSkill(id);
+    return ["a", "b"].map(side => {
+      const list = own?.[side].length ? own[side].map(t => plain(ui.talent(t).desc(ui.talent(t).maxRank))) : late.filter(n => n.path[2] === side).map(n => plain(ui.thirdText(n, n.maxRank)));
+      return { side, list, title: (own?.[side].length && ui.pathName(id, side)) || late.find(n => n.path[2] === side && n.key.endsWith("f"))?.zh };
+    }).filter(row => row.list.length);
   }
-
-  function planRow(hero) {
-    return `<div class="star-plans">${plans(hero).map(plan => {
-      const node = NODES.get(plan.id);
-      return `<button class="ro-btn" data-plan="${plan.id}"><img src="${ui.icon(nodeIcon(node))}" alt=""><span><b>${escape(name(node))}</b><small>${escape(describeStar(node, null, text).lines[0])}</small></span></button>`;
-    }).join("")}</div>`;
-  }
-
-  function board(state, region) {
-    const nodes = regionNodes(region.id), at = new Map(nodes.map(n => [n.id, n])), path = view.node ? route(state, view.node) ?? [] : [], gone = view.node ? dropped(state, view.node) : [];
-    const lines = EDGES.filter(([a, b]) => at.has(a) && at.has(b)).map(([a, b]) => {
-      const [p, q] = [at.get(a), at.get(b)], lit = id => state.owned.has(id), next = id => lit(id) || path.includes(id);
-      return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" class="${lit(a) && lit(b) ? "on" : path.length && next(a) && next(b) ? "next" : ""}"/>`;
-    }).join("");
-    const dots = nodes.map(n => {
-      const cls = ["star-node", n.type, state.owned.has(n.id) ? "on" : "", path.includes(n.id) ? "next" : "", gone.length > 1 && gone.includes(n.id) ? "gone" : "", view.node === n.id ? "picked" : ""].filter(Boolean).join(" ");
-      const label = n.type === "big" || n.type === "keystone" ? `<em>${escape(name(n))}</em>` : "";
-      const mark = n.type === "socket" ? `<span>${state.cards[n.id] ? "◆" : "◇"}</span>` : `<img src="${ui.icon(nodeIcon(n))}" alt="">`;
-      return `<button class="${cls}" data-node="${n.id}" style="left:${n.x}%;top:${n.y}px" aria-label="${escape(starName(n, text))}"><i>${mark}</i>${label}</button>`;
-    }).join("");
-    const i = REGIONS.indexOf(region), side = step => REGIONS[(i + step + REGIONS.length) % REGIONS.length];
-    const edge = (step, arrow) => `<button class="star-side ${step < 0 ? "left" : "right"}" data-region="${side(step).id}">${step < 0 ? arrow : ""}${name(side(step))}${step > 0 ? arrow : ""}</button>`;
-    return `<div class="star-board" style="height:${HEIGHT}px;--star:${region.color};--scene:url('${regionScene(region.id)}')">
-      <div class="star-crest"><img src="${ui.icon(regionIcon(region.id))}" alt=""><b>${name(region)}</b><small>${text(region.hint[1], region.hint[0])}</small></div><svg viewBox="0 0 100 ${HEIGHT}" preserveAspectRatio="none">${lines}</svg>${edge(-1, "‹ ")}${edge(1, " ›")}${dots}</div>`;
+  function skillLines(id, state, both = false) {
+    const all = graph().mastery[id]?.all ?? [], rows = sides(id), now = state.paths[id] ?? "b";
+    return `<p>${escape(plain(ui.skills[id].desc?.(1)))}</p>${all.length ? `<ul class="tree-list">${all.map(t => `<li>${escape(plain(ui.talent(t).desc(ui.talent(t).maxRank)))}</li>`).join("")}</ul>` : ""}
+      ${rows.length ? `<div class="tree-sides">${rows.map(row => `<button data-side="${row.side}" class="${both || row.side === now ? "on" : ""}"${both ? " disabled" : ""}><b>${escape(row.title ?? row.side.toUpperCase())}${both || row.side === now ? " ✓" : ""}</b><small>${row.list.map(escape).join("<br>")}</small></button>`).join("")}</div>` : ""}`;
   }
 
   function cardPicker(hero, state, node) {
@@ -67,148 +57,216 @@ export function createPanel(ui) {
       ${lost ? `<p class="req">${text("That card is gone from the album or already in your gear, so it does nothing.", "原本放的卡片已不在卡冊，或裝備上已有同名卡，目前沒有作用。")}</p>` : now !== undefined ? `<div class="star-card-info">${ui.cardInfo(now)}</div>` : ""}`;
   }
 
-  function detail(hero, state, sources) {
-    const node = NODES.get(view.node);
-    if (!node) return `<p class="muted">${text("Tap a star to see what it does.", "點一顆星看效果，確定後才會花點數。")}</p>`;
-    const info = describeStar(node, sources, text), why = blocked(state, node.id), path = route(state, node.id), gone = dropped(state, node.id), owned = state.owned.has(node.id);
-    const kind = { small: text("Minor", "小點"), big: text("Major", "大點"), keystone: text("Keystone", "基石"), socket: text("Socket", "卡片"), start: text("Start", "起點") }[node.type];
-    const reason = why === "points" ? text(`Needs ${path.length} points, ${state.left} left.`, `需要 ${path.length} 點，剩下 ${state.left} 點不夠。`)
-      : why === "keystones" ? text(`Only ${KEYSTONE_LIMIT} keystones at a time.`, `基石最多同時點 ${KEYSTONE_LIMIT} 個，要先退掉一個。`)
-        : why === "sockets" ? text(`Only ${SOCKET_LIMIT} card stars at a time.`, `星位最多同時開 ${SOCKET_LIMIT} 個，要先退掉一個。`) : "";
-    const others = node.bridge === undefined ? [] : [node.from, node.into].filter(id => id !== view.region);
-    return `<div class="star-title ${node.type}">${nodeIcon(node) ? `<img src="${ui.icon(nodeIcon(node))}" alt="">` : ""}<b>${escape(starName(node, text))}</b><small>${kind}</small></div>${info.lines.map(line => `<p>${escape(line)}</p>`).join("")}
-      ${info.bad ? `<p class="req">${text("Cost: ", "代價：")}${escape(info.bad)}</p>` : ""}${info.now ? `<p class="muted">${escape(info.now)}</p>` : ""}
+  function carryButtons(hero, id, plan) {
+    const on = plan.equipped.includes(id), main = mainSkill(hero) === id;
+    return `${on ? `<button class="ro-btn" data-act="leave">${text("Leave it", "不帶這招")}</button>` : `<button class="ro-btn primary" data-act="carry"${plan.equipped.length >= plan.max ? " disabled" : ""}>${plan.equipped.length >= plan.max ? text("Slots full", "已帶滿") : text("Carry it", "帶進場")}</button>`}
+      ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}`;
+  }
+
+  function detail(hero, state, plan) {
+    const node = nodeOf(view.node);
+    if (!node) return `<p class="muted">${text("Tap any node to see it. Drag to move, pinch to zoom.", "點任何一顆看說明；拖曳移動，兩指縮放。")}</p>`;
+    const owned = state.owned.has(node.id), why = blocked(hero, state, node.id), path = route(hero, state, node.id), gone = dropped(state, node.id), icon = node.skill ? ui.skills[node.skill].icon : nodeIcon(node, ui.talent);
+    const kind = node.skill ? text(["", "First", "Second", "Advanced", "Third"][node.tier], ["", "一轉", "二轉", "進階", "三轉"][node.tier]) : { small: text("Minor", "小點"), big: text("Major", "大點"), keystone: text("Keystone", "基石"), socket: text("Card", "卡片"), start: text("Start", "起點") }[node.type];
+    const reason = why === "tier" ? text("Reach this job tier first.", "自己也要轉到這一階才能點。") : why === "points" ? text(`Needs ${path.length} points, ${state.left} left.`, `走到這裡要 ${path.length} 點，剩下 ${state.left} 點不夠。`)
+      : why === "keystones" ? text(`Only ${KEYSTONE_LIMIT} keystones at a time.`, `基石最多同時點 ${KEYSTONE_LIMIT} 個，要先退掉一個。`) : why === "sockets" ? text(`Only ${SOCKET_LIMIT} card nodes at a time.`, `卡片星位最多同時開 ${SOCKET_LIMIT} 個，要先退掉一個。`) : "";
+    const info = node.skill || node.talents ? null : describeStar(node, ui.sources(hero), text);
+    const body = node.skill ? skillLines(node.skill, state)
+      : node.talents ? `<ul class="tree-list">${node.talents.map(id => { const t = ui.talent(id), off = !ui.fits(hero, t); return `<li class="${off ? "off" : ""}"><b>${escape(t.name)}</b> ${escape(plain(t.desc(passiveRank(t))))}${needs(t) ? `<small>（${needs(t)}${off ? text(", inactive", "，目前沒作用") : ""}）</small>` : ""}</li>`; }).join("")}</ul>${node.talents.some(isInfusion) ? `<p class="muted">${text("Only one infusion works at a time: the last one you took.", "火焰、冰霜、雷電附加同時只有一種生效：最後點的那一種。")}</p>` : ""}`
+        : `${info.lines.map(line => `<p>${escape(line)}</p>`).join("")}${info.bad ? `<p class="req">${text("Cost: ", "代價：")}${escape(info.bad)}</p>` : ""}${info.now ? `<p class="muted">${escape(info.now)}</p>` : ""}`;
+    return `<div class="star-title ${node.type}">${icon ? `<img src="${ui.icon(icon)}" alt="">` : ""}<b>${escape(nodeName(node))}</b><small>${escape(name(lineOf(node.line)))}・${kind}</small><button class="tree-close" data-act="close" aria-label="${text("Close", "關閉說明")}">✕</button></div>
+      <div class="tree-body">${body}${node.skill ? `<p class="muted">${text(`Every lit skill also gives +${LIT_BONUS.damageMult * 100}% damage and +${LIT_BONUS.maxHpPct * 100}% max HP.`, `每點亮一招，不帶也有所有傷害 +${LIT_BONUS.damageMult * 100}%、最大 HP +${LIT_BONUS.maxHpPct * 100}%。`)}</p>` : ""}</div>
       ${node.type === "socket" && owned ? cardPicker(hero, state, node) : ""}${reason ? `<p class="req">${reason}</p>` : ""}
-      <div class="btn-row">${owned ? node.id === state.start ? "" : `<button class="ro-btn" data-act="drop">${gone.length > 1 ? text(`Refund ${gone.length} stars`, `退掉（連帶共 ${gone.length} 點）`) : text("Refund", "退掉這點")}</button>`
-        : `<button class="ro-btn primary" data-act="take"${why ? " disabled" : ""}>${text(`Take (${path.length})`, `點亮（花 ${path.length} 點）`)}</button>`}
-        ${others.map(id => `<button class="ro-btn" data-region="${id}">${text(`Go to ${regionOf(id).en}`, `看${regionOf(id).zh}區`)}</button>`).join("")}</div>`;
+      <div class="btn-row">${owned ? `${node.skill && plan.pool.includes(node.skill) ? carryButtons(hero, node.skill, plan) : ""}${node.id === state.start ? "" : `<button class="ro-btn" data-act="drop">${gone.length > 1 ? text(`Refund ${gone.length}`, `退掉（連帶 ${gone.length} 點）`) : text("Refund", "退掉")}</button>`}`
+        : `<button class="ro-btn primary" data-act="take"${why ? " disabled" : ""}>${path ? text(`Light this path (${path.length})`, `點亮這條路（${path.length} 點）`) : text("Locked", "還不能點")}</button>`}
+        ${node.type === "start" && picksStart(hero) && node.id !== state.start ? `<button class="ro-btn" data-start="${node.line}">${text("Start here (resets)", "改從這裡出發（會重置）")}</button>` : ""}</div>`;
   }
 
-  function summary(state, sources) {
-    const rows = [...state.owned].map(id => NODES.get(id)).filter(n => n.type === "big" || n.type === "keystone");
-    if (!rows.length) return "";
-    return `<details class="star-sum"${view.open === "sum" ? " open" : ""}><summary>${text(`Active effects (${rows.length})`, `已點亮的大點與基石（${rows.length}）`)}</summary><ul>${rows.map(n => {
-      const info = describeStar(n, sources, text);
-      return `<li><b>${escape(name(n))}</b> ${escape(info.lines[0])}${info.bad ? `<span class="req">${text("; cost: ", "；代價：")}${escape(info.bad)}</span>` : ""}</li>`;
-    }).join("")}</ul></details>`;
+  // ───── 畫布 ─────
+  function draw(canvas, hero, state) {
+    const box = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (!box.width) return;
+    const W = Math.round(box.width * dpr), H = Math.round(box.height * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const c = canvas.getContext("2d"), z = view.zoom * dpr, tree = graph(), X = x => (x - view.x) * z + W / 2, Y = y => (y - view.y) * z + H / 2, path = new Set(view.node ? route(hero, state, view.node) ?? [] : []), gone = new Set(view.node ? dropped(state, view.node) : []);
+    const glow = c.createRadialGradient(X(0), Y(0), 0, X(0), Y(0), EDGE * z);
+    glow.addColorStop(0, "#27366c"); glow.addColorStop(.55, "#121a3b"); glow.addColorStop(1, "#070a18");
+    c.fillStyle = "#070a18"; c.fillRect(0, 0, W, H); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#fff"; // 固定的小星點
+    for (let i = 0; i < 160; i++) { const sx = X((Math.sin(i * 12.9898) * 43758.5453 % 1) * EDGE * 1.1), sy = Y((Math.sin(i * 78.233) * 24634.6345 % 1) * EDGE * 1.1); c.globalAlpha = .15 + i % 5 * .08; c.fillRect(sx, sy, dpr, dpr); }
+    c.globalAlpha = 1;
+    const lit = id => state.owned.has(id), next = id => lit(id) || path.has(id);
+    const stroke = (test, color, width, dash = []) => { c.beginPath(); for (const [a, b] of tree.edges) if (test(a, b)) { const p = tree.nodes.get(a), q = tree.nodes.get(b); c.moveTo(X(p.x), Y(p.y)); c.lineTo(X(q.x), Y(q.y)); } c.strokeStyle = color; c.lineWidth = Math.max(dpr * .7, width * z); c.setLineDash(dash.map(n => n * z)); c.stroke(); c.setLineDash([]); };
+    stroke((a, b) => !(next(a) && next(b)), "#4a5a8c", 4);
+    stroke((a, b) => lit(a) && lit(b), "rgba(255,180,50,.35)", 20); stroke((a, b) => lit(a) && lit(b), "#ffd772", 9);
+    if (path.size) stroke((a, b) => next(a) && next(b) && !(lit(a) && lit(b)), "#8fe3ff", 8, [16, 10]);
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const label = (words, x, y, size, color, weight = 700) => { c.font = `${weight} ${size}px "Microsoft JhengHei", "PingFang TC", sans-serif`; c.lineWidth = size * .28; c.strokeStyle = "rgba(9,14,34,.9)"; c.lineJoin = "round"; c.strokeText(words, x, y); c.fillStyle = color; c.fillText(words, x, y); };
+    for (const l of tree.labels) if (view.zoom > .11) { const words = l.name.length > 4 ? [l.name.slice(0, Math.ceil(l.name.length / 2)), l.name.slice(Math.ceil(l.name.length / 2))] : [l.name], s = 23 * z; if (s > 6 * dpr) words.forEach((word, i) => label(word, X(l.x), Y(l.y) + (i - (words.length - 1) / 2) * s * 1.15, s, l.color, 800)); }
+    for (const n of tree.nodes.values()) {
+      const r = SIZE[n.type] * z, x = X(n.x), y = Y(n.y);
+      if (x < -r * 3 || y < -r * 3 || x > W + r * 3 || y > H + r * 3) continue;
+      const on = lit(n.id), ahead = path.has(n.id), color = gone.size > 1 && gone.has(n.id) ? "#ff8d7a" : on ? "#ffd772" : ahead ? "#8fe3ff" : n.type === "small" ? "#7888b8" : n.type === "socket" ? "#9fd8ff" : lineOf(n.line).color;
+      c.beginPath();
+      if (n.type === "keystone") { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.2, y); c.lineTo(x, y + r * 1.2); c.lineTo(x - r * 1.2, y); c.closePath(); } else c.arc(x, y, r, 0, 7);
+      c.fillStyle = n.type === "start" ? lineOf(n.line).color : on ? "#5a4414" : "#131b39"; c.fill();
+      const img = n.type === "start" || n.type === "small" && view.zoom < .55 ? null : picture(n.skill ? ui.skills[n.skill].icon : nodeIcon(n, ui.talent));
+      if (img) { c.save(); c.clip(); c.globalAlpha = on || ahead ? 1 : .6; const s = r * (n.type === "keystone" ? .85 : 1.02); c.drawImage(img, x - s, y - s, s * 2, s * 2); c.restore(); }
+      if (n.type === "keystone") { c.beginPath(); c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.2, y); c.lineTo(x, y + r * 1.2); c.lineTo(x - r * 1.2, y); c.closePath(); } else { c.beginPath(); c.arc(x, y, r, 0, 7); }
+      c.strokeStyle = n.type === "start" ? "#fff" : color; c.lineWidth = Math.max(dpr * .8, (on ? 6 : 4) * z); if (n.type === "socket") c.setLineDash([7 * z, 5 * z]); c.stroke(); c.setLineDash([]);
+      if (n.type === "socket" && r > 6) label(state.cards[n.id] ? "◆" : "◇", x, y, r, color);
+      if (n.type === "start" && view.zoom > .13) label(name(lineOf(n.line)), x, y, Math.max(24 * z, 9 * dpr) * (n.line === "novice" ? .8 : 1), "#fff", 800);
+      if (view.node === n.id) { c.beginPath(); c.arc(x, y, r * 1.2 + 5 * dpr, 0, 7); c.strokeStyle = "#fff"; c.lineWidth = 2 * dpr; c.stroke(); }
+      if (view.zoom > .42 && (n.type === "skill" || n.type === "big" || n.type === "keystone")) label(nodeName(n), x, y + r * (n.type === "keystone" ? 1.2 : 1) + 13 * z, Math.max(17 * z, 10 * dpr), on ? "#ffe9b0" : "#e2e9fb");
+    }
+  }
+  const clampView = () => { view.zoom = Math.max(MIN, Math.min(MAX, view.zoom)); view.x = Math.max(-EDGE, Math.min(EDGE, view.x)); view.y = Math.max(-EDGE, Math.min(EDGE, view.y)); };
+  const focus = (id, zoom) => { const n = nodeOf(id); if (n) { view.x = n.x; view.y = n.y; if (zoom) view.zoom = zoom; clampView(); } };
+
+  function wire(canvas, pick) {
+    const fingers = new Map(); let moved = 0, gap = 0;
+    const spot = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2]; };
+    const zoomAt = (factor, [px, py]) => { const before = view.zoom; view.zoom *= factor; clampView(); view.x += px / before - px / view.zoom; view.y += py / before - py / view.zoom; clampView(); };
+    canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); if (!fingers.size) moved = 0; fingers.set(e.pointerId, spot(e)); gap = 0; };
+    canvas.onpointermove = e => {
+      const old = fingers.get(e.pointerId); if (!old) return;
+      const now = spot(e); fingers.set(e.pointerId, now);
+      if (fingers.size === 1) { const dx = now[0] - old[0], dy = now[1] - old[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { view.x -= dx / view.zoom; view.y -= dy / view.zoom; clampView(); } }
+      else { const [a, b] = [...fingers.values()], wide = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoomAt(wide / gap, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); gap = wide; moved = 99; }
+      paint();
+    };
+    canvas.onpointerup = canvas.onpointercancel = e => {
+      if (!fingers.delete(e.pointerId)) return;
+      gap = 0;
+      if (e.type !== "pointerup" || moved > 6 || fingers.size) return;
+      const [px, py] = spot(e), x = view.x + px / view.zoom, y = view.y + py / view.zoom; let best = null, close = Infinity;
+      for (const n of graph().nodes.values()) { const d = Math.hypot(n.x - x, n.y - y) - SIZE[n.type]; if (d < close) { close = d; best = n; } }
+      pick(close * view.zoom < 18 ? best.id : null);
+    };
+    canvas.onwheel = e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, spot(e)); paint(); };
+    return factor => { zoomAt(factor, [0, 0]); paint(); };
   }
 
-  // ───── 技能星圖 ─────
-  const TIER = { 1: ["一轉", "First"], 2: ["二轉", "Second"], 3: ["進階", "Advanced"], 4: ["三轉", "Third"] };
-  const TYPE = { single: ["單體", "Single"], aoe: ["範圍", "Area"], control: ["控制", "Control"], projectile: ["投射", "Projectile"], buff: ["增益", "Buff"], multi: ["多段", "Multi-hit"], zone: ["地面", "Zone"], orbit: ["環繞", "Orbit"] };
-  const LINES = { swordsman: "swordsman", acolyte: "acolyte", mage: "mage", thief: "thief", archer: "archer", merchant: "merchant", taekwon: "swordsman", ninja: "thief", gunslinger: "archer", novice: "acolyte" };
-  const stripped = html => String(html ?? "").replace(/<[^>]+>/g, "");
+  function found(words) {
+    const key = words.trim().toLowerCase();
+    if (!key) return [];
+    const { nodes, labels } = graph(), hits = labels.filter(l => l.name.toLowerCase().includes(key)).map(l => ({ id: [...nodes.values()].find(n => n.job === l.job && n.tier === l.tier)?.id, label: l.name }));
+    for (const n of nodes.values()) if (n.type !== "start" && (n.type !== "small" || n.talents) && nodeName(n).toLowerCase().includes(key)) hits.push({ id: n.id, label: nodeName(n) });
+    return hits.slice(0, 12);
+  }
 
-  function sky(hero) {
-    const rows = ui.sky(), plan = ui.plan(hero), foreign = ui.foreign(hero), native = plan.pool.filter(id => !foreign.includes(id));
-    const lines = Object.keys(LINES).filter(line => rows.some(row => row.line === line)), mine = ui.rules.chain(hero.job);
-    if (!lines.includes(view.line)) view.line = lines.includes(mine[0]) ? mine[0] : lines[0];
-    const inLine = rows.filter(row => row.line === view.line), jobs = [...new Set(inLine.map(row => row.job))];
-    if (!jobs.includes(view.job)) view.job = jobs.includes(mine.at(-1)) ? mine.at(-1) : jobs[0];
-    const title = job => (inLine.find(row => row.job === job) ?? rows.find(row => row.job === job)).name, lineName = line => rows.find(row => row.line === line).name;
-    const lit = id => plan.equipped.includes(id), sum = list => list.reduce((n, row) => n + row.skills.filter(lit).length, 0), badge = n => n ? `<small>${n}</small>` : "";
-    const sections = inLine.filter(row => row.job === view.job).map(row => {
-      const place = i => [12.5 + i % 4 * 25, Math.floor(i / 4) * 88 + 34 + (i % 2 ? 14 : 0)], height = Math.ceil(row.skills.length / 4) * 88 + 14;
-      // 同一排由左到右相連，換排時接到正下方，看起來像一條星座。
-      const order = row.skills.map((_, i) => Math.floor(i / 4) % 2 ? Math.min(row.skills.length - 1, Math.floor(i / 4) * 4 + 3) - i % 4 : i);
-      const path = order.slice(1).map((to, i) => { const [a, b] = [place(order[i]), place(to)], on = lit(row.skills[order[i]]) && lit(row.skills[to]); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${on ? "on" : ""}"/>`; }).join("");
-      const open = native.includes(row.skills[0]) || allowed(hero, row.skills[0]);
-      return `<div class="sky-title"><b>${escape(row.name)}</b><small>${text(TIER[row.tier][1], TIER[row.tier][0])}${open ? "" : ` 🔒 ${text("reach this tier first", "自己也要轉到這一階")}`}</small></div>
-        <div class="sky-stars" style="height:${height}px"><svg viewBox="0 0 100 ${height}" preserveAspectRatio="none">${path}</svg>${row.skills.map((id, i) => { const [x, y] = place(i);
-          return `<button class="star-node big sky-node${lit(id) ? " on" : ""}${view.skill === id ? " picked" : ""}" data-skill="${id}" style="left:${x}%;top:${y}px"><i><img src="${ui.icon(ui.skills[id].icon)}" alt=""></i><em>${escape(skillName(id))}</em></button>`; }).join("")}</div>`;
-    }).join("");
-    const slots = Array.from({ length: plan.max }, (_, i) => { const id = plan.equipped[i]; return id ? `<button class="on" data-skill="${id}" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>` : "<span></span>"; }).join("");
-    return `<div class="star-head"><span>${text("Carried", "帶著的技能")} <b>${plan.equipped.length}</b><small>/${plan.max}</small></span></div><div class="sky-slots">${slots}</div>
-      <p class="muted">${text("Light any skill of any class; it is ready from the start of the next run.", "所有職業的技能都能點亮，不限自己的職業，下一場一開始就帶著。")}</p>
-      <div class="sky-lines">${lines.map(line => `<button data-line="${line}" class="${line === view.line ? "on" : ""}"><b>${escape(lineName(line))}</b>${badge(sum(rows.filter(row => row.line === line)))}</button>`).join("")}</div>
-      ${jobs.length > 1 ? `<div class="sky-jobs">${jobs.map(job => `<button data-skyjob="${job}" class="${job === view.job ? "on" : ""}">${escape(title(job))}${badge(sum(inLine.filter(row => row.job === job)))}</button>`).join("")}</div>` : ""}
-      <div class="star-board sky-board" style="--star:${regionOf(LINES[view.line]).color};--scene:url('${regionScene(LINES[view.line])}')">${sections}</div>
-      <div class="star-detail">${skyDetail(hero, plan, native, rows)}</div>`;
+  // ───── 昇華 ─────
+  function ascend(hero, state, asc, plan) {
+    const n = asc.def.branches.length, title = text(asc.def.en, asc.def.zh), picked = view.arm && asc.arms[view.arm[0]] !== undefined ? view.arm : null;
+    const X = (arm, step) => 50 + (arm - (n - 1) / 2) * [11, 20, 27, 33][step], Y = step => 292 - step * 80;
+    const lines = asc.arms.map((got, arm) => Array.from({ length: ARM_STEPS }, (_, step) => `<line x1="${step ? X(arm, step - 1) : 50}" y1="${step ? Y(step - 1) : 352}" x2="${X(arm, step)}" y2="${Y(step)}" class="${step < got ? "on" : ""}"/>`).join("")).join("");
+    const dots = asc.arms.map((got, arm) => { const branch = asc.def.branches[arm]; return Array.from({ length: ARM_STEPS }, (_, step) => {
+      const row = armStep(asc.def, arm, step), icon = row.notable ? row.skills[row.both ? row.skills.length - 1 : 0]?.icon : row.passives[0]?.icon;
+      return `<button class="star-node ${row.notable ? "big" : "small"}${step < got ? " on" : ""}${picked && picked[0] === arm && picked[1] === step ? " picked" : ""}" data-arm="${arm}.${step}" style="left:${X(arm, step)}%;top:${Y(step)}px"><i><img src="${ui.icon(icon)}" alt=""></i>${row.notable ? `<em>${escape(name(branch))}${row.both ? text(" II", "・極意") : ""}</em>` : ""}</button>`; }).join(""); }).join("");
+    let info = `<p class="muted">${text(`Only ${title} can take these. ${ASCEND_POINTS} points fill two of the three paths.`, `只有${title}拿得到。${n > 2 ? `${ASCEND_POINTS} 點剛好點滿兩條路，第三條要取捨。` : ""}點一格看說明。`)}</p>`;
+    if (picked) {
+      const [arm, step] = picked, row = armStep(asc.def, arm, step), got = asc.arms[arm], cost = step + 1 - got, branch = asc.def.branches[arm];
+      info = `<div class="star-title big"><b>${escape(name(branch))}${row.both ? text(" II", "・極意") : ""}</b><small>${row.notable ? text("Major", "大點") : text("Minor", "小點")}</small></div>
+        <div class="tree-body">${row.both ? `<p>${text("These skills also gain their other mastery (except its final talent):", "這兩招的另一種精通也一起生效（最後的終極天賦除外）：")}<b>${row.skills.map(s => escape(skillName(s.id))).join("、")}</b></p>` : row.skills.length ? `<p>${text("Learn both skills without walking the tree:", "不用走天賦樹，直接學會：")}<b>${row.skills.map(s => escape(skillName(s.id))).join("、")}</b></p>${row.skills.map(s => `<p class="muted">${escape(skillName(s.id))}：${escape(plain(ui.skills[s.id].desc?.(1)))}</p>`).join("")}` : ""}
+        ${row.passives.length ? `<ul class="tree-list">${row.passives.map(p => `<li><b>${escape(name(p))}</b> ${escape(plain(ui.thirdText(p, ascendRank(p))))}</li>`).join("")}</ul>` : ""}</div>
+        <div class="btn-row">${step < got ? `<button class="ro-btn" data-arm-set="${arm}.${step}">${text("Refund to here", `退掉（${got - step} 點）`)}</button>` : `<button class="ro-btn primary" data-arm-set="${arm}.${step + 1}"${cost > asc.left ? " disabled" : ""}>${text(`Take (${cost})`, `點亮（${cost} 點）`)}</button>`}</div>${step >= got && cost > asc.left ? `<p class="req">${text("Not enough points. Refund another path first.", "點數不夠，先退掉另一條路。")}</p>` : ""}`;
+    }
+    const taught = asc.arms.flatMap((got, arm) => got >= 2 ? asc.def.branches[arm].skills.map(s => s.id) : []).filter(id => plan.pool.includes(id));
+    return `<div class="star-panel asc-panel"><div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${asc.left}</b><small>/${asc.total}</small></span></div>${slots(plan)}
+      <div class="star-board asc-board"><svg viewBox="0 0 100 400" preserveAspectRatio="none">${lines}</svg>${dots}<div class="asc-core"><b>${escape(title)}</b></div></div>
+      <div class="star-detail">${info}</div>${taught.length ? `<div class="tree-taught">${taught.map(id => `<button data-carry="${id}" class="${plan.equipped.includes(id) ? "on" : ""}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""><span>${escape(skillName(id))}<small>${plan.equipped.includes(id) ? text("carried", "✓ 帶著") : text("tap to carry", "點一下帶上")}</small></span></button>`).join("")}</div>` : ""}</div>`;
   }
-  function skyDetail(hero, plan, native, rows) {
-    const id = view.skill, skill = ui.skills[id], row = rows.find(r => r.skills.includes(id));
-    if (!skill || !row) return `<p class="muted">${text("Tap a skill to see it.", "點一招看說明，再決定要不要帶。")}</p>`;
-    const on = plan.equipped.includes(id), fixed = plan.fixed.includes(id), own = native.includes(id), full = plan.equipped.length >= plan.max, open = own || allowed(hero, id), type = TYPE[skill.type], main = mainSkill(hero) === id;
-    return `<div class="star-title"><img src="${ui.icon(skill.icon)}" alt=""><b>${escape(skillName(id))}</b><small>${escape(row.name)}${type ? `・${text(type[1], type[0])}` : ""}</small></div>
-      <p>${escape(stripped(skill.desc?.(1)))}</p>
-      ${own ? "" : `<p class="muted">${text("From another class: no weapon or shield needed, and it uses your highest attack.", "外職技能：不用換武器或盾牌，用你最高的攻擊力計算。")}</p>`}
-      ${fixed ? `<p class="muted">${text("Granted by a talent, always carried.", "天賦給的技能，固定帶著。")}</p>` : !on && !open ? `<p class="req">${text("Reach this job tier first.", "自己也要轉到這一階才能點亮。")}</p>` : !on && full ? `<p class="req">${text(`All ${plan.max} slots are used. Remove one first.`, `已經帶滿 ${plan.max} 招，先拿下一招。`)}</p>` : ""}
-      <div class="btn-row">${fixed ? "" : on ? `<button class="ro-btn" data-act="unlight">${text("Remove", "拿下這招")}</button>` : `<button class="ro-btn primary" data-act="light"${full || !open ? " disabled" : ""}>${text("Light it", "點亮帶上")}</button>`}
-      ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
-  }
+  const slots = plan => `<div class="sky-slots"><small>${text("Carried", "帶進場")} ${plan.equipped.length}/${plan.max}</small>${Array.from({ length: plan.max }, (_, i) => { const id = plan.equipped[i]; return id ? `<button class="on" data-go="${id}" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>` : "<span></span>"; }).join("")}</div>`;
 
   function render(options) {
-    const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
-    const hero = read(), state = starState(hero);
-    if (!state) return false;
+    const { board: root, hero: read, job, reset: resetButton, specReset, onChange, onJob, onAdvance, close, locked } = options;
+    const hero = read(), state = starState(hero), asc = state && ascendancy(hero);
+    // 開著天賦樹時，其他職業分頁都由這裡接手；還沒三轉的昇華頁交給轉職畫面。
+    if (!state || job === ASCEND_TAB && !asc) return false;
     ensureStyle();
-    if (view.hero !== hero.id) Object.assign(view, { line: null, job: null, skill: null, hero: hero.id, region: null, node: null, open: null, undo: null });
-    const start = NODES.get(state.start), region = regionOf(view.region ?? start.region ?? start.from);
-    view.region = region.id;
-    const pool = ui.pool(hero), sources = ui.sources(hero), { points } = state, count = id => [...state.owned].filter(n => NODES.get(n).region === id).length;
-    const where = ui.rules.openAll() ? text(`All ${MAX_POINTS} points are open while testing.`, `測試期間直接開放 ${MAX_POINTS} 點。`)
-      : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
+    if (view.hero !== hero.id) { Object.assign(view, { hero: hero.id, node: null, find: "", open: null, undo: null, arm: null }); focus(state.start, .3); const n = nodeOf(state.start), far = Math.hypot(n.x, n.y); if (far) { view.x += n.x / far * 420; view.y += n.y / far * 420; } }
     resetButton.closest(".cp-reset-row").classList.add("hidden");
-    const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button></div>`;
-    root.innerHTML = view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
-      <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${points.total}</small></span>
-        <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>
-        ${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
-        <button class="ro-btn small" data-act="reset"${state.spent ? "" : " disabled"}>${text("Reset", "全部重置")}</button></div>
-      <p class="muted">${where}${text(" Resetting is always free. Changes apply from the next run.", "隨時免費重置，下一場開始生效。")}</p>
-      ${view.open === "plans" ? planRow(hero) : ""}
-      ${picksStart(hero) ? `<div class="star-start"><small>${text("Start from (resets the chart)", "起點（更換會重置星盤）")}</small>${REGIONS.map(r => `<button data-start="${r.id}" class="${state.start === `${r.id}.s` ? "on" : ""}">${name(r)}</button>`).join("")}</div>` : ""}
-      ${mainRow(hero, pool)}
-      <div class="star-regions">${REGIONS.map(r => `<button data-region="${r.id}" class="${r === region ? "on" : ""}" style="--star:${r.color}"><img src="${ui.icon(regionIcon(r.id))}" alt=""><b>${name(r)}</b><small>${count(r.id)}/18</small></button>`).join("")}</div>
-      ${board(state, region)}<div class="star-detail">${detail(hero, state, sources)}</div>${summary(state, sources)}</div>`;
+    specReset?.classList.add("hidden");
+    const plan = ui.plan(hero), tabHtml = tabs(hero, job, ""), again = () => render(options);
+    const step = !locked && onAdvance ? ui.advance(hero) : null;
+    const advance = step ? `<div class="btn-row job-advance"><button class="ro-btn primary" id="cp-advance"${step.ready ? "" : " disabled"}>${text("Change job", "轉職")}・${step.label}</button>${step.ready ? "" : `<span class="muted">Job Lv ${step.level}（${hero.jobLevel}）</span>`}</div>` : "";
+    if (job === ASCEND_TAB) root.innerHTML = tabHtml + ascend(hero, state, asc, plan);
+    else {
+      const hits = found(view.find);
+      root.innerHTML = `${advance}${tabHtml}<div class="star-panel tree-panel${view.full ? " full" : ""}">
+        <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${state.points.total}</small></span>
+          <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
+          <button class="ro-btn small" data-act="reset"${state.spent ? "" : " disabled"}>${text("Reset", "重置")}</button></div>
+        ${state.auto ? `<p class="muted">${text("Filled in for you with the suggested route. Change anything, it is always free.", "已先照推薦路線幫你點好，隨時免費更改。")}</p>` : ""}
+        ${view.open === "plans" ? `<div class="star-plans">${plans(hero).map(p => `<button class="ro-btn" data-plan="${p.id}"><span><b>${name(p)}</b><small>${text(p.noteEn, p.noteZh)}</small></span></button>`).join("")}</div>` : ""}
+        ${slots(plan)}
+        <div class="tree-find"><input type="search" placeholder="${text("Find a skill, talent or class", "找技能、能力或職業")}" value="${escape(view.find)}" enterkeyhint="search">${hits.length ? `<div>${hits.map(h => `<button data-go="${h.id}">${escape(h.label)}</button>`).join("")}</div>` : view.find.trim() ? `<p class="muted">${text("Nothing found.", "找不到。")}</p>` : ""}</div>
+        <div class="tree-canvas"><canvas></canvas><div class="tree-tools"><button data-tool="in" aria-label="${text("Zoom in", "放大")}">＋</button><button data-tool="out" aria-label="${text("Zoom out", "縮小")}">−</button><button data-tool="home" aria-label="${text("My start", "回起點")}">⌂</button><button data-tool="all" aria-label="${text("Whole tree", "看全圖")}">◎</button><button data-tool="full" aria-label="${text("Full screen", "全螢幕")}">${view.full ? "✕" : "⛶"}</button></div></div>
+        <div class="star-detail${view.node ? "" : " idle"}">${detail(hero, state, plan)}</div></div>`;
+    }
 
-    const again = () => render({ ...options, tabs: tabs(read(), STAR_TAB, tabHtml.replace(/<button class="ro-btn small tree-job star-tab.*?<\/button>/s, "")) });
     // 改動前先記住目前的節點，按錯可以復原一次。
     const change = run => {
       if (locked) return;
-      const target = read(), before = starState(target), nodes = [...before.owned].filter(id => id !== before.start);
+      const target = read(), nodes = [...starState(target).owned], from = starState(target).start;
       if (run(target) === false) return;
-      if (!starState(target).main) { const main = currentMain(target, pool) ?? pool[0]; if (main) setMain(target, main); }
-      view.undo = null;
       const after = starState(target);
-      if (nodes.some(id => !after.owned.has(id)) && before.start === after.start) view.undo = nodes;
+      view.undo = after.start === from && nodes.some(id => !after.owned.has(id)) ? nodes.filter(id => id !== from) : null;
       ui.chime();
       onChange();
     };
+    // 說明框固定在畫面下方，選到的節點被蓋住時把樹往上移。
+    const reveal = () => {
+      const n = view.node && nodeOf(view.node), area = root.querySelector(".tree-canvas"), box = root.querySelector(".star-detail");
+      if (!n || !area) return;
+      const a = area.getBoundingClientRect(), low = Math.min(a.bottom, box.getBoundingClientRect().top) - 46, y = a.top + a.height / 2 + (n.y - view.y) * view.zoom;
+      if (y > low) { view.y += (y - Math.max(low, a.top + 46)) / view.zoom; clampView(); paint(); }
+    };
     const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset, el); };
+    const tryCarry = (target, id) => { const now = ui.plan(target); if (!carry(target, id, now)) return false; if (!starState(target).main) setMain(target, id); return true; };
+    const advanceButton = root.querySelector("#cp-advance");
+    if (advanceButton) advanceButton.onclick = () => { close(); onAdvance(step.stage); };
     on(".tree-job", data => { close(); onJob(data.job); });
-    on("[data-mode]", data => { view.mode = data.mode; again(); });
-    on("[data-line]", data => { view.line = data.line; view.job = view.skill = null; again(); });
-    on("[data-skyjob]", data => { view.job = data.skyjob; view.skill = null; again(); });
-    on("[data-skill]", data => { view.skill = data.skill; const row = ui.sky().find(r => r.skills.includes(data.skill)); if (row) { view.line = row.line; view.job = row.job; } again(); reveal(root); });
-    on("[data-act=light]", () => change(target => { const plan = ui.plan(target), foreign = ui.foreign(target); return light(target, view.skill, { native: plan.pool.filter(id => !foreign.includes(id)), carried: plan.equipped, max: plan.max }); }));
-    on("[data-act=unlight]", () => change(target => unlight(target, view.skill)));
-    on("[data-act=main]", () => change(target => setMain(target, view.skill)));
-    on("[data-region]", data => { view.region = data.region; if (NODES.get(view.node)?.region) view.node = null; again(); });
-    on("[data-node]", data => { view.node = data.node; again(); reveal(root); });
+    on("[data-arm]", data => { view.arm = data.arm.split(".").map(Number); again(); });
+    on("[data-arm-set]", data => { const [arm, level] = data.armSet.split(".").map(Number); change(target => setArm(target, arm, level)); });
+    on("[data-carry]", data => change(target => { if (ui.plan(target).equipped.includes(data.carry)) leave(target, data.carry, ui.plan(target)); else return tryCarry(target, data.carry); }));
+    on("[data-go]", data => { if (!nodeOf(data.go)) return; view.find = ""; view.node = data.go; focus(data.go, Math.max(.6, view.zoom)); if (job !== ASCEND_TAB) { again(); root.querySelector(".tree-canvas").scrollIntoView({ block: "start" }); reveal(); } else onJob(STAR_TAB); });
+    on("[data-act=close]", () => { view.node = null; again(); });
     on("[data-open]", data => { view.open = view.open === data.open ? null : data.open; again(); });
-    on("[data-main]", data => { view.open = null; change(target => setMain(target, data.main)); });
-    on("[data-start]", data => { view.region = data.start; view.node = null; change(target => setStart(target, data.start)); });
-    on("[data-plan]", data => { view.open = null; view.node = null; view.region = data.plan.split(".")[0]; change(target => applyPlan(target, data.plan)); });
-    on("[data-act=take]", () => change(target => take(target, view.node)));
-    on("[data-act=drop]", () => change(target => drop(target, view.node)));
+    on("[data-plan]", data => { view.open = null; change(target => applyPlan(target, data.plan)); });
+    on("[data-side]", data => change(target => setPath(target, nodeOf(view.node).skill, data.side)));
+    on("[data-start]", data => change(target => setStart(target, data.start)));
+    on("[data-act=take]", () => change(target => { if (!take(target, view.node)) return false; const { skill } = nodeOf(view.node); if (skill) tryCarry(target, skill); }));
+    on("[data-act=drop]", () => change(target => { if (!drop(target, view.node)) return false; const lit = starSkills(target), native = ui.pool(target); if (Array.isArray(target.runSkills)) target.runSkills = target.runSkills.filter(id => lit.includes(id) || native.includes(id)); }));
+    on("[data-act=carry]", () => change(target => tryCarry(target, nodeOf(view.node).skill)));
+    on("[data-act=leave]", () => change(target => leave(target, nodeOf(view.node).skill, ui.plan(target))));
+    on("[data-act=main]", () => change(target => setMain(target, nodeOf(view.node).skill)));
     on("[data-act=reset]", () => { view.node = null; change(target => reset(target)); });
     on("[data-act=undo]", () => { const nodes = view.undo; change(target => restore(target, nodes)); });
-    const sum = root.querySelector(".star-sum");
-    if (sum) sum.ontoggle = () => { view.open = sum.open ? "sum" : view.open === "sum" ? null : view.open; };
     const card = root.querySelector(".star-card");
     if (card) card.onchange = () => change(target => setCard(target, view.node, card.value ? Number(card.value) : null));
-    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-main], [data-start], .star-card")) el.disabled = true;
+    const search = root.querySelector(".tree-find input");
+    if (search) search.oninput = () => { view.find = search.value; if (search.composing) return; again(); const box = root.querySelector(".tree-find input"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); };
+    if (search) { search.addEventListener("compositionstart", () => { search.composing = true; }); search.addEventListener("compositionend", () => { search.composing = false; search.oninput(); }); }
+    const canvas = root.querySelector(".tree-canvas canvas");
+    if (canvas) {
+      let queued = false;
+      paint = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (canvas.isConnected) draw(canvas, read(), starState(read())); }); };
+      const zoom = wire(canvas, id => { view.node = id; again(); reveal(); });
+      on("[data-tool]", ({ tool }) => {
+        if (tool === "in") zoom(1.35); else if (tool === "out") zoom(1 / 1.35);
+        else if (tool === "home") { view.node = null; focus(state.start, .5); again(); } else if (tool === "all") { view.node = null; again(); view.x = view.y = 0; const b = root.querySelector(".tree-canvas").getBoundingClientRect(); view.zoom = Math.min(b.width, b.height) / 3900; clampView(); paint(); }
+        else { view.full = !view.full; again(); }
+      });
+      new ResizeObserver(() => paint()).observe(canvas);
+      paint();
+    }
+    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-side], [data-start], [data-arm-set], [data-carry], .star-card")) el.disabled = true;
     return true;
   }
   return { tabs, render };
 }
 
-/** 說明在星盤下方，螢幕看不到時捲過去。 */
-function reveal(root) {
-  const box = root.querySelector(".star-detail");
-  if (box && box.getBoundingClientRect().bottom > innerHeight) box.scrollIntoView({ block: "nearest" });
-}
 let styled = false;
 function ensureStyle() {
   if (styled) return;

@@ -13,28 +13,12 @@
 .star-head > span { flex: 1; }
 .star-head > span b { font-size: 1.7em; color: var(--gold); text-shadow: 0 0 12px rgb(233 196 106 / 50%); }
 .star-head button, .star-main-now button { min-height: 40px; padding: 0 12px; }
-.star-main { margin: 8px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
-.star-main-now { display: flex; align-items: center; gap: 10px; }
-.star-main-now span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.star-main-now b { color: var(--gold); }
-.star-main-now img { width: 36px; height: 36px; border: 2px solid var(--gold); border-radius: 8px; background: #0c1328; }
-.star-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-top: 8px; }
-.star-skills button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 6px; text-align: left; }
-.star-skills img { width: 28px; height: 28px; }
-.star-skills small { margin-left: 4px; color: var(--gold); }
 .star-panel :is(.star-skills, .star-start) .on { border-color: var(--gold); background: #3d4a2f; }
 .star-plans { display: grid; gap: 6px; margin: 6px 0; }
 .star-plans button { display: flex; align-items: center; gap: 10px; min-height: 52px; height: auto; padding: 6px 10px; text-align: left; white-space: normal; }
 .star-plans img { width: 34px; height: 34px; border: 1px solid #d99a5a; border-radius: 6px; }
 .star-plans span { display: flex; flex-direction: column; }
 .star-plans b { color: #ffcf9a; }
-.star-start, .star-regions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.star-start > small { grid-column: 1 / -1; }
-.star-start button { min-height: 44px; }
-.star-panel .star-regions button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-bottom: 3px solid var(--star); }
-.star-regions img { width: 22px; height: 22px; }
-.star-panel .star-regions .on { border-color: var(--gold); background: linear-gradient(color-mix(in srgb, var(--star) 80%, #fff), color-mix(in srgb, var(--star) 75%, #000)); }
-.star-regions .on small { color: #fff; }
 
 .star-board { position: relative; margin-top: 8px; border: 1px solid #b08a3e; border-radius: 10px; overflow: hidden; background:
   radial-gradient(circle at 50% 54%, transparent 20%, rgb(8 12 28 / 80%) 85%),
@@ -44,10 +28,6 @@
 .star-board::before { content: ""; position: absolute; inset: 0; opacity: .75; background:
   radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #ffe9b0, transparent), radial-gradient(1px 1px at 45% 80%, #cfe0ff, transparent), radial-gradient(1px 1px at 85% 15%, #fff, transparent);
   background-size: 90px 110px, 150px 130px, 70px 90px, 120px 160px; }
-.star-crest { position: absolute; left: 50%; top: 280px; translate: -50% -50%; width: 118px; height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgb(233 196 106 / 55%); border-radius: 50%; background: radial-gradient(rgb(10 16 36 / 75%), rgb(10 16 36 / 25%)); box-shadow: 0 0 0 7px rgb(233 196 106 / 7%), 0 0 0 8px rgb(233 196 106 / 28%), 0 0 40px color-mix(in srgb, var(--star) 70%, transparent); text-align: center; }
-.star-crest img { width: 34px; height: 34px; filter: drop-shadow(0 0 6px var(--star)); }
-.star-crest b { color: var(--gold); font-size: 17px; }
-.star-crest small { max-width: 96px; font-size: 11px; line-height: 1.25; }
 .star-board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .star-board line { stroke: #7f90ba; stroke-width: 1.5; stroke-opacity: .7; vector-effect: non-scaling-stroke; }
 .star-board line.on { stroke: #ffd873; stroke-width: 3.5; stroke-opacity: 1; filter: drop-shadow(0 0 4px #ffb52e); }
@@ -70,9 +50,6 @@
 .star-node em { position: absolute; left: 50%; top: 44px; z-index: 1; translate: -50% 0; padding: 0 6px; border-radius: 8px; background: rgb(9 14 32 / 82%); font-style: normal; font-size: 12px; line-height: 17px; white-space: nowrap; pointer-events: none; }
 .star-node.keystone em { top: 47px; color: #ffcf9a; }
 .star-node.on em { color: var(--gold); }
-.star-side { position: absolute; bottom: 8px; min-height: 40px; padding: 0 12px; }
-.star-side.left { left: 8px; }
-.star-side.right { right: 8px; }
 .star-detail { position: sticky; bottom: 0; z-index: 2; margin-top: 8px; padding: 10px 12px; border: 1px solid #b08a3e; border-radius: 8px; background: linear-gradient(#202d56, #141d3b); box-shadow: 0 -6px 16px rgb(5 8 20 / 55%); }
 .star-title { display: flex; align-items: center; gap: 8px; }
 .star-title b { color: var(--gold); font-size: 1.1em; }
@@ -84,31 +61,44 @@
 .star-card-info .tip-item { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
 .star-card-info img { width: 44px; height: auto; flex: none; }
 .star-card-info :is(li, ul) { color: #a8cbff !important; }
-.star-sum { margin-top: 8px; }
-.star-sum summary { min-height: 40px; line-height: 40px; color: var(--gold); cursor: pointer; }
-.star-sum ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .star-node.picked i { animation: none; } }
 
-/* 技能星圖 */
-.star-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-.star-panel :is(.star-modes, .sky-lines, .sky-jobs) button { min-height: 44px; padding: 0 4px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(#2c3b68, #1d294d); color: var(--ink); font: inherit; }
-.star-panel :is(.star-modes, .sky-lines, .sky-jobs) .on { border-color: #ffe3a0; background: linear-gradient(#6b5526, #3f3217); color: #ffe3a0; }
-.star-panel :is(.star-modes, .sky-lines, .sky-jobs) small { display: inline-block; min-width: 16px; margin-left: 4px; border-radius: 8px; background: var(--gold); color: #2b1c05; font-size: 11px; line-height: 16px; text-align: center; }
-.star-modes button { font-weight: 700; }
-.sky-lines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-.sky-lines b { font-weight: 400; font-size: 13px; }
-.sky-jobs { display: flex; gap: 5px; margin-top: 6px; }
-.sky-jobs button { flex: 1; }
-.sky-slots { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
-.star-panel .sky-slots > * { width: 38px; height: 38px; padding: 0; box-sizing: border-box; border: 1px dashed var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
+
+/* 帶進場的技能 */
+.sky-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0; }
+.sky-slots > small { width: 100%; }
+.star-panel .sky-slots > :is(button, span) { width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px dashed var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
 .star-panel .sky-slots .on { border: 2px solid var(--gold); overflow: hidden; }
 .sky-slots img { width: 100%; height: 100%; }
-.sky-board { padding: 8px 0 4px; }
-.sky-title { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 4px 12px 0; padding-bottom: 4px; border-bottom: 1px solid rgb(233 196 106 / 35%); }
-.sky-title b { color: var(--gold); }
-.sky-stars { position: relative; }
-.sky-node { width: 74px; height: 62px; margin: -22px 0 0 -37px; }
-.sky-node i { top: 22px; }
-.star-node.sky-node i img { filter: grayscale(.35) brightness(.85); }
-.star-node.sky-node.on i img { filter: none; }
-.star-node.sky-node em { top: 45px; max-width: 74px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+
+/* 大天賦樹 */
+.tree-canvas { position: relative; height: min(58vh, 560px); border: 1px solid #b08a3e; border-radius: 10px; overflow: hidden; background: #070a18; }
+.tree-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.tree-tools { position: absolute; right: 6px; top: 6px; display: grid; gap: 5px; }
+.star-panel .tree-tools button { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: rgb(20 29 59 / 88%); color: var(--ink); font-size: 18px; }
+.tree-find input { width: 100%; box-sizing: border-box; min-height: 40px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: #0f1730; color: var(--ink); font-size: 16px; }
+.tree-find div { display: flex; flex-wrap: wrap; gap: 5px; max-height: 96px; margin-bottom: 6px; overflow: auto; }
+.star-panel :is(.tree-find div button, .tree-sides button, .tree-taught button) { border: 1px solid var(--line); border-radius: 7px; background: #1d294d; color: var(--ink); font: inherit; }
+.tree-find div button { min-height: 36px; padding: 0 10px; }
+.tree-body { max-height: 18vh; overflow: auto; }
+.asc-panel .tree-body { max-height: none; }
+.star-panel .tree-close { width: 40px; height: 40px; margin: -6px -6px -6px auto; padding: 0; border: 0; background: none; color: var(--ink); font-size: 16px; }
+.tree-list { margin: 4px 0; padding-left: 18px; line-height: 1.5; }
+.tree-list b { color: var(--gold); }
+.tree-list .off { opacity: .6; }
+.tree-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+.tree-sides button { padding: 8px; text-align: left; line-height: 1.4; }
+.tree-sides b { display: block; }
+.star-panel .tree-sides .on, .star-panel .tree-taught .on { border-color: var(--gold); background: #3f3217; opacity: 1; }
+.tree-panel.full { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; max-width: none; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); border-radius: 0; }
+.tree-panel.full .tree-canvas { flex: 1; height: auto; min-height: 120px; }
+.tree-panel.full .tree-body { max-height: 22vh; }
+
+/* 昇華 */
+.asc-panel .star-detail, .star-detail.idle { position: static; }
+.asc-board { height: 400px; --star: #c8553d; background: radial-gradient(circle at 50% 78%, #7a4326, #2a1a3c 52%, #0a0d1e 88%); }
+.asc-core { position: absolute; left: 50%; top: 352px; translate: -50% -50%; display: grid; place-items: center; width: 82px; height: 82px; border: 3px solid #ffe3a0; border-radius: 50%; background: #9c4030; text-align: center; box-shadow: 0 0 24px rgb(255 170 90 / 60%); }
+.tree-taught { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.tree-taught button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; text-align: left; }
+.tree-taught img { width: 32px; height: 32px; }
+.tree-taught small { display: block; }
