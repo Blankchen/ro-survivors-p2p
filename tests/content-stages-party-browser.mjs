@@ -86,6 +86,13 @@ try {
     await host.evaluate(id => { const w = lab.world(), b = w.bosses.find(b => b.def.id === id); b && w.killEnemy(b); if (w.state === "levelup") w.state = "playing"; }, boss.id);
   }
   say("頭目依序出場，招式兩邊都有施放");
+  // 打贏後，遠處的戰利品自己飛過來，兩人都分得到，不用走過去撿。
+  await both(p => p.waitForFunction(() => { const w = lab.world(); if (w.state === "levelup" || w.state === "reveal") w.state = "playing"; return w.lootUntil >= 0; }, null, { polling: 100 }));
+  const loot = p => p.evaluate(() => lab.world().runLoot.filter(i => i.id === 1201 && i.quality === 2).length), had = await Promise.all(people.map(loot));
+  await host.evaluate(() => { const w = lab.world(); w.dropPickup("loot", w.player.x + 900, w.player.y, 0, 1201, 2, "", true); });
+  await Promise.all(people.map((p, i) => p.waitForFunction(n => { const w = lab.world(); if (w.state === "levelup" || w.state === "reveal") w.state = "playing"; return w.runLoot.filter(i => i.id === 1201 && i.quality === 2).length > n; }, had[i], { timeout: 15000, polling: 100 })));
+  assert.deepEqual(await Promise.all(people.map(loot)), had.map(n => n + 1), "各得一件，不重複");
+  say("打贏後遠處的裝備自動飛來，兩人各得一件");
   await both(p => p.waitForFunction(() => { const w = lab.world(); if (w?.state === "levelup") w.state = "playing"; return document.querySelector("#gameover:not(.hidden)"); }, null, { timeout: 90000, polling: 300 }));
   for (const p of people) assert.ok(await p.evaluate(id => lab.st("lab").mvpsDefeated.includes(lab.We.find(s => s.id === id).mvp.id), stageId), p.name + " 要記錄過關");
   assert.deepEqual(errors, []);
