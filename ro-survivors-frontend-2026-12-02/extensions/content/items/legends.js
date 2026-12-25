@@ -3,8 +3,8 @@
 // 傳奇不另外記欄位，由「底材＋詞條組合」辨認，所以存檔、匯出、交易與查看裝備都不必改格式。
 // 每件都含一般隨機詞條抽不到的「全部傷害」(dmg)，不會和洗出來的裝備混淆。
 /** 每一階、每一倍率的數值。 */
-const UNIT = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1, crit: .01, pierce: .01, cd: .01, area: .01, hp: 5, armor: .4, spd: .01, flee: .01,
-  discovery: .03, dmg: .01, cast: .01, regen: .1 };
+export const UNIT = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1, crit: .01, pierce: .01, cd: .01, area: .01, hp: 5, armor: .4, spd: .01, flee: .01,
+  discovery: .03, dmg: .01, cast: .01, regen: .1, basic: .05 };
 export const LEGEND_QUALITY = 5;
 
 // [底材, [英, 中, 葡], 詞條與倍率]。一般詞條的倍率是 1；交易會擋超過 3 倍的數值，這裡最高 2.5。

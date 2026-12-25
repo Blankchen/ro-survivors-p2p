@@ -1,13 +1,16 @@
 // 通貨石：打關卡會掉，用來改造自己打到的裝備。概念參考 Path of Exile 的通貨，種類與機率是自己定的。
 // 記在共用倉庫的 materials 裡（和遠征勳章一樣），存檔、匯出與雲端備份不用另外處理。
-import { legendOf, legendAffixes, LEGEND_QUALITY } from "./legends.js";
+import { legendOf, legendAffixes, byAffixes, LEGEND_QUALITY, UNIT } from "./legends.js";
 
 export const EPIC = 3;
 /** rate：在第 1 階、標準難度打贏一場平均掉幾顆；from：第幾階關卡起才會掉。 */
 export const ORBS = Object.freeze({
   orb_alchemy: { rate: .6, from: 1, color: "#e8b93c" },
   orb_chaos: { rate: 1.5, from: 1, color: "#b05a3c" },
+  orb_divine: { rate: .3, from: 2, color: "#5fb8b0" },
+  orb_essence: { rate: .25, from: 2, color: "#7fb24a" },
   orb_exalt: { rate: .12, from: 3, color: "#6a8fe0" },
+  orb_annul: { rate: .1, from: 3, color: "#8a93a5" },
   orb_fate: { rate: .03, from: 4, color: "#a04fd0" },
 });
 export const isOrb = id => Object.hasOwn(ORBS, id);
@@ -39,12 +42,41 @@ export const legendChance = ({ share, tier = 1, loot = 1 }) => tier < 3 || !(sha
 export function add(stash, won) {
   for (const [id, count] of Object.entries(won)) stash.materials = { ...stash.materials, [id]: held(stash, id) + count };
 }
-export function spend(stash, id) {
-  const left = held(stash, id) - 1;
-  if (left < 0) return false;
+/** 一次扣 count 顆；不夠就一顆都不扣。 */
+export function spend(stash, id, count = 1) {
+  const left = held(stash, id) - count;
+  if (!(count > 0) || !(left >= 0)) return false;
   stash.materials = { ...stash.materials, [id]: left };
   if (!left) delete stash.materials[id];
   return true;
+}
+
+/** 混沌石鎖住一條詞條時要用幾顆。 */
+export const LOCK_COST = 3;
+export const cost = (id, keep) => id === "orb_chaos" && Number.isInteger(keep) ? LOCK_COST : 1;
+
+/** 神聖石重擲的範圍，相對於標準值（剛掉下來的一般詞條就是標準值）。 */
+export const DIVINE = Object.freeze({ min: .85, max: 1.25 });
+// 技能詞條不跟階級走，掉下來就是 .1～.2，所以另訂範圍，以 .2 當 100%。
+const SKILL = Object.freeze({ unit: .2, min: .1, max: .24 });
+const round = value => Number(value.toFixed(3));
+/** 這種詞條的標準值與重擲上下限；不認得的詞條回傳 null。 */
+function span(stat, tier = 1) {
+  if (stat === "skill") return SKILL;
+  if (!Object.hasOwn(UNIT, stat)) return null;
+  const unit = UNIT[stat] * Math.max(1, tier);
+  return { unit, min: unit * DIVINE.min, max: unit * DIVINE.max };
+}
+/** 數值是標準值的百分之幾；不認得的詞條回傳 null。 */
+export function lineRate(affix, tier) {
+  const range = span(affix.stat, tier);
+  return range && Math.round(affix.value / range.unit * 100);
+}
+/** 重擲一條的數值。不認得的、或已超過上限的（活動裝）原樣傳回，免得越洗越差。 */
+function divine(affix, tier, random) {
+  const range = span(affix.stat, tier);
+  if (!range || !(affix.value <= round(range.max))) return affix;
+  return { ...affix, value: round(range.min + (range.max - range.min) * random()) };
 }
 
 const key = affix => `${affix.stat}:${affix.skill ?? ""}`;
@@ -57,8 +89,9 @@ export function usable(id, item, def, natural, legends = 0) {
   const quality = item.quality ?? 0;
   if (!def || def.starter || legendOf(item)) return false;
   if (id === "orb_alchemy") return quality < EPIC;
-  if (id === "orb_chaos") return quality > 0 && !!item.affixes?.length;
+  if (id === "orb_chaos" || id === "orb_divine" || id === "orb_essence") return quality > 0 && !!item.affixes?.length;
   if (quality < EPIC) return false;
+  if (id === "orb_annul") return item.affixes?.length >= 2;
   return id === "orb_exalt" ? extraLines(item, natural(quality)) < 1 : id === "orb_fate" && legends > 0;
 }
 
@@ -71,24 +104,70 @@ function extra(taken, roll, random) {
   return null;
 }
 
+/** 整組重抽。崇高石加的那一條會跟著重抽，不會不見。 */
+function reroll(item, draw, random) {
+  const affixes = draw();
+  if (extraLines(item, affixes.length)) { const more = extra(affixes, draw, random); if (more) affixes.push(more); }
+  return affixes;
+}
+
+/** 留著第 keep 條、其他重抽；湊不出不重複的組合就回傳 null。 */
+function rerollAround(item, keep, draw, random) {
+  const kept = item.affixes[keep], fresh = draw(), affixes = [], used = new Set([key(kept)]);
+  // 剝離過的裝備會補回原本的條數；崇高石多加的條數照舊。
+  const count = Math.max(item.affixes.length, fresh.length);
+  for (let i = 0; i < count; i++) {
+    let line = i === keep ? kept : fresh[i];
+    // 每個位置能抽到的種類不同，撞到時先重抽同一個位置；那個位置只剩重複的種類才改抽任意一條。
+    for (let n = 0; n < 100 && i !== keep && i < fresh.length && used.has(key(line)); n++) line = draw()[i];
+    if (i !== keep && (!line || used.has(key(line)))) line = extra([kept, ...affixes], draw, random);
+    if (!line) return null;
+    used.add(key(line));
+    affixes.push(line);
+  }
+  return affixes;
+}
+
+/** 精髓石能指定的詞條種類，照 key 排序。roll() 產生一組這件裝備的新詞條；技能與普攻詞條不列，種類太多又太少見。 */
+export function essenceChoices(roll, draws = 400) {
+  const found = new Map();
+  for (let n = 0; n < draws; n++) for (const affix of roll()) if (affix.stat !== "skill" && affix.stat !== "basic" && !found.has(key(affix))) found.set(key(affix), affix);
+  return [...found.keys()].sort().map(id => found.get(id));
+}
+
 /**
  * 使用一顆並直接改 item，回傳是否成功；失敗時不改 item。材料由呼叫端檢查與扣除。
  * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；legend 是命運石要變成的傳奇。
+ * keep 是混沌石要留住的詞條位置（顆數見 cost）；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
  */
-export function apply(id, item, { roll, sockets, legend, tier = 1, random = Math.random }) {
-  const quality = item.quality ?? 0;
+export function apply(id, item, { roll, sockets, legend, keep, want, tier = 1, random = Math.random }) {
+  const quality = item.quality ?? 0, lines = item.affixes ?? [], draw = () => roll(quality);
   let next = null;
   if (id === "orb_alchemy") next = { quality: EPIC, affixes: roll(EPIC) };
-  else if (id === "orb_chaos") {
-    // 崇高石加的那一條會跟著重抽，不會不見。
-    for (let n = 0; n < 50 && (!next || list(next.affixes) === list(item.affixes)); n++) {
-      const affixes = roll(quality);
-      if (extraLines(item, affixes.length)) { const more = extra(affixes, () => roll(quality), random); if (more) affixes.push(more); }
-      next = { affixes };
+  else if (id === "orb_chaos" && keep != null) {
+    if (!Number.isInteger(keep) || !lines[keep] || lines.length < 2) return false;
+    const others = affixes => list(affixes.filter((_, i) => i !== keep));
+    for (let n = 0; n < 50 && (!next || others(next.affixes) === others(lines)); n++) {
+      const affixes = rerollAround(item, keep, draw, random);
+      // 詞條組合和傳奇一樣會被認成傳奇，不能要。
+      if (affixes && !byAffixes(affixes)) next = { affixes };
     }
+  } else if (id === "orb_chaos") {
+    for (let n = 0; n < 50 && (!next || list(next.affixes) === list(item.affixes)); n++) next = { affixes: reroll(item, draw, random) };
+  } else if (id === "orb_essence") {
+    for (let n = 0; n < 600 && !next; n++) {
+      const affixes = reroll(item, draw, random);
+      if (affixes.some(affix => key(affix) === want)) next = { affixes };
+    }
+  } else if (id === "orb_divine") {
+    const affixes = lines.map(affix => divine(affix, tier, random));
+    if (affixes.some((affix, i) => affix !== lines[i])) next = { affixes };
+  } else if (id === "orb_annul") {
+    const gone = Math.floor(random() * lines.length);
+    if (lines.length > 1) next = { affixes: lines.filter((_, i) => i !== gone) };
   } else if (id === "orb_exalt") {
-    const more = extra(item.affixes ?? [], () => roll(quality), random);
-    if (more) next = { affixes: [...item.affixes ?? [], more] };
+    const more = extra(lines, draw, random);
+    if (more) next = { affixes: [...lines, more] };
   } else if (id === "orb_fate" && legend) next = { itemId: legend.itemId, quality: LEGEND_QUALITY, tier, affixes: legendAffixes(legend, tier) };
   if (!next) return false;
   // 品質提升後自帶的孔變多；已鑲的卡片都留著。

@@ -751,6 +751,7 @@ function creditMedals(count){if(!(count>0)||!isStandaloneGame()||en())return 0;c
 function medalBox(count){return count>0?`<section class="go-box go-medals"><div class="go-box-title"><span><img src="${medalIcon}" alt=""> ${medalName()}</span><b>+${count.toLocaleString()}</b></div><small>${glastText(`You have ${medals.held(Pt()).toLocaleString()}. Spend them on refining, stars and sockets.`,`目前有 ${medals.held(Pt()).toLocaleString()} 枚，可以衝裝、升星、打洞。`,`Você tem ${medals.held(Pt()).toLocaleString()}. Use em refino, estrelas e espaços.`)}</small></section>`:""}
 const orbName=id=>({
   orb_alchemy:()=>glastText("Alchemy Orb","點金石","Orbe da Alquimia"),orb_chaos:()=>glastText("Chaos Orb","混沌石","Orbe do Caos"),
+  orb_divine:()=>glastText("Divine Orb","神聖石","Orbe Divino"),orb_essence:()=>glastText("Essence Orb","精髓石","Orbe da Essência"),orb_annul:()=>glastText("Annulment Orb","剝離石","Orbe da Anulação"),
   orb_exalt:()=>glastText("Exalted Orb","崇高石","Orbe Exaltado"),orb_fate:()=>glastText("Fate Orb","命運石","Orbe do Destino"),
 })[id]();
 // 結算：通貨石進共用倉庫，運氣好時多一件自己職業能穿的傳奇裝備。
@@ -5565,16 +5566,17 @@ function openEnhance(id,uid,done){
     refine:glastText("Refine","衝裝","Refino"),star:glastText("Star up","升星","Estrelas"),holes:glastText("Add socket","打洞","Abrir espaço"),
     reforge:glastText("Reforge","洗鍊","Reforjar"),
   };
-  let note="",failed=false,chaosAsked=false;
+  let note="",failed=false,lock=null,seen="";
+  const asked=new Set(),wants=new Map(),lineKey=affix=>affix&&`${affix.stat}:${affix.skill??""}`;
   const close=()=>{box.classList.add("hidden");done?.()};
   const load=()=>{const character=st(id),stash=Pt();return{character,stash,item:stash.inventory.find(piece=>piece.uid===uid)}};
   const usable=(character,item)=>character&&item&&isStandaloneGame()&&!en()&&!cloudPlayBlocked&&key===saveKey(Ir)&&Lo(character,item)&&!nu(character).has(uid);
   // 命運石能把這件變成哪些傳奇。
   const fates=item=>{const{character}=load();return legends.candidates(Ae,def=>Ao(character,def),Ae[item.itemId])};
   // 三種強化共用的下一步：費用、成功率、保底。
-  function plan(item,kind){
+  function plan(item,kind,pick){
     const def=Ae[item.itemId];
-    if(orbs.isOrb(kind))return orbs.usable(kind,item,def,quality=>Sh(quality,1).length,fates(item).length)?{orb:kind,chance:100}:null;
+    if(orbs.isOrb(kind))return orbs.usable(kind,item,def,quality=>Sh(quality,1).length,fates(item).length)?{orb:kind,count:orbs.cost(kind,kind==="orb_chaos"?pick:undefined),chance:100}:null;
     if(kind==="reforge"&&legends.legendOf(item))return null;
     if(kind!=="refine"){
       const step=kind==="star"?enhance.nextStar(item,def):kind==="holes"?enhance.nextHole(item,def,Vo(def)):!def.starter&&item.affixes?.length?{...enhance.REFORGE,chance:100}:null;
@@ -5585,27 +5587,29 @@ function openEnhance(id,uid,done){
     const lost=refining.fails(item);
     return{level,chance:refining.chance(level,lost),triesLeft:refining.triesLeft(level,lost),medals:medals.REFINE_COST[level-1]};
   }
-  const affordable=(stash,step)=>step.orb?orbs.held(stash,step.orb)>0:step.medals?medals.held(stash)>=step.medals:(stash.kafra??0)>=step.kafra&&(stash.materials[step.material]??0)>=step.ore;
+  const affordable=(stash,step)=>step.orb?orbs.held(stash,step.orb)>=step.count:step.medals?medals.held(stash)>=step.medals:(stash.kafra??0)>=step.kafra&&(stash.materials[step.material]??0)>=step.ore;
+  // index：洗鍊是第幾條，混沌石是鎖住的那條，精髓石是指定的能力。
   function run(kind,expected,index){
     if(box.classList.contains("hidden"))return;
     const{character,stash,item}=load();
     // 其他分頁或還原存檔可能已經改過這件裝備。
     if(!usable(character,item)||JSON.stringify(item)!==expected)return draw();
-    const step=plan(item,kind);
+    const step=plan(item,kind,index),before=item.affixes??[];
     if(!step||!affordable(stash,step))return draw();
     // 材料與結果一次寫入。
-    if(step.orb)orbs.spend(stash,step.orb);
+    if(step.orb)orbs.spend(stash,step.orb,step.count);
     else if(step.medals)medals.spend(stash,step.medals);
     else{
       stash.kafra=(stash.kafra??0)-step.kafra;
       if((stash.materials[step.material]-=step.ore)<=0)delete stash.materials[step.material];
     }
     character.inventory=stash.inventory;character.cards=stash.cards;
-    const success=step.orb?orbs.apply(step.orb,item,{roll:quality=>Sh(quality,En(item),item.itemId,character.job),sockets:ig,tier:En(item),legend:step.orb==="orb_fate"?legends.pick(fates(item)):null})
+    const success=step.orb?orbs.apply(step.orb,item,{roll:rollFor(item,character),sockets:ig,tier:En(item),keep:kind==="orb_chaos"?index:undefined,want:kind==="orb_essence"?index:undefined,legend:step.orb==="orb_fate"?legends.pick(fates(item)):null})
       :kind==="refine"?D_(item):kind==="star"?enhance.starUp(item,Ae[item.itemId]):kind==="holes"?enhance.punch(item,Ae[item.itemId],Vo(Ae[item.itemId]))
       :!!enhance.reforge(item,index,()=>Sh(item.quality??0,En(item),item.itemId,character.job));
     // 洗鍊抽不出別的種類時不扣材料。
-    if((kind==="reforge"||step.orb)&&!success){failed=true;note=glastText("No other bonus is available for this line.","這一條沒有別的種類可以換，沒有扣材料。","Não há outro bônus para esta linha.");return draw()}
+    if(step.orb&&(!success||JSON.stringify(item)===expected)){failed=true;note=glastText("Nothing changed, so no orb was used.","詞條沒有變化，沒有扣通貨石。","Nada mudou, nenhum orbe foi usado.");return draw()}
+    if(kind==="reforge"&&!success){failed=true;note=glastText("No other bonus is available for this line.","這一條沒有別的種類可以換，沒有扣材料。","Não há outro bônus para esta linha.");return draw()}
     // 升星、打洞或洗鍊過的裝備自動保護，避免被大量賣掉。
     if(success&&kind!=="refine")item.safe=true;
     const result=JSON.stringify(item);
@@ -5614,14 +5618,30 @@ function openEnhance(id,uid,done){
     if(JSON.stringify(load().item)!==result){
       failed=true;note=glastText("Could not save.","無法儲存強化結果。","Não foi possível salvar.");
     }else{
+      seen=result;
+      // 剝離石拿掉的是哪一條；鎖定跟著原本那條移動。
+      const gone=kind==="orb_annul"?before.findIndex((affix,i)=>JSON.stringify(affix)!==JSON.stringify(item.affixes[i])):-1;
+      if(["orb_alchemy","orb_essence","orb_fate"].includes(kind)||lock&&gone===lock.index)lock=null;
+      else if(lock&&gone>=0&&gone<lock.index)lock.index--;
       H.ui(success?"bs_refinesuccess":"bs_refinefailed",.6);
       const after=plan(item,kind);
-      note=step.orb?(step.orb==="orb_fate"?glastText(`It became ${ea(item)}!`,`變成了傳奇裝備：${ea(item)}！`,`Virou ${ea(item)}!`):glastText(`${orbName(step.orb)} used.`,`已使用${orbName(step.orb)}，詞條已更新。`,`${orbName(step.orb)} usado.`)):success&&kind==="reforge"?glastText(`New bonus: ${line(item,index)}`,`洗鍊完成：${line(item,index)}`,`Novo bônus: ${line(item,index)}`):success?glastText(`${words[kind]}: success!`,`${words[kind]}成功！`,`${words[kind]}: sucesso!`)
+      note=step.orb?(step.orb==="orb_fate"?glastText(`It became ${ea(item)}!`,`變成了傳奇裝備：${ea(item)}！`,`Virou ${ea(item)}!`)
+        :kind==="orb_divine"?glastText(`New values: ${rates(item)}`,`數值已重抽：${rates(item)}`,`Novos valores: ${rates(item)}`)
+        :kind==="orb_annul"?glastText(`Removed: ${line({...item,affixes:before},gone)}`,`已拿掉「${line({...item,affixes:before},gone)}」。`,`Removido: ${line({...item,affixes:before},gone)}`)
+        :kind==="orb_essence"?glastText(`Got ${line(item,item.affixes.findIndex(affix=>lineKey(affix)===index))}; the rest were rerolled.`,`已獲得「${line(item,item.affixes.findIndex(affix=>lineKey(affix)===index))}」，其他詞條已重抽。`,`Obtido: ${line(item,item.affixes.findIndex(affix=>lineKey(affix)===index))}. O resto foi sorteado de novo.`)
+        :kind==="orb_chaos"&&index!=null?glastText(`${step.count} × ${orbName(step.orb)} used. Kept ${line(item,index)}; the rest were rerolled.`,`已使用 ${step.count} 顆${orbName(step.orb)}，保留「${line(item,index)}」，其他詞條已重抽。`,`${step.count} × ${orbName(step.orb)}. ${line(item,index)} foi mantido; o resto foi sorteado de novo.`)
+        :glastText(`${orbName(step.orb)} used.`,`已使用${orbName(step.orb)}，詞條已更新。`,`${orbName(step.orb)} usado.`)):success&&kind==="reforge"?glastText(`New bonus: ${line(item,index)}`,`洗鍊完成：${line(item,index)}`,`Novo bônus: ${line(item,index)}`):success?glastText(`${words[kind]}: success!`,`${words[kind]}成功！`,`${words[kind]}: sucesso!`)
         :glastText(`${words[kind]} failed. The gear is intact. Next try: ${after.chance}%.`,`${words[kind]}失敗，裝備沒有損壞。下次成功率 ${after.chance}%。`,`${words[kind]} falhou. O equipamento está intacto. Próxima tentativa: ${after.chance}%.`);
     }
     done?.();draw();
   }
   const line=(item,index)=>Vv([item.affixes[index]]).map(bonus=>vL(bonus,gearPower(item)).text(1)).join("");
+  const rollFor=(item,character)=>quality=>Sh(quality,En(item),item.itemId,character.job);
+  // 詞條數值是正常值的幾 %；沒有正常值可比的詞條回傳 null。
+  const rate=(item,index)=>orbs.lineRate(item.affixes[index],En(item));
+  const rates=item=>item.affixes.map((_,i)=>{const value=rate(item,i);return line(item,i)+(value==null?"":glastText(` (${value}%)`,`（${value}%）`))}).join(glastText(", ","、"));
+  // 精髓石的選單只寫能力名稱，不寫數值。
+  const wantName=want=>{const at=want.indexOf(":"),skill=want.slice(at+1);return Vv([{stat:want.slice(0,at),value:1,...skill?{skill}:{}}]).map(bonus=>bonus.text(1).replace(/^[+\-−]?[\d.,]+\s*%?\s*/,"")).join("")};
   function base(item){
     const s=kn(item);
     return[s.atk?["ATK",s.atk]:0,s.matk?["MATK",s.matk]:0,s.def?["DEF",Qe(s.def,1)]:0].filter(Boolean);
@@ -5664,40 +5684,83 @@ function openEnhance(id,uid,done){
     return`<section class="en-row" data-kind="reforge"><div class="en-head"><b>${words.reforge}</b><span class="muted">${glastText("Changes one bonus to another type","重抽一條詞綴，一定換成別的種類","Troca um bônus por outro tipo")}</span></div>
       ${cost(step,stash)}${item.affixes.map((_,i)=>`<div class="en-go"><span>${Ns(line(item,i))}</span><button class="ro-btn" type="button" data-line="${i}"${ok?"":" disabled"}>${words.reforge}</button></div>`).join("")}</section>`;
   }
+  const divineRange=`${Math.round(orbs.DIVINE.min*100)}%～${Math.round(orbs.DIVINE.max*100)}%`;
   const orbInfo={
     orb_alchemy:()=>glastText("Turns gear below Epic into Epic and rolls new bonuses","把史詩以下的裝備變成史詩，並重抽全部詞條","Transforma em Épico e sorteia novos bônus"),
     orb_chaos:()=>glastText("Rerolls every bonus","重抽全部詞條，品質不變","Sorteia todos os bônus de novo"),
+    orb_divine:item=>glastText(`Keeps the bonus types and rerolls only their values (${divineRange})`,`詞條種類不變，只重抽數值（${divineRange}）`,`Mantém os tipos e sorteia só os valores (${divineRange})`)
+      +(item.affixes?.some(affix=>affix.stat==="skill")?glastText(". Skill bonuses vary more","，技能詞條的範圍更大",". Bônus de habilidade variam mais"):""),
+    orb_essence:()=>glastText("Rerolls every bonus, but one you choose is guaranteed","重抽全部詞條，但保證出現你指定的能力","Sorteia todos os bônus, com um à sua escolha garantido"),
+    orb_annul:()=>glastText("Epic or better: removes one random bonus. An Exalted Orb can then add a new one","史詩以上隨機拿掉一條詞條，之後可用崇高石補上","Épico ou melhor: remove um bônus aleatório. Um Orbe Exaltado pode repor"),
     orb_exalt:()=>glastText("Epic or better: adds one more bonus, once per piece","史詩以上多加一條詞條，每件一次","Épico ou melhor: mais um bônus, uma vez por peça"),
     orb_fate:()=>glastText("Epic or better: becomes a random unique of the same type, keeping upgrades and cards","史詩以上變成同類型的隨機傳奇，強化與卡片保留","Épico ou melhor: vira um único aleatório do mesmo tipo"),
   };
+  const keepFor=kind=>kind==="orb_chaos"?lock?.index:undefined;
+  // 使用前看得到每條的數值高低；能用混沌石時可以鎖住其中一條。
+  function lineList(item,canLock){
+    const text=i=>{const value=rate(item,i);return`<span>${Ns(line(item,i))}${value==null?"":` <small>${value}%</small>`}</span>`};
+    if(!canLock)return`<ul class="en-lines">${item.affixes.map((_,i)=>`<li>${text(i)}</li>`).join("")}</ul>`;
+    return`<ul class="en-lines en-locks">${item.affixes.map((_,i)=>{const on=lock?.index===i;return`<li${on?' class="locked"':""}>${text(i)}<button class="ro-btn" type="button" data-lock="${i}" aria-pressed="${on}" aria-label="${Ns(glastText(`Lock ${line(item,i)}`,`鎖定 ${line(item,i)}`,`Travar ${line(item,i)}`))}">${on?glastText("🔒 Locked","🔒 已鎖定","🔒 Travado"):glastText("Lock","鎖定","Travar")}</button></li>`}).join("")}</ul>
+      <div class="muted">${glastText(`Lock one bonus and the Chaos Orb keeps it, using ${orbs.LOCK_COST} orbs each time. Other orbs ignore the lock.`,`鎖住一條再用混沌石，會保留這一條，一次用 ${orbs.LOCK_COST} 顆。鎖定只對混沌石有效。`,`Trave um bônus e o Orbe do Caos o mantém, usando ${orbs.LOCK_COST} orbes por vez. Os outros orbes ignoram a trava.`)}</div>`;
+  }
+  function orbRow(item,stash,id){
+    const keep=keepFor(id),step=plan(item,id,keep),owned=orbs.held(stash,id);
+    const info=keep==null?orbInfo[id](item):glastText(`Keeps the locked bonus and rerolls the others. Uses ${orbs.LOCK_COST} orbs`,`保留鎖定的詞條，重抽其他，一次用 ${orbs.LOCK_COST} 顆`,`Mantém o bônus travado e sorteia os outros. Usa ${orbs.LOCK_COST} orbes`);
+    return`<div class="en-go en-orb${owned?"":" none"}"><img src="${orbs.icon(id)}" alt=""><span>${orbName(id)} <small class="own">×${fs(owned)}</small><small>${info}</small></span><button class="ro-btn" type="button" data-orb="${id}"${step&&affordable(stash,step)?"":" disabled"}>${glastText("Use","使用","Usar")}${step?.count>1?` ${step.count} ${glastText("orbs","顆","orbes")}`:""}</button></div>`;
+  }
   function orbSection(item,stash){
     if(Ae[item.itemId].starter)return"";
     const legend=legends.legendOf(item),lines=item.affixes??[];
     const list=legends.candidates(Ae,def=>Ao(load().character,def)).map(entry=>`<li><img src="${Ee(entry.itemId)}" alt=""><span><b>【${glastText(...entry.name)}】${Ns(to(entry.itemId,""))}</b><small>${Vv(legends.legendAffixes(entry,En(item))).map(bonus=>Ns(bonus.text(1))).join("、")}</small></span></li>`).join("");
     return`<section class="en-row" data-kind="orbs"><div class="en-head"><b>${glastText("Orbs","通貨石","Orbes")}</b><span class="muted">${glastText("Dropped by every run","每場遠征都有機會掉","Caem em cada partida")}</span></div>
-      ${lines.length?`<ul class="en-lines">${lines.map((_,i)=>`<li>${Ns(line(item,i))}</li>`).join("")}</ul>`:""}
+      ${lines.length?lineList(item,!legend&&lines.length>1&&!!plan(item,"orb_chaos")):""}
       ${legend?`<div class="muted">${glastText("Uniques have fixed bonuses that can’t be changed.","傳奇裝備的詞條固定，不能洗；仍可衝裝、升星、打洞。","Únicos têm bônus fixos.")}</div>`
-      :Object.keys(orbs.ORBS).map(id=>{const step=plan(item,id),owned=orbs.held(stash,id);return`<div class="en-go en-orb"><img src="${orbs.icon(id)}" alt=""><span>${orbName(id)} <small class="own">×${fs(owned)}</small><small>${orbInfo[id]()}</small></span><button class="ro-btn" type="button" data-orb="${id}"${step&&owned?"":" disabled"}>${glastText("Use","使用","Usar")}</button></div>`}).join("")}
+      :Object.keys(orbs.ORBS).map(id=>orbRow(item,stash,id)).join("")}
       <details class="en-legends"><summary>${glastText("Uniques I can wear","我能穿的傳奇裝備一覽","Únicos que posso usar")}</summary><ul>${list}</ul></details></section>`;
   }
   const askOrb={
-    orb_alchemy:item=>item.quality>0,orb_chaos:()=>!chaosAsked,orb_exalt:()=>false,orb_fate:()=>true,
+    orb_alchemy:item=>item.quality>0,orb_chaos:()=>!asked.has("orb_chaos"),orb_divine:()=>!asked.has("orb_divine"),orb_annul:()=>true,orb_exalt:()=>false,orb_fate:()=>true,
   };
+  const ignoresLock=()=>lock?`<br><b>${glastText("The lock does not protect against this orb.","鎖定對這種通貨石無效，鎖住的那條也可能消失。","A trava não protege contra este orbe.")}</b>`:"";
+  // 精髓石：先選一種能力再使用。每件裝備可選的能力只算一次。
+  function chooseWant(item,snapshot){
+    const id=[item.itemId,item.quality,En(item)].join();
+    if(!wants.has(id)){const roll=rollFor(item,load().character);wants.set(id,orbs.essenceChoices(()=>roll(item.quality??0)).map(lineKey))}
+    let want=null;
+    qe(orbName("orb_essence"),`<b>${Ns(ea(item))}</b><br>${glastText("Choose the bonus you want. All other bonuses are rerolled and the current ones are lost.","選一種一定要有的能力。其他詞條會重抽，原本的詞條會消失，不能復原。","Escolha o bônus que quer. Os outros serão sorteados e os atuais serão perdidos.")}${ignoresLock()}
+      <div class="en-wants" role="radiogroup">${wants.get(id).map(key=>`<label><input type="radio" name="en-want" value="${Ns(key)}"><span>${Ns(wantName(key))}</span></label>`).join("")}</div>`,
+      [{label:glastText("Cancel","取消","Cancelar")},{label:glastText("Use","使用","Usar"),primary:true,run:()=>{if(want)run("orb_essence",snapshot,want)}}]);
+    const use=document.querySelector("#npc-options button.primary");
+    use.disabled=true;
+    document.querySelectorAll('#npc-text [name="en-want"]').forEach(input=>{input.onchange=()=>{want=input.value;use.disabled=false}});
+    document.querySelector("#npc-text .en-wants input")?.focus({preventScroll:true});
+  }
   function useOrb(kind,item,snapshot){
-    const go=()=>{if(kind==="orb_chaos")chaosAsked=true;run(kind,snapshot)};
+    if(kind==="orb_essence")return chooseWant(item,snapshot);
+    const keep=keepFor(kind),go=()=>{asked.add(kind);run(kind,snapshot,keep)};
     if(!askOrb[kind](item))return go();
-    ga(orbName(kind),`<b>${Ns(ea(item))}</b><br>${orbInfo[kind]()}<br>${glastText("The current bonuses will be lost.","原本的詞條會消失，不能復原。","Os bônus atuais serão perdidos.")}`,glastText("Use","使用","Usar"),go);
+    ga(orbName(kind),`<b>${Ns(ea(item))}</b><br>${keep==null?orbInfo[kind](item):glastText(`Keeps <b>${Ns(line(item,keep))}</b> and uses ${orbs.LOCK_COST} orbs.`,`保留 <b>${Ns(line(item,keep))}</b>，這次用 ${orbs.LOCK_COST} 顆。`,`Mantém <b>${Ns(line(item,keep))}</b> e usa ${orbs.LOCK_COST} orbes.`)}<br>${kind==="orb_divine"?glastText("The current values will be lost.","現在的數值會消失，不能復原。","Os valores atuais serão perdidos.")
+      :kind==="orb_annul"?glastText("The removed bonus can’t be recovered.","拿掉的詞條不能復原。","O bônus removido não pode ser recuperado.")
+      :keep==null?glastText("The current bonuses will be lost.","原本的詞條會消失，不能復原。","Os bônus atuais serão perdidos."):glastText("The other bonuses will be lost.","其他詞條會消失，不能復原。","Os outros bônus serão perdidos.")}${["orb_annul","orb_alchemy","orb_fate"].includes(kind)?ignoresLock():""}`,glastText("Use","使用","Usar"),go);
   }
   function draw(){
     const{character,stash,item}=load();
     if(!usable(character,item))return close();
     const body=part("body"),top=body.scrollTop,snapshot=JSON.stringify(item),open=body.querySelector(".en-legends")?.open;
+    // 裝備在別處被改過、鎖住的那條已經換掉，或只剩一條可洗，就解除鎖定。
+    if(seen&&seen!==snapshot||lock&&(lineKey(item.affixes?.[lock.index])!==lock.key||item.affixes.length<2))lock=null;
+    seen=snapshot;
     body.innerHTML=`<div class="eq-item"><img class="big" src="${Ee(item.itemId)}" alt=""><div class="eq-info">
         <div class="eq-name"><b style="color:${item.quality?ia(item.quality):"inherit"}">${Ns(ea(item))}</b></div>
         <span class="muted">${glastText("A failure only costs medals. Each failure adds +10% to the next try.","失敗只會消耗勳章，裝備不會壞；每失敗一次，下次成功率 +10%。","Uma falha só gasta medalhas. Cada falha soma +10% à próxima tentativa.")}</span></div></div>
       ${["refine","star","holes"].map(kind=>section(item,stash,kind)).join("")}${reforgeSection(item,stash)}${orbSection(item,stash)}`;
     if(open)body.querySelector(".en-legends")?.setAttribute("open","");
     body.scrollTop=top;
+    body.querySelectorAll("[data-lock]").forEach(button=>{button.onclick=()=>{
+      const index=Number(button.dataset.lock);
+      lock=lock?.index===index?null:{index,key:lineKey(item.affixes[index])};
+      draw();body.querySelector(`[data-lock="${index}"]`)?.focus({preventScroll:true});
+    }});
     body.querySelectorAll("[data-orb]").forEach(button=>{button.onclick=()=>useOrb(button.dataset.orb,item,snapshot)});
     body.querySelectorAll("[data-go]").forEach(button=>{button.onclick=()=>run(button.dataset.go,snapshot)});
     body.querySelectorAll("[data-line]").forEach(button=>{button.onclick=()=>{
