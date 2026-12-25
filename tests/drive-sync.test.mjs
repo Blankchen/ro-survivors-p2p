@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { continues, decide, outdated, sortFiles } from "../ro-survivors-frontend-2026-12-02/extensions/drive/sync.js";
+import { continues, decide, newest, outdated, sortFiles } from "../ro-survivors-frontend-2026-12-02/extensions/drive/sync.js";
 import { readAnswer } from "../ro-survivors-frontend-2026-12-02/extensions/drive/redirect.js";
 import { mayContinue } from "../ro-survivors-frontend-2026-12-02/extensions/drive/auto.js";
 import { backupReminder } from "../ro-survivors-frontend-2026-12-02/save-guard.js";
@@ -8,10 +8,10 @@ import { backupReminder } from "../ro-survivors-frontend-2026-12-02/save-guard.j
 const file = (n, digest, parent, more) => ({ id: "f" + n, digest, parent, createdTime: new Date(Date.UTC(2026, 11, 1) + n * 60000).toISOString(), ...more });
 const one = file(1, "a"), two = file(2, "b", "f1");
 
-test("a first device uploads, an empty one downloads, an emptied account asks first", () => {
+test("a first device uploads, an empty one downloads, an emptied account is filled again", () => {
   assert.equal(decide({ files: [], local: "a", hasLocal: true }), "upload");
   assert.equal(decide({ files: [], local: "-", hasLocal: false }), "idle");
-  assert.equal(decide({ files: [], base: { id: "f1", digest: "a" }, local: "a", hasLocal: true }), "confirm");
+  assert.equal(decide({ files: [], base: { id: "f1", digest: "a" }, local: "a", hasLocal: true }), "upload");
   assert.equal(decide({ files: [one], local: "-", hasLocal: false }), "restore");
 });
 
@@ -24,12 +24,27 @@ test("only an unchanged device takes over newer progress without asking", () => 
   assert.equal(decide({ files, base: { id: "f2", digest: "b" }, local: "x", hasLocal: true }), "upload");
 });
 
-test("two devices uploading at the same moment are asked, not overwritten", () => {
+test("two devices uploading at the same moment are compared, not overwritten", () => {
   const files = [file(3, "c", "f1"), two, one];
   assert.equal(decide({ files, base: { id: "f2", digest: "b" }, local: "b", hasLocal: true }), "conflict");
   assert.equal(continues(files, "f3", "f2"), false);
   assert.equal(continues([{ id: "x", parent: "y" }, { id: "y", parent: "x" }], "x", "z"), false);
   assert.equal(decide({ files: [two], base: { id: "gone", digest: "a" }, local: "a", hasLocal: true }), "conflict");
+});
+
+test("with progress on both sides the save played last is used", () => {
+  const at = Date.UTC(2026, 11, 20), head = { kills: 50, played: at, createdTime: new Date(at + 9e6).toISOString() }, base = { id: "f1", digest: "a", kills: 40 };
+  assert.equal(newest({ head, base, changedAt: at + 1, kills: 41 }), "local");
+  assert.equal(newest({ head, base, changedAt: at - 1, kills: 90 }), "cloud");
+  // A save uploaded by an older version only knows when it was uploaded.
+  assert.equal(newest({ head: { ...head, played: 0 }, base, changedAt: at + 1, kills: 41 }), "cloud");
+  // Only opened here: an hour of play on the other device wins.
+  assert.equal(newest({ head, base, changedAt: at + 1, kills: 40 }), "cloud");
+  assert.equal(newest({ head: { ...head, kills: 40 }, base, changedAt: at + 1, kills: 40 }), "local");
+  // Never synced before: a brand new character must not replace the real save.
+  assert.equal(newest({ head, changedAt: at + 1, kills: 0 }), "cloud");
+  assert.equal(newest({ head, changedAt: at - 1, kills: 51 }), "local");
+  assert.equal(newest({ head, base, kills: 50 }), "cloud");
 });
 
 test("cleanup keeps recent versions, earlier days and turned down saves", () => {
@@ -44,8 +59,9 @@ test("cleanup keeps recent versions, earlier days and turned down saves", () => 
 });
 
 // Every device plays, syncs late and races. Progress may only leave a device
-// silently when the cloud version replacing it was built on top of it.
-test("no progress disappears without a question in 3,000 random histories", () => {
+// as a plain download when the cloud version replacing it was built on top of it;
+// everything else goes through newest() and keeps the other save.
+test("no progress is overwritten without a backup in 3,000 random histories", () => {
   let seed = 7, asked = 0, restored = 0;
   const random = n => (seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 3266489917 >>> 0) % n;
   for (let round = 0; round < 3000; round++) {

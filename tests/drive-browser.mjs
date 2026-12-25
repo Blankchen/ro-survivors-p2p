@@ -94,20 +94,16 @@ try {
   assert.deepEqual(await list(pc), [["Alice", 20]]);
   step("the computer took over the phone's progress without a question");
 
-  // Both play before either syncs.
+  // Both play from the same save.
   await phone.evaluate(() => testSave.kills(25));
-  await pc.evaluate(() => testSave.kills(30));
   await now(phone);
+  await pc.evaluate(() => testSave.kills(30));
   await pc.click("#sp-drive");
   await pc.click("text=立即同步");
-  await pc.locator(".drive-side").first().waitFor();
-  assert.equal(await pc.locator(".drive-side").count(), 2);
-  assert.match(await pc.locator(".drive-side").first().innerText(), /Alice[^\n]*25/);
-  assert.match(await pc.locator(".drive-side").last().innerText(), /Alice[^\n]*30/);
-  await shot(pc, "4-conflict");
-  assert.deepEqual(await list(pc), [["Alice", 30]]);
-  await pc.click("text=使用這台的");
+  await pc.locator("#drive-toast", { hasText: "這台裝置的進度最新" }).waitFor();
   await synced(pc);
+  await shot(pc, "4-newest");
+  assert.deepEqual(await list(pc), [["Alice", 30]]);
   assert.equal(google.newest()[0].record.totalKills, 30);
   const turnedDown = [...google.files.values()].filter(f => f.appProperties.rejected);
   assert.equal(turnedDown.length, 1);
@@ -115,14 +111,15 @@ try {
   await close(pc);
   await now(phone);
   assert.deepEqual(await list(phone), [["Alice", 30]]);
-  step("both had new progress: the player chose, and the other save stayed in the cloud");
+  step("both had new progress: the newer one was used without asking, and the other stayed in the cloud");
 
-  await phone.evaluate(() => testSave.kills(31));
   await pc.evaluate(() => testSave.kills(32));
+  await pc.waitForFunction(at => JSON.parse(localStorage.getItem("ro-survivors.drive.v1")).changedAt > at, await pc.evaluate(() => JSON.parse(localStorage.getItem("ro-survivors.drive.v1")).changedAt));
+  await phone.evaluate(() => testSave.kills(31));
   await now(phone);
   await pc.click("#sp-drive");
   await pc.click("text=立即同步");
-  await pc.click("text=使用雲端的");
+  await pc.locator("#drive-toast", { hasText: "已自動載入最新的存檔" }).waitFor();
   await synced(pc);
   assert.deepEqual(await list(pc), [["Alice", 31]]);
   await close(pc);
@@ -132,10 +129,11 @@ try {
   await pc.locator(".save-history-row", { hasText: "擊倒 32" }).waitFor();
   await pc.click("#npc-options button");
   await shot(pc, "5-select");
-  step("choosing the cloud save kept the replaced one in this browser's history");
+  step("a newer cloud save was loaded without asking and kept the replaced one in this browser's history");
 
   // An older version can be loaded again, then becomes the newest upload.
   await pc.click("#save-drive");
+  await pc.click("#ro-drive summary");
   await pc.locator("#drive-versions > div", { hasText: "擊倒 12" }).locator("button").click();
   await pc.click("#ro-drive .primary");
   await synced(pc);
@@ -199,6 +197,22 @@ try {
   await shot(pc, "7-latest");
   step("opening the game on the other device loads the latest save by itself");
 
+  // Pressing start while the check is still running waits for the latest save.
+  await phone.evaluate(() => testSave.kills(43));
+  await now(phone);
+  await pc.click("#sp-play");
+  await pc.locator("#charselect:not(.hidden)").waitFor();
+  google.delay = 1500;
+  await pc.click("#save-drive");
+  await pc.click("text=立即同步");
+  await close(pc);
+  await pc.click("#btn-play");
+  await pc.locator("#drive-toast", { hasText: "請再按一次" }).waitFor();
+  google.delay = 0;
+  assert.deepEqual(await list(pc), [["Alice", 43]]);
+  assert.equal(await pc.evaluate(() => !!testSave.plaza()), false);
+  step("starting too early waits for the latest save");
+
   // Google wants an answer: no window, no message, no circles. One press repairs it.
   google.ask = true;
   let asked = google.visits.length;
@@ -218,13 +232,13 @@ try {
   step("when Google wants the player, the button waits and works");
 
   // An hour later on the title screen, with another device ahead.
-  await phone.evaluate(() => testSave.kills(43));
+  await phone.evaluate(() => testSave.kills(44));
   await now(phone);
   asked = google.visits.length;
   await pc.evaluate(() => { const real = Date.now; Date.now = () => real() + 3600000; });
   while (google.visits.length === asked) await pc.waitForTimeout(100);
   await synced(pc);
-  assert.deepEqual(await list(pc), [["Alice", 43]]);
+  assert.deepEqual(await list(pc), [["Alice", 44]]);
   step("an expired permission is renewed on the title screen");
 
   // In the plaza nothing may leave the page.
@@ -240,8 +254,8 @@ try {
   step("the page never leaves a running game");
 
   // Nobody presses anything here: progress is sent once a minute has passed.
-  await phone.evaluate(() => { testSave.kills(44); const real = Date.now; Date.now = () => real() + 70000; });
-  for (let i = 0; google.newest()[0].record.totalKills !== 44; i++) { assert.ok(i < 100, "no automatic upload"); await phone.waitForTimeout(100); }
+  await phone.evaluate(() => { testSave.kills(45); const real = Date.now; Date.now = () => real() + 70000; });
+  for (let i = 0; google.newest()[0].record.totalKills !== 45; i++) { assert.ok(i < 100, "no automatic upload"); await phone.waitForTimeout(100); }
   await synced(phone);
   step("new progress was uploaded by itself");
 
@@ -250,12 +264,13 @@ try {
   await phone.click("#sp-drive");
   await phone.click("text=立即同步");
   await synced(phone);
+  await phone.click("#ro-drive summary");
   await phone.locator("#drive-versions > div", { hasText: "擊倒 43" }).locator("button").click();
   await phone.click("#ro-drive .primary");
   await phone.locator("#drive-status", { hasText: "已損毀" }).waitFor();
-  assert.deepEqual(await list(phone), [["Alice", 44]]);
+  assert.deepEqual(await list(phone), [["Alice", 45]]);
   await phone.click("text=中斷連線");
-  assert.deepEqual(await list(phone), [["Alice", 44]]);
+  assert.deepEqual(await list(phone), [["Alice", 45]]);
   assert.equal(await phone.evaluate(() => JSON.stringify(localStorage).includes("player@example.com")), false);
   const off = google.visits.length;
   await visit(phone);
@@ -280,7 +295,7 @@ try {
   await app.click("#sp-drive");
   await go();
   await synced(app);
-  assert.deepEqual(await list(app), [["Alice", 44]]);
+  assert.deepEqual(await list(app), [["Alice", 45]]);
   assert.equal(app.url(), url);
   assert.equal(google.visits.at(-1).redirect_uri, url);
   assert.equal(google.visits.at(-1).prompt, "select_account");

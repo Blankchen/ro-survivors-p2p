@@ -5,7 +5,7 @@ import {progressSaved} from "../../save-storage.js";
 import {continueSilently, maxTries, mayContinue, readState, scope, stateKey, undisturbed} from "./auto.js";
 import {createDrive, loadGoogle, signIn} from "./google.js";
 import {inApp, leaveForGoogle, returned} from "./redirect.js";
-import {decide, outdated, sortFiles} from "./sync.js";
+import {decide, newest, outdated, sortFiles} from "./sync.js";
 
 const interval = 60000, tick = 5000, retryAfter = 120000;
 const charactersKey = "ro-survivors.characters.v1";
@@ -19,7 +19,8 @@ const problems = {
 export function installDrive({clientId, saves, translateDate = date => new Date(date).toLocaleString("zh-TW")}) {
   const {readLocal, snapshot, hasLocal, validate, summarize, restore, canManage, canRestore, pauseProgressSync, onBackup} = saves;
   let token, email = "", files = [], pending, busy = false, message = "", failed = false;
-  let waiting = false, checkedAt = 0, retryAt = 0, lastLocal, saved = readState(), generation = 0, renewing = false, expired = false;
+  let waiting = false, loads = 0, checkedAt = 0, retryAt = 0, lastLocal, saved = readState(), generation = 0, renewing = false, expired = false;
+  let seen = readLocal();
   const drive = createDrive(() => token.value);
   const connected = () => !!token && Date.now() < token.expires;
 
@@ -29,8 +30,14 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     saved = {...saved, ...change};
     try { localStorage.setItem(stateKey, JSON.stringify(saved)); } catch { /* The next visit asks again. */ }
   }
+  const differs = (now, old) => now.size !== old.size || [...now].some(([key, value]) => old.get(key) !== value);
+  // When this device last made progress, also while it is not connected.
+  function noteProgress() {
+    const now = readLocal();
+    if (differs(now, seen)) { seen = now; remember({changedAt: Date.now()}); }
+  }
   const matched = file => {
-    remember({used: true, base: {id: file.id, digest: file.digest}, at: Date.now()});
+    remember({used: true, base: {id: file.id, digest: file.digest, kills: file.kills}, at: Date.now()});
     onBackup();
   };
 
@@ -59,16 +66,27 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   dialog.addEventListener("keydown", event => event.stopPropagation());
   document.body.append(dialog);
 
+  const toast = make("div", {id: "drive-toast", lang: "zh-Hant", hidden: true});
+  toast.setAttribute("role", "status");
+  document.body.append(toast);
+  let toastTimer;
+  function tell(text) {
+    clearTimeout(toastTimer);
+    toast.textContent = text;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 8000);
+  }
+
   const describe = file => `${translateDate(file.createdTime)}・${file.characters} 個角色${file.kills ? `・累計擊倒 ${file.kills}` : file.level ? `・最高 Lv ${file.level}` : ""}`;
 
   function update() {
     const short = !connected() ? saved.used ? "連上 Google 雲端存檔" : "用 Google 備份存檔"
-      : busy ? "Google 雲端同步中…" : pending ? "Google 雲端：請選擇存檔" : failed || waiting ? "Google 雲端：尚未同步" : "Google 雲端：已同步";
+      : busy ? "Google 雲端同步中…" : pending ? "Google 雲端：等待確認" : failed || waiting ? "Google 雲端：尚未同步" : "Google 雲端：已同步";
     entry.textContent = short;
     select.textContent = connected() ? short : "Google 雲端";
     entry.toggleAttribute("data-attention", !!pending || failed || waiting || !!saved.used && !connected());
     status.textContent = message || (busy ? "同步中…"
-      : connected() ? `已連上${email ? " " + email : ""}。每分鐘最多上傳一次，切換裝置前請等這裡顯示已同步。下次打開遊戲會自動連上，載入最新的存檔。`
+      : connected() ? `已連上${email ? " " + email : ""}。每分鐘最多上傳一次，切換裝置前請等這裡顯示已同步。每次打開遊戲都會自動用最新的存檔，不用選。`
       : saved.used ? `上次同步：${translateDate(saved.at)}。Google 授權過期了，按一下就能繼續同步。`
       : "存檔會放進你自己的 Google 雲端硬碟。遊戲只能讀寫自己的資料夾，看不到你的其他檔案。");
     body.replaceChildren();
@@ -83,7 +101,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     for (const file of files) list.append(make("div", {}, make("span", {textContent: describe(file)}),
       press("載入", () => confirmLoad(file))));
     body.append(make("div", {className: "actions"}, press("立即同步", () => sync(true), true), press("中斷連線", disconnect)),
-      make("strong", {textContent: "雲端保留的版本"}), files.length ? list : make("p", {textContent: "還沒有存檔。"}));
+      ...files.length ? [make("details", {}, make("summary", {textContent: "找回較早的存檔"}), list)] : []);
   }
 
   function open() {
@@ -154,7 +172,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     validate(local.save);
     const characters = local.save.data[charactersKey];
     const file = await drive.upload(JSON.stringify(local.save), {digest: local.digest, parent,
-      characters: characters.length, level: Math.max(0, ...characters.map(character => character.level ?? 1)),
+      played: saved.changedAt, characters: characters.length, level: Math.max(0, ...characters.map(character => character.level ?? 1)),
       kills: totalKills(characters)});
     matched(file);
     lastLocal = local.entries;
@@ -177,7 +195,9 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     const turn = generation, save = await fetchSave(file);
     await restore(save, local.entries, () => turn === generation && canRestore(), {});
     matched(base);
-    lastLocal = readLocal();
+    lastLocal = seen = readLocal();
+    loads++;
+    remember({changedAt: file.played || Date.parse(file.createdTime)});
   }
 
   function confirmLoad(file) {
@@ -187,21 +207,17 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
         press("載入", () => run(async () => load(file, await localSave(), files[0])), true))));
   }
 
-  async function askConflict(head, local) {
-    const turn = generation, cloud = await fetchSave(head);
-    if (turn !== generation) return;
-    const side = (title, save, time, button) => make("div", {className: "drive-side"}, make("strong", {textContent: title}),
-      make("p", {textContent: time}), summarize(save), button);
-    ask(() => {
-      body.append(make("p", {textContent: "兩邊的進度不同，無法合併。請選一份繼續玩，另一份會留作備份。"}),
-        make("div", {className: "drive-sides"},
-          side("雲端的存檔", cloud, translateDate(head.createdTime), press("使用雲端的", () => run(async () => load(head, await localSave())))),
-          side("這台裝置的存檔", local.save, "目前的進度", press("使用這台的", () => run(async () => {
-            await drive.reject(head.id);
-            head.rejected = true;
-            await upload(await localSave(), head.id);
-          })))));
-    });
+  // Both sides moved on. The newer one is used; the other one is only put aside.
+  async function settle(head, local) {
+    if (newest({head, base: saved.base, changedAt: saved.changedAt, kills: totalKills(local.save.data[charactersKey])}) === "cloud") {
+      await load(head, local);
+      tell(`已自動載入最新的存檔（${describe(head)}）。這台原本的進度放在「存檔紀錄」。`);
+    } else {
+      await drive.reject(head.id);
+      head.rejected = true;
+      await upload(local, head.id);
+      tell("這台裝置的進度最新，已自動同步到雲端。另一份留在「Google 雲端 → 找回較早的存檔」。");
+    }
   }
 
   // One sync at a time, also across tabs of this browser.
@@ -239,6 +255,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     if (!force && Date.now() < retryAt || pauseProgressSync()) return;
     return run(async () => {
       const turn = generation;
+      noteProgress();
       remember({});
       const local = await localSave(), base = saved.base;
       let found = await drive.list();
@@ -253,10 +270,6 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
       if (next === "upload") await upload(local, head?.id);
       else if (next === "adopt") { matched(head); lastLocal = local.entries; }
       else if (next === "idle") { remember({used: true, at: Date.now()}); lastLocal = local.entries; }
-      else if (next === "confirm") ask(() => body.append(
-        make("p", {textContent: "這個 Google 帳號裡沒有遊戲存檔。如果選錯帳號，請換一個；沒有選錯的話，可以把這台裝置的進度上傳。"}),
-        make("div", {className: "actions"}, press("換帳號", () => connect("select_account")),
-          press("上傳這台的進度", () => run(async () => upload(await localSave())), true))));
       else if (!canRestore()) {
         // Never swap the save under a running game.
         lastLocal = null;
@@ -264,14 +277,11 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
         waiting = true;
       }
       else if (next === "restore") await load(head, local);
-      else await askConflict(head, local);
+      else await settle(head, local);
     });
   }
 
-  const changed = () => {
-    const now = readLocal();
-    return !lastLocal || now.size !== lastLocal.size || [...now].some(([key, value]) => lastLocal.get(key) !== value);
-  };
+  const changed = () => !lastLocal || differs(readLocal(), lastLocal);
   // The permission lasts an hour. Back on the title or character screen, get a new
   // one without a window, so that this device sends or receives the latest save.
   async function renew() {
@@ -282,6 +292,7 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     finally { setTimeout(() => { renewing = false; }, interval); }
   }
   const timer = setInterval(() => {
+    noteProgress();
     if (token && !connected()) { token = null; expired = true; update(); }
     if (expired && !document.hidden) void renew();
     if (!connected() || busy || pending || document.hidden) return;
@@ -292,12 +303,40 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
     }
     if (Date.now() - checkedAt >= interval && changed()) void sync();
   }, tick);
+  window.addEventListener("pagehide", noteProgress);
   document.addEventListener("visibilitychange", () => {
+    noteProgress();
     if (!connected() || busy || pending || waiting) return;
     // Leaving: send what is new. Coming back: another device may have played.
     if (document.hidden ? changed() : Date.now() - checkedAt >= interval) void sync();
   });
   window.addEventListener("online", () => { retryAt = 0; });
+
+  // Starting before the latest save has arrived would split the progress in two: wait for it.
+  let held = false, passing = false;
+  function holdStart(event) {
+    if (passing || !busy || event.type === "keydown" && event.key !== "Enter" || !canRestore() || dialog.open) return;
+    const button = document.getElementById("btn-play");
+    if (event.type === "click" ? !button?.contains(event.target) : document.getElementById("charselect").matches(".hidden")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (held) return;
+    held = true;
+    tell("正在確認有沒有更新的存檔，馬上就好…");
+    const before = loads, until = Date.now() + 12000;
+    const wait = setInterval(() => {
+      if (busy && Date.now() < until) return;
+      clearInterval(wait);
+      held = false;
+      if (loads !== before) return tell("已載入最新的存檔，請再按一次開始遊戲。");
+      toast.hidden = true;
+      passing = true;
+      button.click();
+      passing = false;
+    }, 100);
+  }
+  window.addEventListener("click", holdStart, true);
+  window.addEventListener("keydown", holdStart, true);
 
   const pressed = () => {
     const ready = inApp() || globalThis.google?.accounts?.oauth2;
@@ -315,5 +354,5 @@ export function installDrive({clientId, saves, translateDate = date => new Date(
   else if (denied) message = problems[denied] ?? "沒有連上 Google，請再試一次。";
   if (returned && !returned.auto) open(); else update();
   if (returned && !denied) void start(returned);
-  return () => { clearInterval(timer); dialog.remove(); entry.remove(); select.remove(); css.remove(); };
+  return () => { clearInterval(timer); window.removeEventListener("click", holdStart, true); window.removeEventListener("keydown", holdStart, true); window.removeEventListener("pagehide", noteProgress); dialog.remove(); toast.remove(); entry.remove(); select.remove(); css.remove(); };
 }

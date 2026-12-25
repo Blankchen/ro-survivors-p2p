@@ -15,8 +15,10 @@
 #ro-drive .actions button { flex: 1; margin: 0; white-space: nowrap; min-height: 44px; }
 #drive-versions > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #d5deed; }
 #drive-versions button { flex: none; margin: 0; min-height: 40px; }
-.drive-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.drive-side { display: flex; flex-direction: column; border: 1px solid #b9c7de; border-radius: 8px; padding: 12px; }
-.drive-side ul { margin: 0 0 12px; padding-left: 18px; }
-.drive-side button { margin: auto 0 0; min-height: 44px; }
+#ro-drive summary { min-height: 40px; line-height: 40px; cursor: pointer; }
+#drive-toast {
+  position: fixed; z-index: 60; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  box-sizing: border-box; width: max-content; max-width: min(460px, calc(100vw - 28px)); padding: 10px 14px; pointer-events: none;
+  color: #fff; background: #1f345ae6; border-radius: 10px; font: 14px/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
+}
 .save-backup-note { flex-basis: 100%; font-size: 13px; line-height: 1.4; }

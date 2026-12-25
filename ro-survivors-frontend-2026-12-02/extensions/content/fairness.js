@@ -39,8 +39,8 @@ export function tookTurn(game, boss) { turns.set(game, { boss, at: game.time });
 /** 裝備分數剛達到門檻的角色也要撐得住：後段關卡的怪物傷害打折。 */
 export const damageEase = gsMin => gsMin >= 1000 ? .55 : gsMin >= 490 ? .65 : 1;
 
-/** 剛達到門檻的角色要能在時限內打倒主王：中後段關卡的頭目血量打折，前段本來就夠快。 */
-export const bossHpEase = gsMin => gsMin >= 280 ? .6 : 1;
+/** 剛達到門檻的角色要能在時限內打倒主王：斐揚洞穴（165）以後的頭目血量打折，更前面的本來就夠快。 */
+export const bossHpEase = gsMin => gsMin >= 165 ? .6 : 1;
 
 /** 打主王的時限（秒）在關卡原本的設定上再多給一段；時間到仍會下隕石。 */
 export const BOSS_EXTRA_SECONDS = 120;

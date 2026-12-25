@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 
 export function fakeGoogle() {
   const files = new Map(), log = [];
-  const google = { files, log, visits: [], deny: false, ask: false, state: null, offline: false, expired: false, async attach(context) {
+  const google = { files, log, visits: [], deny: false, ask: false, state: null, offline: false, expired: false, delay: 0, async attach(context) {
     await context.route(/^https:/, async route => {
       const request = route.request(), url = new URL(request.url()), method = request.method();
       if (url.href.startsWith("https://accounts.google.com/gsi/client")) return route.fulfill({ contentType: "text/javascript", body: `
@@ -18,6 +18,7 @@ export function fakeGoogle() {
         return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
       }
       if (url.hostname !== "www.googleapis.com" || google.offline) return route.abort();
+      if (google.delay) await new Promise(done => setTimeout(done, google.delay));
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
       const json = (body, status = 200) => route.fulfill({ status, headers: cors, json: body });
       if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
