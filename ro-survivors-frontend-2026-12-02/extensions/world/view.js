@@ -1,7 +1,8 @@
 import config from "./config.js";
 import { connect, loadKey, publicKeyOf } from "./relays.js";
 import { runningVersion, sameVersion } from "../mesh/version.js";
-import { createWorld, createSendGate, clean, tagOf, CHAT_KIND, LIVE_KIND, MAX_TEXT, MAX_TITLE, MAX_NAME, BEACON_SECONDS, CODE } from "./rules.js";
+import { createWorld, createSendGate, clean, tagOf, CHAT_KIND, LIVE_KIND, MAX_TEXT, MAX_TITLE, MAX_NAME, BEACON_SECONDS, CODE, TRADE_KIND, DEAL_KIND } from "./rules.js";
+import { createMarket } from "./market.js";
 
 const store = { get(key) { try { return localStorage.getItem("ro-world:" + key); } catch { return null; } },
   set(key, value) { try { value == null ? localStorage.removeItem("ro-world:" + key) : localStorage.setItem("ro-world:" + key, value); } catch { /* This visit only. */ } } };
@@ -22,9 +23,9 @@ async function clockOffset() {
   } catch { return 0; }
 }
 
-export function createWorldView({ rooms, reopen, cleanText, place }) {
+export function createWorldView({ rooms, reopen, cleanText, place, trade }) {
   let offset = 0, net = null, disposed = false, version = "", tab = "chat", opened = false, unread = 0;
-  let online = 0, title = "", lastBeacon = -Infinity, beaconTimer, soon, ask = null;
+  let online = 0, title = "", lastBeacon = -Infinity, beaconTimer, soon, ask = null, market = null, toastTimer;
   let blocked = [];
   try { blocked = JSON.parse(store.get("blocked") ?? "[]").filter(key => /^[0-9a-f]{64}$/.test(key)); } catch { /* Start empty. */ }
   let storage;
@@ -43,17 +44,26 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "世界聊天與公開房間");
   panel.innerHTML = `<header class="ro-title"><strong>世界頻道</strong><span id="world-status" role="status"></span><button type="button" id="world-close" aria-label="關閉">×</button></header>
-    <nav role="tablist"><button type="button" role="tab" data-tab="chat">聊天</button><button type="button" role="tab" data-tab="rooms">公開房間</button></nav>
+    <nav role="tablist"><button type="button" role="tab" data-tab="chat">聊天</button><button type="button" role="tab" data-tab="rooms">公開房間</button><button type="button" role="tab" data-tab="market">交易</button></nav>
     <div id="world-chat"><div id="world-log" role="log" aria-live="polite"></div>
       <form id="world-form"><input id="world-input" maxlength="${MAX_TEXT}" autocomplete="off" enterkeyhint="send" aria-label="世界聊天訊息" placeholder="所有玩家都看得到…"><button class="ro-btn small primary">送出</button></form></div>
     <div id="world-rooms"><div id="world-list"></div>
       <form id="world-open"><input id="world-title" maxlength="${MAX_TITLE}" autocomplete="off" aria-label="房間說明" placeholder="想打什麼？（可不填）"><button class="ro-btn small primary">開公開房間</button></form><button type="button" class="ro-btn small" id="world-code">輸入朋友的房號／目前房間</button></div>
-    <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
+    <div id="world-market"></div>
+    <div id="world-ask" role="alertdialog" hidden><p></p><div><button type="button" class="ro-btn small" data-no>取消</button><button type="button" class="ro-btn small" data-more></button><button type="button" class="ro-btn small primary" data-yes></button></div></div>
     <p id="world-note" role="status"></p>
     <label id="world-auto"><input type="checkbox"> 打開遊戲時自動連上世界頻道</label>`;
-  document.body.append(button, panel);
+  const toastBox = el("button", { type: "button", id: "world-toast", hidden: true });
+  toastBox.setAttribute("role", "status");
+  toastBox.onclick = () => { toastBox.hidden = true; };
+  document.body.append(button, panel, toastBox);
   const get = id => panel.querySelector("#world-" + id);
   const note = text => { get("note").textContent = text; };
+  function toast(text) {
+    clearTimeout(toastTimer);
+    toastBox.textContent = text; toastBox.hidden = false;
+    toastTimer = setTimeout(() => { toastBox.hidden = true; }, 9000);
+  }
 
   function status() {
     get("status").textContent = !net ? "未連線" : online ? `約 ${world.online} 人在線` : "連線中…";
@@ -67,11 +77,15 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
   function line(message) {
     const row = el("p", { className: message.key === me ? "mine" : "" });
     const who = el("button", { type: "button", className: "who", textContent: show(message.name) }, el("small", { textContent: "#" + tagOf(message.key) }));
-    if (message.key !== me) who.onclick = () => question(`封鎖 ${show(message.name)}#${tagOf(message.key)}？之後不再顯示這個人的訊息與房間。`, "封鎖", () => {
-      world.block(message.key);
-      store.set("blocked", JSON.stringify([...blockedSet].slice(-300)));
-      draw();
-    });
+    if (message.key !== me) who.onclick = () => {
+      const person = `${show(message.name)}#${tagOf(message.key)}`, block = () => {
+        world.block(message.key);
+        store.set("blocked", JSON.stringify([...blockedSet].slice(-300)));
+        draw();
+      };
+      if (!market) return question(`封鎖 ${person}？之後不再顯示這個人的訊息與房間。`, "封鎖", block);
+      question(`要對 ${person} 做什麼？封鎖後不再顯示這個人的訊息、房間與出售。`, "邀請交易", () => market.ask(message.key, message.name), { more: "封鎖", other: block });
+    };
     row.append(el("time", { textContent: clockText(message.at) }), who, " " + cleanText(message.text));
     return row;
   }
@@ -101,28 +115,35 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     for (const node of panel.querySelectorAll("[data-tab]")) node.setAttribute("aria-selected", String(node.dataset.tab === tab));
     get("chat").hidden = tab !== "chat";
     get("rooms").hidden = tab !== "rooms";
-    if (opened) { if (tab === "chat") drawChat(); else drawRooms(); }
+    get("market").hidden = tab !== "market" || !opened;
+    if (opened) { if (tab === "chat") drawChat(); else if (tab === "rooms") drawRooms(); }
+    market?.draw();
     const count = world.rooms().length;
     panel.querySelector('[data-tab="rooms"]').textContent = count ? `公開房間（${count}）` : "公開房間";
     status();
   }
   let frame = 0;
   const redraw = () => { frame ||= setTimeout(() => { frame = 0; if (!disposed) draw(); }, 80); };
-  function question(text, yes, run) {
-    ask = run;
+  function question(text, yes, run, { no = "取消", refuse, more = "", other } = {}) {
+    if (ask) answer("no");
+    ask = { yes: run, no: refuse, more: other };
+    for (const [name, label] of [["no", no], ["more", more], ["yes", yes]]) {
+      const choice = get("ask").querySelector(`[data-${name}]`);
+      choice.textContent = label; choice.hidden = !label;
+    }
     get("ask").querySelector("p").textContent = text;
-    get("ask").querySelector("[data-yes]").textContent = yes;
     get("ask").hidden = false;
-    get("ask").querySelector("[data-yes]").focus();
+    get("ask").querySelector(yes ? "[data-yes]" : "[data-no]").focus();
   }
-  const answer = yes => { const run = ask; ask = null; get("ask").hidden = true; if (yes) run?.(); };
+  const answer = choice => { const run = ask?.[choice]; ask = null; get("ask").hidden = true; run?.(); };
 
   // 每分鐘報到一次；擔任主機的人順便公布公開房間。
   function beacon(extra = {}) {
     if (!net || !online || document.hidden && !rooms.shared) return;
     lastBeacon = clock();
     const shared = rooms.shared;
-    void net.send(LIVE_KIND, { n: place.name || "", ...extra,
+    const sell = market?.publicRows() ?? [];
+    void net.send(LIVE_KIND, { n: place.name || "", ...extra, ...(sell.length ? { sell } : {}),
       ...(shared?.isLead ? { room: { code: shared.code, size: shared.size, title: shared.title, version } } : {}) });
   }
   function beaconSoon(delay) {
@@ -131,11 +152,15 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
   }
   function received(event) {
     let hi = false;
+    if (event.kind === TRADE_KIND || event.kind === DEAL_KIND) {
+      if (event.pubkey !== me && event.tags.some(tag => tag[0] === "p" && tag[1] === me)) market?.receive(event);
+      return;
+    }
     if (event.kind === LIVE_KIND && event.pubkey !== me) try { hi = JSON.parse(event.content)?.hi === true; } catch { /* Ignored below. */ }
     const change = world.add(event);
     if (!change) return;
     // 有新人進來：散開時間回報，讓對方很快看到人數與房間。
-    if (hi && clock() - lastBeacon > 15) beaconSoon(300 + Math.random() * 4000);
+    if (hi) beaconSoon(Math.max(300, (lastBeacon + 15 - clock()) * 1000) + Math.random() * 4000);
     if (change === "line" && event.pubkey !== me && event.created_at > seenAt && !(opened && tab === "chat")) unread++;
     if (change === "line" && opened && tab === "chat") markSeen();
     redraw();
@@ -190,7 +215,7 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     opened = next;
     panel.hidden = !next;
     button.setAttribute("aria-expanded", String(next));
-    if (!next) { answer(false); note(""); return; }
+    if (!next) { answer("no"); note(""); draw(); return; }
     if (!net) void start();
     if (tab === "chat") markSeen();
     draw();
@@ -207,8 +232,7 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
     draw();
     if (tab === "chat") get("log").scrollTop = get("log").scrollHeight;
   };
-  get("ask").querySelector("[data-no]").onclick = () => answer(false);
-  get("ask").querySelector("[data-yes]").onclick = () => answer(true);
+  for (const name of ["no", "more", "yes"]) get("ask").querySelector(`[data-${name}]`).onclick = () => answer(name);
   get("form").onsubmit = async e => {
     e.preventDefault();
     const input = get("input"), text = input.value;
@@ -221,9 +245,9 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
   get("code").onclick = () => { toggle(false); void rooms.panel(); };
   const auto = get("auto").querySelector("input");
   auto.checked = store.get("off") !== "1";
-  auto.onchange = () => { store.set("off", auto.checked ? null : "1"); if (auto.checked) void start(); else stop(); };
+  auto.onchange = () => { store.set("off", auto.checked ? null : "1"); if (auto.checked) void start(); else if (!market?.pending && !market?.active) stop(); };
   // 打字與捲動不要傳到遊戲。
-  const keep = e => { if (e.type === "keydown" && e.key === "Escape") { if (ask) answer(false); else toggle(false); } e.stopPropagation(); };
+  const keep = e => { if (e.type === "keydown" && e.key === "Escape") { if (ask) answer("no"); else toggle(false); } e.stopPropagation(); };
   for (const type of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "touchstart", "touchmove", "wheel", "dblclick"])
     for (const node of [panel, button]) node.addEventListener(type, keep, { passive: true });
   const visible = () => { if (!document.hidden && net) { net.wake(); if (clock() - lastBeacon > BEACON_SECONDS) beaconSoon(1500); } };
@@ -232,16 +256,25 @@ export function createWorldView({ rooms, reopen, cleanText, place }) {
   const keyboard = globalThis.visualViewport, lift = () => panel.style.setProperty("--world-keyboard", `${Math.max(0, Math.round(innerHeight - keyboard.height - keyboard.offsetTop))}px`);
   for (const type of ["resize", "scroll"]) keyboard?.addEventListener(type, lift);
   rooms.onChange = () => { if (clock() - lastBeacon > 5) beacon(); else beaconSoon(5000); redraw(); };
-  if (auto.checked) void start();
+  if (trade) market = createMarket({ game: trade, box: get("market"), cleanText, view: {
+    me, clock, store, note, toast, net: () => net, place: () => place, selling: () => world.selling(), draw, beacon: () => beaconSoon(1000),
+    question(text, { yes = "", run, ...rest }) { if (!opened) toggle(true); question(text, yes, run, rest); },
+    closeQuestion() { ask = null; get("ask").hidden = true; },
+    leave: () => toggle(false),
+  } });
+  else panel.querySelector('[data-tab="market"]').hidden = true;
+  // 上次沒處理完的交易，即使關掉自動連線也要連上去查清楚。
+  if (auto.checked || market?.pending) void start();
   draw();
   document.documentElement.dataset.worldAt = place.at;
   return {
     enter, say,
-    moved(next) { place = next; document.documentElement.dataset.worldAt = place.at; redraw(); },
+    moved(next) { place = next; document.documentElement.dataset.worldAt = place.at; market?.moved(); redraw(); },
     get info() { return { online, people: world.online, lines: world.lines, rooms: world.rooms(), unread, me }; },
     destroy() {
       if (net && online) void net.send(LIVE_KIND, { bye: true });
       disposed = true;
+      market?.destroy(); clearTimeout(toastTimer); toastBox.remove();
       clearTimeout(soon); clearTimeout(frame); stop();
       document.removeEventListener("visibilitychange", visible);
       for (const type of ["resize", "scroll"]) keyboard?.removeEventListener(type, lift);

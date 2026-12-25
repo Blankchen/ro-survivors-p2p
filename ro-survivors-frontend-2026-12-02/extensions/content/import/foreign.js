@@ -78,7 +78,7 @@ function career(from, rules) {
   return out;
 }
 
-function gearPiece(item, rules) {
+export function gearPiece(item, rules) {
   if (!isRecord(item) || typeof item.uid !== "string" || !item.uid || !Number.isFinite(item.itemId)) return null;
   const itemId = plainId(item.itemId, rules.aliases);
   if (!rules.gear[itemId]) return null;

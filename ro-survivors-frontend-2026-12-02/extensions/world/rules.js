@@ -3,6 +3,8 @@ export const MAX_TEXT = 100, MAX_NAME = 12, MAX_TITLE = 20;
 export const HISTORY = 50, KEEP_HOURS = 24, MAX_LINES = 200, MAX_ROOMS = 30;
 export const BEACON_SECONDS = 60, PRESENT_SECONDS = 150;
 export const CHAT_KIND = 1042, LIVE_KIND = 20042;
+export const DEAL_KIND = 1043, TRADE_KIND = 20043; // 交易：公布的簽收紀錄、雙方直接往來的訊息
+export const MAX_SELLING = 4, MAX_PRICE = 1e9;
 
 // Control, bidirectional and invisible characters could disguise a name or break a line.
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/gu;
@@ -33,7 +35,10 @@ export function readMessage(event) {
     const title = clean(room.title, MAX_TITLE);
     shown = { code: room.code, size: room.size, title: hasLink(title) ? "" : title, version: /^[0-9a-f]{12}$/.test(room.version) ? room.version : "" };
   }
-  return { ...who, type: "here", hi: data.hi === true, bye, room: shown };
+  const selling = !bye && Array.isArray(data.sell) ? data.sell.slice(0, MAX_SELLING).filter(row => row && typeof row === "object" &&
+    typeof row.uid === "string" && row.uid.length <= 96 && Number.isSafeInteger(row.price) && row.price >= 0 && row.price <= MAX_PRICE &&
+    (row.item && typeof row.item === "object" || Number.isSafeInteger(row.card))) : [];
+  return { ...who, type: "here", hi: data.hi === true, bye, room: shown, selling };
 }
 
 /** 每把金鑰在一段時間內最多幾則。 */
@@ -91,6 +96,12 @@ export function createWorld({ me, blocked = new Set(), now = () => Date.now() / 
     },
     /** 約略在線人數，包含自己。 */
     get online() { prune(); return present.size + (present.has(me) ? 0 : 1); },
+    /** 在線玩家出售中的東西。 */
+    selling() {
+      prune();
+      return [...present.values()].flatMap(({ key, name, at, selling }) => selling.map(row => ({ ...row, key, name, at })))
+        .sort((a, b) => b.at - a.at).slice(0, 60);
+    },
     rooms() {
       prune();
       const byCode = new Map();

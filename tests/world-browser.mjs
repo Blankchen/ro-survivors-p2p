@@ -108,7 +108,7 @@ try {
 
   // 封鎖後看不到這個人的訊息，重新整理仍有效。
   await d.locator("#world-log .who", { hasText: "小波利" }).click();
-  await d.click("#world-ask [data-yes]");
+  await d.click("#world-ask [data-more]");
   await d.waitForFunction(() => !document.querySelector("#world-log").innerText.includes("小波利"));
   await d.reload(); await ready(d); await open(d);
   await sees(d, "有人要一起打王嗎？");

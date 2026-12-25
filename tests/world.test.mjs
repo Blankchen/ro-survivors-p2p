@@ -73,7 +73,7 @@ test("signed messages cross a relay live and as history; forged ones do not", as
   try {
     await until(() => one.net.online && two.net.online);
     await new Promise(r => setTimeout(r, 100));
-    assert.equal(await one.net.send(CHAT_KIND, { n: "甲", text: "哈囉" }), true);
+    assert.ok(await one.net.send(CHAT_KIND, { n: "甲", text: "哈囉" }));
     await until(() => two.got.length === 1);
     assert.equal(two.got[0].pubkey, publicKeyOf(a));
     assert.equal(one.got.length, 1, "The sender sees its own message exactly once");

@@ -3557,7 +3557,7 @@ dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1,fly=!1){if(e==="egg")this.partyEggs?.dropp
   ${t.jobs?`<div class="muted">${equipmentJobNames(t)}</div>`:""}
   ${n.length?`<div class="base-stats">${n.join(" · ")}</div>`:""}${o.length?`<div class="muted">${o.join(" · ")}</div>`:""}
   ${Am(a,character)}${a.unid?`<div class="muted">${d("Sin identificar: sus propiedades se revelan al cobrar la partida")}</div>`:""}
-  ${a.cards.length?`<div class="muted">${d("Cartas")}: ${r.length?r.map(l=>Tc(jt(l))).join(", "):d("{n} huecos para cartas libres",{n:a.cards.length})}</div>`:""}
+  ${a.cards.length?`<div class="muted">${d("Cartas")}: ${r.length?r.map(l=>Tc(jt(l))).join(", "):d("{n} huecos para cartas libres",{n:a.cards.length})}</div>`:""}${a.hands>0?`<div class="muted">轉手 ${Math.floor(a.hands)} 次</div>`:""}
   ${e}`}function rd(a,e=""){const t=Zt[a];return t?`<div class="tip-item"><img class="tip-card" src="${menuCard(a)}" alt=""><div>
     <b>${Tc(jt(a))}</b>
     <div class="muted">${d("Se encaja en")}: ${d(D7[t.compound]??t.compound)}</div>
@@ -10453,6 +10453,33 @@ function mountTownExtensions(map, characterId) {
   leaveTownExtensions = extensions.mount("town", { map, language: Be.lang, name: st(characterId)?.name, usePlaza });
 }
 
+// Registries for extensions/content/import and the trade check, read once when needed.
+function foreignRules(){
+  const aliases=contentItems()?.data.aliases??{};
+  return {
+    gear:Ae, cards:Zt, aliases, monsterAliases:aliases, sockets:ig, maxQuality:Ue.length-1, maxLevel:kh,
+    fixLook(job,look){
+      if(!yu(look.gender).includes(look.hair))look.hair=yu(look.gender)[0];
+      if(look.hairColor>=(nb(look.gender,look.hair)?.palettes??1))look.hairColor=0;
+      if(!Km(job,look.gender,look.cloth))look.cloth=0;
+      return look;
+    },
+    maxTier:Math.max(...We.map(stage=>stage.tier)),
+    rank:job=>_e(job).rank??1, base:job=>_e(job).base, jobCap:(job,character)=>Wi(job,character),
+    talent:id=>Object.hasOwn(It,id), fits:(job,itemId,slot)=>W5(job,Ae[itemId],slot),
+    isPet:id=>Object.hasOwn($n,id), isMaterial:id=>id===medals.MEDAL||Object.hasOwn(re.manifest.items,id),
+  };
+}
+/** What the world channel needs to trade: the shared bag, item text and the original trade window. */
+const worldTrade = {
+  read: () => Pt(),
+  write(next) { Yo(next); return JSON.stringify(Pt()) === JSON.stringify({ ...Pt(), ...next }); },
+  equipped: () => Zm(), newUid: hC, rules: foreignRules, isCard: id => Object.hasOwn(Zt, id),
+  rollAffixes: (quality, tier) => Sh(quality, tier), knownAffixes: list => Vv(list).length === list.length,
+  gearName: ea, cardName: jt, gearIcon: Ee, get cardIcon() { return re.icons.get("card"); }, gearTip: item => gl(item), cardTip: id => rd(id),
+  summary: offer => p$(offer),
+  window: (name, ledger, actions) => new aU(name, ledger, actions),
+};
 // Extra expeditions and monsters live in extensions/content/stages (see its README).
 // A failure there leaves the original game untouched.
 let stageContent = null;
@@ -11053,22 +11080,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
       isJob:job=>job==="novice"||Wt.some(entry=>entry.id===job)||za.some(entry=>entry.id===job),
       isStage:stage=>Object.hasOwn(pt,stage)&&stage!=="endless",
       // Registries for extensions/content/import, read once the player opens it.
-      foreignRules:()=>{
-        const aliases=contentItems()?.data.aliases??{};
-        return {
-          gear:Ae, cards:Zt, aliases, monsterAliases:aliases, sockets:ig, maxQuality:Ue.length-1, maxLevel:kh,
-          fixLook(job,look){
-            if(!yu(look.gender).includes(look.hair))look.hair=yu(look.gender)[0];
-            if(look.hairColor>=(nb(look.gender,look.hair)?.palettes??1))look.hairColor=0;
-            if(!Km(job,look.gender,look.cloth))look.cloth=0;
-            return look;
-          },
-          maxTier:Math.max(...We.map(stage=>stage.tier)),
-          rank:job=>_e(job).rank??1, base:job=>_e(job).base, jobCap:(job,character)=>Wi(job,character),
-          talent:id=>Object.hasOwn(It,id), fits:(job,itemId,slot)=>W5(job,Ae[itemId],slot),
-          isPet:id=>Object.hasOwn($n,id), isMaterial:id=>id===medals.MEDAL||Object.hasOwn(re.manifest.items,id),
-        };
-      },
+      foreignRules,
     });
   }
   window.roBoot?.done();
@@ -11136,7 +11148,7 @@ window.addEventListener("ro-perf-toggle",()=>{
   if (offline && Tn().length) void re.entryMedia?.selection?.warm();
   if (offline) {
     const skipTitle = canSkipTitle(Tn().length);
-    const dispose = extensions.mount("ready", { language: Be.lang, cleanText: text => eC(text, "strict") });
+    const dispose = extensions.mount("ready", { language: Be.lang, cleanText: text => eC(text, "strict"), trade: worldTrade });
     window.addEventListener("pagehide", event => { if (!event.persisted) dispose(); });
     // 已經有角色就直接到角色列表，不必先按「開始遊戲」。
     if (skipTitle) setTimeout(() => {

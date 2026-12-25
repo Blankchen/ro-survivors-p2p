@@ -27,13 +27,13 @@ function pending() {
 export const world = {
   id: "world", apiVersion: 1,
   hooks: {
-    ready({ cleanText }) {
+    ready({ cleanText, trade }) {
       let gone = false;
       const waiting = pending();
       void (async () => {
         const { createWorldView } = await import("./view.js");
         if (gone) return;
-        view = createWorldView({ rooms, reopen, cleanText: cleanText ?? (text => text), place });
+        view = createWorldView({ rooms, reopen, cleanText: cleanText ?? (text => text), place, trade });
         if (waiting) await view.enter(waiting);
       })().catch(error => console.warn("[world]", error));
       return () => { gone = true; view?.destroy(); view = null; };
