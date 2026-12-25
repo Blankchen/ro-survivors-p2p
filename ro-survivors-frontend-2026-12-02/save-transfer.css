@@ -139,3 +139,6 @@
   .save-panel { gap: 5px; }
   .save-code-text { height: 3.2em; }
 }
+.save-foreign-row { display: block; padding: 8px 4px; cursor: pointer; }
+.save-foreign-row input { width: 18px; height: 18px; vertical-align: middle; }
+.save-panel details ol { margin: 6px 0; padding-left: 1.4em; }

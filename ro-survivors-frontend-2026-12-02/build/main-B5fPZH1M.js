@@ -11043,6 +11043,23 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
       maxCharacters:bg,
       isJob:job=>job==="novice"||Wt.some(entry=>entry.id===job)||za.some(entry=>entry.id===job),
       isStage:stage=>Object.hasOwn(pt,stage)&&stage!=="endless",
+      // Registries for extensions/content/import, read once the player opens it.
+      foreignRules:()=>{
+        const aliases=contentItems()?.data.aliases??{};
+        return {
+          gear:Ae, cards:Zt, aliases, monsterAliases:aliases, sockets:ig, maxQuality:Ue.length-1, maxLevel:kh,
+          fixLook(job,look){
+            if(!yu(look.gender).includes(look.hair))look.hair=yu(look.gender)[0];
+            if(look.hairColor>=(nb(look.gender,look.hair)?.palettes??1))look.hairColor=0;
+            if(!Km(job,look.gender,look.cloth))look.cloth=0;
+            return look;
+          },
+          maxTier:Math.max(...We.map(stage=>stage.tier)),
+          rank:job=>_e(job).rank??1, base:job=>_e(job).base, jobCap:(job,character)=>Wi(job,character),
+          talent:id=>Object.hasOwn(It,id), fits:(job,itemId,slot)=>W5(job,Ae[itemId],slot),
+          isPet:id=>Object.hasOwn($n,id), isMaterial:id=>id===medals.MEDAL||Object.hasOwn(re.manifest.items,id),
+        };
+      },
     });
   }
   window.roBoot?.done();

@@ -213,11 +213,13 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
   const importButton = document.getElementById("save-import");
   const input = document.getElementById("save-import-file");
   const historyButton = document.getElementById("save-history");
+  const foreignButton = document.getElementById("save-foreign");
   const copyButton = document.getElementById("save-copy-code");
   const pasteButton = document.getElementById("save-paste-code");
   const isSelecting = () => !document.getElementById("charselect").classList.contains("hidden");
   const exportTitle = () => translate("Exportar partida", "Export save", "匯出存檔", "Exportar save", "セーブを書き出す");
   const importTitle = () => translate("Importar partida", "Import save", "匯入存檔", "Importar save", "セーブを読み込む");
+  const foreignTitle = () => translate("Importar de otra versión", "Import from another version", "匯入其他版本", "Importar de outra versão", "他バージョンから読み込む");
   const okay = () => translate("Vale", "OK", "確定", "OK", "OK");
   const historyTitle = () => translate("Historial de partidas", "Save history", "存檔紀錄", "Histórico de saves", "セーブ履歴");
   const restoreTitle = () => translate("Restaurar partida", "Restore save", "還原存檔", "Restaurar save", "セーブを復元");
@@ -614,6 +616,7 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
     exportButton.textContent = exportTitle();
     importButton.textContent = importTitle();
     historyButton.textContent = historyTitle();
+    foreignButton.textContent = foreignTitle();
     copyButton.textContent = translate("Copiar código", "Copy save code", "複製存檔碼", "Copiar código", "コードをコピー");
     pasteButton.textContent = translate("Pegar código", "Paste save code", "貼上存檔碼", "Colar código", "コードを貼り付け");
   }
@@ -724,6 +727,33 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
     const save = checkedSave(text);
     if (isSelecting()) preview(save, false);
   }
+  // Characters from other RO Survivors versions join the current ones. The
+  // converter is only needed here, so it loads after the player asks for it.
+  async function openForeign(text) {
+    const prefix = savePrefix();
+    const panel = openPanel(foreignTitle());
+    panel.textContent = translate("Cargando…", "Loading…", "載入中…", "Carregando…", "読み込み中…");
+    const t = (_, en, zh) => translate(en, en, zh, en, en);
+    const active = () => panel.isConnected && isSelecting() && prefix === savePrefix();
+    try {
+      const {showForeignInput, showForeignPreview} = await import("./extensions/content/import/view.js");
+      if (!active()) return;
+      const preview = content => showForeignPreview(panel, content, {
+        rules: {...rules.foreignRules(), maxCharacters: rules.maxCharacters, isJob: rules.isJob, isStage: rules.isStage},
+        current: makeSave(readProgress(progressStorage)).data,
+        describe: describeCharacter,
+        apply: data => void importSave(checkedSave(JSON.stringify({format, version, exportedAt: new Date().toISOString(), data})), false),
+        t,
+      });
+      showForeignInput(panel, preview, t, maxFileBytes);
+      if (text) preview(text);
+    } catch (error) {
+      if (!active()) return;
+      console.error("Import from another version", error);
+      panel.textContent = translate("No se pudo leer.", "Could not read this save.", "讀不出這份存檔。", "Não foi possível ler.", "読み込めませんでした。");
+    }
+  }
+  foreignButton.onclick = () => openForeign();
   copyButton.onclick = () => openCodePanel(copyButton);
   pasteButton.onclick = () => openCodePanel(pasteButton);
   importButton.onclick = () => input.click();
