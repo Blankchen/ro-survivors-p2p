@@ -76,7 +76,7 @@ import { installPartyPickerTaps } from "../standalone-party-picker-taps.js";
 import { createSkillJewelCatalog } from "../standalone-skill-jewels.js";
 import { createStandaloneJeweler, MAX_CRAFT_COUNT } from "../standalone-jeweler.js";
 import { towerSkillSelection } from "../standalone-tower-skills.js";
-import { extraSlots, savedSkills, autoCards, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
+import { activeBans, toggleBan, bring, extraSlots, savedSkills, autoCards, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
 import { createStandaloneTowerStore, StandaloneTowerError } from "../standalone-tower.js";
 import { createStandaloneTowerRuntime } from "../standalone-tower-runtime.js";
 import { battlePace } from "../standalone-battle-pace.js";
@@ -5635,16 +5635,48 @@ function openRunSkills(id,done){
   const box=document.getElementById("run-skills"),part=name=>document.getElementById(`rs-${name}`);
   const edit=change=>{const character=st(id);change(character);io(character);draw()};
   const close=()=>{box.classList.add("hidden");done?.()};
+  let banning=false;
+  // 放逐模式：同一批技能改成點了就放逐或取消。
+  function drawBans(character,plan){
+    const bans=activeBans(character,plan),root=part("body"),grid=root.querySelector(".tk-tiles");
+    const bar=document.createElement("div");
+    bar.className="rs-modes";bar.setAttribute("role","group");
+    for(const [on,label] of [[false,glastText("Bring","帶著","Levar")],[true,`🚫 ${glastText("Banish","放逐","Banir")} ${bans.length}`]]){
+      const button=document.createElement("button");
+      button.type="button";button.className="ro-btn small";button.dataset.ban=on;button.textContent=label;
+      button.setAttribute("aria-pressed",String(on===banning));
+      button.onclick=()=>{banning=on;draw()};
+      bar.append(button);
+    }
+    grid.before(bar);
+    for(const tile of grid.querySelectorAll("button[data-skill]")){
+      const key=tile.dataset.skill,banned=bans.includes(key);
+      if(banned){
+        tile.classList.add("banned");
+        tile.querySelector("small").textContent=glastText("Banished","已放逐","Banida");
+        const mark=document.createElement("i");mark.textContent="🚫";tile.append(mark);
+      }
+      if(!banning)continue;
+      tile.disabled=false;
+      tile.setAttribute("aria-pressed",String(banned));
+      tile.onclick=()=>{H.ui("ef_blessing",.25);edit(c=>toggleBan(c,key))};
+    }
+    const left=plan.pool.length-bans.length;
+    if(banning||left<plan.max)root.querySelector(".info-panel .muted").textContent=left<plan.max
+      ?glastText(`Only ${left} skills are left for ${plan.max} slots, so some slots will stay empty.`,`只剩 ${left} 招可用，佔不滿 ${plan.max} 格，空的格子整場都會空著。`)
+      :glastText("Banished skills never show up as level-up cards. It costs none of your Banish uses.","放逐的技能整場都不會出現在升級卡片，也不會用掉戰鬥中的放逐次數。再點一次可取消。");
+  }
   function draw(){
     const character=st(id);
     const plan=nativeTowerSkills(character,savedSkills(character)),late=yg(character).advancedCatalog??[];
     // 三轉與進階技能排前面，不用捲到底才找得到。
     const rank=key=>thirdJobs.isThirdSkill(key)?0:late.includes(key)?1:2;
     plan.pool.sort((x,y)=>rank(x)-rank(y));
-    renderTowerSkills(part("body"),plan,next=>{H.ui("ef_blessing",.25);edit(c=>c.runSkills=next)},{
+    renderTowerSkills(part("body"),plan,next=>{H.ui("ef_blessing",.25);edit(c=>bring(c,next))},{
       title:glastText("Starting skills","開場技能","Habilidades iniciais"),
       hint:glastText("You start every expedition with these skills. Slots you leave empty fill up from level-up cards.","每次遠征一開場就會帶著這些技能。沒選滿的格子，升級時再補。","Você começa cada expedição com estas habilidades. Os espaços vazios são preenchidos ao subir de nível."),
     });
+    drawBans(character,plan);
     part("auto").checked=autoCards(character);
   }
   part("title").textContent=glastText("Starting skills","開場技能","Habilidades iniciais");
@@ -5652,14 +5684,14 @@ function openRunSkills(id,done){
   part("clear").textContent=glastText("Clear","全部清除","Limpar");
   part("close").textContent=glastText("Done","完成","Pronto");
   part("auto").onchange=()=>edit(c=>c.runAuto=part("auto").checked);
-  part("clear").onclick=()=>edit(c=>c.runSkills=[]);
+  part("clear").onclick=()=>edit(c=>{c.runSkills=[];c.runBans=[]});
   part("close").onclick=close;
   draw();
   box.classList.remove("hidden");
 }
 function runSkillsButton(button,id){
-  const show=()=>{const character=st(id);if(!character)return;const {equipped,max}=nativeTowerSkills(character,savedSkills(character));
-    button.textContent=`${glastText("Starting skills","開場技能","Habilidades iniciais")} ${equipped.length}/${max}`};
+  const show=()=>{const character=st(id);if(!character)return;const plan=nativeTowerSkills(character,savedSkills(character)),{equipped,max}=plan,bans=activeBans(character,plan).length;
+    button.textContent=`${glastText("Starting skills","開場技能","Habilidades iniciais")} ${equipped.length}/${max}${bans?` 🚫${bans}`:""}`};
   button.onclick=()=>openRunSkills(id,show);
   show();
 }
@@ -11802,7 +11834,8 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
     showBiolabStory && (W.story = new BiolabStory(W, { ...labActors, palace })),
     e&&W.serverDrops&&(W.runLoot=[],W.runCards=[],W.runEggs=[]),e&&Ot&&W.dropHostedWorld(),e&&W.dropCap&&!W.onDrop&&(W.onDrop=Qx),i&&(W.replayMoves=i.moves??q1(i.runs??[]),W.endless&&(W.endless.scripted=i.picks??[]),W.endless&&i.autoPicks&&(W.endless.autoPicks=!0)),i&&!ec){const T=performance.now();for(let N=0;W.ticks<i.ticks&&N<i.ticks*2;N++)W.tick(Is.STEP);const q=W.stateHash(),j=i.checks.findIndex((N,D)=>W.checks[D]!==N);bE={ok:q===i.hash,hash:q,expected:i.hash,ticks:W.ticks,ms:Math.round(performance.now()-T),firstBadCheck:j<0?-1:(j+1)*$1},console.info("[replay]",bE)}
   if(!e&&!h&&!i&&!c&&!m.story&&!m.arena&&!W.isStory){
-    const start=runStart(a,nativeTowerSkills(a,savedSkills(a)));
+    const plan=nativeTowerSkills(a,savedSkills(a)),start=runStart(a,plan);
+    W.banished=new Set(activeBans(a,plan));
     if(start){W.grantSkills(start.skills);W.autoPick=start.auto}
   }
   stageContent?.enter(W);

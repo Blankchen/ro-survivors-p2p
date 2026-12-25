@@ -11,6 +11,32 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     const state = () => page.evaluate(() => { const g = jobsLab.world(); return { slots: [...g.slots], max: g.maxSkills, auto: g.autoPick, level: g.level, pending: g.pendingLevelUps, state: g.state, picker: !document.querySelector("#picker").classList.contains("hidden") }; });
 
+    // 先放逐兩招：整場的升級卡片都不會出現，也不用掉放逐次數；改成帶著就取消放逐。
+    await page.evaluate(() => jobsLab.captain());
+    await page.locator("#stg-skills").click();
+    await page.locator('#rs-body [data-ban="true"]').click();
+    const tiles = page.locator("#rs-body .tk-tile[data-skill]"), total = await tiles.count(), picked = [];
+    for (let i = 0; i < 3; i++) { picked.push(await tiles.nth(i).getAttribute("data-skill")); await tiles.nth(i).click(); }
+    assert.equal(await page.locator("#rs-body .tk-tile.banned").count(), 3);
+    await lab.shot(page, `run-skills-${size}-0-banish`);
+    await tiles.nth(0).click();
+    await page.locator('#rs-body [data-ban="false"]').click();
+    await tiles.nth(1).click();
+    assert.deepEqual(await page.evaluate(() => [jobsLab.read().runBans, jobsLab.read().runSkills]), [[picked[2]], [picked[1]]]);
+    await page.locator('#rs-body [data-ban="true"]').click();
+    await tiles.nth(1).click();
+    assert.deepEqual(await page.evaluate(() => [jobsLab.read().runBans, jobsLab.read().runSkills]), [[picked[2], picked[1]], []]);
+    await page.locator("#rs-close").click();
+    assert.match(await page.locator("#stg-skills").textContent(), /0\/7 🚫2/);
+    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
+    const offered = await page.evaluate(() => { const g = jobsLab.world(), seen = new Set(); for (let i = 0; i < 400; i++) for (const card of [...g.rollChoices(), ...g.freshChoices()]) seen.add(card.id);
+      return { seen: [...seen], banned: [...g.banished], used: g.perksMax.banish - g.perksLeft.banish }; });
+    assert.deepEqual([...offered.banned].sort(), picked.slice(1).sort());
+    assert.ok(offered.seen.length === total - 2 && picked.slice(1).every(id => !offered.seen.includes(id)), JSON.stringify(offered));
+    assert.equal(offered.used, 0);
+    await page.evaluate(async () => { const c = jobsLab.read(); c.runBans = []; jobsLab.save(c); await jobsLab.enter(jobsLab.read()); });
+    await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
+
     // 沒選過：照舊從空格子開始。
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
     const plain = await state();
