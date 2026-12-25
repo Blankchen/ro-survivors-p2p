@@ -61,7 +61,7 @@ try {
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
     contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false;\n"+`
       window.labTest = {
-        game: () => W, st, P3, Ff, An, We, cl, Ao, Ae, W5, qi, Xe, ry, bossAttackRate, me, Ec, d,
+        game: () => W, st, P3, Ff, An, We, cl, Ao, Ae, W5, qi, Xe, ry, bossCooldownRate, me, Ec, d,
         make(id, slot, unlocked) {
           const hero = {
             ...OI("knight"), id, slot, job:"knight", name:"實驗室" + slot,
@@ -729,7 +729,7 @@ try {
         g.damageEnemy(boss,boss.maxHp*2,{src:"bash",final:true});
         if (!boss.tierFury || boss.hp !== Math.floor(boss.maxHp / 2) ||
             Math.abs(boss.furyUntil - g.time - .6) > 1e-6 || boss.damage !== damage * 2 ||
-            boss.speedMult !== speed * 2 || window.labTest.bossAttackRate(boss) !== 2) {
+            boss.speedMult !== speed * 2 || window.labTest.bossCooldownRate(boss) !== 2) {
           throw Error("Incorrect T4 fury for " + boss.def.id);
         }
         fights.push(boss.def.id);

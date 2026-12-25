@@ -187,9 +187,9 @@ test("boss meteors lock on once, warn before impact and stop on death or phase c
   scope.bossMeteorStorm(game, boss, context);
   const furyCasts = scheduled.splice(0);
   assert.equal(furyCasts.length, 7);
-  assert.equal(furyCasts[1].at, casts[1].at / 2);
+  assert.equal(furyCasts[1].at, casts[1].at);
   furyCasts[0].run();
-  assert.equal(scheduled[0].at, 0.125);
+  assert.equal(scheduled[0].at, 0.75);
   boss.dead = true;
   scheduled.shift().run();
   for (const event of furyCasts.slice(1)) event.run();

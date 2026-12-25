@@ -255,9 +255,9 @@ export function createWikiLibrary(data) {
           `A partir de T${data.challengeTier}, há desafios extras nas expedições normais. O atlas mostra o GS para 1 a ${data.challenges.length} desafios. Vale o menor GS do grupo. Cada desafio soma ${percent(data.legendaryBonus)} ao multiplicador de lendários. Ative todos para ter chance de obter relíquias.`),
       ...data.challenges.map(rule=>`<b>${rule.name}</b> · ${rule.desc}`)) +
     article(t("T4 頭目爆氣","T4 boss Fury", "Fúria dos chefes T4"),
-      t(`一般遠征的小頭目與 MVP 降到半血時會中斷攻擊，接下來 ${FURY_SECONDS} 秒不會受傷。之後傷害、移動速度和攻擊頻率都變為 ${BOSS_FURY_MULTIPLIER} 倍。趁爆氣動畫拉開距離。`,
-        `At half HP, minis and MVPs interrupt attacks and ignore damage for ${FURY_SECONDS}s. Damage, movement and attack rate become ${BOSS_FURY_MULTIPLIER}×. Move away during the burst.`,
-          `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×. Afaste-se durante a explosão.`)) +
+      t(`一般遠征的小頭目與 MVP 降到半血時會中斷攻擊，接下來 ${FURY_SECONDS} 秒不會受傷。之後傷害、移動速度和出招頻率都變為 ${BOSS_FURY_MULTIPLIER} 倍，但警示時間不變。趁爆氣動畫拉開距離。`,
+        `At half HP, minis and MVPs interrupt attacks and ignore damage for ${FURY_SECONDS}s. Damage, movement and attack frequency become ${BOSS_FURY_MULTIPLIER}×; warnings last as long as before. Move away during the burst.`,
+          `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
     article(t("戰鬥工具列","Battle toolbar", "Barra de batalha"),
       t("單人遠征可隨時切換速度。組隊、世界王、副本王和公會戰的速度已固定。開啟「略過掉落展示」會以短提示取代掉落展示，獎勵照常入袋。",

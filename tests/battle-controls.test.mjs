@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextBattleSpeed, resolveBattleAutoChoice, canSimplifyBattleDrop, battleControlKeys, pickSkillDeity, wantsAutoDeity, wantsAutoSell, readAutoSell, readBattlePrefs, writeBattlePrefs, resetBattlePrefs, hidesBattleDrop, battlePrefsHtml, changeBattlePref } from "../ro-survivors-frontend-2026-12-02/standalone-battle-controls.js";
+import { nextBattleSpeed, resolveBattleAutoChoice, canSimplifyBattleDrop, battleControlKeys, pickSkillDeity, wantsAutoDeity, wantsAutoSell, readAutoSell, readBattlePrefs, writeBattlePrefs, resetBattlePrefs, hidesBattleDrop, battlePrefsHtml, changeBattlePref, createBossSlow } from "../ro-survivors-frontend-2026-12-02/standalone-battle-controls.js";
 import { createBattleEffects } from "../ro-survivors-frontend-2026-12-02/standalone-battle-effects.js";
 
 function battleEffects(options = {}) {
@@ -174,7 +174,7 @@ const memoryStorage = (entries = {}) => {
 };
 
 test("drop preferences default to showing everything, keep the older auto sell choice and survive bad data", () => {
-  const defaults = {revealFrom:0,revealOther:true,autoPick:false,autoChest:false,autoDeity:false,autoSell:null};
+  const defaults = {revealFrom:0,revealOther:true,bossSlow:true,autoPick:false,autoChest:false,autoDeity:false,autoSell:null};
   assert.deepEqual(readBattlePrefs(memoryStorage()), defaults);
   assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-auto-sell":"3"})), {...defaults,autoSell:3});
   assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":"{bad"})), defaults);
@@ -185,6 +185,27 @@ test("drop preferences default to showing everything, keep the older auto sell c
   assert.equal(readAutoSell(storage, 6), 3, "The battle toolbar reads the same choice");
   resetBattlePrefs(storage);
   assert.deepEqual(readBattlePrefs(storage), defaults);
+});
+
+test("a boss slows a fast solo run to 1x until it falls or the player taps the speed button", () => {
+  const slow = createBossSlow(memoryStorage()), game = {bosses:[], script:{}};
+  assert.equal(slow.speed(game, 3), 3);
+  game.bosses = [{}];
+  assert.equal(slow.speed(game, 3), 1);
+  assert.equal(slow.speed(game, 1), 1);
+  assert.equal(slow.release(game, 3), true, "The first tap only brings the chosen speed back");
+  assert.equal(slow.speed(game, 3), 3);
+  assert.equal(slow.release(game, 3), false, "Later taps change the speed");
+  game.bosses = [{dead:true}];
+  assert.equal(slow.speed(game, 3), 3);
+  game.bosses = [{}];
+  assert.equal(slow.speed(game, 3), 1, "The next boss slows the run again");
+  assert.equal(slow.release(game, 1), false);
+  assert.equal(slow.speed(game, 2), 2, "A speed picked during the fight counts at once");
+  assert.equal(slow.speed(null, 2), 2);
+  for (const patch of [{coop:{}}, {standaloneParty:{}}, {endless:{}}, {isStory:true}, {script:{worldRun:{}}}, {script:{raid:{}}}, {script:{guildWar:{}}}])
+    assert.equal(createBossSlow(memoryStorage()).speed({bosses:[{}], script:{}, ...patch}, 2), 2);
+  assert.equal(createBossSlow(memoryStorage({"ro-survivors:battle-prefs":'{"bossSlow":false}'})).speed({bosses:[{}], script:{}}, 3), 3);
 });
 
 test("only gear at or above the chosen quality interrupts the fight; rolls always show", () => {

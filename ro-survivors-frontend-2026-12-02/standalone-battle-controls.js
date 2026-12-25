@@ -98,6 +98,7 @@ export function readBattlePrefs(storage = deviceStorage(), qualities = 6) {
   return {
     revealFrom: Number.isInteger(from) && from >= 0 && from <= qualities ? from : 0,
     revealOther: saved.revealOther !== false,
+    bossSlow: saved.bossSlow !== false,
     ...Object.fromEntries(AUTO_KEYS.map(key => [key, saved[key] === true])),
     autoSell: readAutoSell(storage, qualities),
   };
@@ -114,7 +115,7 @@ export function writeBattlePrefs(patch, storage = deviceStorage(), qualities = 6
 }
 
 export const resetBattlePrefs = storage => writeBattlePrefs(
-  { revealFrom: 0, revealOther: true, autoPick: false, autoChest: false, autoDeity: false, autoSell: null }, storage);
+  { revealFrom: 0, revealOther: true, bossSlow: true, autoPick: false, autoChest: false, autoDeity: false, autoSell: null }, storage);
 
 /** 依設定判斷這件掉落要不要暫停戰鬥、跳出畫面。擲骰分配與結果一律照常顯示。 */
 export function hidesBattleDrop(prefs, drop) {
@@ -142,7 +143,31 @@ export function battlePrefsHtml(text, qualities, storage) {
     + `<div class="opt-section-title">${text("Elegir solo al empezar cada partida", "Choose automatically from the start of each run", "每場一開始就自動選取", "Escolher sozinho desde o início da partida", "開始時から自動で選ぶ")}</div>`
     + check("autoPick", text("Cartas de habilidad", "Skill cards", "技能卡片", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "優先選已標記的技能", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
     + check("autoChest", text("Cofres", "Chests", "寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
-    + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"));
+    + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"))
+    + `<div class="opt-section-title">${text("Velocidad", "Battle speed", "戰鬥速度", "Velocidade", "戦闘速度")}</div>`
+    + check("bossSlow", text("1× contra jefes", "1× while a boss is up", "頭目出現時改成 1 倍速", "1× contra chefes", "ボス出現中は1倍速"), text("Vuelve a tu velocidad al derrotarlo; toca el botón de velocidad para volver antes", "Your speed returns when it falls; tap the speed button to return sooner", "打倒後自動恢復原本的倍速；戰鬥中點倍速按鈕可提早恢復", "Sua velocidade volta ao derrotá-lo; toque no botão de velocidade para voltar antes", "倒すと元の速度に戻ります。速度ボタンで先に戻せます"));
+}
+
+/** 單人遠征開 2×／3× 時，頭目在場就暫時用 1×；玩家按倍速按鈕可在這批頭目期間取消。 */
+export function createBossSlow(storage) {
+  let enabled = readBattlePrefs(storage).bossSlow, released = null;
+  globalThis.addEventListener?.(PREFS_EVENT, () => { enabled = readBattlePrefs(storage).bossSlow; });
+  const bossUp = game => !!game?.bosses?.some(boss => !boss.dead && !boss.removed);
+  const solo = game => !game.coop && !game.standaloneParty && !game.endless && !game.isStory &&
+    !game.script?.worldRun && !game.script?.raid && !game.script?.guildWar;
+  const slowed = (game, chosen) => {
+    if (!bossUp(game)) { released = null; return false; }
+    return enabled && chosen > 1 && released !== game && solo(game);
+  };
+  return {
+    speed: (game, chosen) => slowed(game, chosen) ? 1 : chosen,
+    /** 按下倍速按鈕：回傳 true 表示只是恢復原倍速，不必再換下一檔。 */
+    release(game, chosen) {
+      const was = slowed(game, chosen);
+      if (bossUp(game)) released = game;
+      return was;
+    },
+  };
 }
 
 /** 設定頁的下拉選單或開關變動；不是這一頁的欄位就回傳 false。 */

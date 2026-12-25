@@ -129,7 +129,7 @@ test("Time Stop cancels before impact on Fury or boss death and respects immunit
 
 test("the dial resumes on its original spot and only interrupts the player for three seconds", () => {
   for (const fury of [false,true]) {
-    const g=castFixture(fury), duration=fury?1.2:2.4;
+    const g=castFixture(fury), duration=2.4;
     g.time+=duration/2;
     g.player.x+=60;
     const save=JSON.parse(JSON.stringify(captureTimeStop(g)));

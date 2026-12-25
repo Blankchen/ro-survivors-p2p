@@ -37,7 +37,7 @@ try {
     const path = new URL(response.url()).pathname;
     if (response.status() >= 400 && path.includes("/assets/")) errors.push(path);
   });
-  const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8") + "\nprogress.skipStory = progress.openAll = false;\n";
   const cardRoll = "o&&ge()<u&&";
   assert.equal(source.split(cardRoll).length,2);
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
@@ -158,7 +158,7 @@ try {
       }
     };
     for (const time of [180,360,540]) {
-      advance(time - .15);
+      advance(time - .5);
       if (w.bosses.length) throw Error("Early boss");
       advance(time + .2);
       const boss = w.bosses[0];
@@ -347,19 +347,20 @@ try {
     boss.x=p.x-160;
     brain.ready[2]=0;
     const furyHits=t.watchCombo(w,boss);
-    t.step(w,71);
+    t.step(w,143);
     if(p.sprite.timeStopped)throw Error("Early fury hit");
     t.step(w,1);
     const duration=w.timeStopUntil-w.time;
     if(!p.sprite.timeStopped || Math.abs(duration-3)>.001)throw Error("Fury did not use three seconds");
-    t.step(w,180);
-    if(p.sprite.timeStopped)throw Error("Still petrified");
-    if(furyHits.length!==1)throw Error("Chime should land during Fury Time Stop");
-    if(Math.abs(brain.ready[1]-1.6)>.001)throw Error("Fury Time Stop cooldown");
-    t.step(w,47);
+    // Fury halves the recast to five seconds but keeps the full 2.4 s warning.
+    t.step(w,155);
     if(w.clockCast)throw Error("Early Time Stop recast");
     t.step(w,2);
     if(!w.clockCast)throw Error("Expected Time Stop after five seconds");
+    t.step(w,23);
+    if(p.sprite.timeStopped)throw Error("Still petrified");
+    if(!(w.clockCast?.until-w.time>1.9))throw Error("Too little warning left after Time Stop");
+    if(furyHits.length!==1)throw Error("Chime should land during Fury Time Stop");
     return {normalRemaining:save.timeStop.left, furyDuration:duration, pendulum:t.normalHits, chime:furyHits};
   });
   const sweeps = await page.evaluate(()=>{
@@ -367,7 +368,7 @@ try {
     function probe(id, fury, direction, distance, interrupt=false) {
       const skill=t.Ec[id][0], {x,y}=w.player;
       const boss={def:{id},x,y,tierFury:fury,damage:100,setState(){}};
-      const hits=[], zones=[], rate=fury?2:1;
+      const hits=[], zones=[], rate=1;
       const test=Object.create(w);
       test.player={x:x-distance,y};
       test.hurtPlayer=amount=>hits.push(amount);

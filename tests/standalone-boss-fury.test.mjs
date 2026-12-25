@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   activateBossFury, BOSS_FURY_MULTIPLIER, captureBossFury, restoreBossFury,
-  bossAttackRate, DOPPELGANGER_FRENZY as frenzy, expireDoppelgangerFrenzy,
+  bossAttackRate, bossCooldownRate, DOPPELGANGER_FRENZY as frenzy, expireDoppelgangerFrenzy,
   FURY_SECONDS, limitFuryDamage, inFuryBurst,
 } from "../ro-survivors-frontend-2026-12-02/standalone-boss-fury.js";
 
@@ -112,7 +112,7 @@ test("Doppelganger Frenzy doubles only the attack rate and can overlap the half-
   assert.equal(frenzy.can(game, boss("mvp")), false);
   assert.equal(frenzy.can(game, enemy), true);
   frenzy.run(game, enemy);
-  assert.equal(bossAttackRate(enemy), 2);
+  assert.equal(bossCooldownRate(enemy), 2);
   assert.deepEqual([enemy.damage, enemy.speedMult, enemy.hp], [91, 1.2, 1000]);
   game.time += 1;
   enemy.hp = 500;
@@ -120,20 +120,44 @@ test("Doppelganger Frenzy doubles only the attack rate and can overlap the half-
   assert.equal(inFuryBurst(game, enemy), true);
   assert.equal(frenzy.can(game, enemy), false);
   game.time = enemy.furyUntil;
-  assert.equal(bossAttackRate(enemy), 4);
+  assert.equal(bossCooldownRate(enemy), 4);
   assert.deepEqual([enemy.damage, enemy.speedMult], [182, 2.4]);
   frenzy.run(game, enemy);
   assert.equal(enemy.frenzyUntil, 545, "cannot stack with itself or extend the timer");
   game.time = 545;
   expireDoppelgangerFrenzy(game, enemy);
-  assert.equal(bossAttackRate(enemy), 2);
+  assert.equal(bossCooldownRate(enemy), 2);
   assert.deepEqual([enemy.damage, enemy.speedMult], [182, 2.4]);
   game.time = 549.999;
   assert.equal(frenzy.can(game, enemy), false);
   game.time = 550;
   assert.equal(frenzy.can(game, enemy), true);
   frenzy.run(game, enemy);
-  assert.equal(bossAttackRate(enemy), 4);
+  assert.equal(bossCooldownRate(enemy), 4);
+});
+
+test("Fury and Frenzy never shorten a warning", () => {
+  const game = arena(), enemy = doppelganger();
+  frenzy.run(game, enemy);
+  game.time += 1;
+  enemy.hp = 500;
+  activateBossFury(game, enemy);
+  assert.equal(bossCooldownRate(enemy), 4);
+  assert.equal(bossAttackRate(enemy), 1);
+});
+
+test("a warned zone hits exactly what it draws", () => {
+  const main = readFileSync(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
+  const from = main.indexOf("function id(a,e,t){"), to = main.indexOf("function ei(a,e){", from);
+  assert.ok(from > 0 && to > from);
+  const inside = new Function("St", "ye", "Ne", "ee", "Q", `${main.slice(from, to)};return id`)(10, Math.hypot, Math.atan2, Math.cos, Math.sin);
+  const circle = {kind:"circle", x:0, y:0, r:100}, ring = {kind:"ring", x:0, y:0, r:100, r0:50};
+  const cone = {kind:"cone", x:0, y:0, r:100, ang:0, half:.5}, line = {kind:"line", x:0, y:0, ang:0, len:100, w:40};
+  assert.deepEqual([99, 101].map(x => inside(circle, x, 0)), [true, false]);
+  assert.deepEqual([49, 51, 99, 101].map(x => inside(ring, x, 0)), [false, true, true, false]);
+  assert.deepEqual([99, 101].map(x => inside(cone, x, 0)), [true, false]);
+  assert.deepEqual([.49, .52].map(a => inside(cone, 80 * Math.cos(a), 80 * Math.sin(a))), [true, false]);
+  assert.deepEqual([[50, 19], [50, 21], [-1, 0], [101, 0]].map(([x, y]) => inside(line, x, y)), [true, false, false, false]);
 });
 
 test("Frenzy and its independent cooldown resume before and after half HP", () => {
@@ -152,10 +176,10 @@ test("Frenzy and its independent cooldown resume before and after half HP", () =
     game.time = 620;
     const restored = {...doppelganger(), hp:first.hp};
     restoreBossFury(game, restored, saved);
-    assert.equal(bossAttackRate(restored), half ? 4 : 2);
+    assert.equal(bossCooldownRate(restored), half ? 4 : 2);
     game.time += 3;
     expireDoppelgangerFrenzy(game, restored);
-    assert.equal(bossAttackRate(restored), half ? 2 : 1);
+    assert.equal(bossCooldownRate(restored), half ? 2 : 1);
     const cooldownOnly = captureBossFury(game, restored);
     assert.equal(cooldownOnly.frenzyLeft, undefined);
     const next = {...doppelganger(), hp:first.hp};

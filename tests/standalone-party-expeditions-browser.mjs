@@ -43,7 +43,7 @@ window.expedition={
       return W.time-before;
     } finally { ticker.maxFPS=limit; }
   },
-  world:()=>W, rate:bossAttackRate, index:id=>We.findIndex(s=>s.id===id),
+  world:()=>W, rate:bossCooldownRate, index:id=>We.findIndex(s=>s.id===id),
   saved:()=>st(window.fixtureId),
   allowed:stage=>!canStartStandaloneParty(window.fixtureId,{stage,diff:{...An}}),
   make(name){

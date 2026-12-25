@@ -3,10 +3,13 @@
 export const BOSS_FURY_MULTIPLIER = 2;
 export const FURY_SECONDS = .6;
 
-// Cooldowns count down at this rate. Attacks scheduled against the game
-// clock divide their delays by it, including wind-up, repeated hits and recovery.
-export const bossAttackRate = enemy =>
+// Cooldowns count down at this rate, so an angry boss attacks more often.
+export const bossCooldownRate = enemy =>
   (enemy.tierFury ? BOSS_FURY_MULTIPLIER : 1) * (enemy.frenzyUntil > 0 ? 2 : 1);
+
+// Wind-up, repeated hits and recovery divide their delays by this rate. It stays at 1:
+// warnings shortened by Fury left too little time to walk out of most jump attacks.
+export const bossAttackRate = () => 1;
 
 // Attack skills recover faster, but Frenzy cannot accelerate its own recast.
 // Use game time so pausing or changing playback speed affects all timers alike.
