@@ -1,7 +1,8 @@
 // 星盤的進入點：主程式的每個掛勾都只呼叫 starChart 的一個方法。
 import * as chart from "./chart.js";
-import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSeconds, healAmount, noCrit } from "./effects.js";
+import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSeconds, healAmount, mainSkill, noCrit } from "./effects.js";
 import { configureSky, freePower, starSkills } from "./sky.js";
+import { applySupports, configureSupports, installSupports, supportCooldown } from "./supports.js";
 import { createPanel, STAR_TAB } from "./panel.js";
 
 let panel, text = (en, zh) => zh;
@@ -11,10 +12,20 @@ export const starChart = Object.freeze({
     text = native.text;
     chart.configure(native.rules);
     configureSky(native.skyRules);
+    const known = new Map();
+    configureSupports({ main: mainSkill, third: native.hasThird, traits: id => {
+      if (!known.has(id)) {
+        const weapon = native.skills[id]?.create?.(), parts = weapon ? weapon.aspects() : [], set = new Set(parts);
+        if (weapon && parts.includes("dmg") && weapon.type !== "buff" && weapon.type !== "orbit") { set.add("attack"); if (!weapon.noRepeat) set.add("repeat"); }
+        known.set(id, set);
+      }
+      return known.get(id);
+    } });
+    installSupports(native.listeners);
     installStar(native.listeners, native);
     panel = createPanel(native);
   },
-  loadout: (character, parts) => applyStar(character, { ...parts, text }),
+  loadout: (character, parts) => { applyStar(character, { ...parts, text }); applySupports(character, { ...parts, text }); },
   cards: starCards,
   skills: starSkills,
   /** 戰鬥中查「這招是不是外職技能」，連同傷害算法一起交給武器。 */
@@ -25,5 +36,6 @@ export const starChart = Object.freeze({
   hasTab: tab => tab === STAR_TAB,
   tabs: (character, active, html) => panel ? panel.tabs(character, active, html) : html,
   render: options => !!panel && options.job === STAR_TAB && panel.render(options),
-  cooldownFactor, buffSeconds, healAmount, noCrit,
+  cooldownFactor: (game, weapon) => cooldownFactor(game, weapon) * supportCooldown(game, weapon),
+  buffSeconds, healAmount, noCrit,
 });

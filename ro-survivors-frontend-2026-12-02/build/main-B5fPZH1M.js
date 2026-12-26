@@ -11478,7 +11478,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
   if (isStandaloneGame()) starChart.load({
     skills: we, listeners: ns, basic: bn, text: glastText, ring: Kn, decal: battleDecal, icon: id => re.icons.get(id),
     chime: () => H.ui("ef_blessing", .3), jobName: hero => La(_e(hero.job), hero.look.gender),
-    pool: hero => nativeTowerSkills(hero, []).pool, plan: hero => nativeTowerSkills(hero, savedSkills(hero)), foreign: hero => yg(hero).starSkills, sky: skillSky,
+    hasThird: hero => !!thirdJobs.thirdState(hero), pool: hero => nativeTowerSkills(hero, []).pool, plan: hero => nativeTowerSkills(hero, savedSkills(hero)), foreign: hero => yg(hero).starSkills, sky: skillSky,
     skyRules: { tier: skillTier, openAll: () => progress.openAll, reached: hero => thirdJobs.thirdState(hero) ? 4 : hasGlastAdvancement(hero) ? 3 : (_e(hero.job).rank ?? 1) > 1 || awakened$(hero) ? 2 : 1 }, sources: hero => starSources(hero), wornCards, cardName: id => Zt[id] ? jt(id) : "", cardInfo: id => rd(id),
     rules: { chain: ao, rank: job => _e(job).rank ?? 1, bosses: We.map(stage => stage.mvp.id), advanced: hasGlastAdvancement, awakens: hero => awakeningJob$(hero.job), openAll: () => progress.openAll },
   });

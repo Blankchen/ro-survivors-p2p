@@ -12,3 +12,17 @@
 .third-exp { flex: 1 1 80px; height: 8px; border-radius: 4px; background: #c9d3e4; overflow: hidden; }
 .third-exp i { display: block; height: 100%; background: #4f8fe0; }
 .third-mix { grid-column: 1 / -1; margin: 0 0 6px; }
+.third-ascend { grid-column: 1 / -1; width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 10px; border: 1px solid #b08a3e; border-radius: 8px; background: linear-gradient(#24305a, #131b38); color: #e8edfb; }
+.third-ascend p { margin: 4px 0 8px; color: #b9c5e6; }
+.asc-title { display: flex; justify-content: space-between; align-items: baseline; }
+.asc-title b { color: #f0cd7c; font-size: 1.15em; }
+.asc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.asc-cards button { display: flex; align-items: flex-start; gap: 10px; min-height: 60px; padding: 8px; border: 1px solid #5d6f9f; border-radius: 8px; background: #1b2548; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.asc-cards button.on { border-color: #ffd873; background: #46391a; box-shadow: 0 0 12px rgb(255 200 90 / 35%); }
+.asc-cards button:disabled { opacity: .5; cursor: default; }
+.asc-cards button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.asc-cards img { flex: none; width: 38px; height: 38px; border: 2px solid #8796bd; border-radius: 50%; }
+.asc-cards .on img { border-color: #ffd873; }
+.asc-cards span, .asc-cards small { display: block; }
+.asc-cards b { color: #f0cd7c; }
+.asc-cards small { margin-top: 2px; line-height: 1.4; font-size: 13px; color: #d5def5; }

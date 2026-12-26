@@ -1,6 +1,7 @@
 // 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
 import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setStart, picksStart, plans, applyPlan } from "./chart.js";
 import { allowed, light, unlight } from "./sky.js";
+import { SUPPORTS, activeSupports, slotsOf, supportBlocked, toggleSupport } from "./supports.js";
 import { nodeIcon, regionIcon, regionScene } from "./art.js";
 import { describeStar, starName, mainSkill, COMPANIONS } from "./effects.js";
 
@@ -137,6 +138,17 @@ export function createPanel(ui) {
       ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
   }
 
+  // ───── 輔助寶石 ─────
+  function supports(hero, pool) {
+    const active = activeSupports(hero), max = slotsOf(hero), main = currentMain(hero, pool);
+    const why = { unfit: text("Does nothing for this skill", "對這招沒有作用"), clash: text("Clashes with another support", "和已嵌的輔助互斥"), full: "", main: "" };
+    const order = SUPPORTS.map(s => ({ s, on: active.includes(s), no: supportBlocked(hero, s.id) })).sort((a, b) => (a.no === "unfit") - (b.no === "unfit"));
+    return `<p class="muted">${text("Supports change how your main skill plays. Swap them free at any time; changes apply from the next run.", "輔助寶石會改變主修技能的打法，隨時免費更換，下一場生效。")}</p>${mainRow(hero, pool)}
+      <div class="gem-slots">${Array.from({ length: max }, (_, i) => active[i] ? `<button class="on" data-gem="${active[i].id}"><img src="${ui.icon(active[i].icon)}" alt=""><b>${name(active[i])}</b></button>` : `<span>${text("Empty", "空格")}</span>`).join("")}</div>
+      ${max < 3 ? `<p class="muted">${text("Your third job opens a third slot.", "三轉後多開第 3 格。")}</p>` : ""}
+      ${main ? `<div class="gem-list">${order.map(({ s, on, no }) => `<button data-gem="${s.id}" class="${on ? "on" : ""}" aria-pressed="${on}"${no ? " disabled" : ""}><img src="${ui.icon(s.icon)}" alt=""><span><b>${on ? "✓ " : ""}${name(s)}</b><small>${text(s.den, s.dzh)}</small><small class="req">${text("Cost: ", "代價：")}${text(s.cen, s.czh)}</small>${why[no] ? `<small>${why[no]}</small>` : ""}</span></button>`).join("")}</div>` : `<p class="req">${text("Choose a main skill first.", "先在上面選一招主修技能。")}</p>`}`;
+  }
+
   function render(options) {
     const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
     const hero = read(), state = starState(hero);
@@ -149,8 +161,8 @@ export function createPanel(ui) {
     const where = ui.rules.openAll() ? text(`All ${MAX_POINTS} points are open while testing.`, `測試期間直接開放 ${MAX_POINTS} 點。`)
       : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
     resetButton.closest(".cp-reset-row").classList.add("hidden");
-    const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button></div>`;
-    root.innerHTML = view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
+    const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button><button data-mode="gems" class="${view.mode === "gems" ? "on" : ""}">${text("Supports", "輔助寶石")}</button></div>`;
+    root.innerHTML = view.mode === "gems" ? `${tabHtml}<div class="star-panel">${modes}${supports(hero, pool)}</div>` : view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
       <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${points.total}</small></span>
         <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>
         ${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
@@ -178,6 +190,7 @@ export function createPanel(ui) {
     const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset, el); };
     on(".tree-job", data => { close(); onJob(data.job); });
     on("[data-mode]", data => { view.mode = data.mode; again(); });
+    on("[data-gem]", data => change(target => { if (!starState(target).main && currentMain(target, pool)) setMain(target, currentMain(target, pool)); return toggleSupport(target, data.gem); }));
     on("[data-line]", data => { view.line = data.line; view.job = view.skill = null; again(); });
     on("[data-skyjob]", data => { view.job = data.skyjob; view.skill = null; again(); });
     on("[data-skill]", data => { view.skill = data.skill; const row = ui.sky().find(r => r.skills.includes(data.skill)); if (row) { view.line = row.line; view.job = row.job; } again(); reveal(root); });
@@ -198,7 +211,7 @@ export function createPanel(ui) {
     if (sum) sum.ontoggle = () => { view.open = sum.open ? "sum" : view.open === "sum" ? null : view.open; };
     const card = root.querySelector(".star-card");
     if (card) card.onchange = () => change(target => setCard(target, view.node, card.value ? Number(card.value) : null));
-    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-main], [data-start], .star-card")) el.disabled = true;
+    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-main], [data-start], [data-gem], .star-card")) el.disabled = true;
     return true;
   }
   return { tabs, render };

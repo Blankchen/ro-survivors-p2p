@@ -2,6 +2,7 @@
 import { thirdOptions, thirdState, thirdRequirements, changeToThird, addTalent, canAdd, canRemove, pathClosed, rowOpen,
   resetTalents, recommend, thirdNode, jobTitle, LEVEL_CAP, ROW_POINTS } from "./state.js";
 import { describeNode } from "./effects.js";
+import { ASCEND_LEVELS } from "./ascend.js";
 
 export const THIRD_TAB = "@third";
 const ROWS = 12, COLS = 5, HEIGHT = 58;
@@ -64,6 +65,17 @@ export function createPanel(ui) {
       <div class="tree-wrap"><div class="tree-board" style="height:${ROWS * HEIGHT}px">${tiers}${lines}${icons}</div></div></div>`;
   }
 
+  /** 昇華：四張卡直接點選，最多兩張。 */
+  function ascendancy(hero) {
+    const state = ui.ascend.state(hero);
+    if (!state?.rows.length) return "";
+    const full = state.picked.length >= state.slots, next = ASCEND_LEVELS[state.slots];
+    return `<section class="third-ascend"><div class="asc-title"><b>${text("Ascendancy", "昇華")}</b><span>${text("Chosen", "已選")} ${state.picked.length}/${state.slots}</span></div>
+      <p class="muted">${text("Choose up to two. Swap them free at any time; free casts work even if you do not carry the skill.", "最多選 2 個，隨時免費更換。追加的招式不用帶著也會放。")}${next ? ` <b>${text(`Next choice at Lv ${next}.`, `三轉 Lv ${next} 再開一格。`)}</b>` : ""}</p>
+      <div class="asc-cards">${ui.ascend.rows(state.def).map(row => { const on = state.picked.includes(row.key);
+        return `<button class="${on ? "on" : ""}" data-ascend="${row.key}" aria-pressed="${on}"${!on && full ? " disabled" : ""}><img src="${ui.icon(ui.skills[row.skill].icon)}" alt=""><span><b>${on ? "✓ " : ""}${row.name}</b>${row.lines.map(line => `<small>${line}</small>`).join("")}</span></button>`; }).join("")}</div></section>`;
+  }
+
   function tip(hero, node) {
     const state = thirdState(hero), rank = state.talents[node.id] ?? 0, { def, talents } = state;
     const rows = [`<b>${name(node)}</b> <span class="muted">${rank}/${node.maxRank}</span>`, `<p>${describeNode(node, rank, text)}</p>`];
@@ -99,10 +111,11 @@ export function createPanel(ui) {
         <span>${text("Points left", "剩餘天賦點")} <b>${points}</b></span>
         <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset points", "重置配點")}</button>
         <button class="ro-btn small third-auto"${points ? "" : " disabled"}>${text("Suggested build", "推薦配點")}</button></div>
-        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}${points || level >= LEVEL_CAP ? "" : ` <b>${text("Points used up. Finish an expedition to level up; each level gives one point.", "點數用完了，打一場遠征就會升級，每升一級多 1 點。")}</b>`}</p>
+        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}${points || level >= LEVEL_CAP ? "" : ` <b>${text("Points used up. Finish an expedition to level up; each level gives one point.", "點數用完了，打一場遠征就會升級，每升一級多 1 點。")}</b>`}</p>${ascendancy(hero)}
         <div class="tree-tabs">${def.branches.map((b, i) => `<button class="tree-tab${i === active ? " active" : ""}" data-b="${i}"><img src="${ui.icon(b.skills[0].icon)}" alt=""><span>${name(b)}</span></button>`).join("")}</div>` +
         def.branches.map((_, i) => tree(hero, state, i, i === active)).join("");
       reset.closest(".cp-reset-row").classList.add("hidden");
+      for (const card of board.querySelectorAll("[data-ascend]")) card.onclick = () => { if (!locked && ui.ascend.toggle(read(), card.dataset.ascend)) { ui.chime(); again(); } };
       board.querySelector(".third-reset").onclick = () => ui.confirm(text("Reset talents", "重置配點"), text("All third job points are refunded for free.", "免費返還所有三轉天賦點。"), text("Reset", "重置"), () => { resetTalents(read()); again(); });
       // 電腦版三個分支並排、沒有「目前分支」，所以優先補玩家投最多點的分支。
       const invested = b => b.nodes.reduce((sum, n) => sum + (state.talents[n.id] ?? 0), 0), most = Math.max(...def.branches.map(invested));

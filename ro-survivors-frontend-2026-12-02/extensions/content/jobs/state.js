@@ -136,8 +136,10 @@ export function changeToThird(character, def, adapter) {
 
 const edit = (character, change) => {
   const { def, level, exp, talents } = thirdState(character);
-  character.thirdJob = { id: def.id, level, exp, talents, ...change };
+  const { ascend } = character.thirdJob;
+  character.thirdJob = { id: def.id, level, exp, talents, ...(ascend ? { ascend } : {}), ...change };
 };
+export const setAscend = (character, ascend) => edit(character, { ascend });
 export function addTalent(character, node, delta) {
   const state = thirdState(character);
   if (!state || !(delta > 0 ? canAdd(state, node) : canRemove(state, node))) return false;

@@ -1,6 +1,8 @@
 // 三轉的進入點：主程式的每個掛勾都只呼叫 thirdJobs 的一個方法。
 import * as state from "./state.js";
 import { applyThird, installEffects, describeNode } from "./effects.js";
+import { applyAscend, ascendRows, ascendState, installAscend, toggleAscend } from "./ascend.js";
+import { progress } from "../progress.js";
 import { createThirdSkills, cardMultiplier } from "./skills.js";
 import { separateBuffs } from "../../../standalone-stealth.js";
 import { createFx } from "./fx.js";
@@ -30,8 +32,9 @@ async function load(native) {
     } catch (error) { console.error(`[jobs] ${id} disabled`, error); }
   }));
   installEffects(native.listeners, state.isThirdSkill, { decal: native.decal, basic: native.basic });
+  installAscend(native.listeners, native);
   native.listeners.damageMult.push((game, enemy, hit) => cardMultiplier(game, hit, state.isThirdSkill));
-  panel = createPanel({ ...native, text });
+  panel = createPanel({ ...native, text, ascend: { state: hero => ascendState(hero, progress.openAll), rows: def => ascendRows(def, text), toggle: (hero, key) => toggleAscend(hero, key, progress.openAll) } });
 }
 
 export const thirdJobs = Object.freeze({
@@ -39,7 +42,7 @@ export const thirdJobs = Object.freeze({
   /** 職業名稱；沒有三轉時回傳 undefined，讓原本的名稱照舊。 */
   name(character) { return title(state.thirdState(character)?.def, character?.look); },
   lookName(look) { return title(state.thirdOfLook(look), look); },
-  loadout(character, parts) { applyThird(character, { ...parts, text }); },
+  loadout(character, parts) { applyThird(character, { ...parts, text }); applyAscend(character, { ...parts, text }, progress.openAll); },
   /** 查看隊友資料時帶過去的三轉狀態。 */
   profile(character) { const s = state.thirdState(character); return s ? { thirdJob: character.thirdJob } : {}; },
   hasTab: tab => tab === THIRD_TAB,
