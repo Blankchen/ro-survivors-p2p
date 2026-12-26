@@ -86,7 +86,6 @@ import * as upgrade from "../extensions/content/items/upgrade.js";
 import * as refining from "../extensions/content/items/refine.js"; import * as medals from "../extensions/content/items/medals.js";
 import * as orbs from "../extensions/content/items/orbs.js";
 import * as prime from "../extensions/content/items/prime.js";
-import * as transfer from "../extensions/content/items/transfer.js";
 import { starChart } from "../extensions/content/star/index.js";
 import { createPointShop, GAMBLE_SLOTS } from "../extensions/content/items/point-shop.js";
 import * as legends from "../extensions/content/items/legends.js";
@@ -5506,7 +5505,7 @@ function WU(a,e){
   xo("smith-close").onclick = closeSmith;
   const enhanceButton = xo("smith-enhance");
   enhanceButton.hidden = !isStandaloneGame();
-  enhanceButton.textContent = glastText("Bonuses & moving", "詞條／搬家", "Bônus e troca");
+  enhanceButton.textContent = glastText("Bonuses", "詞條", "Bônus");
   enhanceButton.onclick = () => {
     if (!i || Bl || batch || !r(s)) return;
     openEnhance(a, s, () => { if (i) { n = ""; reloadSmith(); } }, "lines");
@@ -5687,11 +5686,11 @@ function nativeTowerSkills(character,manual){
   const rank=awakenRank$(job.rank,{awakened:awakened$(character)});
   return towerSkillSelection(available,starts,manual,GE(rank)+extraSlots(thirdJobs.thirdState(character)));
 }
-// 裝備強化視窗：強化、詞條、搬家各一頁。每次強化後與關閉時都呼叫 done，讓底下的畫面重讀存檔。
-const ENHANCE_TABS=["up","lines","move"];
+// 裝備強化視窗：強化、詞條各一頁。每次強化後與關閉時都呼叫 done，讓底下的畫面重讀存檔。
+const ENHANCE_TABS=["up","lines"];
 function openEnhance(id,uid,done,tab="up"){
   const box=document.getElementById("enhance"),part=name=>document.getElementById(`en-${name}`),key=saveKey(Ir);
-  const upName=glastText("Upgrade","強化","Melhorar"),tabName={up:upName,lines:glastText("Bonuses","詞條","Bônus"),move:glastText("Move","搬家","Trazer")};
+  const upName=glastText("Upgrade","強化","Melhorar"),tabName={up:upName,lines:glastText("Bonuses","詞條","Bônus")};
   let note="",failed=false,locks=[],seen="";
   const asked=new Set(),wants=new Map(),lineKey=affix=>affix&&`${affix.stat}:${affix.skill??""}`;
   const close=()=>{box.classList.add("hidden");done?.()};
@@ -5843,75 +5842,6 @@ function openEnhance(id,uid,done,tab="up"){
       :kind==="orb_annul"?glastText("The removed bonus can’t be recovered.","拿掉的詞條不能復原。","O bônus removido não pode ser recuperado.")
       :!keep?.length?glastText("The current bonuses will be lost.","原本的詞條會消失，不能復原。","Os bônus atuais serão perdidos."):glastText("The other bonuses will be lost.","其他詞條會消失，不能復原。","Os outros bônus serão perdidos.")}${kind==="orb_fate"?primeAt(item)<0?"":`<br><b>${glastText("The prime bonus will also be lost.","極品詞條也會一起消失。","O bônus supremo também será perdido.")}</b>`:primeStays(item)}${["orb_annul","orb_alchemy","orb_fate"].includes(kind)?ignoresLock():""}`,glastText("Use","使用","Usar"),go);
   }
-  // 換裝搬家：能搬過來的同部位舊裝備，搬完最強的排前面。
-  function sources(character,stash,item){
-    const def=Ae[item.itemId];
-    if(def.starter)return[];
-    return stash.inventory.flatMap(from=>{
-      const old=Ae[from.itemId];
-      if(from.uid===item.uid||from.unid||!old||old.slot!==def.slot||!usable(character,from))return[];
-      const worn=Object.values(character.equipped).includes(from.uid);
-      if(worn&&!Ao(character,def))return[];
-      const next=transfer.outcome(from,item,!!au(def));
-      return next?[{from,next,worn,after:{...item,...next}}]:[];
-    }).sort((a,b)=>gearPower(b.after)-gearPower(a.after)||(a.from.quality??0)-(b.from.quality??0));
-  }
-  const level=piece=>`+${upgrade.level(piece)}`;
-  function moveSection(character,stash,item){
-    if(!canUpgrade(item))return`<section class="en-row" data-kind="move"><div class="muted">${glastText("Starting gear can’t take upgrades.","起始裝備不能接收強化。","Equipamento inicial não recebe melhorias.")}</div></section>`;
-    const count=sources(character,stash,item).length;
-    return`<section class="en-row" data-kind="move"><div class="en-head"><b>${glastText("Move upgrades here","換裝搬家","Trazer melhorias")}</b><span class="muted">${glastText("From old gear of the same slot","從同部位的舊裝備搬過來","De um item antigo do mesmo espaço")}</span></div>
-      <div class="muted">${glastText("The upgrade level moves here. +9 or more may lose 1 level; +8 or less loses nothing. The old gear is used up and its cards return to your album.","強化等級搬過來，+9 以上可能少 1 級，+8 以下不扣，選的時候看得到結果。舊裝備會消失，卡片退回卡冊。","O nível de melhoria passa para cá. +9 ou mais pode perder 1 nível; +8 ou menos não perde nada. O item antigo é consumido e as cartas voltam ao álbum.")}</div>
-      <div class="en-go"><span>${count?glastText(`${count} to choose from`,`有 ${count} 件可以選`,`${count} para escolher`):glastText("No old gear is more upgraded than this one.","沒有強化得比這件高的同部位裝備。","Nenhum item antigo está mais melhorado que este.")}</span><button class="ro-btn" type="button" data-move${count?"":" disabled"}>${glastText("Choose","選舊裝備","Escolher")}</button></div></section>`;
-  }
-  function movePreview(item,{from,after}){
-    const row=(name,a,b)=>`<div>${name} ${a}${a===b?"":` <b>▶ ${b}</b>`}</div>`,next=base(after),old=base(from);
-    const lost=[legends.legendOf(from)?glastText("It is a relic.","它是聖物裝備。","É uma relíquia."):"",primeAt(from)>=0?glastText("It has a prime bonus.","它有極品詞條。","Tem um bônus supremo."):"",enhance.holes(from)?glastText("Its extra card sockets are not moved.","它以前多打的卡片孔不會搬過來。","Os espaços extras de carta não passam."):""].filter(Boolean).join("");
-    return`<div class="en-gain">${row(glastText("Upgrades","強化","Melhorias"),level(item),level(after))}${base(item).map(([name,value],i)=>row(name,value,next[i][1])).join("")}${(item.affixes??[]).map((_,i)=>row("",Ns(line(item,i)),Ns(line(after,i)))).join("")}</div>
-      <small>${glastText("Old gear: ","舊裝備：","Item antigo: ")}${[...old.map(([name,value])=>`${name} ${value}`),...(from.affixes??[]).map((_,i)=>Ns(line(from,i)))].join("、")||"—"}</small>
-      <div class="en-lost">${glastText(`${Ns(ea(from))} will be gone for good.`,`「${Ns(ea(from))}」會消失，不能復原。`,`${Ns(ea(from))} sumirá para sempre.`)}${lost}</div>`;
-  }
-  function chooseSource(character,stash,item){
-    const list=sources(character,stash,item),snapshot=JSON.stringify(item);
-    if(!list.length)return draw();
-    let picked=null;
-    qe(glastText("Move upgrades here","換裝搬家","Trazer melhorias"),`<b>${Ns(ea(item))}</b><br>${glastText("Choose the old gear to use up.","選要拿來搬的舊裝備。","Escolha o item antigo a consumir.")}
-      <div class="en-wants en-from" role="radiogroup">${list.map(({from,after,worn},i)=>`<label><input type="radio" name="en-from" value="${i}"><img src="${Ee(from.itemId)}" alt=""><span><b style="color:${from.quality?gearColor(from):"inherit"}">${Ns(ea(from))}</b><small>${worn?glastText("Worn now · ","穿著中・","Em uso · "):""}${glastText("becomes","搬完變成","vira")} ${level(after)}</small></span></label>`).join("")}</div><div class="en-preview" aria-live="polite"></div>`,
-      [{label:glastText("Cancel","取消","Cancelar")},{label:glastText("Move","搬過來","Trazer"),primary:true,run:()=>{if(picked)moveFrom(picked.from.uid,JSON.stringify(picked.from),snapshot)}}]);
-    const go=document.querySelector("#npc-options button.primary");
-    go.disabled=true;
-    document.querySelectorAll('#npc-text [name="en-from"]').forEach(input=>{input.onchange=()=>{
-      picked=list[Number(input.value)];go.disabled=false;
-      const box=document.querySelector("#npc-text .en-preview");
-      box.innerHTML=movePreview(item,picked);box.scrollIntoView({block:"nearest"});
-    }});
-    document.querySelector("#npc-text .en-from input")?.focus({preventScroll:true});
-  }
-  function moveFrom(source,sourceWas,itemWas){
-    if(box.classList.contains("hidden"))return;
-    const{character,stash,item}=load(),from=stash.inventory.find(piece=>piece.uid===source);
-    if(!usable(character,item)||!usable(character,from)||JSON.stringify(item)!==itemWas||JSON.stringify(from)!==sourceWas)return draw();
-    character.inventory=stash.inventory;character.cards=stash.cards;
-    const slots=Object.keys(character.equipped).filter(slot=>character.equipped[slot]===source),name=ea(from);
-    if(!transfer.moveUpgrades(from,item,!!au(Ae[item.itemId])))return draw();
-    // 舊裝備的卡片退回卡冊、寶石退回倉庫；穿在身上的話，同一格換上新裝備。
-    for(const key of from.jewels??[])if(key)stash.jewels={...stash.jewels,[key]:(stash.jewels?.[key]??0)+1};
-    J5(character,source);
-    if(slots.length&&!Jn(character,uid)&&!X5(character,uid,slots[0])){
-      failed=true;note=glastText("This character can’t wear the new gear in that slot, so nothing was moved.","這個角色不能在同一格穿上新裝備，沒有搬移。","Este personagem não pode usar o novo item nesse espaço; nada foi movido.");return draw();
-    }
-    if(slots.length)delete item.isNew;
-    const result=JSON.stringify(item);
-    saveCharacterWithStash(character,stash);
-    const saved=load();
-    failed=JSON.stringify(saved.item)!==result||saved.stash.inventory.some(piece=>piece.uid===source);
-    if(failed)note=glastText("Could not save.","無法儲存搬移結果。","Não foi possível salvar.");
-    else{
-      seen=result;H.ui("bs_refinesuccess",.6);
-      note=glastText(`Moved from ${name}. This is now ${ea(item)}.`,`已從「${name}」搬過來，現在是「${ea(item)}」。`,`Trazido de ${name}. Agora é ${ea(item)}.`);
-    }
-    done?.();draw();
-  }
   function draw(){
     const{character,stash,item}=load();
     if(!usable(character,item))return close();
@@ -5925,7 +5855,7 @@ function openEnhance(id,uid,done,tab="up"){
         <div class="eq-name"><b style="color:${item.quality?gearColor(item):"inherit"}">${Ns(ea(item))}</b></div>
         </div></div>
       <div class="en-tabs" role="tablist">${ENHANCE_TABS.map(key=>`<button class="ro-btn" type="button" role="tab" data-tab="${key}" aria-selected="${key===tab}">${tabName[key]}</button>`).join("")}</div>
-      ${tab==="up"?upSection(item,stash):tab==="move"?moveSection(character,stash,item):orbSection(item,stash)}`;
+      ${tab==="up"?upSection(item,stash):orbSection(item,stash)}`;
     for(const fold of open)body.querySelector(`[data-fold="${fold}"]`)?.setAttribute("open","");
     body.querySelectorAll("[data-tab]").forEach(button=>{button.onclick=()=>{if(tab===button.dataset.tab)return;tab=button.dataset.tab;note="";draw();body.scrollTop=0;body.querySelector(`[data-tab="${tab}"]`)?.focus({preventScroll:true})}});
     body.scrollTop=top;
@@ -5934,8 +5864,6 @@ function openEnhance(id,uid,done,tab="up"){
       locks=locks.some(lock=>lock.index===index)?locks.filter(lock=>lock.index!==index):[...locks,{index,key:lineKey(item.affixes[index])}];
       draw();body.querySelector(`[data-lock="${index}"]`)?.focus({preventScroll:true});
     }});
-    const mover=body.querySelector("[data-move]");
-    if(mover)mover.onclick=()=>chooseSource(character,stash,item);
     body.querySelectorAll("[data-orb]").forEach(button=>{button.onclick=()=>useOrb(button.dataset.orb,item,snapshot)});
     body.querySelectorAll("[data-go]").forEach(button=>{button.onclick=()=>run(button.dataset.go,snapshot)});
     part("note").textContent=note;part("note").classList.toggle("bad",failed);

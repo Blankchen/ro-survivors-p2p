@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import * as prime from "../ro-survivors-frontend-2026-12-02/extensions/content/items/prime.js";
-import * as transfer from "../ro-survivors-frontend-2026-12-02/extensions/content/items/transfer.js";
 import * as orbs from "../ro-survivors-frontend-2026-12-02/extensions/content/items/orbs.js";
 import { UNIT, LEGENDS, legendAffixes } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/legends.js";
 import { canSimplifyBattleDrop } from "../ro-survivors-frontend-2026-12-02/standalone-battle-controls.js";
@@ -66,14 +65,4 @@ test("no orb changes a prime bonus", () => {
 test("a prime drop is always shown in full", () => {
   assert.equal(canSimplifyBattleDrop({ kind: "gear" }), true);
   assert.equal(canSimplifyBattleDrop({ kind: "gear", prime: true }), false);
-});
-
-test("moving upgrades costs one level from +9 and never lowers the new gear", () => {
-  assert.deepEqual([[], [4, 4], [5, 3], [5, 4], [8, 0], [9, 0], [10, 10], [3, 10]].map(([refine, star]) => transfer.movedRefine({ refine, star })), [0, 4, 5, 4, 8, 8, 9, 3]);
-  const move = (from, to, canRefine = true) => { const ok = transfer.moveUpgrades(from, to, canRefine); return [ok, to]; };
-  assert.deepEqual(move({ refine: 8, star: 6 }, { uid: "n", refine: 2, refineFails: 3, starFails: 1 }), [true, { uid: "n", refine: 7, star: 6, safe: true }]);
-  assert.deepEqual(move({ refine: 8, star: 1 }, { refine: 3, star: 4, starFails: 2 }), [true, { refine: 7, star: 4, starFails: 2, safe: true }]);
-  assert.deepEqual(move({ refine: 8, star: 2 }, {}, false), [true, { star: 2, safe: true }], "飾品只有 star");
-  assert.deepEqual(move({ refine: 4 }, { refine: 4 }), [false, { refine: 4 }], "沒有變好就不搬");
-  assert.equal(transfer.outcome({ refine: 9 }, {}, false), null);
 });

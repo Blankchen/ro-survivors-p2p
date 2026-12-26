@@ -1,4 +1,4 @@
-// 強化：refine 與 star 合成一個等級；舊裝備能力不變、保底、上限與搬家前後的等級。
+// 強化：refine 與 star 合成一個等級；舊裝備能力不變、保底與上限。
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import * as enhance from "../ro-survivors-frontend-2026-12-02/extensions/content/items/enhance.js";
