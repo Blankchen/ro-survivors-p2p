@@ -61,7 +61,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.click(".third-tab");
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
-    await page.locator(".asc-core").waitFor();
+    await page.locator(".third-head").waitFor();
     assert.ok((await read("nostory-a")).thirdJob);
     await lab.shot(page, `nostory-${size}-3-third`);
     await page.evaluate(() => document.querySelector("#cp-back").click());

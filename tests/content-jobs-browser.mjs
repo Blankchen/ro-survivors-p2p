@@ -1,5 +1,4 @@
 // 三轉的完整流程：介面轉職、配點、施放、重整、匯出匯入、舊存檔、兩個瀏覽器組隊。
-// 用舊的職業天賦頁（公會戰與 PVP 仍照這套）；天賦樹與昇華見 star-chart-browser.mjs。
 // node tests/content-jobs-browser.mjs [party]  （party：只跑最後的組隊）
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
@@ -8,7 +7,7 @@ import { openLab } from "./helpers/jobs-lab.mjs";
 
 const relay = await startRelay(), begun = Date.now();
 const say = (...text) => console.log(`[${((Date.now() - begun) / 1000).toFixed(1)}s]`, ...text);
-const lab = await openLab({ rules: { skipStory: false, openAll: false, skillTree: false }, route: page => page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
+const lab = await openLab({ rules: { skipStory: false, openAll: false }, route: page => page.route("**/extensions/mesh/config.js", r => r.fulfill({ contentType: "text/javascript",
   body: `export default { appId: "jobs-test", relays: ["${relay.url}"], turn: [] };` })) });
 const yes = page => page.locator("#npc-options button.primary").click();
 try {

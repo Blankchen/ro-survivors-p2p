@@ -149,7 +149,7 @@ test("still pictures of the character leave the falcon out", () => {
 
 test("the game draws the falcon and flies it for every falcon skill", () => {
   assert.match(main, /import \{ hasFalcon as hasFalcon\$ \} from "\.\.\/standalone-falcon\.js";/);
-  assert.match(main, /cart:\$E\.has\(a\.job\)\?EE\(a\.level\):void 0,falcon:hasFalcon\$\(a,[^}]*?\)\|\|void 0\}/);
+  assert.match(main, /cart:\$E\.has\(a\.job\)\?EE\(a\.level\):void 0,falcon:hasFalcon\$\(a\)\|\|void 0\}/);
   assert.match(linker, /from "\.\.\/standalone-falcon\.js";/);
   assert.match(linker, /loadOptional\(falcon === true \? characters\.falcon : undefined\)/);
   assert.match(linker, /falcon:\s*falconSheet\b/);

@@ -1,6 +1,6 @@
 // 天賦效果。jobs.json 的每個節點只有 [種類, 每級數值, 秒數]，這裡把種類變成實際作用與說明，
 // 所以新職業不必寫任何天賦程式。數值與一、二轉的天賦樹同一套尺度（例如標記每級 5%、流血每級 15%），不需換算。
-import { thirdNode, thirdState } from "./state.js";
+import { thirdState } from "./state.js";
 
 const pct = (n, digits = 1) => `${Math.round(n * 100 * 10 ** digits) / 10 ** digits}%`;
 const num = n => `${Math.round(n * 100) / 100}`;
@@ -72,17 +72,15 @@ export function describeNode(node, rank, text) {
 }
 
 /** 把配點加進 yg() 正在組的 loadout。mods、texts、stats、learned 都是它的區域資料。 */
-export function applyThird(character, { mods, texts, stats, learned, emptyMod, text, talents: tree }) {
+export function applyThird(character, { mods, texts, stats, learned, emptyMod, text }) {
   const state = thirdState(character);
-  if (!state && !tree) return;
-  const def = state?.def, talents = tree ?? state.talents;
+  if (!state) return;
+  const { def, talents } = state;
   // 沒有進階二轉的職業（忍者、神槍手、拳聖、悟靈士）在這裡補上同等的體質。
-  if (def) {
-    stats.push(s => { s.ext.advancedJob = true; s.ext.thirdJob = def.id; if (def.hp) s.maxHpPct += def.hp; });
-    learned.push(...def.grants);
-  }
+  stats.push(s => { s.ext.advancedJob = true; s.ext.thirdJob = def.id; if (def.hp) s.maxHpPct += def.hp; });
+  learned.push(...def.grants);
   for (const [id, rank] of Object.entries(talents)) {
-    const node = thirdNode(id), v = node.value * rank, skill = node.skill?.id;
+    const node = def.nodes.find(n => n.id === id), v = node.value * rank, skill = node.skill?.id;
     if (node.kind === "learn") { learned.push(skill); continue; }
     if (STATS[node.kind]) { stats.push(s => { s[STATS[node.kind][0]] += v; }); continue; }
     const mod = mods[skill] ??= emptyMod(), final = FINALS[node.kind];

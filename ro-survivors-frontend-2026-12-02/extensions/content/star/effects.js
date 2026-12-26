@@ -1,6 +1,6 @@
 // 星盤節點的作用與說明。數值加成走 loadout（和天賦同一套），需要看戰況的走主程式的監聽器。
 // 接在三轉之後，技能加成一律相加，不會蓋掉天賦給的效果。
-import { nodeOf, starState } from "./chart.js";
+import { NODES, starState } from "./chart.js";
 
 const pct = (n, digits = 1) => `${Math.round(n * 100 * 10 ** digits) / 10 ** digits}%`;
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -61,19 +61,12 @@ export const BIG = {
   sniper: { zh: "敵人越遠傷害越高，距離 300 以上 +30%", en: "Up to +30% damage at 300 range", badZh: "敵人越近傷害越低，貼身 −30%", badEn: "down to -30% up close" },
   encore: { zh: "技能給自己的增益時間加倍，身上每種技能增益讓傷害 +6%（最多 4 種）", en: "Self buffs last twice as long; +6% damage per skill buff (up to 4)", badZh: "攻擊技能的冷卻時間 ×1.15", badEn: "attack skill cooldowns are ×1.15" },
   masterpiece: { zh: "武器的攻擊與魔攻 +30%", en: "+30% weapon ATK and MATK", badZh: "兩個飾品完全失效", badEn: "both accessories stop working" },
-  heavens: { zh: "所有技能範圍 +40%", en: "+40% area", stats: { areaMult: .4, maxHpPct: -.2 }, badZh: "最大 HP −20%", badEn: "-20% max HP" },
-  unbound: { zh: "冷卻加速 +30%", en: "+30% haste", stats: { haste: .3, maxHpPct: -.25 }, badZh: "最大 HP −25%", badEn: "-25% max HP" },
-  shadow: { zh: "閃避 +15%、移動速度 +15%、所有傷害 +10%", en: "+15% flee, +15% movement speed and +10% damage", stats: { flee: .15, speedMult: .15, damageMult: .1, damageReduction: -.15 }, badZh: "受到的傷害 +15%", badEn: "+15% damage taken" },
-  barrage: { zh: "投射物貫穿率 +50%、所有傷害 +15%", en: "+50% pierce chance and +15% damage", stats: { pierceChance: .5, damageMult: .15, haste: -.15 }, badZh: "冷卻加速 −15%", badEn: "-15% haste" },
   handOver: { zh: "召喚、陷阱、砲台類技能傷害 +50%", en: "+50% damage from summons, traps and turrets", badZh: "其他攻擊傷害 −30%", badEn: "other attacks deal 30% less" },
 };
 /** 召喚、陷阱、砲台類技能。 */
 export const COMPANIONS = new Set(["claymore_trap", "blitz_beat", "summon_flora", "call_homunculus", "call_spirits", "marine_sphere", "advanced_sphere_mine",
   "advanced_falcon_assault", "advanced_freezing_trap", "advanced_ankle_snare", "advanced_cultivation", "third_hells_plant", "third_elemental_spirit", "third_summon_spheres",
   "third_cluster_bomb", "third_warg_strike", "third_silver_sniper", "third_shadow_warrior", "third_howling_mine"]);
-
-/** 每點亮一招，不管帶不帶，都給一點傷害與 HP，路過的技能才不會白點。 */
-export const LIT_BONUS = { damageMult: .005, maxHpPct: .015 };
 
 /** 節點說明：{ lines, now, bad }。sources 是目前角色的來源數量。 */
 export function describeStar(node, sources, text) {
@@ -97,12 +90,12 @@ export function starCards(character, worn = []) {
   const state = starState(character), seen = new Set(worn);
   return Object.values(state?.cards ?? {}).filter(id => (character.cards?.[id] ?? 0) > 0 && !seen.has(id) && seen.add(id));
 }
-export const hasEffect = (character, effect) => [...starState(character)?.owned ?? []].some(id => nodeOf(id).effect === effect);
+export const hasEffect = (character, effect) => [...starState(character)?.owned ?? []].some(id => NODES.get(id).effect === effect);
 
 /** 把星盤加進 yg() 正在組的 loadout。weapon 是武器目前的 { atk, matk }。 */
 export function applyStar(character, { mods, texts, stats, emptyMod, text, sources, weapon }) {
   const state = starState(character);
-  if (!state || state.owned.size < 2 && !nodeOf(state.start).to) return;
+  if (!state || state.owned.size < 2 && !NODES.get(state.start).to) return;
   const main = mainSkill(character), on = new Set(), sum = {}, note = [];
   let heal = 0, perLevel = 0, levelCap = 0;
   const mod = () => mods[main] ??= emptyMod();
@@ -113,11 +106,10 @@ export function applyStar(character, { mods, texts, stats, emptyMod, text, sourc
     else if (main && v) mod()[own] += v;
   };
   for (const id of state.owned) {
-    const node = nodeOf(id);
+    const node = NODES.get(id);
     if (node.type === "start") gain(node.to, node.value);
     else if (node.type === "small" && node.src === "skill") { perLevel += node.per; levelCap = node.cap; }
-    else if (node.type === "small" && node.src) gain(node.to, node.per * Math.min(node.cap, sources[node.src] ?? 0));
-    else if (node.type === "skill") for (const [stat, v] of Object.entries(LIT_BONUS)) sum[stat] = (sum[stat] ?? 0) + v;
+    else if (node.type === "small") gain(node.to, node.per * Math.min(node.cap, sources[node.src] ?? 0));
     else if (node.effect) {
       const row = BIG[node.effect];
       on.add(node.effect);
