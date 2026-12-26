@@ -2,7 +2,7 @@
 import * as chart from "./chart.js";
 import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSeconds, healAmount, mainSkill, noCrit } from "./effects.js";
 import { configureSky, freePower, starSkills } from "./sky.js";
-import { applySupports, configureSupports, installSupports, supportCooldown } from "./supports.js";
+import { activeSupports, applySupports, configureSupports, installSupports, slotsOf, supportCooldown } from "./supports.js";
 import { createPanel, STAR_TAB } from "./panel.js";
 
 let panel, text = (en, zh) => zh;
@@ -33,6 +33,14 @@ export const starChart = Object.freeze({
   /** 神兵讓飾品失效。 */
   skips: (character, slot) => (slot === "acc1" || slot === "acc2") && hasEffect(character, "masterpiece"),
   points: character => chart.starState(character)?.left ?? 0,
+  /** 出發前還缺什麼：沒點完的星盤、沒選主修、空的輔助寶石格。都配好就是空陣列。 */
+  missing(character) {
+    const state = chart.starState(character);
+    if (!state) return [];
+    const main = mainSkill(character), free = main ? slotsOf(character) - activeSupports(character).length : 0;
+    return [state.left > 0 && text(`${state.left} star points unspent`, `星盤還有 ${state.left} 點沒點`), !main && text("no main skill chosen", "還沒選主修技能"),
+      free > 0 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
+  },
   hasTab: tab => tab === STAR_TAB,
   tabs: (character, active, html) => panel ? panel.tabs(character, active, html) : html,
   render: options => !!panel && options.job === STAR_TAB && panel.render(options),

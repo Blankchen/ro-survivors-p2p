@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
 await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone: { width: 390, height: 844 } }).map(async ([size, viewport]) => {
-  const lab = await openLab({ viewport });
+  const lab = await openLab({ rules: { openStages: true },  viewport });
   try {
     const page = await lab.person(size);
     const read = id => page.evaluate(id => jobsLab.all().find(c => c.id === id), id);
@@ -35,7 +35,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
 
     await start("swordsman", "nostory-a");
     await plaza();
-    // 選關：沒有任何鎖住的關卡，也沒有劇情按鈕與劇情關卡。
+    // 選關（章節解鎖另有 chapters-browser，這裡全部打開）：沒有任何鎖住的關卡，也沒有劇情按鈕與劇情關卡。
     await page.evaluate(() => jobsLab.captain("nostory-a"));
     await page.locator("#stages:not(.hidden)").waitFor();
     assert.equal(await page.locator("#stg-list .stg-card.sel").getAttribute("data-i"), "0", "a new character starts at the first stage");

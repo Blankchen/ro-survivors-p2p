@@ -7,7 +7,7 @@ import { freshPage, openStageLab } from "./helpers/stage-lab.mjs";
 const mobile = process.argv.includes("mobile");
 const hook = `
 import * as weeklyLab from "../extensions/content/challenge/weekly.js";
-Object.assign(window.lab, { Pt, Yo, weekly: weeklyLab, OV, open: () => { progress.openAll = progress.skipStory = true; }, });`;
+Object.assign(window.lab, { Pt, Yo, weekly: weeklyLab, OV, open: () => { progress.openAll = progress.skipStory = progress.openStages = true; }, });`;
 const lab = await openStageLab({ hook, ...mobile ? { viewport: { width: 390, height: 844 }, mobile: true } : {} }), { page } = lab;
 const out = new URL("../test-results/", import.meta.url);
 await mkdir(out, { recursive: true });

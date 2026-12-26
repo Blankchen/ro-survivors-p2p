@@ -9,9 +9,9 @@ import chapter3 from "./chapter3.js";
 import chapter4 from "./chapter4.js";
 import chapter5 from "./chapter5.js";
 import endless from "./endless.js";
+import { CHAPTERS as LADDER, chapterIndex, powerOf } from "./chapters.js";
 
 const CHAPTERS = [chapter1, chapter2, chapter3, chapter4, chapter5, endless];
-const CHAPTER_LABEL = { 3: ["Ch. 3", "第 3 章"], 4: ["Ch. 4", "第 4 章"], 5: ["Ch. 5", "第 5 章"], 60: ["Endless", "無際"] };
 // 室內窄道地圖要用逐格掃掠的移動，否則會斜切牆角。
 const NARROW = new Set(["pyramid", "c_tower2", "gef_dun01", "lhz_dun01", "lhz_dun01_arena", "gl_knt01", "gl_prison1"]);
 const REFERENCE = { hp: 4200, damage: 43, exp: 23 };
@@ -34,7 +34,7 @@ export function stageScript(stage, pool, bosses) {
       wave(180, 360, pool, 3, 150), wave(360, 480, late, 3.9, 205), wave(480, 720, [...late, pool.at(-1)], 4.5, 230),
     ],
     bosses,
-    mobCurve: { like: "payon_cave", mult: stage.mult, hpMult: stage.hpMult },
+    mobCurve: { like: "payon_cave", mult: stage.mult, hpMult: stage.hpMult * (powerOf(stage.id)?.mob ?? 1) },
     ramp: { hp: .104, damage: .3, gems: .25, full: 450, early: { hp: .24, until: 60 } },
     climb: 2.059, hpClimb: 2.091, mobHp: .791, mobAtk: .857, mobDmg: .75, gemExp: 1.38,
     ...(stage.mood && MOODS[stage.mood] ? { mood: MOODS[stage.mood] } : {}), ...(NARROW.has(stage.map) ? { swept: true } : {}),
@@ -129,8 +129,8 @@ export function buildContent({ monsters, maps, aliases, chapters = CHAPTERS, eng
     plan.scripts[id] = script;
     const entry = { id, chapter: stage.chapter, levels: stage.levels, tier: stage.tier, gsMin: stage.gsMin, after: stage.after, banner: stage.banner };
     named(entry, stage.nameEn, stage.name);
-    named(entry, `Chapter ${stage.chapter}`, stage.chapter === 60 ? "無際篇章" : `第 ${stage.chapter} 章`, "place");
-    if (CHAPTER_LABEL[stage.chapter]) { entry.page = stage.chapter; named(entry, ...CHAPTER_LABEL[stage.chapter], "pageLabel"); }
+    const step = LADDER[chapterIndex(id)];
+    named(entry, step?.en ?? "Expedition", step?.zh ?? "遠征", "place");
     plan.entries.push(entry);
   }
 

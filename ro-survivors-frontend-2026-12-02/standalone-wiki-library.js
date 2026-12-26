@@ -222,9 +222,9 @@ export function createWikiLibrary(data) {
   }
   const all = t("全部","All", "Todos");
   add("stages",t("關卡圖鑑","Stage atlas", "Atlas de fases"),t("解鎖條件、隊伍模式與頭目時間","Requirements, modes and boss times", "Requisitos, modos e horários dos chefes"),"mastering","payon_cave",indexing=>
-    p(t("用同一角色擊敗列出的前置 MVP，並達到裝備分數（GS）和職業等級門檻。時間以局內時鐘為準。點選魔物可查弱點與掉落物。T4 一般關卡的頭目在半血時會爆氣，攻擊節奏加快。",
-      "Defeat the listed prerequisite MVP on this character and meet the GS and Job requirements. Times use the in-game clock. Select a monster for weaknesses and drops. T4 bosses enter Fury at half HP.",
-        "Derrote o MVP exigido com este personagem e cumpra os requisitos de GS e classe. Os horários seguem o relógio do jogo. Selecione um monstro para ver suas fraquezas e saques. Chefes T4 entram em fúria com metade do HP.")) +
+    p(t("關卡分成 8 章，打贏一關開下一關，打完一章開下一章，全部角色共用進度；組隊時只要隊長打得到就能一起去。第 4 章起難度明顯提高，要靠裝備、星盤、輔助寶石與昇華配起來。建議裝備分數只是提醒，不夠也能進。時間以局內時鐘為準。點選魔物可查弱點與掉落物。T4 一般關卡的頭目在半血時會爆氣，攻擊節奏加快。",
+      "Stages form 8 chapters: each win opens the next stage, and each finished chapter opens the next one. All characters share progress, and in a party only the leader needs the stage open. From chapter 4 on you need good gear, star chart, support gems and ascendancy. The suggested gear score is only advice. Times use the in-game clock. Select a monster for weaknesses and drops. T4 bosses enter Fury at half HP.",
+        "As fases formam 8 capítulos: cada vitória abre a próxima fase, e cada capítulo concluído abre o seguinte. Todos os personagens dividem o progresso, e em grupo só o líder precisa ter a fase aberta. A partir do capítulo 4 são necessários bom equipamento, mapa estelar, gemas de suporte e ascensão. A pontuação sugerida é só um conselho. Os horários seguem o relógio do jogo. Selecione um monstro para ver suas fraquezas e saques. Chefes T4 entram em fúria com metade do HP.")) +
     article(t("每週挑戰","Weekly challenge", "Desafio semanal"),
       t("選關視窗下方可以進入。每週一 00:00（台灣時間）換一張圖和 2～3 個條件，所有人題目相同。只限單人、標準難度，掉寶照常。通關會記下個人最佳時間，保留最近 12 週。中途離開後續玩仍算同一場挑戰，也記在開始的那一週。",
         "Open it from the bottom of the expedition window. Every Monday at 00:00 (UTC+8) it brings one map with two or three conditions, the same for everyone. Solo only, at standard difficulty, with normal drops. Your best clear time is kept for the last 12 weeks. A resumed run still counts, for the week it began.",

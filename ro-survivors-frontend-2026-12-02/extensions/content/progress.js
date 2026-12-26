@@ -2,8 +2,10 @@
 export const progress = {
   /** 劇情一律不用打：關卡直接進一般遠征，二轉、覺醒、進階二轉在角色的天賦頁籤直接轉。 */
   skipStory: true,
-  /** 測試期間：全部關卡開放，轉職不看等級。正式玩時改成 false，就恢復「打完前一關」與職業等級條件。 */
+  /** 測試期間：轉職、星盤與昇華不看等級，關卡不擋裝備分數。正式玩時改成 false。 */
   openAll: true,
+  /** 關卡照章節解鎖（stages/chapters.js）；改成 true 就全部開放。 */
+  openStages: false,
 };
 /** 不測試時，二轉、覺醒與進階二轉需要的職業等級。 */
 export const CHANGE_JOB_LEVEL = 50;

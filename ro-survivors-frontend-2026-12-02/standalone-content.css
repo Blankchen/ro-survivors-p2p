@@ -1041,3 +1041,9 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 #en-note { color: #2f7d45; font-weight: 600; }
 #en-note.bad { color: #a42e26; }
 #smith-enhance[hidden] { display: none; }
+#stg-detail .stg-reqs { flex-wrap: wrap; overflow: visible; }
+/* 章節：名稱、進度與還沒開的章 */
+.stg-chapter { color: var(--ro-blue-1, #3a5ba8); }
+.stg-done { padding: 1px 6px; border-radius: 9px; background: #e4ebfb; color: #40578c; }
+.stg-done.all { background: #dff2df; color: #2c7a3c; }
+#stg-pages .ro-btn.stg-closed:not([aria-current="page"]) { opacity: .6; }

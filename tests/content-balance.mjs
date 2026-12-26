@@ -3,6 +3,7 @@
 //   --packs=off 關掉「怪少而強」、--still 站著不動，用來比較走位有沒有用
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
+//   --built  配好星盤、輔助寶石、昇華與升星 5；--short 只印一行重點
 //死亡會原地補滿並計次；這是比較各關難度的量尺，不是斷言測試，腳本不喝水、走位也比真人差。
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
@@ -15,7 +16,7 @@ const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], by
   biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown, built }) => {
   const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
   if (arrive && !thirdLevel) third = undefined;
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
@@ -58,6 +59,18 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     Yo(bag); score = Math.round(hl(st("bal")));
     if (score >= (stage.gsMin ?? 0)) { refine = "q" + q + "+" + plus; tier = natural; break search; }
   }
+  if (built) { // 配好的角色：升星 5、星盤推薦路線、主修技能、輔助寶石與昇華
+    const at = name => import(new URL("extensions/content/" + name, document.baseURI));
+    const [chart, gems, ascend] = await Promise.all([at("star/chart.js"), at("star/supports.js"), at("jobs/ascend.js")]);
+    const bag = Pt(); for (const i of bag.inventory) if (i.owner === "bal") i.star = 5; Yo(bag);
+    const h = st("bal"), main = def ? [...def.skills.values()].find(s => s.kind === "weapon" || we[s.id]?.kind === "weapon" && !["buff", "orbit"].includes(we[s.id].type))?.id : undefined;
+    h.runSkills = main ? [main] : [];
+    chart.setMain(h, main); chart.applyPlan(h, chart.plans(h)[0].id); chart.setMain(h, main);
+    for (const id of ["heavy", "focus", "multi", "swift"]) gems.toggleSupport(h, id);
+    if (def) for (const row of ascend.ASCENDANCIES[def.id]) ascend.toggleAscend(h, row[0]);
+    io(h); score = Math.round(hl(st("bal")));
+    window.builtAs = { main, gems: h.starChart.supports, nodes: h.starChart.nodes?.length, ascend: h.thirdJob?.ascend };
+  }
   await Zi(st("bal"), undefined, { ...An, bank: 0 }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop();
@@ -66,7 +79,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
   const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
   g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
-  const out = { stage: stageId, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], kinds: {}, lost: 0, byBoss: {}, bosses: {}, minute: [] };
+  const out = { stage: stageId, built: built && window.builtAs, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], kinds: {}, lost: 0, byBoss: {}, bosses: {}, minute: [] };
   // 血量：先墊高再扣，歸零就記一次死亡並補滿。
   const hurt = g.hurtPlayer;
   g.hurtPlayer = function (n, from, ...rest) {
@@ -150,8 +163,9 @@ try {
     const grown = args.includes("--grown"), names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
     if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
-    console.log(JSON.stringify(r));
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), built: args.includes("--built"), arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    if (args.includes("--short")) console.log([r.stage, r.job, r.built ? "配好" : "沒配", `T${r.tier}+${r.refine}`, `分數 ${r.score}/${r.gsMin}`, `頭目 ${Object.values(r.bosses).map(b => b.took ?? "✗").join(",")}`, `死 ${r.died}`, `掉血 ${r.lostPct}%`, r.left.length ? `剩 ${JSON.stringify(r.left)}` : "過關", `時間 ${r.time}`, r.built ? JSON.stringify(r.built) : ""].join(" | "));
+    else console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }
   if (lab.errors.length) console.log(lab.errors.join("\n").slice(0, 2000));
