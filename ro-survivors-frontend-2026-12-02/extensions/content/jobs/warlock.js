@@ -28,8 +28,24 @@ export default {
       power: 0.26, color: 0xb58cff, sound: "meteor",
       text: ["Calls down a comet on the largest group: full damage at the core, 65% at the rim, and survivors take 10% more damage for 5 s. Extra hits bring smaller comets.",
         "召喚彗星砸向最密集的敵群：中心受到全額傷害、邊緣 65%，存活的敵人 5 秒內受到的傷害 +10%。攻擊次數增加時會追加較小的彗星。"],
-      cast({ point, radius, count, mod, area, repeat, decal, beam, ring, str, sheet, sparks, shake, random, visualOnly, sound }) {
+      cast({ game, form, point, radius: wide, count: times, mod, area: hurt, targets, repeat, decal, beam, ring, str, sheet, sparks, shake, random, visualOnly, sound }) {
         const mark = { mark: 0.1 + (mod.hit.mark ?? 0), markTime: 5, knock: 120 };
+        if (form === "b") {
+          // 彗星雨：很多小顆，各自找敵人砸。
+          const size = wide * 0.45;
+          return repeat(9 + times * 2, 0.16, i => {
+            const [prey] = targets(1, "random"), a = random() * Math.PI * 2, at = prey ? { x: prey.x, y: prey.y } : { x: point.x + Math.cos(a) * wide * 0.6, y: point.y + Math.sin(a) * wide * 0.6 };
+            beam({ x: at.x - 150, y: at.y - 330 }, at, 0xb58cff, 20, 300);
+            ring(at, size, 0xd9c2ff, 360); str(`str_meteor${1 + i % 4}`, at, 1.1); sparks(at, "tex_stone", { n: 6, tint: 0xd9c2ff, ms: 560, size: 0.9 });
+            if (i % 2) sound("meteor");
+            shake(0.1, 3);
+            hurt(at, 0.32, { ...mark, knock: 40 }, size);
+          }, 0.2);
+        }
+        // 蓄力巨彗：站了多久就有多大，5 秒到頂；整顆砸在同一處。
+        const grow = form === "a" ? Math.min(1, game.stillTime / 5) : 0, radius = wide * (1 + 0.6 * grow), count = form === "a" ? 1 : times;
+        const area = (at, ratio, extra, size) => hurt(at, form === "a" ? e => ratio(e) * (1 + 2 * grow) * (1 + 0.4 * (times - 1)) : ratio, extra, size);
+        if (form === "a") shake(0.2 + 0.4 * grow, 4 + 8 * grow);
         decal({ kind: "circle", ...point, r: radius }, 0.7);
         sheet("fx_fireball", { x: point.x, y: point.y - 60 }, { ms: 600, loops: 9, scale: 3, tint: 0xc9a8ff });
         const land = i => {
@@ -53,7 +69,7 @@ export default {
       power: 0.25, color: 0xff4a3a, sound: "ef_fireball",
       text: ["Drops a red-hot rock on the strongest enemy; the burst throws others away and has a 35% chance to stun. Each extra hit drops a rock on another enemy.",
         "讓赤熱岩石砸在最強的敵人頭上，爆炸震開周圍敵人，35% 機率暈眩 1 秒。每多一次攻擊就多砸一名敵人。"],
-      cast({ enemy, point, radius, count, mod, skill, targets, area, repeat, beam, ring, str, sparks, shake, sound, visualOnly }) {
+      cast({ form, enemy, point, origin, radius, count, mod, skill, targets, area, repeat, after, decal, beam, ring, str, sparks, shake, sound, visualOnly }) {
         const prey = visualOnly ? [] : [enemy, ...targets(count + 1, "random", skill.range + 60).filter(e => e !== enemy)];
         const stun = { stun: 1, stunChance: 0.35 + (mod.hit.stunChance ?? 0), knock: 130 };
         repeat(count, 0.16, i => {
@@ -66,6 +82,19 @@ export default {
           shake(0.14, 4);
           if (i) sound("ef_fireball");
           area(at, e => (i ? 0.6 : 1) * (e === foe ? 1 : 0.75), stun);
+          if (form === "a") {
+            // 熔岩滾石：順著丟出去的方向繼續滾。
+            const angle = Math.atan2(at.y - origin.y, at.x - origin.x) + (i ? (i % 2 ? 0.5 : -0.5) : 0);
+            for (let k = 1; k <= 7; k++) after(k * 0.12, () => {
+              const spot = { x: at.x + Math.cos(angle) * k * 55, y: at.y + Math.sin(angle) * k * 55 };
+              str("str_meteor2", spot, 0.8); ring(spot, radius * 0.6, 0xff7a4a, 220); sparks(spot, "tex_stone", { n: 4, tint: 0xff8a6a, ms: 420, size: 0.8 });
+              area(spot, i ? 0.3 : 0.5, { knock: 60 }, radius * 0.7);
+            });
+          }
+          if (form === "b") {
+            decal({ kind: "circle", ...at, r: radius }, 4.2, 0xff4a1a);
+            for (let k = 1; k <= 8; k++) after(k * 0.5, () => { str("str_firehit1", { x: at.x + Math.cos(k * 2.4) * radius * 0.5, y: at.y + Math.sin(k * 2.4) * radius * 0.5 }, 0.9); area(at, i ? 0.18 : 0.3, { slow: 0.6 }); });
+          }
         });
       },
     },
@@ -74,8 +103,9 @@ export default {
       power: 0.5, color: 0xc9b6ff, sound: "ef_beginspell",
       text: ["Fire, ice, lightning and earth spheres circle you for 7 s, burning, slowing, stunning or weakening whatever they touch for 6% damage. When time runs out they fly at nearby enemies and burst for full damage.",
         "火、冰、雷、地法球環繞自己 7 秒，碰到的敵人受到 6% 傷害，並分別燃燒、緩速、暈眩或虛弱。時間到時法球射向附近的敵人，造成全額傷害。"],
-      cast({ game, origin, radius, scale, count, duration, mod, around, hit, targets, after, repeat, beam, impact, sheet, str, ring, sound, visualOnly }) {
-        const start = game.time, spin = 3.1, reach = 46 * scale, touched = new Map();
+      cast({ game, form, origin, radius: wide, scale, count, duration, mod, buff, around, hit, targets, after, repeat, beam, impact, sheet, str, ring, sound, visualOnly }) {
+        // 砲台：法球停在身後慢慢飄；護盾：貼身快轉。
+        const start = game.time, spin = form === "a" ? 0.5 : form === "b" ? 5.5 : 3.1, reach = (form === "b" ? 62 : 46) * scale, radius = form === "a" ? 62 : form === "b" ? wide * 0.8 : wide, touched = new Map();
         const spot = (k, from = game.player) => {
           const a = k * Math.PI * 2 / count + (game.time - start) * spin;
           return { x: from.x + Math.cos(a) * radius, y: from.y + Math.sin(a) * radius };
@@ -87,17 +117,29 @@ export default {
           follow(game, () => sheet("fx_sight", spot(k), { ms: duration * 1000, loops: 999, scale: 1, tint: color }), () => spot(k), 26);
         }
         if (visualOnly) return;
+        if (form === "a") {
+          let shot = 0;
+          return repeat(Math.floor(duration / 0.16), 0.16, () => {
+            const herd = targets(5, "nearest", 440), k = shot++ % count, prey = herd[shot % 3 ? 0 : shot % (herd.length || 1)];
+            if (!prey) return;
+            const { color, str: burst, status } = ELEMENTS[k % 4];
+            beam(spot(k), prey, color, 8, 200); str(burst, prey, 0.7);
+            if (shot % 4 === 0) sound("ef_soulstrike");
+            hit(prey, 0.12 * Math.sqrt(count), atLeast(mod, status), here(game));
+          }, 0.3);
+        }
+        if (form === "b") buff({ reduction: 0.25 });
         repeat(Math.floor(duration / 0.1), 0.1, () => {
           for (let k = 0; k < count; k++) for (const e of around(spot(k), reach)) {
             const key = touched.get(e) ?? touched.set(e, []).get(e);
             // 同一顆法球對同一名敵人每 0.9 秒最多命中一次。
             if (game.time - (key[k] ?? -9) < 0.9) continue;
             key[k] = game.time;
-            hit(e, 0.06, atLeast(mod, ELEMENTS[k % 4].status), here(game));
+            hit(e, form === "b" ? 0.2 : 0.06, atLeast(mod, ELEMENTS[k % 4].status), here(game));
             impact(e, 30, 0.45);
           }
         }, 0.1);
-        after(duration, () => {
+        if (form !== "b") after(duration, () => {
           const prey = targets(count, "nearest", 380);
           if (prey.length) sound("ef_soulstrike");
           for (let k = 0; k < count && prey.length; k++) {
@@ -114,9 +156,13 @@ export default {
       power: 0.4, color: 0xe3b0ff, sound: "ef_soulstrike",
       text: ["Four vortices of fire, water, wind and earth strike the strongest enemy one after another, each with its own ailment. The fourth deals 60% more damage.",
         "火、水、風、地四道漩渦依序轟擊最強的敵人，各自附帶不同的異常狀態。每輪第四道傷害 +60%。"],
-      cast({ enemy, point, count, mod, hit, repeat, beam, slash, impact, str, shake, sound, visualOnly }) {
+      cast({ game, form, enemy: aim, point, scale, count, mod, hit: strike, area, targets, repeat, beam, slash, impact, str, ring, shake, sound, visualOnly }) {
+        const herd = form === "a" ? targets(Math.max(4, count), "strongest") : [];
+        // 匯聚：先把周圍的敵人捲過來，每一下都打到整團。
+        if (form === "b") { game.vortexPull(point.x, point.y, 300 * scale, 1); ring(point, 230 * scale, 0xe3b0ff, 520); }
+        const hit = (target, ratio, extra) => form ? target && area({ x: target.x, y: target.y }, e => ratio * (e === target ? 1 : 0.5), extra, (form === "b" ? 130 : 95) * scale) : strike(target, ratio, extra);
         repeat(count, 0.14, i => {
-          const at = visualOnly || !enemy ? point : { x: enemy.x, y: enemy.y }, { color, str: burst, status } = ELEMENTS[i % 4];
+          const enemy = herd.length ? herd[i % herd.length] : aim, at = visualOnly || !enemy ? point : { x: enemy.x, y: enemy.y }, { color, str: burst, status } = ELEMENTS[i % 4];
           const a = i * Math.PI / 2 + 0.6, last = i % 4 === 3;
           beam({ x: at.x + Math.cos(a) * 190, y: at.y + Math.sin(a) * 190 }, at, color, last ? 22 : 13, 300);
           slash(at, last ? 78 : 56, a, color, Math.PI * 2.3, 380);
@@ -133,8 +179,25 @@ export default {
       power: 0.36, color: 0x9fe4ff, sound: "ef_frostdiver",
       text: ["Three rings of ice shards burst from the ground around you, each with a 20% chance to freeze. Enemies already chilled or frozen take 50% more damage.",
         "腳下的冰晶分三圈往外爆開，每圈有 20% 機率凍結敵人。已經受寒或凍結的敵人受到的傷害 +50%。"],
-      cast({ game, origin, radius, count, area, repeat, ring, str, sheet, sparks, shake, sound }) {
+      cast({ game, form, origin: feet, radius, count, area, around, hit, buff, repeat, beam, ring, str, sheet, sparks, shake, sound }) {
+        if (form === "b") {
+          // 冰甲：跟著自己走，每秒往外爆一圈。
+          buff({ reduction: 0.25 }, { seconds: 6 });
+          return repeat(6, 1, i => {
+            const at = here(game), size = radius * 0.75;
+            ring(at, size, 0x9fe4ff, 480); ring(at, 54, 0xffffff, 700);
+            for (let k = 0; k < 6; k++) str("str_freeze", { x: at.x + Math.cos(k * 1.05 + i) * size * 0.7, y: at.y + Math.sin(k * 1.05 + i) * size * 0.7 }, 0.7);
+            if (i) sound("ef_frostdiver2");
+            area(at, e => count * 0.22 * (frozen(game, e) ? 1.5 : 1), { freeze: 1.2, freezeChance: 0.25, slow: 1 }, size);
+          });
+        }
+        const origin = feet;
         repeat(count, 0.3, i => {
+          if (form === "a") for (const e of around(origin, radius).filter(e => frozen(game, e)).slice(0, 6)) {
+            // 碎冰：受寒的敵人裂開，冰片打到旁邊的人；自己也算一下。
+            str("str_freeze", e, 1); sparks(e, "tex_icearrow", { n: 8, tint: 0xe6f8ff, ms: 420, size: 0.6 });
+            for (const o of around(e, 130).slice(0, 5)) { if (o !== e) beam(e, o, 0xcdf1ff, 6, 200); hit(o, 0.22, { slow: 1 }, e); }
+          }
           const out = radius * (0.35 + 0.6 * (i + 1) / count);
           ring(origin, radius, i % 2 ? 0xffffff : 0x9fe4ff, 420);
           for (let k = 0; k < 7; k++) {
@@ -144,7 +207,7 @@ export default {
           sparks(origin, "tex_icearrow", { n: 6, tint: 0xcdf1ff, ms: 520, size: 0.4 });
           shake(0.1, 3);
           if (i) sound("ef_frostdiver2");
-          area(origin, e => frozen(game, e) ? 1.5 : 1, { freeze: 1.2, freezeChance: 0.2 });
+          area(origin, e => frozen(game, e) ? 1.5 : 1, { freeze: 1.2, freezeChance: form === "a" ? 0.35 : 0.2, ...form === "a" ? { slow: 1.5 } : {} });
         });
       },
     },
@@ -153,9 +216,16 @@ export default {
       damage: 9, power: 0.8, color: 0xbfeaff, sound: "water_spray",
       text: ["Fills an area with freezing mist for 5 s. Enemies inside are slowed, deal 10% less damage and may freeze; chilled enemies take more damage from Jack Frost.",
         "讓寒霧籠罩一片區域 5 秒。霧中的敵人會緩速、造成的傷害 −10%，並可能凍結；受寒的敵人被「傑克冰霜」擊中會更痛。"],
-      cast({ point, radius, duration, mod, area, repeat, decal, sparks, ring, random }) {
+      cast({ game, form, point: spot, radius, duration, mod, area, after, str, shake, sound, repeat, decal, sparks, ring, random }) {
         const ticks = Math.max(1, Math.round(duration / 0.8));
-        decal({ kind: "circle", ...point, r: radius }, duration + 0.3);
+        // 隨身寒霧：中心一直是自己。
+        const point = form === "a" ? { get x() { return game.player.x; }, get y() { return game.player.y; } } : spot;
+        if (form !== "a") decal({ kind: "circle", ...spot, r: radius }, duration + 0.3);
+        if (form === "b") after(duration, () => {
+          ring(spot, radius * 1.1, 0xffffff, 600); ring(spot, radius * 0.6, 0x9fe4ff, 420); shake(0.25, 6); sound("ef_frostdiver2");
+          for (let k = 0; k < 9; k++) str("str_freeze", { x: spot.x + Math.cos(k * 2.4) * radius * Math.sqrt(k / 9), y: spot.y + Math.sin(k * 2.4) * radius * Math.sqrt(k / 9) }, 1.1);
+          area(spot, 5, { freeze: 2, freezeChance: 1 }, radius * 1.1);
+        });
         ring(point, radius, 0xe6f8ff, 700);
         const cloud = n => {
           for (let k = 0; k < n; k++) {
@@ -167,6 +237,7 @@ export default {
         const status = { slow: 1.2 + (mod.hit.slow ?? 0), freeze: 1, freezeChance: 0.12, weaken: 0.1 + (mod.hit.weaken ?? 0), weakenTime: 5 };
         repeat(ticks, 0.8, i => {
           cloud(3);
+          if (form === "a") ring(here(game), radius, 0xbfeaff, 500);
           if (i % 2) sparks(point, "tex_pok1", { n: 8, tint: 0xd8f4ff, ms: 900, size: 0.5 });
           area(point, 1, status);
         }, 0.2);

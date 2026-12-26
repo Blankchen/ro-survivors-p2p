@@ -13,7 +13,7 @@ export const autoCards = character => character?.runAuto !== false;
 
 /** 進場時要給的技能與是否自動選卡。沒選過的角色照舊，從空格子開始。plan 是 towerSkillSelection 的結果。 */
 export function runStart(character, plan) {
-  if (!plan.chosen.length) return null;
+  if (!plan.chosen.length && !plan.lit) return null;
   return { skills: plan.equipped, auto: autoCards(character) };
 }
 

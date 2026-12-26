@@ -6,7 +6,8 @@
 // 裝備限制、圖集、存檔驗證與連線協定因此照舊可用，沒有這一格的舊存檔也不受影響。
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
 import { progress } from "../progress.js";
-import { stylesOf } from "./styles.js";
+import { hasTree, makeState, routeNodes, blocked, taken, dropped } from "../tree/chart.js";
+import { TREES, pointsAt } from "../tree/data.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
 // 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
@@ -69,19 +70,57 @@ export function registerJob(def) {
 /** 這個角色的職業可以走的三轉（只列已完成的）。 */
 export const thirdOptions = character => [...defs.values()].filter(def => def.ready && def.from.includes(character?.job));
 
-/** 已選流派時回傳 styles.js 的那一筆，否則 null。對戰配置不使用流派。 */
-export const styleOf = character => thirdState(character)?.style ?? null;
-
-/** 已轉職時回傳 { def, level, exp, talents, spent, points, style }，否則 null。資料一律重新驗證。選了流派時原本的配點不生效，視為沒有點數。 */
+/** 已轉職時回傳 { def, level, exp, talents, spent, points, tree }，否則 null。資料一律重新驗證。用職業星盤（tree）時原本的配點不生效，視為沒有點數。 */
 export function thirdState(character) {
   const saved = character?.thirdJob;
   if (!saved || typeof saved !== "object" || typeof saved.id !== "string") return null;
   const def = defs.get(saved.id);
   if (!def?.ready || !def.from.includes(character.job) || character.warTalentIds) return null;
   const level = Number.isInteger(saved.level) ? Math.max(1, Math.min(LEVEL_CAP, saved.level)) : 1;
-  const style = !character.pvpWeapon && stylesOf(def.id).find(s => s.key === saved.style) || null;
-  const talents = style ? {} : cleanTalents(def, level, saved.talents), spent = total(talents);
-  return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: style ? 0 : level - spent, style };
+  const tree = !character.pvpWeapon && hasTree(def.id) && savedTree(saved, level) !== null;
+  const talents = tree ? {} : cleanTalents(def, level, saved.talents), spent = total(talents);
+  return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: tree ? 0 : level - spent, tree };
+}
+
+// ───── 職業星盤 ─────
+/** 存檔裡點亮的星星；沒有啟用是 null。之前選過流派、還沒存過星盤的角色，直接換成同名的推薦路線。 */
+function savedTree(saved, level) {
+  const { tree, style } = saved;
+  if (tree && typeof tree === "object") return tree.on === true ? tree.nodes : null;
+  return typeof style === "string" ? routeNodes(saved.id, style, level) : null;
+}
+const charts = new WeakMap();
+/** 使用中的職業星盤 { graph, owned, points, spent, left }，沒有是 null。 */
+export function treeState(character) {
+  const state = thirdState(character);
+  if (!state?.tree) return null;
+  const nodes = savedTree(character.thirdJob, state.level), key = `${state.def.id} ${state.level} ${JSON.stringify(nodes)}`, kept = charts.get(character);
+  if (kept?.key === key) return kept.chart;
+  const chart = makeState(state.def.id, state.level, nodes);
+  charts.set(character, { key, chart });
+  return chart;
+}
+export const treeOn = character => !!thirdState(character)?.tree;
+const saveTree = (character, nodes) => { edit(character, { tree: { v: 1, on: true, nodes } }); delete character.thirdJob.style; return true; };
+/** 點亮（連同路上的星星）、退掉、整張換掉。 */
+export function takeStar(character, id) { const state = treeState(character); return !!state && !blocked(state, id) && saveTree(character, taken(state, id)); }
+export function dropStar(character, id) { const state = treeState(character), gone = state ? dropped(state, id) : []; return !!gone.length && saveTree(character, [...state.owned].filter(key => key !== "start" && !gone.includes(key))); }
+export const setStars = (character, nodes) => treeOn(character) && saveTree(character, nodes);
+/** 第一次用星盤先照第一條推薦路線點好，不會空手進場。 */
+const starter = (id, level) => routeNodes(id, TREES[id].routes[0].key, level);
+/** 升了 levels 級之後多了幾點星。 */
+export const gainedStars = (character, levels) => { const { level } = thirdState(character); return pointsAt(level) - pointsAt(level - levels); };
+/** 開關職業星盤。原本的天賦、星盤、開場技能都不動，關掉就全部回來；星盤點過的也會記住。 */
+export function switchTree(character, on) {
+  const state = thirdState(character);
+  if (!state || character.pvpWeapon || !hasTree(state.def.id) || state.tree === on) return false;
+  const nodes = state.tree ? [...treeState(character).owned].filter(id => id !== "start") : Array.isArray(character.thirdJob.tree?.nodes) ? character.thirdJob.tree.nodes : starter(state.def.id, state.level);
+  const old = character.thirdJob.kept?.old;
+  edit(character, { tree: { v: 1, on, nodes } });
+  delete character.thirdJob.style; delete character.thirdJob.kept;
+  // 之前選流派時換掉的開場技能與技能星圖，在這裡還給原本的配點。
+  if (old) { character.runSkills = [...old.run ?? []]; character.starChart = { ...character.starChart, v: 1, skills: [...old.sky ?? []] }; }
+  return true;
 }
 
 const total = talents => Object.values(talents).reduce((sum, rank) => sum + rank, 0);
@@ -135,15 +174,15 @@ export function thirdRequirements(character, def, adapter) {
 export function changeToThird(character, def, adapter) {
   if (thirdState(character) || !def.ready || !def.from.includes(character.job)) return false;
   if (!thirdRequirements(character, def, adapter).every(r => r.met)) return false;
-  character.thirdJob = { id: def.id, level: 1, exp: 0, talents: {} };
+  character.thirdJob = { id: def.id, level: 1, exp: 0, talents: {}, ...(hasTree(def.id) ? { tree: { v: 1, on: true, nodes: starter(def.id, 1) } } : {}) };
   return true;
 }
 
 const edit = (character, change) => {
-  const { def, level, exp, talents, style } = thirdState(character);
-  const { ascend, style: picked, kept, talents: old } = character.thirdJob;
-  // 用流派時原本的配點原封不動留著，換回去才接得上。
-  character.thirdJob = { id: def.id, level, exp, talents: style ? old ?? {} : talents, ...(ascend ? { ascend } : {}), ...(picked ? { style: picked } : {}), ...(kept ? { kept } : {}), ...change };
+  const { def, level, exp, talents, tree: on } = thirdState(character);
+  const { ascend, tree, style, kept, talents: old } = character.thirdJob;
+  // 用職業星盤時原本的配點原封不動留著，換回去才接得上。
+  character.thirdJob = { id: def.id, level, exp, talents: on ? old ?? {} : talents, ...(ascend ? { ascend } : {}), ...(tree ? { tree } : {}), ...(style ? { style } : {}), ...(kept ? { kept } : {}), ...change };
 };
 export const setAscend = (character, ascend) => edit(character, { ascend });
 export function addTalent(character, node, delta) {
@@ -155,22 +194,6 @@ export function addTalent(character, node, delta) {
   return true;
 }
 export const resetTalents = character => thirdState(character) && edit(character, { talents: {} });
-
-const OLD = "old";
-/** 換流派；key 是 null 就換回原本的配點。開場技能跟著換，每個流派各記各的，換回來時是上次自己調過的那組。pool(角色) 回傳目前會的技能。 */
-export function setStyle(character, key, pool) {
-  const state = thirdState(character), next = key == null ? null : stylesOf(state?.def.id).find(s => s.key === key);
-  if (!state || character.pvpWeapon || next === undefined || next === state.style) return false;
-  const kept = { ...character.thirdJob.kept, [state.style?.key ?? OLD]: { run: [...character.runSkills ?? []], sky: [...character.starChart?.skills ?? []] } };
-  edit(character, { style: next?.key, kept });
-  const mine = kept[next?.key ?? OLD], sky = skills => { character.starChart = { ...character.starChart, v: 1, skills }; };
-  sky(mine ? [...mine.sky] : []);
-  character.runSkills = mine ? [...mine.run] : [...next?.skills ?? []];
-  // 專精不同而沒學到的，用技能星圖點亮。
-  if (!mine && next) { const known = pool(character); sky(next.skills.filter(id => !known.includes(id))); }
-  if (next && character.runBans) character.runBans = character.runBans.filter(id => !character.runSkills.includes(id));
-  return true;
-}
 
 /** 一鍵配點：把剩下的點數優先給指定分支的兩招、終極天賦與傷害，已經點的不動。path 是兩招優先走的路線（"a" 或 "b"）。 */
 export function recommend(character, branch, path) {

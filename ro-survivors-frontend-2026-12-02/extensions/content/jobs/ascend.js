@@ -1,24 +1,8 @@
 // 三轉昇華：每個三轉職業 4 個大點，最多選 2 個，用自己的招式組成新的打法。存在 thirdJob.ascend = [key…]，隨時免費更換。
 // 每個昇華由幾種規則組成，說明文字也由規則產生，所以文字和實際效果一定一致。
-// 規則：
-//   ["after", 招式, 追加招式, 威力]          施放後免費追加
-//   ["every", 秒, 招式, 威力]                每隔幾秒自動施放
-//   ["hurt", 秒, 招式, 威力]                 受到傷害時反擊，秒是最短間隔
-//   ["kill", 秒, 招式 | null, 追加招式, 威力] 擊倒敵人時追加；null 表示任何攻擊
-//   ["basic", 機率, 招式, 威力]              普通攻擊命中時追加
-//   ["spread", 招式, 數量, 比例]             命中後彈向其他敵人
-//   ["expose", 招式, 比例, 秒]               命中的敵人受到你的傷害提高
-//   ["skill", 招式, { 技能欄位 }]            直接改這招
-//   ["stats", { 角色欄位 }]                  角色能力，負的是代價
-// 以下目前只有流派（styles.js）在用：
-//   ["nth", 招式, 次數, 追加招式, 威力]      每放幾次就免費追加
-//   ["leech", 招式, 比例]                    造成傷害的一部分轉為 HP
-//   ["cull", 招式, HP 比例, 加成]            對殘血敵人傷害提高
-//   ["burst", 招式, 比例]                    擊倒的敵人爆炸
-//   ["final", 招式, 種類]                    三轉天賦的終極效果，種類見 effects.js
+// 規則寫法見 rules.js；這裡的招式都是自己職業的三轉招式，省略 third_ 前綴，讀取時才補上。
 import { thirdState, setAscend } from "./state.js";
-import { PERK_LEVELS, styleGrowth } from "./styles.js";
-import { EFFECT_KINDS } from "./effects.js";
+import { describeRule, skillsInRule } from "./rules.js";
 
 export const ASCEND_LIMIT = 2, ASCEND_LEVELS = Object.freeze([20, 50]);
 export const ASCENDANCIES = Object.freeze({
@@ -109,43 +93,21 @@ export const ASCENDANCIES = Object.freeze({
     ["allround", "樣樣精通", "Jack of All Trades", ["stats", { damageMult: .06, haste: .06, critChance: .04, maxHpPct: .06 }]]],
 });
 
-const SKILL = { count: ["攻擊次數", "hits", v => sign(v)], dmg: ["傷害", "damage", v => pct(v)], cd: ["冷卻加速", "haste", v => pct(v)], area: ["範圍", "area", v => pct(v)], double: ["連續施放兩次的機率", "chance to cast twice", v => pct(v)] };
-const STAT = { damageReduction: ["減傷", "damage reduction"], maxHpPct: ["最大 HP", "max HP"], speedMult: ["移動速度", "movement speed"], critChance: ["暴擊率", "critical chance"], damageMult: ["所有傷害", "damage"], haste: ["冷卻加速", "haste"] };
-const sign = v => `${v < 0 ? "−" : "+"}${Math.abs(v)}`, pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`, part = v => `${Math.round(v * 100)}%`;
 export const skillId = key => `third_${key}`;
+const full = rule => rule.map((x, i) => i && typeof x === "string" ? skillId(x) : x);
 
-/** name(招式代號) 回傳招式名稱。 */
-function describe([kind, ...a], text, name) {
-  const at = power => power === 1 ? text("", "") : text(` at ${part(power)} power`, `，威力 ${part(power)}`);
-  switch (kind) {
-    case "after": return text(`Casting ${name(a[0])} also casts ${name(a[1])} free${at(a[2])}.`, `施放「${name(a[0])}」後，免費追加「${name(a[1])}」${at(a[2])}。`);
-    case "every": return text(`Casts ${name(a[1])} by itself every ${a[0]} s${at(a[2])}.`, `每 ${a[0]} 秒自動施放「${name(a[1])}」${at(a[2])}${a[2] === 1 ? "；增益還在時不重複" : ""}。`);
-    case "hurt": return text(`Being hit casts ${name(a[1])} free${at(a[2])} (every ${a[0]} s at most).`, `受到傷害時免費施放「${name(a[1])}」${at(a[2])}（每 ${a[0]} 秒最多一次）。`);
-    case "kill": return text(`Kills${a[1] ? ` with ${name(a[1])}` : ""} cast ${name(a[2])} free${at(a[3])} (every ${a[0]} s at most).`, `${a[1] ? `用「${name(a[1])}」` : ""}擊倒敵人時免費施放「${name(a[2])}」${at(a[3])}（每 ${a[0]} 秒最多一次）。`);
-    case "basic": return text(`Basic hits have a ${part(a[0])} chance to cast ${name(a[1])} free${at(a[2])}.`, `普通攻擊命中時有 ${part(a[0])} 機率免費施放「${name(a[1])}」${at(a[2])}。`);
-    case "nth": return text(`Every ${a[1]} casts of ${name(a[0])} also cast ${name(a[2])} free${at(a[3])}.`, `每施放 ${a[1]} 次「${name(a[0])}」，免費追加「${name(a[2])}」${at(a[3])}。`);
-    case "leech": return text(`${name(a[0])} heals you for ${part(a[1])} of its damage (shares the lifesteal cap).`, `「${name(a[0])}」造成傷害的 ${part(a[1])} 轉為 HP（與吸血共用每秒上限）。`);
-    case "cull": return text(`${name(a[0])} deals ${part(a[2])} more damage below ${part(a[1])} HP.`, `「${name(a[0])}」對 HP 低於 ${part(a[1])} 的敵人傷害 +${part(a[2])}。`);
-    case "burst": return text(`Enemies killed by ${name(a[0])} explode for ${part(a[1])} of their max HP.`, `被「${name(a[0])}」擊倒的敵人會爆炸，對周圍造成牠最大 HP ${part(a[1])} 的傷害。`);
-    case "final": { const f = EFFECT_KINDS.finals[a[1]]; return text(`${name(a[0])}: ${f.en}.`, `「${name(a[0])}」${f.zh}。`); }
-    case "spread": return text(`${name(a[0])} hits bounce to ${a[1]} more enemies for ${part(a[2])}.`, `「${name(a[0])}」命中後彈向另外 ${a[1]} 名敵人，造成 ${part(a[2])} 傷害。`);
-    case "expose": return text(`Enemies hit by ${name(a[0])} take ${part(a[1])} more damage from you for ${a[2]} s.`, `被「${name(a[0])}」命中的敵人，${a[2]} 秒內受到你的傷害 +${part(a[1])}。`);
-    case "skill": return `${text(`${name(a[0])}: `, `「${name(a[0])}」`)}${Object.entries(a[1]).map(([k, v]) => text(`${SKILL[k][2](v)} ${SKILL[k][1]}`, `${SKILL[k][0]} ${SKILL[k][2](v)}`)).join(text(", ", "、"))}${text(".", "。")}`;
-    case "stats": return `${Object.entries(a[0]).map(([k, v]) => k === "damageReduction" && v < 0 ? text(`${pct(-v)} damage taken`, `受到的傷害 ${pct(-v)}`) : text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、"))}${text(".", "。")}`;
-  }
-}
 /** 介面用：{ key, name, lines, icon 用的招式代號 }。 */
 export function ascendRows(def, text) {
-  const name = key => { const s = [...def.skills.values()].find(s => s.id === skillId(key)); return s ? text(s.en, s.zh) : key; };
-  return (ASCENDANCIES[def.id] ?? []).map(([key, zh, en, ...rules]) => ({ key, name: text(en, zh), lines: rules.map(rule => describe(rule, text, name)), skill: skillsIn(rules)[0] ?? [...def.skills.values()][0].id }));
+  const name = id => { const s = [...def.skills.values()].find(s => s.id === id); return s ? text(s.en, s.zh) : id; };
+  return (ASCENDANCIES[def.id] ?? []).map(([key, zh, en, ...rules]) => ({ key, name: text(en, zh), lines: rules.map(rule => describeRule(full(rule), text, name)), skill: skillsIn(rules)[0] ?? [...def.skills.values()][0].id }));
 }
-const skillsIn = rules => rules.flatMap(rule => rule[0] === "final" ? [rule[1]] : rule.filter(x => typeof x === "string").slice(1)).map(skillId);
+const skillsIn = rules => rules.flatMap(rule => skillsInRule(full(rule)));
 
 /** 依三轉等級給 0～2 格；測試期間由 openAll 直接全開。 */
 export const ascendSlots = (level, openAll) => openAll ? ASCEND_LIMIT : ASCEND_LEVELS.filter(need => level >= need).length;
 export function ascendState(character, openAll) {
   const state = thirdState(character);
-  if (!state || state.style || character.pvpWeapon) return null;
+  if (!state || state.tree || character.pvpWeapon) return null;
   const rows = ASCENDANCIES[state.def.id] ?? [], slots = ascendSlots(state.level, openAll), saved = character.thirdJob.ascend;
   const picked = [...new Set(Array.isArray(saved) ? saved : [])].filter(key => rows.some(row => row[0] === key)).slice(0, slots);
   return { def: state.def, rows, slots, picked };
@@ -169,118 +131,9 @@ export function applyAscend(character, { mods, texts, stats, emptyMod, text }, o
     for (const rule of rules) {
       if (rule[0] === "skill") for (const [k, v] of Object.entries(rule[2])) (mods[skillId(rule[1])] ??= emptyMod())[k] += v;
       else if (rule[0] === "stats") stats.push(s => { for (const [k, v] of Object.entries(rule[1])) s[k] += v; });
-      else live.push(rule);
+      else live.push(full(rule));
     }
     for (const id of new Set(skillsIn(rules))) (texts[id] ??= []).push({ name: row.name, text: row.lines.join(" ") });
   }
-  if (live.length) stats.push(s => { s.ext.ascend = live; });
-}
-
-// ───── 流派 ─────
-const RULE_FIELDS = Object.freeze({ ...SKILL, duration: ["持續時間", "duration", v => pct(v)] });
-const STYLE_STAT = { ...STAT, critMult: ["暴擊傷害", "critical damage"], bossEliteMult: ["對首領與菁英傷害", "damage to bosses and elites"], flee: ["閃避", "flee"], dotDmg: ["持續傷害", "damage over time"], areaMult: ["所有技能範圍", "area"] };
-const more = (v, grow) => Math.round((1 + (v - 1) * grow) * 100) / 100;
-/** 介面用：流派在這個三轉等級的加成與三個特性。 */
-export function styleRow(def, style, level, openAll, text) {
-  const grow = styleGrowth(level), name = key => { const s = def.skills.get(key); return s ? text(s.en, s.zh) : key; };
-  const boosts = Object.entries(style.mods).map(([key, mod]) => `${text(`${name(key)}: `, `「${name(key)}」`)}${Object.entries(mod).map(([k, v]) => text(`${RULE_FIELDS[k][2](k === "count" ? v : v * grow)} ${RULE_FIELDS[k][1]}`, `${RULE_FIELDS[k][0]} ${RULE_FIELDS[k][2](k === "count" ? v : v * grow)}`)).join(text(", ", "、"))}`);
-  boosts.unshift(...Object.entries(style.more).map(([key, v]) => text(`${name(key)}: final damage ×${more(v, grow)}`, `「${name(key)}」最終傷害 ×${more(v, grow)}`)));
-  boosts.push(Object.entries(style.stats).map(([k, v]) => text(`${pct(v * grow)} ${STYLE_STAT[k][1]}`, `${STYLE_STAT[k][0]} ${pct(v * grow)}`)).join(text(", ", "、")));
-  return { boosts, perks: style.perks.map(([zh, en, ...rules], i) => ({ name: text(en, zh), need: PERK_LEVELS[i], open: openAll || level >= PERK_LEVELS[i], lines: rules.map(rule => describe(rule, text, name)) })) };
-}
-/** 把流派加進 loadout：六招都會，加成隨三轉等級成長，特性依等級解鎖。 */
-export function applyStyle(character, { mods, texts, stats, learned, emptyMod, text }, openAll) {
-  const state = thirdState(character);
-  if (!state?.style) return;
-  const { def, style, level } = state, grow = styleGrowth(level), live = [], flags = [];
-  learned.push(...[...def.skills.values()].map(skill => skill.id));
-  for (const [key, own] of Object.entries(style.mods)) {
-    const mod = mods[skillId(key)] ??= emptyMod();
-    for (const [field, v] of Object.entries(own)) mod[field] += field === "count" ? v : v * grow;
-  }
-  stats.push(s => { for (const [key, v] of Object.entries(style.stats)) s[key] += v * grow; });
-  const row = styleRow(def, style, level, openAll, text);
-  style.perks.forEach(([, , ...rules], i) => {
-    if (!row.perks[i].open) return;
-    for (const rule of rules) if (rule[0] === "final") flags.push(`third.${rule[2]}.${skillId(rule[1])}`); else live.push(rule);
-    for (const id of new Set(skillsIn(rules))) (texts[id] ??= []).push({ name: row.perks[i].name, text: row.perks[i].lines.join(" ") });
-  });
-  const final = new Map(Object.entries(style.more).map(([key, v]) => [skillId(key), more(v, grow)]));
-  stats.push(s => { s.ext.ascend = live; s.ext.styleMore = final; for (const key of flags) s.ext[key] = 1; });
-}
-
-// ───── 戰鬥中 ─────
-const memory = new WeakMap();
-const recall = game => { if (!memory.has(game)) memory.set(game, { at: new Map(), casts: new Map(), loose: new Map(), marks: new WeakMap() }); return memory.get(game); };
-const rulesOf = game => game.pvp || game.guildWar ? null : game.stats?.ext.ascend;
-function ready(game, rule, seconds) {
-  const { at } = recall(game);
-  if (game.time - (at.get(rule) ?? -99) < seconds) return false;
-  at.set(rule, game.time);
-  return true;
-}
-
-export function installAscend(listeners, { skills, basic, random = Math.random }) {
-  /** 一律用另外一把不佔格子的，沒帶著也放得出來，也不會打斷自己帶著的那招；等級跟著那招，沒帶就跟著身上最高的技能。 */
-  function weaponFor(game, id) {
-    const own = game.weapons.find(w => w.id === id);
-    const { loose } = recall(game);
-    if (!loose.has(id)) {
-      const made = skills[id].create();
-      if (!game.hitElem.has(id)) game.hitElem.set(id, made.element);
-      loose.set(id, made);
-    }
-    const made = loose.get(id);
-    made.level = own?.level ?? Math.max(1, ...game.weapons.filter(w => !basic(w.id)).map(w => w.level));
-    return made;
-  }
-  /** 錯開到下一刻，讓目前的命中或受傷先結算完。 */
-  const lasting = (game, id) => skills[id].type === "buff" && [...game.buffs.values()].some(b => b.skill === id && b.until > game.time + .5);
-  const free = (game, key, power) => game.schedule(.05, () => {
-    // 自己放的增益帶有天賦加成，還在的時候不蓋掉。
-    if (lasting(game, skillId(key))) return;
-    const weapon = weaponFor(game, skillId(key)), aim = weapon.isCasting() ? null : weapon.aim(game);
-    if (aim) weapon.fireBoosted(game, aim, power);
-  });
-  listeners.cast.push((game, weapon) => { for (const r of rulesOf(game) ?? []) {
-    if (r[0] === "after" && weapon.id === skillId(r[1])) free(game, r[2], r[3]);
-    if (r[0] !== "nth" || weapon.id !== skillId(r[1])) continue;
-    const { casts } = recall(game), n = (casts.get(r) ?? 0) + 1;
-    casts.set(r, n % r[2]);
-    if (n >= r[2]) free(game, r[3], r[4]);
-  } });
-  listeners.tick.push(game => { for (const r of rulesOf(game) ?? []) if (r[0] === "every" && !lasting(game, skillId(r[2])) && ready(game, r, r[1])) free(game, r[2], r[3]); });
-  listeners.hurt.push((game, damage) => {
-    if (damage > 0) for (const r of rulesOf(game) ?? []) if (r[0] === "hurt" && ready(game, r, r[1])) free(game, r[2], r[3]);
-    return damage;
-  });
-  listeners.damageMult.push((game, enemy, hit) => {
-    const rules = rulesOf(game);
-    if (!rules || hit.final) return 1;
-    const mark = recall(game).marks.get(enemy);
-    let x = game.stats.ext.styleMore?.get(hit.src) ?? 1;
-    if (mark && mark.until > game.time) x *= 1 + mark.value;
-    for (const r of rules) if (r[0] === "cull" && hit.src === skillId(r[1]) && enemy.hp < enemy.maxHp * r[2]) x *= 1 + r[3];
-    return x;
-  });
-  listeners.hit.push((game, enemy, dealt, hit) => {
-    const rules = rulesOf(game);
-    if (!rules || !(dealt > 0)) return;
-    for (const r of rules) {
-      if (r[0] === "kill" && enemy.hp <= 0 && (!r[2] || hit.src === skillId(r[2])) && ready(game, r, r[1])) free(game, r[3], r[4]);
-      if (hit.part) continue;
-      if (r[0] === "basic" && basic(hit.src) && random() < r[1] && ready(game, r, .4)) free(game, r[2], r[3]);
-      if (hit.src !== skillId(r[1])) continue;
-      if (r[0] === "leech") game.stealLife(dealt * r[2]);
-      if (r[0] === "burst" && enemy.hp <= 0) {
-        const blast = enemy.maxHp * r[2], near = game.enemiesInRadius(enemy.x, enemy.y, 130).filter(e => e !== enemy && !e.dead);
-        if (near.length) game.schedule(.08, () => { for (const e of near) if (!e.dead) game.damageEnemy(e, blast, { src: hit.src, part: "Estallido", final: true }); });
-      }
-      if (r[0] === "expose") recall(game).marks.set(enemy, { value: r[2], until: game.time + r[3] });
-      if (r[0] === "spread") {
-        const next = game.enemiesInRadius(enemy.x, enemy.y, 240).filter(e => e !== enemy && !e.dead).slice(0, r[2]);
-        if (next.length) game.schedule(.12, () => { for (const e of next) if (!e.dead) game.damageEnemy(e, dealt * r[3], { src: hit.src, part: "Rebote", final: true }); });
-      }
-    }
-  });
+  if (live.length) stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...live]; });
 }

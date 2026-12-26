@@ -38,7 +38,7 @@ try {
   const fight = await page.evaluate(async () => {
     const L = jobsLab, id = "third_ignition_break", c = L.read(), out = {};
     const game = await L.battle(c, 6), look = () => { L.reset(game, [id]); const w = game.weapons.find(w => w.id === id); return { cd: w.finalCooldown(game), count: w.mod(game).count, r: w.radiusNow(game) }; };
-    const on = look(); out.gems = [...game.stats.ext.gems.on]; out.ascend = game.stats.ext.ascend.map(r => r[0]);
+    const on = look(); out.gems = [...game.stats.ext.gems.on]; out.ascend = game.stats.ext.rules.map(r => r[0]);
     // 流血真的扣血
     const bleed = supports => { c.starChart = { ...c.starChart, supports }; game.loadout = L.loadout(c); L.reset(game, [id]); const e = game.labMobs[0]; game.damageEnemy(e, 1000, { src: id, ...game.weapons.find(w => w.id === id).mod(game).hit }); const hp = e.hp; game.weapons.length = 1; for (let i = 0; i < 80; i++) { game.state = "playing"; game.updateEnemies(.05, .05); } return hp - e.hp; };
     out.bleeds = [bleed([]), bleed(["bleed"])];

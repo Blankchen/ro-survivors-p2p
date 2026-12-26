@@ -1,9 +1,10 @@
 // 星盤的進入點：主程式的每個掛勾都只呼叫 starChart 的一個方法。
 import * as chart from "./chart.js";
-import { styleOf } from "../jobs/state.js";
+import { treeOn, treeState } from "../jobs/state.js";
 import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSeconds, healAmount, mainSkill, noCrit } from "./effects.js";
 import { configureSky, freePower, starSkills } from "./sky.js";
 import { activeSupports, applySupports, configureSupports, installSupports, slotsOf, supportCooldown } from "./supports.js";
+import { litSkills } from "../tree/chart.js";
 import { createPanel, STAR_TAB } from "./panel.js";
 import { addJewel, describeJewel, jewelCount, jewelIcon, jewelOf, jewelRank, rollJewel } from "./jewels.js";
 
@@ -12,10 +13,10 @@ export const starChart = Object.freeze({
   /** native 與三轉用同一份，另外多 { rules, sources, pool, cardName, cardInfo, wornCards }。 */
   load(native) {
     text = native.text;
-    chart.configure({ ...native.rules, styled: hero => !!styleOf(hero) });
+    chart.configure({ ...native.rules, styled: treeOn });
     configureSky(native.skyRules);
     const known = new Map();
-    configureSupports({ main: hero => styleOf(hero) ? null : mainSkill(hero), third: native.hasThird, traits: id => {
+    configureSupports({ main: hero => treeOn(hero) ? null : mainSkill(hero), third: native.hasThird, traits: id => {
       if (!known.has(id)) {
         const weapon = native.skills[id]?.create?.(), parts = weapon ? weapon.aspects() : [], set = new Set(parts);
         if (weapon && parts.includes("dmg") && weapon.type !== "buff" && weapon.type !== "orbit") { set.add("attack"); if (!weapon.noRepeat) set.add("repeat"); }
@@ -37,7 +38,7 @@ export const starChart = Object.freeze({
     return { icon: jewelIcon(jewel), name: text(jewel.en, jewel.zh), count, rank, up: rank > jewelRank(count - 1), line: describeJewel(jewel, rank, text).line };
   },
   cards: starCards,
-  skills: starSkills,
+  skills: character => { const tree = treeState(character); return tree ? litSkills(tree) : starSkills(character); },
   /** 戰鬥中查「這招是不是外職技能」，連同傷害算法一起交給武器。 */
   free: (ids, jobs) => Object.assign(new Set(ids), { power: freePower, jobs: new Set(jobs) }),
   /** 神兵讓飾品失效。 */
@@ -45,7 +46,8 @@ export const starChart = Object.freeze({
   points: character => chart.starState(character)?.left ?? 0,
   /** 出發前還缺什麼：沒點完的星盤、沒選主修、空的輔助寶石格。都配好就是空陣列。 */
   missing(character) {
-    const state = chart.starState(character);
+    const state = chart.starState(character), tree = treeState(character);
+    if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`)].filter(Boolean);
     if (!state) return [];
     const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
     const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;

@@ -1,0 +1,50 @@
+// 把點亮的星星加進 loadout，並產生每顆星的說明。說明由資料產生，和實際效果一定一致。
+import { describeRule, skillsInRule } from "../jobs/rules.js";
+import { litSkills, endOf } from "./chart.js";
+import { POWER } from "./power.js";
+
+const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
+/** 小星：[技能欄位, 數值, 中文, 英文] */
+export const SMALL = Object.freeze({ d: ["dmg", .4, "傷害", "damage"], c: ["cd", .3, "冷卻加速", "haste"], a: ["area", .2, "範圍", "area"], n: ["count", 1, "攻擊次數", "hits"], t: ["duration", .3, "持續時間", "duration"] });
+const STAT = { damageMult: ["所有傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
+  areaMult: ["所有範圍", "area"], bossEliteMult: ["對首領與菁英傷害", "damage to bosses and elites"], speedMult: ["移動速度", "movement speed"], flee: ["閃避", "flee"], dotDmg: ["持續傷害", "damage over time"], haste: ["冷卻加速", "haste"] };
+
+/** 點滿時的最終傷害倍率；沒有傷害的招式是 1。 */
+export const fullPower = (skill, end) => POWER[skill]?.[end === "b" ? 1 : 0] ?? 1;
+/** 每顆小星與終點各乘一次同樣的倍率，點滿剛好是 fullPower。還沒選終點時用 a 的倍率算。本來就太強的招式（倍率小於 1）一點亮就打折，不會越點越弱。 */
+export const starPower = (skill, end) => Math.max(1, fullPower(skill, end)) ** .25;
+export const powerOf = (state, skill) => { const end = endOf(state, skill); return Math.min(1, fullPower(skill, end)) * starPower(skill, end) ** ["1", "2", "3", end].filter(k => k && state.owned.has(`${skill}.${k}`)).length; };
+
+/** 星星的說明，一行一句。 */
+export function describeNode(state, node, text, name) {
+  if (node.type === "start") return [text("Your journey starts here.", "從這裡出發。")];
+  if (node.type === "path") return [Object.entries(node.stats).map(([k, v]) => text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、")), text("Leads further down the chart.", "往下走的路。")];
+  if (node.type === "end") return node.rules.map(rule => describeRule(rule, text, name));
+  const power = starPower(node.skill, endOf(state, node.skill)), final = power > 1.005 ? text(`, final damage ×${power.toFixed(2)}`, `、最終傷害 ×${power.toFixed(2)}`) : "";
+  if (node.type === "small") { const [, v, zh, en] = SMALL[node.kind], amount = node.kind === "n" ? `+${v}` : pct(v); return [text(`${name(node.skill)}: ${amount} ${en}${final}`, `「${name(node.skill)}」${zh} ${amount}${final}`)]; }
+  return [];
+}
+
+export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }, name) {
+  if (!state) return;
+  const { graph, owned } = state, live = [], more = new Map(), form = {}, add = values => stats.push(s => { for (const [k, v] of Object.entries(values)) s[k] += v; });
+  add(graph.data.base);
+  const skills = litSkills(state);
+  learned.push(...skills);
+  for (const id of skills) more.set(id, powerOf(state, id));
+  for (const id of owned) {
+    const node = graph.nodes.get(id);
+    if (node.type === "path") add(node.stats);
+    if (node.type === "small") { const [field, v] = SMALL[node.kind]; (mods[node.skill] ??= emptyMod())[field] += v; }
+    if (node.type === "end") for (const rule of node.rules) {
+      if (rule[0] === "skill") for (const [k, v] of Object.entries(rule[2])) (mods[rule[1]] ??= emptyMod())[k] += v;
+      else if (rule[0] === "form") form[rule[1]] = rule[2];
+      // 追加的招式沒點亮時，威力跟著出招的這一招成長。
+      else live.push(Object.assign([...rule], { owner: node.skill }));
+      for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
+    }
+  }
+  // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
+  if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }
+  stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...live]; s.ext.styleMore = more; s.ext.form = form; });
+}

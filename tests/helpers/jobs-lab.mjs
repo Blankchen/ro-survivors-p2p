@@ -34,6 +34,8 @@ function lab() {
     c.talents = PE(Object.values(It).filter(t => ao(job).includes(t.job) && (!t.advanced || advanced.has(t))).map(t => [t.id, t.maxRank]), job, c.jobLevel, allowed);
     if (third !== false || mix) {
       if (!thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) throw Error(`${jobId}: requirements not met`);
+      // 一般試算用舊的天賦；要用職業星盤的測試自己打開。
+      thirdJobs.switchTree(c, false);
       c.thirdJob.level = thirdJobs.LEVEL_CAP;
       if (mix) def.branches.forEach((branch, i) => fill(c, branch.nodes, picks, mix[i], stats)); else fill(c, def.branches[third].nodes, picks);
     }
@@ -175,7 +177,7 @@ function lab() {
       return st(id);
     },
     statsLeft: c => c.level && _r(c.level, c.stats),
-    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, stats: K5, sky: skillSky, pool: c => nativeTowerSkills(c, []).pool, native: c => { const l = yg(c); return nativeTowerSkills(c, []).pool.filter(id => !l.starSkills.includes(id)); }, icon: id => re.icons.get(id), save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
+    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, stats: K5, sky: skillSky, pool: c => nativeTowerSkills(c, []).pool, tree: thirdJobs, native: c => { const l = yg(c); return nativeTowerSkills(c, []).pool.filter(id => !l.starSkills.includes(id)); }, icon: id => re.icons.get(id), save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(), lobby: () => ce, southGate: id => enterStandaloneSouthGate(id, () => {}), stash: Pt, saveStash: Yo, menuList: () => stageMenu.map(s => [s.id, s.name, s.place, s.page ?? s.chapter ?? "", s.levels, "T" + s.tier, "gs" + s.gsMin, s.after ?? "", s.season ? "節慶" : "", s.mvp.id, Xe[s.mvp.id]?.hp]),
     mvps: () => Ps.map(s => s.mvp.id),
     async tower(id) { Gt.hide(); document.getElementById("splash").classList.add("hidden"); if (ce) Ws(); await Zi(st(id), undefined, { ...An }, "endless", null, 1, null, null, null); await W.world3d.whenReady(); Es.ticker.stop(); return W; },

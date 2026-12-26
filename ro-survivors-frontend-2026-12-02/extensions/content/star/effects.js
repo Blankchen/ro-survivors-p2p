@@ -1,7 +1,8 @@
 // 星盤節點的作用與說明。數值加成走 loadout（和天賦同一套），需要看戰況的走主程式的監聽器。
 // 接在三轉之後，技能加成一律相加，不會蓋掉天賦給的效果。
 import { NODES, jewelAt, jewelRange, starState } from "./chart.js";
-import { styleOf } from "../jobs/state.js";
+import { treeState } from "../jobs/state.js";
+import { litSkills } from "../tree/chart.js";
 
 const pct = (n, digits = 1) => `${Math.round(n * 100 * 10 ** digits) / 10 ** digits}%`;
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -84,7 +85,7 @@ export function describeStar(node, sources, text) {
 export const starName = (node, text) => node.type === "small" ? text(GAINS[node.to][1], GAINS[node.to][0]) : node.type === "start" ? text("Start", "起點")
   : node.type === "socket" ? text("Star socket", "星位") : text(node.en, node.zh);
 
-export const mainSkill = character => styleOf(character) ? `third_${styleOf(character).main}` : starState(character)?.main ?? (Array.isArray(character.runSkills) ? character.runSkills.find(id => typeof id === "string") : null) ?? null;
+export const mainSkill = character => treeState(character) ? litSkills(treeState(character))[0] ?? null : starState(character)?.main ?? (Array.isArray(character.runSkills) ? character.runSkills.find(id => typeof id === "string") : null) ?? null;
 
 /** 星盤目前生效的卡片：卡冊裡還有、裝備上沒有同名卡。 */
 export function starCards(character, worn = []) {

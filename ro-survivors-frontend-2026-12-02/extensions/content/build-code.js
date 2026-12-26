@@ -1,9 +1,9 @@
 // 流派存檔：預設組合裡除了裝備與天賦以外的部分（三轉配點、昇華、星盤、輔助寶石、開場技能與放逐），
 // 以及可以貼給朋友的流派代碼。代碼不含裝備本體，只列出用了哪些底材當作參考。
 // 還原時只寫回存檔欄位，點數、等級、有沒有珠寶與卡片都由各系統讀取時重新檢查。
-import { thirdState } from "./jobs/state.js";
+import { setStars, switchTree, thirdState, treeOn, treeState } from "./jobs/state.js";
 import { ASCENDANCIES } from "./jobs/ascend.js";
-import { stylesOf } from "./jobs/styles.js";
+import { TREES, routeOf, routeNodes, makeState, litSkills } from "./tree/chart.js";
 import { NODES, starState } from "./star/chart.js";
 import { supportOf } from "./star/supports.js";
 
@@ -14,7 +14,7 @@ const sum = ranks => Object.values(ranks ?? {}).reduce((a, b) => a + b, 0);
 /** 目前的流派；沒有的部分不寫，還原時會清掉。 */
 export function snapshotBuild(character) {
   const out = {}, third = character.thirdJob;
-  if (plain(third)) out.third = { id: third.id, talents: copy(third.talents ?? {}), ascend: copy(third.ascend ?? []), ...(third.style ? { style: third.style } : {}) };
+  if (plain(third)) out.third = { id: third.id, talents: copy(third.talents ?? {}), ascend: copy(third.ascend ?? []), ...(treeState(character) ? { tree: [...treeState(character).owned].filter(id => id !== "start") } : {}) };
   if (plain(character.starChart)) out.star = copy(character.starChart);
   if (character.runSkills?.length) out.skills = [...character.runSkills];
   if (character.runBans?.length) out.bans = [...character.runBans];
@@ -30,8 +30,11 @@ export function restoreBuild(character, build, text) {
   if (build.third) {
     if (now?.def.id === build.third.id) {
       character.thirdJob = { ...character.thirdJob, talents: copy(build.third.talents), ascend: [...build.third.ascend] };
-      if (build.third.style) character.thirdJob.style = build.third.style; else delete character.thirdJob.style;
-      const lost = thirdState(character).style ? 0 : sum(build.third.talents) - thirdState(character).spent;
+      // 之前存的流派換成同名的推薦路線。
+      const stars = build.third.tree ?? routeNodes(build.third.id, build.third.style, now.level);
+      switchTree(character, !!stars);
+      if (stars) setStars(character, [...stars]);
+      const lost = treeOn(character) ? 0 : sum(build.third.talents) - thirdState(character).spent;
       if (lost > 0) notes.push(text(`${lost} third job points did not fit.`, `三轉天賦有 ${lost} 點放不進去（等級還不夠）。`));
     } else notes.push(text("The third job is different, so its talents were left alone.", "三轉職業不同，三轉天賦與昇華維持現在的。"));
   }
@@ -40,8 +43,8 @@ export function restoreBuild(character, build, text) {
   put("runSkills", build.skills && [...build.skills]);
   put("runBans", build.bans && [...build.bans]);
   put("runAuto", build.manual ? false : undefined);
-  // 用流派時星盤與三轉配點不生效，只是留著，不必檢查點不點得亮。
-  if (thirdState(character)?.style) return [];
+  // 用職業星盤時原本的星盤與三轉配點不生效，只是留著，不必檢查點不點得亮。
+  if (treeOn(character)) { const short = build.third?.tree ? build.third.tree.length - treeState(character).spent : 0; return short > 0 ? [text(`${short} stars could not be lit.`, `星盤有 ${short} 點沒點亮（點數不夠或連不到）。`)] : []; }
   const want = new Set((build.star?.nodes ?? []).filter(id => NODES.has(id))), state = starState(character);
   const missing = [...want].filter(id => !state?.owned.has(id)).length;
   if (missing) notes.push(text(`${missing} stars could not be lit.`, `星盤有 ${missing} 點沒點亮（點數不夠或連不到）。`));
@@ -54,8 +57,10 @@ export function restoreBuild(character, build, text) {
 export function describeBuild(build, text, skillName) {
   if (!plain(build)) return "";
   const name = row => text(row.en, row.zh), parts = [], star = build.star;
-  const style = stylesOf(build.third?.id).find(s => s.key === build.third.style);
-  if (style) return `${text("Style", "流派")} ${name(style)}`;
+  if (build.third?.tree && TREES[build.third.id]) {
+    const tree = makeState(build.third.id, 1e3, build.third.tree), route = routeOf(tree);
+    return `${text("Star chart", "星盤")} ${route ? `${name(route)} · ` : ""}${litSkills(tree).map(skillName).filter(Boolean).join(text(", ", "、"))}`;
+  }
   const main = star?.main ?? build.skills?.[0];
   if (main && skillName(main)) parts.push(`${text("Main", "主修")} ${skillName(main)}`);
   const keys = (star?.nodes ?? []).map(id => NODES.get(id)).filter(node => node?.type === "keystone").map(name);
@@ -100,7 +105,7 @@ const rank = v => Number.isInteger(v) && v > 0 && v <= 100, item = v => Number.i
 export function cleanBuild(raw) {
   if (!plain(raw) || raw.v !== 1 || !isId(raw.j) || !Array.isArray(raw.s) || raw.s.length !== 6 || !raw.s.every(n => Number.isInteger(n) && n > 0 && n < 1000)) return null;
   const k = plain(raw.k) ? raw.k : {}, build = {};
-  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
+  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(Array.isArray(k.third.tree) ? { tree: ids(k.third.tree, 60) } : {}), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
   if (plain(k.star)) {
     const star = k.star;
     build.star = { v: 1, nodes: ids(star.nodes, 60), cards: table(star.cards, item, 6), jewels: table(star.jewels, isId, 6), supports: ids(star.supports, 6) };

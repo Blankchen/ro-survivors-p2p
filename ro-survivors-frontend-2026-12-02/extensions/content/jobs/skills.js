@@ -1,12 +1,15 @@
 // 三轉技能的共用元件。每招只要在 <job>.js 寫一個物件；這裡負責瞄準、升級卡、天賦加成、
 // 特效與傷害。cast() 收到的工具列在 README.md。
 import { sharePartyHealingZone, skillHealing, hasInjuredPartyMate } from "../../../standalone-party-healing.js";
+import { leap } from "./rules.js";
 
 // 與進階二轉相同的起點（1.5 倍），再由每招的 power 微調；升一級卡 +16%。
 export const DAMAGE_SCALE = 1.5, LEVEL_GROWTH = 0.16, MAX_LEVEL = 8;
 // 隊伍支援封包只接受這幾種增益，其餘只作用在自己身上。
 const SHARED_BUFFS = new Set(["blessing", "castHaste", "haste", "regen"]);
 
+/** 職業星盤的終點把三轉招式換成另一種打法："a" 或 "b"。隊友的畫面一律播原本的樣子。 */
+const formOf = (game, id) => game.stats?.ext.form?.[id];
 const seen = (game, from, enemy) => !enemy.dead && !enemy.removed && enemy.hiddenUntil <= game.time &&
   (!game.walk || game.walk.lineClear(from.x, from.y, enemy.x, enemy.y));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -91,6 +94,9 @@ export function createThirdSkills(kit) {
       const status = (extra, target) => ({ ...mod.hit, ...typeof extra === "function" ? extra(target) : extra });
       const ctx = {
         game, weapon, skill, id: this.id, level: this.level, mod, enemy, point, origin, radius, scale, count, duration, visualOnly, random,
+        form: visualOnly ? undefined : formOf(game, this.id),
+        /** 瞬移到目標身邊。 */
+        leap(target, gap) { if (!visualOnly && target) leap(game, target, gap, ring); },
         // ── 畫面 ──
         ring(at, size, color = skill.color, ms = 340) { if (room()) ring(game, at, size, color, ms); },
         decal(shape, seconds, color = skill.color) { decal(game, shape, color, seconds); },
