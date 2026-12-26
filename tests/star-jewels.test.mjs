@@ -28,7 +28,7 @@ test("掉落：沒打贏不掉、第一次打贏一定掉、後面章節機率�
   const one = { star_jewel_moon: 1 };
   assert.equal(rollJewel(one, { win: true, chapter: 0 }, () => .21), null);
   assert.ok(rollJewel(one, { win: true, chapter: 7 }, () => .21));
-  near(jewelChance({ win: true, chapter: 0 }), .2); near(jewelChance({ win: true, chapter: -1 }), .2); near(jewelChance({ win: true, chapter: 7 }), .62); near(jewelChance({ win: true, chapter: 7, loot: 9 }), .8);
+  near(jewelChance({ win: true, chapter: 0 }), .2); near(jewelChance({ win: true, chapter: -1 }), .2); near(jewelChance({ win: true, chapter: 6 }), .62); near(jewelChance({ win: true, chapter: 7, loot: 9 }), .8);
   stock(6); assert.equal(rollJewel(materials, { win: true, chapter: 7 }, () => 0), null);
   materials.star_jewel_leap = 5; assert.equal(rollJewel(materials, { win: true, chapter: 7 }, () => 0), "leap");
   const stash = { materials: { medal: 5 } }; addJewel(stash, "moon"); addJewel(stash, "moon");

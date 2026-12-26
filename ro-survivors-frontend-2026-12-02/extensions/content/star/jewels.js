@@ -46,8 +46,8 @@ export function describeJewel(jewel, rank, text) {
 /** 圖示：切面寶石，顏色跟著種類。 */
 export const jewelIcon = jewel => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="${jewel.color}" stroke="#1a1430" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 3l5 7 5-7zM2 10h10v12z" fill="#fff" fill-opacity=".32"/><path d="M12 10h10L12 22z" fill="#000" fill-opacity=".18"/><path d="M2 10h20M7 3l5 7 5-7M12 10v12" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".7"/></svg>`)}`;
 
-/** 打贏一場掉珠寶的機率：第 1 章 20%，每後一章 +6%，難度越高越多，最多 80%。沒有章節的關卡（祭典、討伐）算第 1 章。 */
-export const jewelChance = ({ win, chapter = 0, loot = 1 }) => win ? Math.min(.8, (.2 + .06 * Math.max(0, chapter)) * loot) : 0;
+/** 打贏一場掉珠寶的機率：第 1 章 20%，每後一章 +7%，難度越高越多，最多 80%。沒有章節的關卡（祭典、討伐）算第 1 章。 */
+export const jewelChance = ({ win, chapter = 0, loot = 1 }) => win ? Math.min(.8, (.2 + .07 * Math.max(0, chapter)) * loot) : 0;
 /** 這一場掉哪一種，沒掉是 null。第一次打贏一定掉；已經滿階的不再掉。 */
 export function rollJewel(materials, run, random = Math.random) {
   const chance = jewelChance(run), left = JEWELS.filter(jewel => jewelCount(materials, jewel.id) < RANKS.at(-1));

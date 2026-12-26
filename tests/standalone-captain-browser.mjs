@@ -70,8 +70,8 @@ async function checkPages(page){
     assert.ok(box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=page.viewportSize().width,JSON.stringify(box));
   }
   const first=await ids();
-  assert.equal(first.length,10);
-  assert.equal(first.at(-1),'goblin_throne');
+  assert.equal(first.length,9);
+  assert.equal(first.at(-1),'goblin_camp');
   await page.locator('#stg-list').evaluate(list=>list.scrollLeft=list.scrollWidth);
   await tabs.nth(1).tap();
   assert.equal(await tabs.nth(1).getAttribute('aria-current'),'page');
@@ -90,7 +90,7 @@ async function checkPages(page){
   assert.equal(await current(),'gl_prison1','remember the last card in the combined chapter');
   await visible.first().tap();
   await page.evaluate(()=>window.__captainTest.move(-1,0));
-  assert.equal(await current(),'goblin_throne');
+  assert.equal(await current(),'goblin_camp');
   await page.setViewportSize({width:568,height:320});
   assert.ok((await page.locator('#stg-detail').boundingBox()).height>=150);
   await page.waitForFunction(()=>{

@@ -127,7 +127,7 @@ const resonance = (alone) => (game, boss, ctx) => {
 export default {
   id: "chapter5",
   stages: ["c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift", "c5f_frost", "c5f_lunar"],
-  tune: { c5f_frost: { mood: "moon" } }, // 長夜：同一片雪原，改成月光下的色調
+  tune: { c5_sograt: { name: "索格拉特綠洲・沙暴", nameEn: "Sograt Oasis: Sandstorm" }, c5f_frost: { mood: "moon" } }, // 長夜：同一片雪原，改成月光下的色調
   skills: k => {
     const rage = k.skill(["另一個魔王倒下，牠暴怒了！", "The other demon king has fallen. It flies into a rage!", 1, 1, () => 0]);
     const twin = list => list.map(([zh, en, cooldown, range, run]) => [zh, en, cooldown, range,

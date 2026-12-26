@@ -156,9 +156,10 @@ export function createWikiLibrary(data) {
 
   const single = t("單人","Solo", "Solo"), party = t("組隊","Party", "Grupo"), quick = t("快速組隊","Quick party", "Grupo rápido");
   const story = t("劇情","Story", "História"), rare = t("稀有","Rare", "Raro");
-  const bossList = s => [...s.minis,s.mvp,...(s.rare ? [{id:s.rare.id}] : [])];
+  const rotating = s => (s.rotation ?? []).flatMap(r => [...r.minis,r.mvp].map(b => ({id:b.id,rotates:true})));
+  const bossList = s => [...s.minis,s.mvp,...(s.rare ? [{id:s.rare.id}] : []),...rotating(s)];
   const locations = new Map();
-  for (const s of stages) for (const id of new Set([...s.monsters, ...bossList(s).map(b => b.id)])) {
+  for (const s of stages) for (const id of new Set([...s.monsters, ...(s.rotation ?? []).flatMap(r => r.monsters), ...bossList(s).map(b => b.id)])) {
     if (!locations.has(id)) locations.set(id,[]);
     locations.get(id).push(s);
   }
@@ -205,8 +206,8 @@ export function createWikiLibrary(data) {
       <strong>${label} · ${requirements.join(" + ") || t("無門檻","Open", "Aberto")}</strong>
       ${s.challengeGS.length ? p(wikiLink("run", t("挑戰","Challenges", "Desafios"),"difficulty") + " · GS " + s.challengeGS.join(" / ")) : ""}
       ${notes[s.id]?p(notes[s.id]):""}
-      ${bossList(s).map((b,i)=>`<div class="wk-spawn"><time>${raid ? t(`${i+1} 樓`,`${i+1}F`) : b.t == null ? rare : clock(b.t)}</time>${wikiLink("monsters",mob(b.id).name,b.id)}<small>${mob(b.id).boss === "mvp" ? "MVP" : t("小頭目","Mini", "Mini")}</small></div>`).join("")}
-      <div class="wk-links">${s.monsters.map(id=>wikiLink("monsters",mob(id).name,id)).join("")}</div>
+      ${bossList(s).map((b,i)=>`<div class="wk-spawn"><time>${raid ? t(`${i+1} 樓`,`${i+1}F`) : b.rotates ? t("輪替","Rotation","Rodízio") : b.t == null ? rare : clock(b.t)}</time>${wikiLink("monsters",mob(b.id).name,b.id)}<small>${mob(b.id).boss === "mvp" ? "MVP" : t("小頭目","Mini", "Mini")}</small></div>`).join("")}
+      <div class="wk-links">${[...new Set([...s.monsters,...(s.rotation ?? []).flatMap(r=>r.monsters)])].map(id=>wikiLink("monsters",mob(id).name,id)).join("")}</div>
       </div></article>`;
   }
   function filterable(id, choices) {
@@ -222,8 +223,8 @@ export function createWikiLibrary(data) {
   }
   const all = t("全部","All", "Todos");
   add("stages",t("關卡圖鑑","Stage atlas", "Atlas de fases"),t("解鎖條件、隊伍模式與頭目時間","Requirements, modes and boss times", "Requisitos, modos e horários dos chefes"),"mastering","payon_cave",indexing=>
-    p(t("關卡分成 8 章，打贏一關開下一關，打完一章開下一章，全部角色共用進度；組隊時只要隊長打得到就能一起去。第 4 章起難度明顯提高，要靠裝備、星盤、輔助寶石與昇華配起來。建議裝備分數只是提醒，不夠也能進。時間以局內時鐘為準。點選魔物可查弱點與掉落物。T4 一般關卡的頭目在半血時會爆氣，攻擊節奏加快。",
-      "Stages form 8 chapters: each win opens the next stage, and each finished chapter opens the next one. All characters share progress, and in a party only the leader needs the stage open. From chapter 4 on you need good gear, star chart, support gems and ascendancy. The suggested gear score is only advice. Times use the in-game clock. Select a monster for weaknesses and drops. T4 bosses enter Fury at half HP.",
+    p(t("關卡分成 7 章，打贏一關開下一關，打完一章開下一章，全部角色共用進度；組隊時只要隊長打得到就能一起去。第 4 章起難度明顯提高，要靠裝備、星盤、輔助寶石與昇華配起來。建議裝備分數只是提醒，不夠也能進。時間以局內時鐘為準。點選魔物可查弱點與掉落物。T4 一般關卡的頭目在半血時會爆氣，攻擊節奏加快。",
+      "Stages form 7 chapters: each win opens the next stage, and each finished chapter opens the next one. All characters share progress, and in a party only the leader needs the stage open. From chapter 4 on you need good gear, star chart, support gems and ascendancy. The suggested gear score is only advice. Times use the in-game clock. Select a monster for weaknesses and drops. T4 bosses enter Fury at half HP.",
         "As fases formam 8 capítulos: cada vitória abre a próxima fase, e cada capítulo concluído abre o seguinte. Todos os personagens dividem o progresso, e em grupo só o líder precisa ter a fase aberta. A partir do capítulo 4 são necessários bom equipamento, mapa estelar, gemas de suporte e ascensão. A pontuação sugerida é só um conselho. Os horários seguem o relógio do jogo. Selecione um monstro para ver suas fraquezas e saques. Chefes T4 entram em fúria com metade do HP.")) +
     article(t("每週挑戰","Weekly challenge", "Desafio semanal"),
       t("選關視窗下方可以進入。每週一 00:00（台灣時間）換一張圖和 2～3 個條件，所有人題目相同。只限單人、標準難度，掉寶照常。通關會記下個人最佳時間，保留最近 12 週。中途離開後續玩仍算同一場挑戰，也記在開始的那一週。",

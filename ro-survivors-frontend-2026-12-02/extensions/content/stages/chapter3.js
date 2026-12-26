@@ -45,7 +45,7 @@ export default {
   tune: {
     c3_amatsu: { script: { mood: { ...MOODS.violet, wisp: 0xffa04a, wispAlpha: .8 } } },
     c3_gefenia: { script: { mood: { ...MOODS.rose, tint: [1.04, .62, 1.08], fogAmount: .42, wisp: 0xffdf80, wispAlpha: .7 } } },
-    c3_thor: { script: { mood: { ...MOODS.ember, wisp: 0xffd860, wispAlpha: .85 } } },
+    c3_thor: { name: "托爾火山腳・熔岩洞窟", nameEn: "Lava Caves of Thor", script: { mood: { ...MOODS.ember, wisp: 0xffd860, wispAlpha: .85 } } },
     c3_thanatos: { script: { mood: { ...MOODS.moon, wisp: 0x66ffc4, wispAlpha: .8 } } },
   },
   skills: k => ({

@@ -1,6 +1,6 @@
 // 給關卡 ID 就能在真瀏覽器跑完整張：進場、每種怪物、每隻頭目與每一招、過關、解鎖下一張。
 //   node tests/content-stages-browser.mjs                 已開放的全部新關卡與補過怪物的既有關卡
-//   node tests/content-stages-browser.mjs c2_glast c2_nif 指定關卡
+//   node tests/content-stages-browser.mjs c5_rift c2_nif 指定關卡
 //   node tests/content-stages-browser.mjs --try c3_thor   還沒開放（或前一章還沒開放）的關卡也能跑；章節檔寫好的招式照樣使用
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
@@ -24,7 +24,7 @@ const lab = await openStageLab({ modules });
 let failed = 0;
 try {
   const { page, errors } = lab;
-  const open = await page.evaluate(() => lab.We.filter(s => s.chapter).map(s => s.id));
+  const open = await page.evaluate(() => lab.We.filter(s => s.chapter && lab.stageMenu.includes(s)).map(s => s.id));
   const patched = Object.keys(additions).filter(id => additions[id].monsters.length + additions[id].bosses.length && id !== "abyss_03");
   for (const id of ids.length ? ids : [...open, ...patched]) {
     const begun = Date.now(), fresh = open.includes(id), seen = errors.length;

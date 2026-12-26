@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { startRelay } from "./fixtures/nostr-relay.mjs";
 import { LAB_HOOK, serve } from "./helpers/stage-lab.mjs";
 
-const stageId = process.argv[2] ?? "c2_glast", out = new URL("../test-results/", import.meta.url);
+const stageId = process.argv[2] ?? "c2_nif", out = new URL("../test-results/", import.meta.url);
 await mkdir(out, { recursive: true });
 const server = await serve(), relay = await startRelay(), browsers = [], errors = [];
 const begun = Date.now(), say = text => console.log(`[${((Date.now() - begun) / 1000).toFixed(1)}s] ${text}`);
@@ -44,7 +44,7 @@ try {
   for (const p of people) {
     await p.click("#mesh-done");
     await p.evaluate(async ({ name, stageId }) => {
-      const stage = lab.We.find(s => s.id === stageId), need = lab.We.find(s => s.id === stage.after);
+      const stage = lab.We.find(s => s.id === stageId), need = lab.stagePrerequisite(stage);
       lab.hide(); lab.hl = null;
       lab.hero("lab", [need.mvp.id], { name });
       stage.gsMin = 0; // 只測連線；裝備門檻由 content-stages-browser 檢查

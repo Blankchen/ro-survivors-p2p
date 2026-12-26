@@ -36,9 +36,9 @@ try {
   const { page, errors } = now, newGates = await gates(page);
   assert.deepEqual(await page.evaluate(n => lab.We.slice(0, n).map(s => s.id), oldOrder.length), oldOrder, "既有關卡的索引不變");
   const added = new Set(stages.map(s => s.id));
-  assert.deepEqual(newGates.map(h => h.map(l => l.filter(id => !added.has(id)))), oldGates, "既有關卡的解鎖結果不變");
+  assert.deepEqual(newGates.map(h => h.map(l => l.filter(id => !added.has(id)))), oldGates.map(h => h.map(l => l.filter(id => id !== "goblin_throne"))), "既有關卡的解鎖結果不變");
   assert.deepEqual(newGates.map(h => h.map(l => l.filter(id => added.has(id)))).slice(0, 5).flat(2), [], "以前打過的頭目不會直接解鎖新關卡");
-  assert.deepEqual(newGates[5][4].filter(id => added.has(id)), ["c2_glast"]);
+  assert.deepEqual(newGates[5][4].filter(id => added.has(id)), ["c2_nif"]);
   console.log("ok  舊存檔的解鎖與索引不變");
 
   // 舊版進行中的存檔：已過時間的客串頭目不補出，之後的照常出場。
@@ -106,9 +106,9 @@ for (const [kind, viewport] of [["desktop", { width: 1280, height: 860 }], ["pho
     const { page, errors } = all;
     await page.evaluate(() => { const h = lab.hero("menu", lab.We.map(s => s.mvp.id)); lab.EG(h, () => {}); });
     const pages = page.locator("#stg-pages button");
-    assert.deepEqual((await pages.allTextContents()).map(name => name.replace("🔒 ", "")), Array.from({ length: 8 }, (_, i) => `第 ${i + 1} 章`));
+    assert.deepEqual((await pages.allTextContents()).map(name => name.replace("🔒 ", "")), Array.from({ length: 7 }, (_, i) => `第 ${i + 1} 章`));
     const seen = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 7; i++) {
       await pages.nth(i)[kind === "desktop" ? "click" : "tap"]();
       const cards = page.locator("#stg-list .stg-card:not(.hidden)");
       seen.push(await cards.count());
@@ -119,9 +119,9 @@ for (const [kind, viewport] of [["desktop", { width: 1280, height: 860 }], ["pho
       await page.waitForFunction(() => { const i = document.querySelector("#stg-list .sel img"); return i?.complete && i.naturalWidth > 1; });
       const box = await page.evaluate(() => { const w = innerWidth, r = [...document.querySelectorAll("#stg-pages button")].map(b => b.getBoundingClientRect()); return { fits: r.every(b => b.left >= 0 && b.right <= w + 1), tall: r.every(b => b.height >= 30), wide: document.documentElement.scrollWidth <= w + 1 }; });
       assert.deepEqual(box, { fits: true, tall: true, wide: true }, kind);
-      if ([1, 2, 7].includes(i)) await page.screenshot({ path: shot(`menu-${kind}-${i + 1}`) });
+      if ([1, 2, 6].includes(i)) await page.screenshot({ path: shot(`menu-${kind}-${i + 1}`) });
     }
-    assert.deepEqual(seen, [7, 7, 7, 4, 6, 6, 5, 8]);
+    assert.deepEqual(seen, [7, 6, 6, 4, 3, 6, 6]);
     assert.deepEqual(errors, []);
     console.log(`ok  選關介面 ${kind}`);
   } finally { await all.close(); }

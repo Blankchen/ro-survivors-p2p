@@ -1,3 +1,4 @@
+import { reachedAt } from "./editions.js";
 // 章節：關卡的順序、解鎖與難度曲線。前三章好上手；第四章起要靠裝備、星盤、輔助寶石與昇華配起來才打得過。
 // 難度用 tests/content-balance.mjs 量：「配好」是同階裝備 +7、升星 5、星盤與輔助都有選；「沒配」是低一階 +4、什麼都沒選。
 //
@@ -5,13 +6,12 @@
 // score：[這一章開頭, 結尾] 的建議裝備分數，中間按順序推算，只提醒不擋人。
 export const CHAPTERS = Object.freeze([
   { zh: "南門冒險", en: "South Gate", score: [0, 165], stages: ["prontera", "sewer", "sunken", "byalan", "payon", "payon_cave", "prt_castle"] },
-  { zh: "魔物王國", en: "Monster Kingdoms", score: [280, 460], stages: ["geffen", "goblin_camp", "goblin_throne", "pyramid", "orc_village", "labyrinth", "glast_heim"] },
-  { zh: "古城暗影", en: "Shadows of Glast Heim", score: [490, 850], stages: ["geffen_dungeon", "clock_tower", "biolab_b1", "gl_knt01", "gl_prison1", "c2_glast", "c2_nif"] },
+  { zh: "魔物王國", en: "Monster Kingdoms", score: [280, 460], stages: ["geffen", "goblin_camp", "pyramid", "orc_village", "labyrinth", "glast_heim"] },
+  { zh: "古城暗影", en: "Shadows of Glast Heim", score: [490, 850], stages: ["geffen_dungeon", "clock_tower", "biolab_b1", "gl_knt01", "gl_prison1", "c2_nif"] },
   { zh: "神魔祭典", en: "Festival of Gods", score: [1000, 1400], power: { mvp: 2.2, mini: 1.2, dmg: .8, mob: 1.2 }, stages: ["c3_amatsu", "c3_gefenia", "c3_thor", "c3_thanatos"] },
-  { zh: "失落科技", en: "Lost Machines", score: [1500, 1750], power: { mvp: 3.2, mini: 1.5, dmg: .9, mob: 1.3 }, stages: ["c4_juperos", "c4_kiel", "c4_biolab", "c4_biolab3"], side: ["c4f_dongzhi", "c4f_newyear"] },
+  { zh: "失落科技", en: "Lost Machines", score: [1500, 1750], power: { mvp: 3.2, mini: 1.5, dmg: .9, mob: 1.3 }, stages: ["c4_juperos", "c4_kiel", "c4_biolab"] },
   { zh: "魔王甦醒", en: "The Demon Wakes", score: [1800, 2000], power: { mvp: 3.6, mini: 1.7, dmg: 1, mob: 1.4 }, stages: ["c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift"], side: ["c5f_frost", "c5f_lunar"] },
-  { zh: "迷途之海", en: "Lost Seas", score: [2050, 2200], power: { mvp: 4.2, mini: 1.8, dmg: 1.1, mob: 1.4 }, stages: ["bd1_ma_fild", "bd1_ma_buwaya", "bd1_ma_turtle", "bd1_ma_hosp", "bd1_ma_lake"] },
-  { zh: "幽冥盡頭", en: "The Last Realm", score: [2220, 2400], power: { mvp: 3.2, mini: 1, dmg: 1.2, mob: 1.3 }, stages: ["bd1_lava_f1", "bd1_lava_b", "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_f1", "bd1_relic_b", "bd1_phant_f1", "bd1_phant_b"] },
+  { zh: "幽冥盡頭", en: "The Last Realm", score: [2050, 2400], power: { mvp: 4.2, mini: 1.8, dmg: 1.1, mob: 1.4 }, stages: ["bd1_ma_fild", "bd1_ma_hosp", "bd1_ma_lake", "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_b"] },
 ]);
 /** 主線順序；支線（side）不擋後面的路。 */
 export const ORDER = Object.freeze(CHAPTERS.flatMap(chapter => chapter.stages));
@@ -20,10 +20,12 @@ const at = new Map(CHAPTERS.flatMap((chapter, index) => [...chapter.stages, ...c
 /** 第幾章，從 0 開始；祭典、討伐與無限塔沒有章節，回傳 -1。 */
 export const chapterIndex = id => at.get(id) ?? -1;
 export const chapterOf = id => CHAPTERS[at.get(id)] ?? null;
-export const powerOf = id => chapterOf(id)?.power ?? null;
+// 最後三關的怪群本來就密，頭目招式也重，用自己的倍率。
+const DENSE = Object.freeze({ mvp: 3.2, mini: 1, dmg: 1.2, mob: 1.3 }), OWN_POWER = Object.freeze({ bd1_marsh_f1: DENSE, bd1_marsh_b: DENSE, bd1_relic_b: DENSE });
+export const powerOf = id => OWN_POWER[id] ?? chapterOf(id)?.power ?? null;
 
-/** 走到主線第幾關：打過的最遠那一關。cleared(id) 回傳那一關打過沒有。 */
-export const progressAt = cleared => ORDER.findLastIndex(cleared);
+/** 走到主線第幾關：打過的最遠那一關；打過已併掉的關卡也算到它原本的位置。cleared(id) 回傳那一關打過沒有。 */
+export const progressAt = cleared => Math.max(ORDER.findLastIndex(cleared), reachedAt(cleared));
 /** 能不能進：打過的最遠那關以前都開著，再加下一關。支線要先打完那一章的最後一關。 */
 export function stageOpen(id, cleared, skipped = () => false) {
   const index = chapterIndex(id);

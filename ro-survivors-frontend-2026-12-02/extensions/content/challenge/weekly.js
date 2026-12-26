@@ -11,10 +11,10 @@ export const KEEP_WEEKS = 12;
 /** 可以出題的關卡。劇情、王座、節慶、團隊副本，以及和劇情共用入口的關卡都不列。 */
 export const STAGES = [
   "geffen", "goblin_camp", "pyramid", "orc_village", "labyrinth", "geffen_dungeon", "clock_tower",
-  "gl_knt01", "gl_prison1", "abyss_03", "c2_glast", "c2_nif", "c3_amatsu", "c3_gefenia", "c3_thor", "c3_thanatos",
-  "c4_juperos", "c4_kiel", "c4_biolab", "c4_biolab3", "c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift",
-  "bd1_ma_fild", "bd1_ma_buwaya", "bd1_ma_turtle", "bd1_ma_hosp", "bd1_ma_lake", "bd1_lava_f1", "bd1_lava_b",
-  "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_f1", "bd1_relic_b", "bd1_phant_f1", "bd1_phant_b",
+  "gl_knt01", "gl_prison1", "abyss_03", "c2_nif", "c3_amatsu", "c3_gefenia", "c3_thor", "c3_thanatos",
+  "c4_juperos", "c4_kiel", "c4_biolab", "c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift",
+  "bd1_ma_fild", "bd1_ma_hosp", "bd1_ma_lake", 
+  "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_b", 
 ];
 
 /** 條件：group 相同的互斥。文字順序為西、英、中、葡、日。 */

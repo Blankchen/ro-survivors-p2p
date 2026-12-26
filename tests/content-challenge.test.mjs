@@ -47,7 +47,7 @@ test("出題關卡都存在，且不含節慶、劇情與王座", async () => {
   const data = execFileSync("git", ["ls-files", "extensions/content/stages", "extensions/content/data"], { cwd: root, encoding: "utf8" }).split("\n").filter(f => f.endsWith(".js"));
   const all = main + (await Promise.all(data.map(f => readFile(new URL(f, root), "utf8")))).join("\n");
   for (const id of STAGES) assert.ok(all.includes(`"${id}"`), id);
-  for (const id of ["louyang", "xmas", "prt_castle", "goblin_throne", "glast_heim", "biolab_b1", "c4f_dongzhi", "c5f_lunar", "endless"]) assert.ok(!STAGES.includes(id), id);
+  for (const id of ["louyang", "xmas", "prt_castle", "goblin_throne", "glast_heim", "biolab_b1", "c2_glast", "bd1_phant_b", "c5f_frost", "c5f_lunar", "endless"]) assert.ok(!STAGES.includes(id), id);
   assert.equal(new Set(STAGES).size, STAGES.length);
 });
 

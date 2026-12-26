@@ -10,6 +10,7 @@ import chapter4 from "./chapter4.js";
 import chapter5 from "./chapter5.js";
 import endless from "./endless.js";
 import { CHAPTERS as LADDER, chapterIndex, powerOf } from "./chapters.js";
+import { RETIRED } from "./editions.js";
 
 const CHAPTERS = [chapter1, chapter2, chapter3, chapter4, chapter5, endless];
 // 室內窄道地圖要用逐格掃掠的移動，否則會斜切牆角。
@@ -179,6 +180,17 @@ function commit(plan, engine) {
     let at = menu.findIndex(s => s.id === entry.after);
     while (menu[at + 1]?.after === entry.after) at++; // 同一個前置的節慶關卡排在後面
     menu.splice(at < 0 ? menu.length : at + 1, 0, entry);
+  }
+  // 併掉的關卡不再列出；資料留著，名稱改用併入的那一關，舊存檔與掉落來源才找得到。
+  for (const [id, { into, same }] of Object.entries(RETIRED)) {
+    if (same && scripts[id] && scripts[into]) { // 同一隻主王：把那一關獨有的掉落併過來
+      const [from, to] = [id, into].map(key => scripts[key].bosses.at(-1).id);
+      drops[to] = [...drops[to] ?? [], ...(drops[from] ?? []).filter(row => !drops[to]?.some(own => own.id === row.id))];
+      cards[to] ??= cards[from];
+    }
+    const old = stages.find(s => s.id === id), host = stages.find(s => s.id === into), at = menu.indexOf(old);
+    if (at >= 0) menu.splice(at, 1);
+    if (old && host) for (const key of ["name", "place"]) Object.defineProperty(old, key, { get: () => host[key], enumerable: true, configurable: true });
   }
   for (const patch of plan.patches) {
     const script = scripts[patch.id], entry = stages.find(s => s.id === patch.id);

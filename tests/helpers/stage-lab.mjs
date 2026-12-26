@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 export const LAB_HOOK = `
-window.lab = { We, stageMenu, pt, Xe, qi, Ae, Ec, re, H, EG, Ff, YG, PARTY_STAGES, d, uu, Tt, st, io, Zi, An, hl,
+window.lab = { We, stageMenu, stagePrerequisite, pt, Xe, qi, Ae, Ec, re, H, EG, Ff, YG, PARTY_STAGES, d, uu, Tt, st, io, Zi, An, hl,
   hide: () => Gt.hide(), world: () => W, plaza: () => ce,
   // A character that has cleared everything named in \`mvps\`.
   hero(id, mvps = [], extra = {}) {
@@ -62,14 +62,15 @@ export async function freshPage(page) {
 // Play one expedition from the front door to the result screen, quickly:
 // every pool monster, every boss (and guest boss), every skill, then the win.
 // Returns plain data; the caller decides what to assert. `shot(name)` may take screenshots.
-export async function runStage(page, stageId, { shot, bossUp = 0 } = {}) {
+export async function runStage(page, stageId, { shot, bossUp = 0, edition } = {}) {
   await freshPage(page);
-  const before = await page.evaluate(async ({ stageId, bossUp }) => {
+  const before = await page.evaluate(async ({ stageId, bossUp, edition }) => {
+    globalThis.forceEdition = edition;
     const { We, pt } = lab, index = We.findIndex(s => s.id === stageId), stage = We[index];
-    const need = stage.after ? We.find(s => s.id === stage.after) : We[index - 1];
+    const need = lab.stagePrerequisite(stage);
     const hero = lab.hero("lab-" + stageId, need ? [need.mvp.id] : [], { stagesCleared: stage.story ? [stage.story] : [] });
-    const next = We.findIndex(s => s.after === stageId);
-    const gates = { withoutPrevious: lab.Ff({ ...hero, mvpsDefeated: [] }, 9999).includes(index), lowGear: lab.Ff(hero, stage.gsMin - 1).includes(index),
+    const next = We.findIndex(s => lab.stageMenu.includes(s) && lab.stagePrerequisite(s)?.id === stageId);
+    const gates = { withoutPrevious: !!need && lab.Ff({ ...hero, mvpsDefeated: [] }, 9999).includes(index), lowGear: lab.Ff(hero, stage.gsMin - 1).includes(index),
       open: lab.Ff(hero, stage.gsMin).includes(index), nextBefore: next >= 0 && lab.Ff(hero, 9999).includes(next) };
     await lab.Zi(lab.st(hero.id), undefined, { ...lab.An, bank: 1, bossUp }, stageId);
     const w = lab.world();
@@ -80,8 +81,8 @@ export async function runStage(page, stageId, { shot, bossUp = 0 } = {}) {
     const p = w.player, inWall = e => w.walk && !w.walk.walkable(e.x, e.y);
     lab.walls = () => w.enemies.filter(e => !e.dead && inWall(e)).map(e => e.def.id);
     return { gates, map: w.map.name, mood: !!w.gloom, start: { walkable: !inWall(p), room: [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, y]) => w.walk.walkable(p.x + x * 96, p.y + y * 96)).length },
-      script: { pool: [...new Set(pt[stageId].waves.flatMap(v => v.pool))], bosses: pt[stageId].bosses, guests: pt[stageId].guests ?? [] } };
-  }, { stageId, bossUp });
+      edition: w.script.edition, script: { pool: [...new Set((edition ? w.script : pt[stageId]).waves.flatMap(v => v.pool))], bosses: (edition ? w.script : pt[stageId]).bosses, guests: w.script.guests ?? [] } };
+  }, { stageId, bossUp, edition });
   await page.waitForFunction(() => lab.world().enemies.filter(e => !e.dead).length >= 5, null, { timeout: 30000 });
   await shot?.("start");
   // Natural waves for a moment, then one of every kind.
@@ -129,8 +130,8 @@ export async function runStage(page, stageId, { shot, bossUp = 0 } = {}) {
   await shot?.("win");
   const after = await page.evaluate(id => {
     const hero = lab.st("lab-" + id), stage = lab.We.find(s => s.id === id);
-    const next = lab.We.map((s, i) => [s, i]).filter(([s]) => s.after === id);
-    return { defeated: hero.mvpsDefeated.includes(stage.mvp.id), cleared: (hero.stagesCleared ?? []).includes(id),
+    const next = lab.We.map((s, i) => [s, i]).filter(([s]) => lab.stageMenu.includes(s) && lab.stagePrerequisite(s)?.id === id);
+    return { mvps: hero.mvpsDefeated, stages: hero.stagesCleared, defeated: hero.mvpsDefeated.includes(stage.mvp.id), cleared: (hero.stagesCleared ?? []).includes(id),
       next: next.map(([s, i]) => ({ id: s.id, open: lab.Ff(hero, s.gsMin).includes(i) })) };
   }, stageId);
   return { ...before, mobs, bosses, after };
