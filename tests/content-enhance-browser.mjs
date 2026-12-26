@@ -9,12 +9,12 @@ const hook = `;window.enhanceTest = {
     const id = "enhance", hero = {...OI("swordsman"), id, name:"Smith", job:"swordsman", level:99, starterGiven:true, slot:0, look:{gender:"m",hair:1,hairColor:0,cloth:0}, record:II(), createdAt:Date.now()};
     hero.equipped = {weapon:"sword"}; sd([hero]);
     Yo({...Pt(), kafra, inventory:[{...Lh(1105,4), uid:"sword", quality:5, tier:4, ilvl:40, refine:7, star:3, affixes:Sh(5,4,1105,"swordsman"), holes:1, cards:[4115,null,null,null,null]},
-      {...Lh(2601,1), uid:"ring", quality:3, tier:4, ilvl:40, affixes:[], cards:[null]}], cards:{4115:1}, materials:{[Ut.oridecon]:100,[Ut.elunium]:100,[Ut.emveretarcon]:3, medal}});
+      {...Lh(2601,1), uid:"ring", quality:3, tier:4, ilvl:40, affixes:[], cards:[null]}], cards:{4115:1}, materials:{[Ut.oridecon]:100,[Ut.elunium]:100,[Ut.emveretarcon]:3,[Ut.enrichedElunium]:2, orb_chaos:9, medal}});
   },
   town: () => { Gt.hide(); return os("enhance"); }, plaza: () => ce, panel: () => document.querySelector("#lobby-char").click(),
   smith: () => WU("enhance", () => {}),
   item: uid => Pt().inventory.find(i => i.uid === uid),
-  bag: () => { const {kafra, materials} = Pt(); return {kafra, ori: materials[Ut.oridecon] ?? 0, elu: materials[Ut.elunium] ?? 0, medal: materials.medal ?? 0, old: materials[Ut.emveretarcon] ?? 0}; },
+  bag: () => { const {kafra, materials} = Pt(); return {kafra, ori: materials[Ut.oridecon] ?? 0, elu: materials[Ut.elunium] ?? 0, chaos: materials.orb_chaos ?? 0, medal: materials.medal ?? 0, old: materials[Ut.emveretarcon] ?? 0}; },
   go: stage => { Ws(); return Zi(st("enhance"), undefined, {...An}, stage); }, world: () => W, async tower() {
     const c = st("enhance"); c.promotion = "knight"; c.jobLevel = 50; c.stagesCleared = Object.keys(pt); c.mvpsDefeated = We.map(s => s.mvp.id); io(c); Ws();
     await Zi(st("enhance"), undefined, {...An}, "endless", null, 1, null, null, {rechoose:true});
@@ -27,7 +27,7 @@ const hook = `;window.enhanceTest = {
     const { cleared } = w.endless; rf(); Pc(false, true); return cleared;
   }, finish: (win, time) => { W.time = time; W.state = "over"; W.events.onGameOver(win); },
   stats: uid => { const i = Pt().inventory.find(i => i.uid === uid); return {...kn(i), gs: Xo(i, "swordsman"), power: gearPower(i), name: ea(i)}; },
-  open: uid => openEnhance("enhance", uid),
+  open: (uid, tab) => openEnhance("enhance", uid, null, tab),
   card: uid => { const c = st("enhance"), i = c.inventory.find(x => x.uid === uid), error = vb(c, uid, i.cards.length - 1, 4115); io(c); return error; },
   load: () => { const c = st("enhance"); return XI(c); },
 };`;
@@ -45,21 +45,23 @@ try {
   await T("smith");
   await page.locator('#smith-list [data-uid="sword"]').click();
   await page.locator("#smith-enhance").click();
-  const row = kind => page.locator(`#en-body [data-kind="${kind}"]`), go = kind => row(kind).locator("button");
+  const row = kind => page.locator(`#en-body [data-kind="${kind}"]`), go = kind => row(kind).locator("[data-go]"), tab = name => page.locator(`#en-body [data-tab="${name}"]`).click();
   const roll = (kind, value) => go(kind).evaluate((b, value) => { const native = Math.random; try { Math.random = () => value; b.click(); } finally { Math.random = native; } }, value);
+  assert.equal(await page.locator('#en-body [data-tab="lines"]').getAttribute("aria-selected"), "true", "鐵匠打開直接到詞條");
+  await tab("up");
   await lab.shot(page, "enhance-desktop");
 
   const before = await T("stats", "sword");
-  await roll("star", .999999);
-  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [4, { kafra: 100000, ori: 100, elu: 100, medal: 295, old: 3 }], "第 4 星必成");
+  await roll("up", .999999);
+  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [4, { kafra: 100000, ori: 100, elu: 100, chaos: 9, medal: 295, old: 3 }], "先補較低的那一項，+8 以內的部分必成");
   const after = await T("stats", "sword");
   assert.ok(after.atk > before.atk && after.gs > before.gs && Math.abs(after.power / before.power - 1.05) < 1e-9);
-  assert.match(after.name, /^\+7 ★4 /);
+  assert.match(after.name, /^\+11 /);
   assert.equal((await T("item", "sword")).safe, true);
-  await roll("star", .999999);
-  assert.match(await page.locator("#en-note").innerText(), /升星失敗，裝備沒有損壞。下次成功率 100%/);
+  await roll("up", .999999);
+  assert.match(await page.locator("#en-note").innerText(), /強化失敗，裝備沒有損壞。下次成功率 100%/);
   assert.deepEqual([(await T("item", "sword")).star, (await T("item", "sword")).starFails, (await T("bag")).medal], [4, 1, 285], "失敗不掉星");
-  await roll("star", .999999);
+  await roll("up", .999999);
   assert.equal((await T("item", "sword")).star, 5);
 
   const saved = (await T("bag")).medal;
@@ -68,26 +70,32 @@ try {
   assert.doesNotMatch(await page.locator("#enhance").innerText(), /打洞/);
   assert.deepEqual([sword.holes, sword.cards], [1, [4115, null, null, null, null]], "以前打好的孔要留著");
 
-  // 洗鍊：先確認才扣材料，只換選定的那一條，而且一定是別的種類。
-  const old = await T("item", "sword"), money = await T("bag");
-  await row("reforge").locator('[data-line="1"]').click();
-  await page.locator("#npc-text").filter({ hasText: "原本這條會消失" }).waitFor();
-  await page.waitForTimeout(400);
-  await lab.shot(page, "enhance-reforge");
+  // 只換一條：其他條鎖住再用混沌石，每多鎖一條多用 1 顆；沒有的通貨石收起來。
+  await tab("lines");
+  const old = await T("item", "sword"), money = await T("bag"), last = old.affixes.length - 1;
+  assert.equal(await row("reforge").count(), 0, "洗鍊已併進混沌石");
+  assert.match(await page.locator("#en-body .en-more summary").innerText(), /還沒有的通貨石（6）/);
+  assert.equal(await page.locator("#en-body .en-more").getAttribute("open"), null);
+  for (let i = 0; i < last; i++) await page.locator(`#en-body [data-lock="${i}"]`).click();
+  assert.ok(await page.locator(`#en-body [data-lock="${last}"]`).isDisabled(), "至少留一條");
+  await page.waitForTimeout(300);
+  await lab.shot(page, "enhance-lines");
+  await page.locator('#en-body [data-orb="orb_chaos"]').click();
+  await page.locator("#npc-text").filter({ hasText: `這次用 ${last + 1} 顆` }).waitFor();
   assert.deepEqual(await T("item", "sword"), old);
   await page.locator("#npc-options button.primary").click();
   sword = await T("item", "sword");
-  assert.notDeepEqual([sword.affixes[1].stat, sword.affixes[1].skill], [old.affixes[1].stat, old.affixes[1].skill]);
+  assert.notDeepEqual([sword.affixes[last].stat, sword.affixes[last].skill], [old.affixes[last].stat, old.affixes[last].skill]);
+  assert.deepEqual(sword.affixes.slice(0, last), old.affixes.slice(0, last));
   assert.deepEqual({ ...sword, affixes: 0 }, { ...old, affixes: 0 });
-  sword.affixes.forEach((affix, i) => { if (i !== 1) assert.deepEqual(affix, old.affixes[i]); });
-  assert.deepEqual(await T("bag"), { ...money, kafra: money.kafra - 2300, ori: money.ori - 2 });
-  assert.match(await page.locator("#en-note").innerText(), /洗鍊完成：.+/);
-  await roll("refine", .999999);
-  assert.equal((await T("item", "sword")).refineFails, 1);
+  assert.deepEqual(await T("bag"), { ...money, chaos: money.chaos - last - 1 });
+  await tab("up");
+  await roll("up", .999999);
+  assert.equal((await T("item", "sword")).starFails, 1);
   assert.equal((await T("bag")).medal, saved - 10);
   await lab.shot(page, "enhance-after");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /★5/, "鐵匠畫面要跟著更新");
+  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /\+12/, "鐵匠畫面要跟著更新");
   assert.equal(await T("card", "sword"), null);
 
   // 重新載入不會把以前打好的孔收回，孔裡也還能鑲卡。
@@ -113,37 +121,37 @@ try {
   const { kafra } = await T("bag");
   await T("town");
   await page.waitForFunction(() => window.enhanceTest.plaza() && document.querySelector("#loading").classList.contains("hidden"));
-  // 用不到的舊礦石照買價退回。
-  await page.locator("#npc-text").filter({ hasText: "照買價退回" }).waitFor();
+  // 礦石全部照購買價換成卡普拉點數。
+  await page.locator("#npc-text").filter({ hasText: "照購買價換成" }).waitFor();
   await page.waitForTimeout(400);
   await lab.shot(page, "medals-refund");
   const refunded = await T("bag");
-  assert.deepEqual([refunded.old, refunded.kafra], [0, kafra + 3 * 40]);
+  assert.deepEqual([refunded.old, refunded.ori, refunded.elu, refunded.kafra], [0, 0, 0, kafra + 100 * 350 + 100 * 250 + 3 * 40 + 2 * 250]);
   await page.locator("#npc-options button.primary").click();
   await T("panel");
   await page.locator('#charpanel [data-tab="equip"]').click();
   await page.locator('#charpanel [data-slot="weapon"]').click();
   await page.locator("#cp-cur-enhance").click();
-  await roll("star", 0);
+  await roll("up", 0);
   assert.equal((await T("item", "sword")).star, 6);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
   await page.waitForTimeout(400); // 等淡入動畫結束
   await lab.shot(page, "enhance-phone");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /★6/);
+  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /\+13/);
   await lab.shot(page, "enhance-gear");
   await page.locator('#charpanel [data-tab="inv"]').click();
   await page.locator('#cp-inventory [data-uid="ring"]').click();
   await page.locator("#cp-inv-enhance").click();
-  assert.match(await row("refine").innerText(), /不能衝裝/);
-  await roll("star", .999999);
-  assert.deepEqual([(await T("item", "ring")).star, (await T("bag")).elu], [1, 100]);
+  assert.match(await row("up").innerText(), /最高 \+10/);
+  await roll("up", .999999);
+  assert.equal((await T("item", "ring")).star, 1);
   await page.locator("#en-close").click();
 
   // 勳章不夠時按鈕停用，並寫還差多少；打完一場就會增加。
   await T("seed", 4); await T("open", "sword");
-  assert.ok(await go("star").isDisabled());
-  assert.match(await row("star").innerText(), /還差 \d+ 枚/);
+  assert.ok(await go("up").isDisabled());
+  assert.match(await row("up").innerText(), /還差 \d+ 枚/);
   await page.waitForTimeout(400);
   await lab.shot(page, "medals-short");
   await page.locator("#en-close").click();

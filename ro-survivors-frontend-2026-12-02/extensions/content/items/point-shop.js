@@ -63,8 +63,8 @@ export function createPointShop(ui) {
   const { S, escape, format, readStash, writeStash, icon, name, confirm, ready, bought, points } = ui;
   const T = (en, zh) => S(en, en, zh, en, en);
   const ABOUT = {
-    medal: ["Refining and stars.", "衝裝、升星用"], orb_alchemy: ["Turns gear epic with new bonuses.", "把裝備變成史詩，詞條重抽"],
-    orb_chaos: ["Rerolls all bonuses.", "詞條全部重抽"], orb_divine: ["Rerolls the values.", "只重抽詞條的數值"],
+    medal: ["Upgrades gear.", "強化裝備用"], orb_alchemy: ["Turns gear epic with new bonuses.", "把裝備變成史詩，詞條重抽"],
+    orb_chaos: ["Rerolls bonuses; lock the ones you want to keep.", "重抽詞條，可以鎖住想留的"], orb_divine: ["Rerolls the values.", "只重抽詞條的數值"],
     orb_essence: ["Rerolls with one bonus you choose.", "重抽，並指定其中一條"], orb_annul: ["Removes one random bonus.", "隨機拿掉一條詞條"],
     orb_exalt: ["Adds one bonus to epic gear or better.", "史詩以上多加一條詞條"], orb_fate: ["Turns epic gear into a unique.", "把史詩以上的裝備變成傳奇"],
   };

@@ -7,8 +7,8 @@ const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
 /** 小點看的來源：[中文, 英文]。數量由主程式的 starSources 算好傳進來；skill 是場內等級，戰鬥中才知道。 */
 export const SOURCES = {
-  refine: ["武器每 +1 精煉", "per weapon refine"], armorRefine: ["防具每 +1 精煉（加總）", "per armor refine, all pieces"],
-  stars: ["裝備每顆星（加總）", "per gear star, all pieces"], cards: ["裝備上每張卡片", "per card in your gear"],
+  refine: ["武器強化每 +1", "per weapon upgrade level"], armorRefine: ["防具與飾品強化每 +1（加總）", "per upgrade level of your other gear"],
+  stars: ["全身強化每 +1（加總）", "per upgrade level of all gear"], cards: ["裝備上每張卡片", "per card in your gear"],
   sets: ["每個生效的套裝階段", "per active set tier"], rare: ["每件傳奇或極品裝備", "per unique or prime item"],
   bans: ["每個放逐的技能", "per banished skill"], level: ["每 10 級角色等級", "per 10 base levels"],
   skill: ["主修技能場內每 1 級", "per main skill level in the run"],

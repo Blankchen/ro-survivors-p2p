@@ -52,9 +52,8 @@ export function spend(stash, id, count = 1) {
   return true;
 }
 
-/** 混沌石鎖住一條詞條時要用幾顆。 */
-export const LOCK_COST = 3;
-export const cost = (id, keep) => id === "orb_chaos" && Number.isInteger(keep) ? LOCK_COST : 1;
+/** 一次用幾顆：混沌石每保留一條多用 1 顆。keep 是保留的詞條位置。 */
+export const cost = (id, keep) => id === "orb_chaos" ? 1 + (keep?.length ?? 0) : 1;
 
 /** 神聖石重擲的範圍，相對於標準值（剛掉下來的一般詞條就是標準值）。 */
 export const DIVINE = Object.freeze({ min: .85, max: 1.25 });
@@ -141,15 +140,17 @@ export function essenceChoices(roll, draws = 400) {
  * 使用一顆並直接改 item，回傳是否成功；失敗時不改 item。材料由呼叫端檢查與扣除。
  * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；legend 是命運石要變成的傳奇。
  * 極品詞條一律留著，只有命運石會整件換掉。
- * keep 是混沌石要留住的詞條位置（顆數見 cost）；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
+ * keep 是混沌石要留住的詞條位置陣列（顆數見 cost），至少要留一條可以重抽；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
  */
 export function apply(id, item, { roll, sockets, legend, keep, want, tier = 1, random = Math.random }) {
   const quality = item.quality ?? 0, lines = item.affixes ?? [], draw = () => roll(quality), prime = primeIndex(lines, tier);
   let next = null;
   if (id === "orb_alchemy") next = { quality: EPIC, affixes: roll(EPIC) };
-  else if (id === "orb_chaos" && (keep != null || prime >= 0)) {
-    if (keep != null && (!Number.isInteger(keep) || !lines[keep] || lines.length < 2)) return false;
-    const keeps = [...new Set([keep ?? prime, prime])].filter(i => i >= 0), others = affixes => list(affixes.filter((_, i) => !keeps.includes(i)));
+  else if (id === "orb_chaos" && (keep?.length || prime >= 0)) {
+    const keeps = [...new Set([...keep ?? [], prime])].filter(i => i !== -1 || keep?.includes(i));
+    // 剝離到只剩極品詞條時沒有保留別條，照樣可以補回其他詞條。
+    if (keep?.length && (keeps.some(i => !Number.isInteger(i) || !lines[i]) || keeps.length >= lines.length)) return false;
+    const others = affixes => list(affixes.filter((_, i) => !keeps.includes(i)));
     for (let n = 0; n < 50 && (!next || others(next.affixes) === others(lines)); n++) {
       const affixes = rerollAround(item, keeps, draw, random);
       // 詞條組合和傳奇一樣會被認成傳奇，不能要。

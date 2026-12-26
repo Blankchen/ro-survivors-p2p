@@ -297,11 +297,11 @@ export function createStandaloneWikiSection(adapters) {
     render: () => {
       const list = entries();
       const note = tr(
-        "Se compra con Puntos Kafra en la Colección, en la pestaña Comprar del vendedor de minerales de la plaza: equipo común de tier 1. Cada pieza muestra los jobs que pueden llevarla.",
-        "Bought with Kafra Points in the Collection shop, on the Ore Merchant's Buy tab in the plaza: common tier 1 gear. Each piece lists the jobs that can wear it.",
-        "在廣場的礦石商人「購買」頁最下方打開「收藏商店」，用卡普拉點數購買：第 1 階普通品質裝備。每件裝備下方列出可使用的職業。",
-        "Compra-se com Pontos Kafra na Coleção, na aba Comprar do mercador de minérios da praça: equipamento comum do tier 1. Cada peça mostra as classes que podem usá-la.",
-        "広場の鉱石商人の「購入」にあるコレクションでカプラポイントで購入します。Tier 1のコモン装備です。各装備を使える職業を表示します。",
+        "Se compra con Puntos Kafra en la Colección, en la pestaña Comprar del vendedor de equipo de la plaza: equipo común de tier 1. Cada pieza muestra los jobs que pueden llevarla.",
+        "Bought with Kafra Points in the Collection shop, on the Gear Merchant's Buy tab in the plaza: common tier 1 gear. Each piece lists the jobs that can wear it.",
+        "在廣場的裝備商人「購買」頁最下方打開「收藏商店」，用卡普拉點數購買：第 1 階普通品質裝備。每件裝備下方列出可使用的職業。",
+        "Compra-se com Pontos Kafra na Coleção, na aba Comprar do mercador de equipamentos da praça: equipamento comum do tier 1. Cada peça mostra as classes que podem usá-la.",
+        "広場の装備商人の「購入」にあるコレクションでカプラポイントで購入します。Tier 1のコモン装備です。各装備を使える職業を表示します。",
       );
       return `${adapters.banner(
         tr("Colección", "Collection", "收藏商店專屬", "Coleção", "コレクション"),

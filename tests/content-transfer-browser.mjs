@@ -16,7 +16,7 @@ const hook = `;window.moveTest = {
     Yo({...Pt(), kafra:100000, inventory:[old, fresh, piece("others", 1105, 4, 4, {refine:10}), piece("plain", 1105, 2, 4), piece("armor", 2301, 3, 4, {refine:9}),
       piece("ringold", 2601, 3, 4, {star:5}), piece("ringnew", 2601, 4, 6)], cards:{}, jewels:{}, materials:{orb_chaos:50, orb_annul:5, orb_essence:5, medal:300}});
   },
-  open: uid => openEnhance("move", uid),
+  open: (uid, tab = "move") => openEnhance("move", uid, null, tab),
   state: () => { const {inventory, cards, jewels} = Pt(); return {uids:inventory.map(i => i.uid), cards, jewels, equipped:st("move").equipped}; },
   item: uid => Pt().inventory.find(i => i.uid === uid),
   name: uid => ea(Pt().inventory.find(i => i.uid === uid)),
@@ -56,7 +56,7 @@ try {
   await options.first().check({ force: true });
   await page.waitForTimeout(400);
   const text = await page.locator("#npc-text").innerText();
-  assert.match(text, /穿著中/); assert.match(text, /\+0 ★0 ▶ \+7 ★3/); assert.match(text, /ATK \d+ ▶ \d+/); assert.match(text, /會消失，不能復原/);
+  assert.match(text, /穿著中/); assert.match(text, /\+0 ▶ \+10/); assert.match(text, /ATK \d+ ▶ \d+/); assert.match(text, /會消失，不能復原/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
   await lab.shot(page, "transfer-preview");
   const before = await T("item", "new");
@@ -69,9 +69,10 @@ try {
   assert.match(await page.locator("#en-note").innerText(), /搬過來/);
   assert.ok(await move.isDisabled());
 
-  // 極品詞條沒有鎖定與洗鍊按鈕，洗幾次都在。
+  // 極品詞條沒有鎖定按鈕，洗幾次都在。
+  await page.locator('[data-tab="lines"]').click();
   const at = await T("at", "new"), best = item.affixes[at];
-  assert.equal(await page.locator(`[data-lock="${at}"], [data-line="${at}"]`).count(), 0);
+  assert.equal(await page.locator(`[data-lock="${at}"]`).count(), 0);
   await page.locator('[data-orb="orb_chaos"]').scrollIntoViewIfNeeded();
   assert.match(await page.locator("[data-kind=orbs] .prime-tag").innerText(), /只有命運石會整件換掉/);
   await lab.shot(page, "prime-orbs");
@@ -83,7 +84,7 @@ try {
   }
   await page.locator("#en-close").click();
 
-  // 飾品只搬星星，同一格換上新的。
+  // 飾品不扣等級，同一格換上新的。
   await T("open", "ringnew"); await move.click(); await options.first().check({ force: true }); await go.click();
   const ring = await T("item", "ringnew");
   assert.deepEqual([ring.refine, ring.star, (await T("state")).equipped.acc2], [undefined, 5, "ringnew"]);

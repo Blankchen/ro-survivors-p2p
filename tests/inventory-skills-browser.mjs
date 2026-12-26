@@ -53,8 +53,8 @@ window.skillServices = {
       sword("worn","bash",{tier:2}), sword("safe","bash",{safe:true}),
       sword("combo","bash",{jewels:["r.firebolt.0","r.bash.0"]}),
       sword("basic",null,{affixes:[{stat:"basic",value:.2}]}),
-      sword("plain",null,{tier:2}), sword("cold","coldbolt",{refine:10}),
-      sword("risk","envenom",{itemId:2303,refine:4}),
+      sword("plain",null,{tier:2}), sword("cold","coldbolt",{refine:10,star:10}),
+      sword("risk","envenom",{itemId:2303,refine:4,star:4}),
       ...Array.from({length:50},(_,i)=>sword("batch-"+i,"bash")),
     ];
     sd([{...OI("swordsman"), id, name:"測試劍士", job:"swordsman", starterGiven:true, slot:0,
@@ -73,15 +73,15 @@ window.skillServices = {
     const inventory = [
       piece("coat",2303,{affixes:[{stat:"skill",skill:"bash",value:.15}]}),
       piece("shield",2104), piece("other-job",foreign), piece("worn",1105),
-      piece("break",1105,{refine:4,jewels:["r.bash.0"],cards:[4115]}),
-      piece("max",1105,{refine:10}),
+      piece("break",1105,{refine:4,star:4,jewels:["r.bash.0"],cards:[4115]}),
+      piece("max",1105,{refine:10,star:10}),
     ];
-    Yo({...Pt(),inventory,cards:{},materials:{medal:19}});
+    Yo({...Pt(),inventory,cards:{},materials:{medal:42}});
   },
   pay(medal) { Yo({...Pt(),materials:{medal}}); },
   batchSave() {
     const {inventory,cards,materials} = Pt();
-    return {broken:inventory.find(it=>it.uid==="break"),levels:Object.fromEntries(inventory.map(it=>[it.uid,it.refine])),
+    return {broken:inventory.find(it=>it.uid==="break"),levels:Object.fromEntries(inventory.map(it=>[it.uid,(it.refine||0)+(it.star||0)])),
       medals:materials.medal??0, cards};
   },
 };`;
@@ -305,7 +305,7 @@ try {
     assert.equal(await bonus("combo").innerText(),"狂擊 +19.6% · 火箭術 +4%");
     const preview = await smith.locator(".ref-gain").innerText();
     assert.match(preview,/狂擊 \+19\.6%/);
-    assert.match(preview,/狂擊 \+20\.2%/);
+    assert.match(preview,/狂擊 \+20\.4%/);
     assert.doesNotMatch(preview,/狂擊 \+15\.6%/);
     await shot("smith-phone");
     await choose(smith,"普通攻擊");
@@ -348,10 +348,10 @@ try {
     await choose(smith,"狂擊");
     assert.ok(await smith.locator('[data-part="shield"]').isDisabled());
     await select("coat");
-    assert.equal(await target.inputValue(),"4");
+    assert.equal(await target.inputValue(),"8");
     await shot("smith-armor-phone");
     await auto.click();
-    assert.match(await page.locator("#npc-text").innerText(),/\+0 → \+4/);
+    assert.match(await page.locator("#npc-text").innerText(),/\+0 → \+8/);
     await page.locator("#npc-options button:first-of-type").click();
     assert.deepEqual(await snapshot(),initial);
     await smith.locator(".inv-skill-clear").click();
@@ -377,18 +377,18 @@ try {
     await select("worn");
     await target.selectOption("10");
     await auto.click();
-    assert.match(await page.locator("#npc-text").innerText(),/× 102／298/);
+    assert.match(await page.locator("#npc-text").innerText(),/× 44\.5／58/);
     assert.equal(await page.locator("#npc-text .ref-warn").count(),0);
     await page.screenshot({path:fileURLToPath(new URL("smith-confirm-risk.png",results)),animations:"disabled"});
     await page.locator("#npc-options button:first-of-type").click();
     await select("coat");
-    assert.equal(await target.inputValue(),"4","a risky goal must not follow a new piece");
+    assert.equal(await target.inputValue(),"8","a risky goal must not follow a new piece");
     await auto.click();
     await confirm.click();
     assert.ok(await go.isDisabled());
     assert.ok(await target.isDisabled());
-    await smith.locator('[data-uid="coat"] b').first().filter({hasText:/^\+4 /}).waitFor();
-    assert.equal(await target.inputValue(),"5","after the safe levels the default is one level at a time");
+    await smith.locator('[data-uid="coat"] b').first().filter({hasText:/^\+8 /}).waitFor();
+    assert.equal(await target.inputValue(),"9","after the safe levels the default is one level at a time");
     assert.ok(await auto.isEnabled());
     assert.equal((await snapshot()).medals,7);
     await page.evaluate(()=>window.skillServices.pay(2));
@@ -402,8 +402,8 @@ try {
     assert.ok(await auto.isDisabled() && await target.isDisabled());
     await page.evaluate(()=>window.skillServices.pay(10));
     await select("break");
-    assert.equal(await target.inputValue(),"5");
-    await target.selectOption("7");
+    assert.equal(await target.inputValue(),"9");
+    await target.selectOption("11");
     await auto.click();
     assert.match(await page.locator("#npc-text").innerText(),/寶石/);
     await confirm.evaluate(button=>{
@@ -413,7 +413,7 @@ try {
     });
     assert.match(await smith.locator(".ref-result").innerText(),/已停止/);
     const broken = await snapshot();
-    assert.deepEqual([broken.levels.break,broken.broken.refineFails],[4,1]);
+    assert.deepEqual([broken.levels.break,broken.broken.refineFails],[8,1]);
     assert.deepEqual([broken.broken.jewels,broken.broken.cards.filter(Boolean)],[["r.bash.0"],[4115]]);
     assert.deepEqual(broken.cards,{});
     assert.equal(broken.medals,5);

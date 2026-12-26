@@ -10,7 +10,7 @@ const hook = `;window.orbTest = {
     hero.equipped = {weapon:"sword"}; sd([hero]);
     Yo({...Pt(), kafra:0, inventory:[{...Lh(1105,1), uid:"sword", quality:1, tier:6, ilvl:80, refine:7, star:3, affixes:Sh(1,6,1105,"swordsman"), cards:[4115], ...more}], cards:{}, materials});
   },
-  item: uid => Pt().inventory.find(i => i.uid === uid), bag: () => Pt(), open: uid => openEnhance("orbs", uid), name: uid => ea(Pt().inventory.find(i => i.uid === uid)),
+  item: uid => Pt().inventory.find(i => i.uid === uid), bag: () => Pt(), open: uid => openEnhance("orbs", uid, null, "lines"), name: uid => ea(Pt().inventory.find(i => i.uid === uid)),
   rates: uid => { const i = Pt().inventory.find(i => i.uid === uid); return i.affixes.map(a => orbs.lineRate(a, En(i))); },
   touch: uid => { const stash = Pt(); stash.inventory.find(i => i.uid === uid).refine++; Yo(stash); },
   stats: uid => { const c = st("orbs"), i = Pt().inventory.find(i => i.uid === uid); return { gs: Xo(i, "swordsman"), dmg: yg(c).stats?.damageMult, tip: gl(i) }; },
@@ -38,23 +38,25 @@ try {
   const types = piece => piece.affixes.map(a => `${a.stat}:${a.skill ?? ""}`), fits = async name => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ["#en-body", "#npc-text"].every(q => { const e = document.querySelector(q); return e.scrollWidth <= e.clientWidth; })), `${name} 不可左右捲動`);
   const pressed = () => page.locator("#en-body [data-lock]").evaluateAll(all => all.map(b => b.getAttribute("aria-pressed") === "true"));
 
-  // 鎖住一條用混沌石：花 3 顆，那一條原封不動，其他重抽。
+  // 鎖住兩條用混沌石：花 3 顆，那兩條原封不動，其他重抽。最多鎖到剩一條。
   await T("seed", { orb_alchemy: 1, orb_chaos: 5, orb_divine: 1, orb_essence: 2, orb_annul: 1 });
   await T("open", "sword");
   await orb("orb_alchemy").click(); await yes();
   const start = await item();
-  await lock(2).click(); await lock(1).click();
-  assert.deepEqual(await pressed(), [false, true, false, false], "一次只能鎖一條");
+  await lock(0).click(); await lock(2).click(); await lock(1).click();
+  assert.ok(await lock(3).isDisabled(), "至少留一條重抽");
+  await lock(0).click();
+  assert.deepEqual(await pressed(), [false, true, true, false]);
   await orb("orb_chaos").click();
   assert.match(await page.locator("#npc-text").innerText(), /保留[\s\S]*用 3 顆/);
   await yes();
   const kept = await item();
-  assert.deepEqual(kept.affixes[1], start.affixes[1]);
+  assert.deepEqual(kept.affixes.slice(1, 3), start.affixes.slice(1, 3));
   assert.equal(kept.affixes.length, 4);
   assert.notDeepEqual(kept.affixes, start.affixes);
   assert.equal(await owned("orb_chaos"), 2);
   assert.match(await note(), /已使用 3 顆混沌石，保留/);
-  assert.deepEqual(await pressed(), [false, true, false, false], "用完仍然鎖著");
+  assert.deepEqual(await pressed(), [false, true, true, false], "用完仍然鎖著");
   assert.ok(await orb("orb_chaos").isDisabled(), "剩 2 顆不夠鎖定用");
   assert.match(await orb("orb_chaos").innerText(), /3/);
   assert.ok((await page.locator("#en-body [data-lock], #en-body [data-orb]").evaluateAll(all => all.map(b => b.getBoundingClientRect().height))).every(h => h >= 36));
@@ -62,7 +64,7 @@ try {
   await page.waitForTimeout(400);
   await fits("強化視窗");
   await lab.shot(page, "orbs-lock-phone");
-  await lock(1).click();
+  await lock(1).click(); await lock(2).click();
   assert.deepEqual(await pressed(), [false, false, false, false]);
   await orb("orb_chaos").click();
   assert.equal(await owned("orb_chaos"), 1, "沒鎖只用 1 顆");

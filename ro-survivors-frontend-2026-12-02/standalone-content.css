@@ -978,15 +978,23 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .drop-sources { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--ro-line); }
 .drop-sources > div:not(.muted) { display: flex; justify-content: space-between; gap: 10px; }
 
-/* 裝備強化視窗：衝裝、升星、打洞、洗鍊 */
+/* 裝備強化視窗：強化、詞條、搬家 */
 #enhance { z-index: 14; } /* 蓋住角色面板，但在確認視窗（15）之下 */
 .card-slots { flex-wrap: wrap; }
 .enhance-window { display: flex; flex-direction: column; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 24px); }
 #en-body { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
 .en-row { display: grid; gap: 6px; padding: 8px 10px; background: #fff; border: 1px solid #b9c9e6; border-radius: 6px; }
 .en-head, .en-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.en-stars { color: #d98a00; font-size: 14px; }
-.en-stars i { color: #c9d1de; font-style: normal; }
+.en-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.en-tabs .ro-btn { min-height: 44px; margin: 0; }
+.en-tabs [aria-selected="true"] { color: #fff; text-shadow: none; background: linear-gradient(#6f8fd8, #3a5bb4); border-color: #24418e; }
+.en-level { font-size: 22px; }
+.en-level i { color: #2f7d45; font-style: normal; }
+.en-bar { height: 8px; overflow: hidden; background: #dfe6f2; border-radius: 4px; }
+.en-bar i { display: block; height: 100%; background: linear-gradient(90deg, #e0a52e, #f2cf6a); }
+.en-more { display: grid; gap: 6px; }
+.en-more summary { min-height: 36px; line-height: 36px; cursor: pointer; }
+.en-more .en-go { margin-top: 6px; }
 .en-gain, .en-cost { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .en-gain b { color: #2f7d45; }
 .en-cost span { display: inline-flex; align-items: center; gap: 4px; }
