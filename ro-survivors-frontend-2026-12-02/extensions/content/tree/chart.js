@@ -115,15 +115,22 @@ export function dropped({ graph, owned }, target) {
   return [...owned].filter(id => !kept.has(id));
 }
 
-/** 推薦路線：依序走向每個目標，點數不夠就能走多遠走多遠。 */
+/** 推薦路線：先把主招走完，再點亮其他幾招（剛三轉就有好幾招可用），最後把它們走到終點。點數不夠就能走多遠走多遠。 */
 export function routeNodes(id, key, level) {
   const plan = hasTree(id) && TREES[id].routes.find(r => r.key === key);
   if (!plan) return null;
   let nodes = [];
-  for (const target of plan.targets) {
+  const [first, ...rest] = plan.targets, go = target => {
     const state = makeState(id, level, nodes), path = route(state, target);
     if (path) nodes = [...nodes, ...path.slice(0, state.left)];
+  };
+  go(first);
+  // 其餘的招先點亮離得近的，點數少的時候才有好幾招能用。
+  for (let left = rest.map(id => id.replace(/\.[ab]$/, "")); left.length;) {
+    const state = makeState(id, level, nodes), far = target => route(state, target)?.length ?? 0;
+    left.sort((a, b) => far(a) - far(b)); go(left.shift());
   }
+  rest.forEach(go);
   return nodes;
 }
 /** 點亮的技能，投入最多的排前面；第一個就是主力招式。 */

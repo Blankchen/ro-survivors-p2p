@@ -192,7 +192,7 @@ test("item and talent revives stay automatic and untouched by the perk", () => {
   assert.match(main, /if\(this\.hp<=0&&this\.revivesUsed<this\.stats\.revives\)\{this\.revivesUsed\+\+/);
   assert.match(main, /this\.revivesUsed=this\.stats\.revives,this\.hp=0,this\.player\.die\(\)/);
   assert.doesNotMatch(main, /perksMax\.revive/);
-  assert.match(main, /W\.perksLeft=c\?\{reroll:0,reroll_card:0,banish:0,banish_up:0,focus:0,revive:0\}:_I\(\)/);
+  assert.match(main, /W\.perksLeft=c\?\{reroll:0,reroll_card:0,banish:0,banish_up:0,focus:0,revive:0\}:chartPerks\(_I\(\),/);
 });
 
 test("Revive's texts are translated in every language", () => {

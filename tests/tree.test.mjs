@@ -45,7 +45,7 @@ test("星星不重疊、不超出畫面", () => {
 });
 
 test("點數大約夠走完三招；同時只能有一個終點，換終點免費", () => {
-  assert.deepEqual([pointsAt(1), pointsAt(70)], [10, 24]);
+  assert.deepEqual([pointsAt(1), pointsAt(70)], [13, 24]);
   const c = hero({}, { tree: { v: 1, on: true, nodes: [] } });
   assert.ok(S.takeStar(c, "third_rolling_cutter.a")); assert.equal(S.treeState(c).spent, 10);
   assert.ok(S.takeStar(c, "third_cross_ripper_slasher.a")); assert.ok(S.takeStar(c, "third_rolling_cutter.b"));
@@ -59,13 +59,13 @@ test("最多點亮六招；改壞的存檔只留下合法的部分", () => {
   assert.equal(G.litSkills(many).length, SKILL_LIMIT); assert.equal(G.blocked(many, "shadowstep"), "skills");
   for (const bad of [null, 5, "x", {}, [null, {}, "__proto__", "nope"], ["third_comet.a"]]) assert.equal(G.makeState("warlock", 70, bad).spent, 0);
   const both = G.makeState("warlock", 70, ["p.fire.1", "firebolt", "firebolt.1", "firebolt.2", "firebolt.3", "firebolt.a", "firebolt.b"]); assert.ok(both.owned.has("firebolt.a") !== both.owned.has("firebolt.b"));
-  const c = hero({}, { level: 1, tree: { v: 1, on: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }); assert.ok(S.treeState(c).spent <= 10);
+  const c = hero({}, { level: 1, tree: { v: 1, on: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }); assert.ok(S.treeState(c).spent <= 13);
 });
 
-test("推薦路線：剛三轉就有一招走完，滿級走完三招並用完點數", () => {
+test("推薦路線：剛三轉主招就走完、很快就有三招可用，滿級走完三招並用完點數", () => {
   for (const [id, tree] of Object.entries(TREES)) for (const r of tree.routes) {
     const done = level => { const s = G.makeState(id, level, G.routeNodes(id, r.key, level)); return [G.litSkills(s).filter(k => G.endOf(s, k)).length, s.left]; };
-    assert.ok(done(1)[0] === 1, r.key); const [ends, left] = done(70); assert.ok(ends >= 3 && left === 0, `${r.key} ${ends} ${left}`);
+    assert.ok(done(1)[0] === 1, r.key); const early = G.makeState(id, 1, G.routeNodes(id, r.key, 1)), soon = G.makeState(id, 7, G.routeNodes(id, r.key, 7)); assert.ok(G.litSkills(early).length >= 2 && G.litSkills(soon).length >= 3, `${r.key} 剛三轉只有 ${G.litSkills(early)}`); assert.equal(G.litSkills(early)[0], r.targets[0].slice(0, -2)); const [ends, left] = done(70); assert.ok(ends >= 3 && left === 0, `${r.key} ${ends} ${left}`);
     assert.equal(G.routeOf(G.makeState(id, 70, G.routeNodes(id, r.key, 70))).key, r.key);
   }
   assert.equal(G.routeNodes("guillotine_cross", "nope", 70), null); assert.equal(G.routeNodes("sura", "blade", 70), null);
@@ -95,7 +95,7 @@ test("新轉職的角色直接用星盤；沒有星盤的職業照舊；升級�
   const { ready } = S.thirdDefs.get("warlock"); assert.ok(ready);
   const c = { job: "wizard", level: 99, jobLevel: 100, stagesCleared: ["geffen_dungeon"], advancedJob: "high_wizard" }; assert.ok(S.changeToThird(c, { ...S.thirdDefs.get("warlock") }, { cap: () => 1, stageName: id => id }) || true);
   if (c.thirdJob) assert.ok(S.treeOn(c) && G.litSkills(S.treeState(c)).length);
-  assert.equal(S.gainedStars(hero({}, { level: 11 }), 2), 1); assert.equal(S.gainedStars(hero({}, { level: 13 }), 2), 0);
+  assert.equal(S.gainedStars(hero({}, { level: 13 }), 2), 1); assert.equal(S.gainedStars(hero({}, { level: 11 }), 2), 0);
 });
 
 test("加成：小星只強化自己那招，點滿剛好是量出來的倍率，打法與規則都帶進戰鬥", () => {
@@ -153,4 +153,32 @@ test("戰鬥規則：倍率、站定、殘血、標記、吸血、彈射、爆�
 test("沒點亮的追加招式，威力跟著出招的那一招", () => {
   const rule = Object.assign(["after", "a", "c", 1], { owner: "a" }), t = arena([rule], { styleMore: new Map([["a", 4]]) }); t.cast("a"); assert.deepEqual(t.fired, [["c", 1, 4]]);
   const u = arena([rule], { styleMore: new Map([["a", 4], ["c", 2]]) }); u.cast("a"); assert.deepEqual(u.fired, [["c", 1, 2]]);
+});
+
+// ───── 聖物搭配 ─────
+test("聖物搭配：每條路線的核心聖物都存在、規則合法，穿上又點亮才生效", async () => {
+  const B2 = await at("tree/bonds.js"), { LEGENDS } = await at("items/legends.js"), { sourcesOf } = await at("items/relic-codex.js");
+  for (const [job, routes] of Object.entries(B2.BONDS)) {
+    assert.deepEqual(Object.keys(routes), TREES[job].routes.map(r => r.key));
+    for (const [key, b] of Object.entries(routes)) {
+      assert.ok(LEGENDS.some(l => l.itemId === b.item) && sourcesOf(b.item).length === 2 && b.zh && b.en && b.want.length === 2, key);
+      assert.equal(TREES[job].routes.find(r => r.key === key).targets[0].slice(0, -2), b.skill);
+      for (const rule of b.rules) { for (const id of R.skillsInRule(rule)) assert.ok(TREES[job].skills.some(r => r[2] === id), id); for (const t of [zh, english]) assert.ok(R.describeRule(rule, t, name)); }
+      const state = G.makeState(job, 70, G.routeNodes(job, key, 70));
+      assert.deepEqual(B2.activeBonds(state, [b.item]), [b]); assert.deepEqual(B2.activeBonds(state, []), []); assert.deepEqual(B2.activeBonds(G.makeState(job, 70, []), [b.item]), []);
+      assert.ok(B2.bondsOf(b.item).some(([j, k]) => j === job && k === key));
+    }
+  }
+  assert.deepEqual(B2.activeBonds(null, [1291]), []); assert.equal(B2.bondOf("ranger", "rain"), undefined);
+});
+test("星盤的場內升級：基本次數、普攻不佔卡、至少留兩招、招式少也湊滿三張", async () => {
+  const U = await at("run-skills.js"), none = { reroll: 0, reroll_card: 0, banish: 0, banish_up: 0, focus: 0, revive: 0 };
+  assert.equal(U.chartPerks(none, null), none); assert.deepEqual(U.chartPerks(none, ["a"]), { ...none, ...U.CHART_PERKS });
+  assert.equal(U.chartPerks({ ...none, reroll: 7 }, ["a"]).reroll, 7); assert.equal(U.chartPerks(none, ["a"], id => id !== "banish").banish, 0);
+  let n = 0; const weapon = (id, aspects) => ({ id, rank: 1, rollUpgrade: () => aspects.length ? { aspect: aspects[n++ % aspects.length], rarity: 0 } : null });
+  const game = (lit, weapons, banned = []) => ({ loadout: { lit }, basicAttack: "atk", banished: new Set(banned), weapons: [weapon("atk", ["dmg"]), ...weapons] });
+  const one = U.fillCards(game(["a"], [weapon("a", ["dmg", "cd", "area", "count"])]), []); assert.equal(one.length, 3); assert.equal(new Set(one.map(c => c.upgrade.aspect)).size, 3); assert.ok(one.every(c => c.id === "a"));
+  assert.equal(U.fillCards(game(["a"], [weapon("a", ["dmg"])]), []).length, 1); assert.deepEqual(U.fillCards(game(null, []), []), []);
+  const three = game(["a", "b", "c"], ["a", "b", "c"].map(id => weapon(id, ["dmg"]))); assert.ok(U.skipsCard(three, "atk") && !U.skipsCard(three, "a") && !U.skipsCard(game(null, []), "atk"));
+  assert.ok(U.canBanishSkill(three, "a")); three.banished.add("a"); assert.equal(U.canBanishSkill(three, "b"), false); assert.ok(U.canBanishSkill(game(null, []), "b"));
 });

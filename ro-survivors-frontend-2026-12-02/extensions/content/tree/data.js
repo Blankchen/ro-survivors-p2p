@@ -9,7 +9,7 @@
 import arch_bishop from "./jobs/arch_bishop.js";
 import ranger from "./jobs/ranger.js";
 import rune_knight from "./jobs/rune_knight.js";
-export const SKILL_LIMIT = 6, BASE_POINTS = 10, LEVELS_PER_POINT = 5;
+export const SKILL_LIMIT = 6, BASE_POINTS = 13, LEVELS_PER_POINT = 6;
 export const pointsAt = level => BASE_POINTS + Math.floor(level / LEVELS_PER_POINT);
 
 const T = "third_", A = "advanced_";

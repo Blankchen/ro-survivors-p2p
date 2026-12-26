@@ -33,3 +33,23 @@ export function pickLevelCard(cards, focused, random = Math.random) {
   const top = Math.max(...cards.map(worth)), best = cards.filter(card => worth(card) === top);
   return best[Math.floor(random() * best.length)];
 }
+
+// ───── 職業星盤的場內升級 ─────
+// 用星盤時帶的招式開場就齊了，升級只剩強化可挑，所以格數、卡片與放逐另外算。lit 是點亮的技能代號。
+/** 沒買過事蹟獎勵也有的基本次數；買得更多就用買的，關掉的不給。 */
+export const CHART_PERKS = Object.freeze({ reroll: 3, reroll_card: 3, banish: 1, banish_up: 2, focus: 1 });
+export const chartPerks = (perks, lit, enabled = () => true) => lit?.length ? Object.fromEntries(Object.entries(perks).map(([id, n]) => [id, enabled(id) ? Math.max(n, CHART_PERKS[id] ?? 0) : n])) : perks;
+/** 普通攻擊不佔升級卡。 */
+export const skipsCard = (game, id) => !!game.loadout.lit?.length && id === game.basicAttack;
+/** 至少留兩招還能升級，才不會放逐到沒卡可選。 */
+export const canBanishSkill = (game, id) => !game.loadout.lit?.length || !game.loadout.lit.includes(id) || game.weapons.filter(w => game.loadout.lit.includes(w.id) && !game.banished.has(w.id)).length > 2;
+/** 招式太少湊不滿三張時，同一招給不同的強化。 */
+export function fillCards(game, cards, size = 3) {
+  if (!game.loadout.lit?.length) return cards;
+  const list = game.weapons.filter(w => !skipsCard(game, w.id) && !game.banished.has(w.id));
+  for (let tries = 0; list.length && cards.length < size && tries < 40; tries++) {
+    const weapon = list[tries % list.length], upgrade = weapon.rollUpgrade(game);
+    if (upgrade && !cards.some(c => c.id === weapon.id && c.upgrade?.aspect === upgrade.aspect)) cards.push({ id: weapon.id, rank: weapon.rank + 1, isNew: false, rarity: upgrade.rarity, upgrade });
+  }
+  return cards;
+}

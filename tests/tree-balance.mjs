@@ -1,6 +1,7 @@
 // 職業星盤的輸出量測：滿級、同一套裝備，比單體與八隻的傷害。
 //   node tests/tree-balance.mjs [job…] [--level=70]   推薦路線 vs 舊的推薦流派，以及各招占多少
 //   node tests/tree-balance.mjs [job…] --ends         每個終點單獨點滿的輸出
+//   node tests/tree-balance.mjs [job…] --relic         推薦路線換上核心聖物
 //     加 --only=技能,技能 只量幾招
 //   node tests/tree-balance.mjs --ends --write        把每個終點調到同一個水準，寫回 tree/power.js（多跑一次會更準）
 import { readFile, writeFile } from "node:fs/promises";
@@ -11,7 +12,7 @@ const list = jobs.length ? jobs : Object.keys((await import(new URL("data.js", f
 /** 一招點滿的目標：單體、八隻的每秒傷害。三招加起來就是一套完整的配點。 */
 const GOAL = [3.2e5, 13e5];
 
-async function inPage([job, level, ends, part, parts, only]) {
+async function inPage([job, level, ends, part, parts, only, relics]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
   const { recommendedBuilds, applyRecommended } = await at("star/recommended.js"), { TREES, treeGraph, route, makeState, routeNodes } = await at("tree/chart.js"), { fullPower } = await at("tree/effects.js");
   const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop"].includes(job), bow = job === "ranger", out = [];
@@ -55,16 +56,19 @@ async function inPage([job, level, ends, part, parts, only]) {
     return out;
   }
   const variants = recommendedBuilds(fresh()).map(b => ["舊 " + b.use, () => { const c = fresh(); applyRecommended(c, b, hero => L.pool(hero)); return [c, c.starChart.main]; }]);
+  const { bondOf } = await at("tree/bonds.js"), { LEGENDS, legendAffixes } = await at("items/legends.js");
   for (const r of TREES[job].routes) variants.push([r.zh, () => [fresh(routeNodes(job, r.key, level)), r.targets[0].slice(0, -2)]]);
   for (const [name, prepare] of variants) {
     const [c, main] = prepare(), row = [name]; dress(c, main);
+    const bond = relics && bondOf(job, TREES[job].routes.find(r => r.zh === name)?.key); // --relic：把同部位換成這條路線的核心聖物
+    if (bond) { const kind = items[bond.item].slot, slot = kind === "acc" ? "acc1" : kind; const item = { ...make(bond.item, 5), uid: "R" + slot, quality: 5, tier: 7, refine: 7, star: 5, affixes: legendAffixes(LEGENDS.find(l => l.itemId === bond.item), 7) }; item.cards = c.inventory.find(i => i.uid === "S" + slot)?.cards ?? item.cards; c.inventory.push(item); c.equipped[slot] = item.uid; row.push(L.gear.usable(c, items[bond.item]) ? slot : "不能穿!"); }
     for (const n of [1, 8]) { const r = await fight(c, n, 60); row.push(`${n}隻 ${(r.total / 1e6).toFixed(2)}M [${r.rows.slice(0, 5).map(([k, v]) => k.replace("third_", "*").replace("advanced_", "") + " " + Math.round(v / r.total * 100) + "%").join(", ")}] 帶${r.skills.length}`); }
     out.push(row.join(" | "));
   }
   return out;
 }
 try {
-  const done = await Promise.all(list.flatMap(job => Array.from({ length: parts }, async (_, part) => [job, await (await lab.person(job + part)).evaluate(inPage, [job, level, ends, part, parts, only])])));
+  const done = await Promise.all(list.flatMap(job => Array.from({ length: parts }, async (_, part) => [job, await (await lab.person(job + part)).evaluate(inPage, [job, level, ends, part, parts, only, args.includes("--relic")])])));
   for (const job of list) {
     const rows = done.filter(d => d[0] === job).flatMap(d => d[1]);
     if (!ends) { console.log([job, ...rows].join("\n")); continue; }

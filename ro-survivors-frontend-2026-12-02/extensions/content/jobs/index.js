@@ -7,6 +7,8 @@ import { TREES } from "../tree/data.js";
 import { litSkills } from "../tree/chart.js";
 import { applyTree } from "../tree/effects.js";
 import { createTreePanel } from "../tree/panel.js";
+import { activeBonds, bondsOf } from "../tree/bonds.js";
+import { describeRule } from "./rules.js";
 import { applyBalance } from "./balance.js";
 import { progress } from "../progress.js";
 import { createThirdSkills, cardMultiplier } from "./skills.js";
@@ -51,6 +53,10 @@ export const thirdJobs = Object.freeze({
   name(character) { return title(state.thirdState(character)?.def, character?.look); },
   lookName(look) { return title(state.thirdOfLook(look), look); },
   loadout(character, parts) { applyThird(character, { ...parts, text }); applyTree(state.treeState(character), { ...parts, text }, id => kit?.skills[id]?.name ?? id); applyAscend(character, { ...parts, text }, progress.openAll); applyBalance(character, parts); },
+  /** 身上的聖物和點亮的招式搭配時多出來的打法；items 是聖物的底材代號。 */
+  bond(character, items, stats) { const rules = activeBonds(state.treeState(character), items).flatMap(b => b.rules); if (rules.length) stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...rules]; }); },
+  /** 聖物說明用：每個搭配一句。 */
+  bondLines: item => kit ? bondsOf(item).filter(([job]) => state.thirdDefs.has(job)).map(([job, , b]) => { const def = state.thirdDefs.get(job), name = id => kit.skills[id]?.name ?? id; return `${title(def)} · ${text(b.en, b.zh)}${text(": ", "：")}${b.rules.map(r => describeRule(r, text, name)).join(" ")}`; }) : [],
   /** 查看隊友資料時帶過去的三轉狀態。 */
   profile(character) { const s = state.thirdState(character); return s ? { thirdJob: character.thirdJob } : {}; },
   /** 職業星盤點亮的技能，沒用星盤是 null。這時只有點亮的技能能帶、也只會出現它們的升級卡。 */
