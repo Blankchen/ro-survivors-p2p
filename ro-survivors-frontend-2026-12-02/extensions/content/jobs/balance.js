@@ -30,6 +30,7 @@ export function jobPower(character) {
   if (!character || character.pvpWeapon || character.warTalentIds) return 1;
   const state = thirdState(character), id = state?.def.id ?? thirdOptions(character)[0]?.id, row = JOB_POWER[id];
   if (!row) return 1;
+  if (state?.style) return state.style.power;
   if (!state?.spent) return 1 + (row[0] - 1) * Math.min(1, (character.level || 1) / RAMP_LEVEL);
   const spent = state.def.branches.map(branch => branch.nodes.reduce((sum, n) => sum + (state.talents[n.id] ?? 0), 0));
   return row[1 + spent.indexOf(Math.max(...spent))];

@@ -113,7 +113,7 @@ export function regionNodes(region) {
 // ───── 角色狀態 ─────
 
 /** 主程式提供的規則：chain(job) 是一轉到目前職業；bosses 是給點數的主王；advanced(character) 是能不能走進階二轉；openAll() 是測試期間全開。 */
-const rules = { chain: job => [job], rank: () => 1, bosses: [], advanced: () => false, awakens: () => false, openAll: () => false, materials: () => ({}) };
+const rules = { chain: job => [job], rank: () => 1, bosses: [], advanced: () => false, awakens: () => false, openAll: () => false, materials: () => ({}), styled: () => false };
 export const configure = own => Object.assign(rules, own);
 
 /** 起點：免費擁有。超級初心者自己選一區。沒有起點的職業回傳 null。 */
@@ -173,7 +173,7 @@ export const ownedJewels = () => { const materials = rules.materials(); return J
 
 /** 目前的星盤；公會戰與對戰配置不使用星盤，回傳 null。 */
 export function starState(character) {
-  if (!character || character.pvpWeapon || character.warTalentIds) return null;
+  if (!character || character.pvpWeapon || character.warTalentIds || rules.styled(character)) return null;
   const start = startOf(character);
   if (!start) return null;
   const saved = character.starChart && typeof character.starChart === "object" ? character.starChart : {};

@@ -6,6 +6,7 @@
 // 裝備限制、圖集、存檔驗證與連線協定因此照舊可用，沒有這一格的舊存檔也不受影響。
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
 import { progress } from "../progress.js";
+import { stylesOf } from "./styles.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
 // 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
@@ -68,15 +69,19 @@ export function registerJob(def) {
 /** 這個角色的職業可以走的三轉（只列已完成的）。 */
 export const thirdOptions = character => [...defs.values()].filter(def => def.ready && def.from.includes(character?.job));
 
-/** 已轉職時回傳 { def, level, exp, talents, spent, points }，否則 null。資料一律重新驗證。 */
+/** 已選流派時回傳 styles.js 的那一筆，否則 null。對戰配置不使用流派。 */
+export const styleOf = character => thirdState(character)?.style ?? null;
+
+/** 已轉職時回傳 { def, level, exp, talents, spent, points, style }，否則 null。資料一律重新驗證。選了流派時原本的配點不生效，視為沒有點數。 */
 export function thirdState(character) {
   const saved = character?.thirdJob;
   if (!saved || typeof saved !== "object" || typeof saved.id !== "string") return null;
   const def = defs.get(saved.id);
   if (!def?.ready || !def.from.includes(character.job) || character.warTalentIds) return null;
   const level = Number.isInteger(saved.level) ? Math.max(1, Math.min(LEVEL_CAP, saved.level)) : 1;
-  const talents = cleanTalents(def, level, saved.talents), spent = total(talents);
-  return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: level - spent };
+  const style = !character.pvpWeapon && stylesOf(def.id).find(s => s.key === saved.style) || null;
+  const talents = style ? {} : cleanTalents(def, level, saved.talents), spent = total(talents);
+  return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: style ? 0 : level - spent, style };
 }
 
 const total = talents => Object.values(talents).reduce((sum, rank) => sum + rank, 0);
@@ -135,9 +140,10 @@ export function changeToThird(character, def, adapter) {
 }
 
 const edit = (character, change) => {
-  const { def, level, exp, talents } = thirdState(character);
-  const { ascend } = character.thirdJob;
-  character.thirdJob = { id: def.id, level, exp, talents, ...(ascend ? { ascend } : {}), ...change };
+  const { def, level, exp, talents, style } = thirdState(character);
+  const { ascend, style: picked, kept, talents: old } = character.thirdJob;
+  // 用流派時原本的配點原封不動留著，換回去才接得上。
+  character.thirdJob = { id: def.id, level, exp, talents: style ? old ?? {} : talents, ...(ascend ? { ascend } : {}), ...(picked ? { style: picked } : {}), ...(kept ? { kept } : {}), ...change };
 };
 export const setAscend = (character, ascend) => edit(character, { ascend });
 export function addTalent(character, node, delta) {
@@ -149,6 +155,22 @@ export function addTalent(character, node, delta) {
   return true;
 }
 export const resetTalents = character => thirdState(character) && edit(character, { talents: {} });
+
+const OLD = "old";
+/** 換流派；key 是 null 就換回原本的配點。開場技能跟著換，每個流派各記各的，換回來時是上次自己調過的那組。pool(角色) 回傳目前會的技能。 */
+export function setStyle(character, key, pool) {
+  const state = thirdState(character), next = key == null ? null : stylesOf(state?.def.id).find(s => s.key === key);
+  if (!state || character.pvpWeapon || next === undefined || next === state.style) return false;
+  const kept = { ...character.thirdJob.kept, [state.style?.key ?? OLD]: { run: [...character.runSkills ?? []], sky: [...character.starChart?.skills ?? []] } };
+  edit(character, { style: next?.key, kept });
+  const mine = kept[next?.key ?? OLD], sky = skills => { character.starChart = { ...character.starChart, v: 1, skills }; };
+  sky(mine ? [...mine.sky] : []);
+  character.runSkills = mine ? [...mine.run] : [...next?.skills ?? []];
+  // 專精不同而沒學到的，用技能星圖點亮。
+  if (!mine && next) { const known = pool(character); sky(next.skills.filter(id => !known.includes(id))); }
+  if (next && character.runBans) character.runBans = character.runBans.filter(id => !character.runSkills.includes(id));
+  return true;
+}
 
 /** 一鍵配點：把剩下的點數優先給指定分支的兩招、終極天賦與傷害，已經點的不動。path 是兩招優先走的路線（"a" 或 "b"）。 */
 export function recommend(character, branch, path) {

@@ -1,5 +1,6 @@
 // 星盤的進入點：主程式的每個掛勾都只呼叫 starChart 的一個方法。
 import * as chart from "./chart.js";
+import { styleOf } from "../jobs/state.js";
 import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSeconds, healAmount, mainSkill, noCrit } from "./effects.js";
 import { configureSky, freePower, starSkills } from "./sky.js";
 import { activeSupports, applySupports, configureSupports, installSupports, slotsOf, supportCooldown } from "./supports.js";
@@ -11,10 +12,10 @@ export const starChart = Object.freeze({
   /** native 與三轉用同一份，另外多 { rules, sources, pool, cardName, cardInfo, wornCards }。 */
   load(native) {
     text = native.text;
-    chart.configure(native.rules);
+    chart.configure({ ...native.rules, styled: hero => !!styleOf(hero) });
     configureSky(native.skyRules);
     const known = new Map();
-    configureSupports({ main: mainSkill, third: native.hasThird, traits: id => {
+    configureSupports({ main: hero => styleOf(hero) ? null : mainSkill(hero), third: native.hasThird, traits: id => {
       if (!known.has(id)) {
         const weapon = native.skills[id]?.create?.(), parts = weapon ? weapon.aspects() : [], set = new Set(parts);
         if (weapon && parts.includes("dmg") && weapon.type !== "buff" && weapon.type !== "orbit") { set.add("attack"); if (!weapon.noRepeat) set.add("repeat"); }
