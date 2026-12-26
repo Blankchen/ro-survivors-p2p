@@ -1,5 +1,6 @@
 // 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
-import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setStart, picksStart, plans, applyPlan } from "./chart.js";
+import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setJewel, setStart, picksStart, plans, applyPlan, jewelAt, jewelRange, ownedJewels } from "./chart.js";
+import { RANKS, describeJewel, jewelIcon, jewelRank, nextRank } from "./jewels.js";
 import { allowed, light, unlight } from "./sky.js";
 import { SUPPORTS, activeSupports, slotsOf, supportBlocked, toggleSupport } from "./supports.js";
 import { nodeIcon, regionIcon, regionScene } from "./art.js";
@@ -46,15 +47,17 @@ export function createPanel(ui) {
       const [p, q] = [at.get(a), at.get(b)], lit = id => state.owned.has(id), next = id => lit(id) || path.includes(id);
       return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" class="${lit(a) && lit(b) ? "on" : path.length && next(a) && next(b) ? "next" : ""}"/>`;
     }).join("");
+    // 選到星位時畫出珠寶的影響範圍；已嵌珠寶的星位一直畫著。
+    const socket = `${region.id}.o`, gem = state.jewels[socket]?.jewel, near = gem || view.node === socket ? jewelRange(socket) : [];
     const dots = nodes.map(n => {
-      const cls = ["star-node", n.type, state.owned.has(n.id) ? "on" : "", path.includes(n.id) ? "next" : "", gone.length > 1 && gone.includes(n.id) ? "gone" : "", view.node === n.id ? "picked" : ""].filter(Boolean).join(" ");
+      const cls = ["star-node", n.type, state.owned.has(n.id) ? "on" : "", path.includes(n.id) ? "next" : "", gone.length > 1 && gone.includes(n.id) ? "gone" : "", view.node === n.id ? "picked" : "", near.includes(n.id) ? "near" : ""].filter(Boolean).join(" ");
       const label = n.type === "big" || n.type === "keystone" ? `<em>${escape(name(n))}</em>` : "";
-      const mark = n.type === "socket" ? `<span>${state.cards[n.id] ? "◆" : "◇"}</span>` : `<img src="${ui.icon(nodeIcon(n))}" alt="">`;
+      const mark = n.type === "socket" && gem ? `<img src="${jewelIcon(gem)}" alt="">` : n.type === "socket" ? `<span>${state.cards[n.id] ? "◆" : "◇"}</span>` : `<img src="${ui.icon(nodeIcon(n))}" alt="">`;
       return `<button class="${cls}" data-node="${n.id}" style="left:${n.x}%;top:${n.y}px" aria-label="${escape(starName(n, text))}"><i>${mark}</i>${label}</button>`;
     }).join("");
     const i = REGIONS.indexOf(region), side = step => REGIONS[(i + step + REGIONS.length) % REGIONS.length];
     const edge = (step, arrow) => `<button class="star-side ${step < 0 ? "left" : "right"}" data-region="${side(step).id}">${step < 0 ? arrow : ""}${name(side(step))}${step > 0 ? arrow : ""}</button>`;
-    return `<div class="star-board" style="height:${HEIGHT}px;--star:${region.color};--scene:url('${regionScene(region.id)}')">
+    return `<div class="star-board" style="${gem ? `--jewel:${gem.color};` : ""}height:${HEIGHT}px;--star:${region.color};--scene:url('${regionScene(region.id)}')">
       <div class="star-crest"><img src="${ui.icon(regionIcon(region.id))}" alt=""><b>${name(region)}</b><small>${text(region.hint[1], region.hint[0])}</small></div><svg viewBox="0 0 100 ${HEIGHT}" preserveAspectRatio="none">${lines}</svg>${edge(-1, "‹ ")}${edge(1, " ›")}${dots}</div>`;
   }
 
@@ -68,18 +71,40 @@ export function createPanel(ui) {
       ${lost ? `<p class="req">${text("That card is gone from the album or already in your gear, so it does nothing.", "原本放的卡片已不在卡冊，或裝備上已有同名卡，目前沒有作用。")}</p>` : now !== undefined ? `<div class="star-card-info">${ui.cardInfo(now)}</div>` : ""}`;
   }
 
+  function jewelPicker(state, node) {
+    const now = state.jewels[node.id], open = view.open === "jewels", info = now && describeJewel(now.jewel, now.rank, text);
+    const stars = rank => "★".repeat(rank) + "☆".repeat(RANKS.length - rank);
+    const lit = jewelRange(node.id).filter(id => state.owned.has(id)).length;
+    const head = `<div class="star-jewel">${now ? `<img src="${jewelIcon(now.jewel)}" alt="">` : ""}<span>${now ? `<b>${name(now.jewel)} ${stars(now.rank)}</b><small>${info.line}</small>${info.bad ? `<small class="req">${text("Cost: ", "代價：")}${info.bad}</small>` : ""}` : `<b>${text("No jewel", "還沒嵌珠寶")}</b>`}
+      <small>${text(`${lit} of ${jewelRange(node.id).length} stars in range are lit`, `範圍（圈起來的星點）點亮 ${lit}/${jewelRange(node.id).length}`)}</small></span><button class="ro-btn small" data-open="jewels">${open ? text("Close", "收起") : now ? text("Change", "更換") : text("Set jewel", "嵌珠寶")}</button></div>`;
+    if (!open) return head;
+    const rows = ownedJewels().sort((a, b) => !!b.count - !!a.count);
+    return `${head}${rows.some(row => row.count) ? "" : `<p class="muted">${text("Beat stage bosses to find star jewels. Your first win always drops one.", "打贏關卡頭目會掉珠寶，第一次打贏一定掉一顆。")}</p>`}<div class="star-jewels">${now ? `<button data-jewel="">${text("Take it out", "拿下珠寶")}</button>` : ""}${rows.map(({ jewel, count }) => {
+      const rank = jewelRank(count), next = nextRank(count), d = describeJewel(jewel, rank, text), at = Object.entries(state.jewels).find(([id, row]) => row.jewel === jewel && id !== node.id);
+      return `<button data-jewel="${jewel.id}" class="${now?.jewel === jewel ? "on" : ""}"${count && now?.jewel !== jewel ? "" : " disabled"}><img src="${jewelIcon(jewel)}" alt=""><span><b>${name(jewel)} ${stars(rank)}</b><small>${d.line}</small>${d.bad ? `<small class="req">${text("Cost: ", "代價：")}${d.bad}</small>` : ""}
+        <small>${count ? next ? text(`${count}/${next} for the next rank`, `${count} 顆，${next} 顆升下一階`) : text("Highest rank", "已滿階") : text("Not found yet", "還沒打到")}${at ? text("; moves here from another socket", `；會從${regionOf(at[0].split(".")[0]).zh}區搬過來`) : ""}</small></span></button>`;
+    }).join("")}</div>`;
+  }
+
+  /** 這一點被珠寶改成什麼，沒受影響是空字串。 */
+  function jewelNote(state, node) {
+    const row = jewelAt(state, node.id), kind = row?.jewel.kind;
+    if (!row || !(node.type === "small" ? ["boost", "full", "turn"] : node.type === "big" ? ["boost", "facet"] : []).includes(kind)) return "";
+    return `<p class="star-touched">◆ ${name(row.jewel)}${text(": ", "：")}${node.type === "big" && kind === "boost" ? text("this star does nothing", "這顆大點失效") : describeJewel(row.jewel, row.rank, text).line}</p>`;
+  }
+
   function detail(hero, state, sources) {
     const node = NODES.get(view.node);
     if (!node) return `<p class="muted">${text("Tap a star to see what it does.", "點一顆星看效果，確定後才會花點數。")}</p>`;
     const info = describeStar(node, sources, text), why = blocked(state, node.id), path = route(state, node.id), gone = dropped(state, node.id), owned = state.owned.has(node.id);
-    const kind = { small: text("Minor", "小點"), big: text("Major", "大點"), keystone: text("Keystone", "基石"), socket: text("Socket", "卡片"), start: text("Start", "起點") }[node.type];
+    const kind = { small: text("Minor", "小點"), big: text("Major", "大點"), keystone: text("Keystone", "基石"), socket: text("Socket", "珠寶與卡片"), start: text("Start", "起點") }[node.type];
     const reason = why === "points" ? text(`Needs ${path.length} points, ${state.left} left.`, `需要 ${path.length} 點，剩下 ${state.left} 點不夠。`)
       : why === "keystones" ? text(`Only ${KEYSTONE_LIMIT} keystones at a time.`, `基石最多同時點 ${KEYSTONE_LIMIT} 個，要先退掉一個。`)
-        : why === "sockets" ? text(`Only ${SOCKET_LIMIT} card stars at a time.`, `星位最多同時開 ${SOCKET_LIMIT} 個，要先退掉一個。`) : "";
+        : why === "sockets" ? text(`Only ${SOCKET_LIMIT} star sockets at a time.`, `星位最多同時開 ${SOCKET_LIMIT} 個，要先退掉一個。`) : "";
     const others = node.bridge === undefined ? [] : [node.from, node.into].filter(id => id !== view.region);
     return `<div class="star-title ${node.type}">${nodeIcon(node) ? `<img src="${ui.icon(nodeIcon(node))}" alt="">` : ""}<b>${escape(starName(node, text))}</b><small>${kind}</small></div>${info.lines.map(line => `<p>${escape(line)}</p>`).join("")}
       ${info.bad ? `<p class="req">${text("Cost: ", "代價：")}${escape(info.bad)}</p>` : ""}${info.now ? `<p class="muted">${escape(info.now)}</p>` : ""}
-      ${node.type === "socket" && owned ? cardPicker(hero, state, node) : ""}${reason ? `<p class="req">${reason}</p>` : ""}
+      ${jewelNote(state, node)}${node.type === "socket" && owned ? jewelPicker(state, node) + cardPicker(hero, state, node) : ""}${reason ? `<p class="req">${reason}</p>` : ""}
       <div class="btn-row">${owned ? node.id === state.start ? "" : `<button class="ro-btn" data-act="drop">${gone.length > 1 ? text(`Refund ${gone.length} stars`, `退掉（連帶共 ${gone.length} 點）`) : text("Refund", "退掉這點")}</button>`
         : `<button class="ro-btn primary" data-act="take"${why ? " disabled" : ""}>${text(`Take (${path.length})`, `點亮（花 ${path.length} 點）`)}</button>`}
         ${others.map(id => `<button class="ro-btn" data-region="${id}">${text(`Go to ${regionOf(id).en}`, `看${regionOf(id).zh}區`)}</button>`).join("")}</div>`;
@@ -178,12 +203,12 @@ export function createPanel(ui) {
     // 改動前先記住目前的節點，按錯可以復原一次。
     const change = run => {
       if (locked) return;
-      const target = read(), before = starState(target), nodes = [...before.owned].filter(id => id !== before.start);
+      const target = read(), before = starState(target), nodes = [...before.owned].filter(id => id !== before.start), jewels = Object.fromEntries(Object.entries(before.jewels).map(([id, row]) => [id, row.jewel.id]));
       if (run(target) === false) return;
       if (!starState(target).main) { const main = currentMain(target, pool) ?? pool[0]; if (main) setMain(target, main); }
       view.undo = null;
       const after = starState(target);
-      if (nodes.some(id => !after.owned.has(id)) && before.start === after.start) view.undo = nodes;
+      if (nodes.some(id => !after.owned.has(id)) && before.start === after.start) view.undo = { nodes, jewels };
       ui.chime();
       onChange();
     };
@@ -206,12 +231,13 @@ export function createPanel(ui) {
     on("[data-act=take]", () => change(target => take(target, view.node)));
     on("[data-act=drop]", () => change(target => drop(target, view.node)));
     on("[data-act=reset]", () => { view.node = null; change(target => reset(target)); });
-    on("[data-act=undo]", () => { const nodes = view.undo; change(target => restore(target, nodes)); });
+    on("[data-act=undo]", () => { const { nodes, jewels } = view.undo; change(target => restore(target, nodes, jewels)); });
+    on("[data-jewel]", data => { view.open = null; change(target => setJewel(target, view.node, data.jewel || null)); });
     const sum = root.querySelector(".star-sum");
     if (sum) sum.ontoggle = () => { view.open = sum.open ? "sum" : view.open === "sum" ? null : view.open; };
     const card = root.querySelector(".star-card");
     if (card) card.onchange = () => change(target => setCard(target, view.node, card.value ? Number(card.value) : null));
-    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-main], [data-start], [data-gem], .star-card")) el.disabled = true;
+    if (locked) for (const el of root.querySelectorAll("[data-act], [data-plan], [data-main], [data-start], [data-gem], [data-jewel], .star-card")) el.disabled = true;
     return true;
   }
   return { tabs, render };

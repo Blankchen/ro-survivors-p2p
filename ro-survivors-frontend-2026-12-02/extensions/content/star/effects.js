@@ -1,6 +1,6 @@
 // 星盤節點的作用與說明。數值加成走 loadout（和天賦同一套），需要看戰況的走主程式的監聽器。
 // 接在三轉之後，技能加成一律相加，不會蓋掉天賦給的效果。
-import { NODES, starState } from "./chart.js";
+import { NODES, jewelAt, jewelRange, starState } from "./chart.js";
 
 const pct = (n, digits = 1) => `${Math.round(n * 100 * 10 ** digits) / 10 ** digits}%`;
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -71,7 +71,7 @@ export const COMPANIONS = new Set(["claymore_trap", "blitz_beat", "summon_flora"
 /** 節點說明：{ lines, now, bad }。sources 是目前角色的來源數量。 */
 export function describeStar(node, sources, text) {
   if (node.type === "start") return { lines: [`${text(...[GAINS[node.to][1], GAINS[node.to][0]])} ${amount(node.to, node.value)}`] };
-  if (node.type === "socket") return { lines: [text("Place one card from your album; its effects work without using the card up.", "放一張卡冊裡的卡片，效果直接生效，卡片不會消耗。同名卡片已經插在裝備上時不重複計算。")] };
+  if (node.type === "socket") return { lines: [text("Holds one star jewel, which changes the stars around it, and one card from your album. Neither is used up.", "可以嵌一顆珠寶，改變附近星點的效果；另外再放一張卡冊裡的卡片。兩種都不會消耗。同名卡片已經插在裝備上時不重複計算。")] };
   if (node.type !== "small") {
     const row = BIG[node.effect];
     return { lines: [text(row.en, row.zh)], bad: row.badZh && text(row.badEn, row.badZh) };
@@ -81,7 +81,7 @@ export function describeStar(node, sources, text) {
     now: node.src === "skill" ? text("Grows during the run.", "進場後隨主修技能升級增加。") : text(`Now ${amount(node.to, node.per * have)}`, `現在 ${amount(node.to, node.per * have)}`) };
 }
 export const starName = (node, text) => node.type === "small" ? text(GAINS[node.to][1], GAINS[node.to][0]) : node.type === "start" ? text("Start", "起點")
-  : node.type === "socket" ? text("Card star", "星位") : text(node.en, node.zh);
+  : node.type === "socket" ? text("Star socket", "星位") : text(node.en, node.zh);
 
 export const mainSkill = character => starState(character)?.main ?? (Array.isArray(character.runSkills) ? character.runSkills.find(id => typeof id === "string") : null) ?? null;
 
@@ -97,7 +97,7 @@ export function applyStar(character, { mods, texts, stats, emptyMod, text, sourc
   const state = starState(character);
   if (!state || state.owned.size < 2 && !NODES.get(state.start).to) return;
   const main = mainSkill(character), on = new Set(), sum = {}, note = [];
-  let heal = 0, perLevel = 0, levelCap = 0;
+  let heal = 0, levels = [];
   const mod = () => mods[main] ??= emptyMod();
   const gain = (to, v) => {
     const [, , stat, own] = GAINS[to];
@@ -106,11 +106,14 @@ export function applyStar(character, { mods, texts, stats, emptyMod, text, sourc
     else if (main && v) mod()[own] += v;
   };
   for (const id of state.owned) {
-    const node = NODES.get(id);
+    const node = NODES.get(id), gem = jewelAt(state, id), kind = gem?.jewel.kind, v = gem?.jewel.v[gem.rank - 1];
     if (node.type === "start") gain(node.to, node.value);
-    else if (node.type === "small" && node.src === "skill") { perLevel += node.per; levelCap = node.cap; }
-    else if (node.type === "small") gain(node.to, node.per * Math.min(node.cap, sources[node.src] ?? 0));
+    else if (node.type === "small" && kind === "turn") gain(gem.jewel.to, v);
+    else if (node.type === "small" && node.src === "skill") levels.push([node.per * (kind === "boost" ? 1 + v : 1), node.cap, kind === "full" ? node.cap * v : 0]);
+    else if (node.type === "small") gain(node.to, node.per * (kind === "boost" ? 1 + v : 1) * Math.max(kind === "full" ? node.cap * v : 0, Math.min(node.cap, sources[node.src] ?? 0)));
+    else if (node.type === "big" && kind === "boost") continue;
     else if (node.effect) {
+      if (node.type === "big" && kind === "facet") { gain("crit", v); gain("critDmg", gem.jewel.crit[gem.rank - 1]); }
       const row = BIG[node.effect];
       on.add(node.effect);
       heal += row.heal ?? 0;
@@ -121,10 +124,14 @@ export function applyStar(character, { mods, texts, stats, emptyMod, text, sourc
       if (row.mod || row.hit) note.push({ name: text(node.en, node.zh), text: text(row.en, row.zh) });
     }
   }
+  for (const [socket, { jewel, rank }] of Object.entries(state.jewels)) {
+    if (jewel.kind === "empty") gain("dmg", jewel.v[rank - 1] * jewelRange(socket).filter(id => !state.owned.has(id)).length);
+    if (jewel.kind === "leap") gain("guard", -jewel.v[rank - 1]);
+  }
   if (on.has("focus") && main) mod().dmg += .01 * Math.min(10, sources.bans ?? 0);
   if (on.has("craft")) sum.damageMult = (sum.damageMult ?? 0) + .015 * Math.min(5, sources.rare ?? 0);
   if (main && note.length) (texts[main] ??= []).push(...note);
-  const star = Object.freeze({ on, main, perLevel, levelCap, heal: (1 + heal) * (on.has("lastStand") ? .5 : 1), noCrit: on.has("bulwark") });
+  const star = Object.freeze({ on, main, levels, heal: (1 + heal) * (on.has("lastStand") ? .5 : 1), noCrit: on.has("bulwark") });
   stats.push(s => {
     for (const [stat, v] of Object.entries(sum)) s[stat] += v;
     if (on.has("masterpiece") && weapon) { s.atk += weapon.atk * .3; s.matk += weapon.matk * .3; }
@@ -176,7 +183,12 @@ export function installStar(listeners, { basic, decal, ring, random = Math.rando
     if (!star || hit.final) return 1;
     const { on, main } = star, own = !!main && hit.src === main, state = recall(game);
     let x = 1;
-    if (own && star.perLevel) x *= 1 + star.perLevel * Math.min(star.levelCap, game.weapons.find(w => w.id === main)?.rank ?? 0);
+    if (own && star.levels.length) {
+      const rank = game.weapons.find(w => w.id === main)?.rank ?? 0;
+      let sum = 1;
+      for (const [per, cap, least] of star.levels) sum += per * Math.max(least, Math.min(cap, rank));
+      x *= sum;
+    }
     if (on.has("revenge") && game.time - state.hurtAt < 4) x *= 1.08;
     if (on.has("healthy") && game.hp > game.stats.maxHp * .8) x *= 1.06;
     if (on.has("empower") && game.time - state.castAt < 5) x *= 1.06;

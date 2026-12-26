@@ -4,6 +4,7 @@ import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSecon
 import { configureSky, freePower, starSkills } from "./sky.js";
 import { activeSupports, applySupports, configureSupports, installSupports, slotsOf, supportCooldown } from "./supports.js";
 import { createPanel, STAR_TAB } from "./panel.js";
+import { addJewel, describeJewel, jewelCount, jewelIcon, jewelOf, jewelRank, rollJewel } from "./jewels.js";
 
 let panel, text = (en, zh) => zh;
 export const starChart = Object.freeze({
@@ -26,6 +27,14 @@ export const starChart = Object.freeze({
     panel = createPanel(native);
   },
   loadout: (character, parts) => { applyStar(character, { ...parts, text }); applySupports(character, { ...parts, text }); },
+  /** 結算：打贏關卡可能掉一顆珠寶，直接放進 stash；回傳結算畫面要的資料，沒掉是 null。 */
+  dropJewel(stash, run) {
+    const id = rollJewel(stash.materials, run);
+    if (!id) return null;
+    addJewel(stash, id);
+    const jewel = jewelOf(id), count = jewelCount(stash.materials, id), rank = jewelRank(count);
+    return { icon: jewelIcon(jewel), name: text(jewel.en, jewel.zh), count, rank, up: rank > jewelRank(count - 1), line: describeJewel(jewel, rank, text).line };
+  },
   cards: starCards,
   skills: starSkills,
   /** 戰鬥中查「這招是不是外職技能」，連同傷害算法一起交給武器。 */
@@ -37,8 +46,11 @@ export const starChart = Object.freeze({
   missing(character) {
     const state = chart.starState(character);
     if (!state) return [];
+    const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
+    const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;
     const main = mainSkill(character), free = main ? slotsOf(character) - activeSupports(character).length : 0;
     return [state.left > 0 && text(`${state.left} star points unspent`, `星盤還有 ${state.left} 點沒點`), !main && text("no main skill chosen", "還沒選主修技能"),
+      spare && text("a star socket has no jewel", "星位還沒嵌珠寶"),
       free > 0 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
   },
   hasTab: tab => tab === STAR_TAB,

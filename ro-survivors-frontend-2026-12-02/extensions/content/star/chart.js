@@ -2,6 +2,8 @@
 //
 // 存在角色的 starChart = { v, nodes: [節點 id…], main: 主修技能, cards: { 星位 id: 卡片 }, start, pin }。
 // 每次讀取都重新檢查點數與連線，舊存檔、竄改或改版刪掉的節點會自動退點。
+import { JEWELS, JEWEL_RANGE, jewelCount, jewelOf, jewelRank } from "./jewels.js";
+
 export const MAX_POINTS = 30, LEVEL_POINTS = 22, BOSS_POINTS = 8, KEYSTONE_LIMIT = 2, SOCKET_LIMIT = 2;
 export const THIRD_CAP = 70;
 
@@ -85,6 +87,21 @@ REGIONS.forEach(({ id }, i) => {
 });
 export const neighbours = id => links.get(id) ?? [];
 
+/** 珠寶影響的星點：同一區、沿連線 JEWEL_RANGE 步以內，不含星位與起點。 */
+const ranges = new Map();
+for (const { id, region, type } of NODES.values()) {
+  if (type !== "socket") continue;
+  const steps = new Map([[id, 0]]), queue = [id];
+  while (queue.length) {
+    const at = queue.shift();
+    if (steps.get(at) < JEWEL_RANGE) for (const next of links.get(at)) if (!steps.has(next) && NODES.get(next).region === region) { steps.set(next, steps.get(at) + 1); queue.push(next); }
+  }
+  ranges.set(id, Object.freeze([...steps.keys()].filter(key => key !== id && NODES.get(key).type !== "start")));
+}
+export const jewelRange = socket => ranges.get(socket) ?? [];
+/** 從這一點可以走到哪些點：連線，加上躍星珠寶範圍內的全部星點。 */
+const reach = (id, leaps) => leaps.includes(id) ? [...neighbours(id), ...jewelRange(id)] : neighbours(id);
+
 /** 一區畫面上要畫的節點：自己的 18 個，加上左右兩座橋。 */
 export function regionNodes(region) {
   const i = REGIONS.findIndex(r => r.id === region), before = (i + REGIONS.length - 1) % REGIONS.length;
@@ -96,7 +113,7 @@ export function regionNodes(region) {
 // ───── 角色狀態 ─────
 
 /** 主程式提供的規則：chain(job) 是一轉到目前職業；bosses 是給點數的主王；advanced(character) 是能不能走進階二轉；openAll() 是測試期間全開。 */
-const rules = { chain: job => [job], rank: () => 1, bosses: [], advanced: () => false, awakens: () => false, openAll: () => false };
+const rules = { chain: job => [job], rank: () => 1, bosses: [], advanced: () => false, awakens: () => false, openAll: () => false, materials: () => ({}) };
 export const configure = own => Object.assign(rules, own);
 
 /** 起點：免費擁有。超級初心者自己選一區。沒有起點的職業回傳 null。 */
@@ -125,13 +142,13 @@ const count = (nodes, type) => [...nodes].filter(id => isType(id, type)).length;
 const room = (owned, id) => !(isType(id, "keystone") && count(owned, "keystone") >= KEYSTONE_LIMIT) && !(isType(id, "socket") && count(owned, "socket") >= SOCKET_LIMIT);
 
 /** 只留下從起點連得到、點數夠、沒超過上限的節點，順序不影響結果能不能連上。 */
-function clean(start, saved, points) {
+function clean(start, saved, points, leaps) {
   const owned = new Set([start]), want = [...new Set(Array.isArray(saved) ? saved : [])].filter(id => NODES.has(id) && id !== start);
   for (let moved = true; moved && owned.size - 1 < points;) {
     moved = false;
     for (const id of want) {
       if (owned.size - 1 >= points) break;
-      if (owned.has(id) || !neighbours(id).some(n => owned.has(n)) || !room(owned, id)) continue;
+      if (owned.has(id) || !(neighbours(id).some(n => owned.has(n)) || leaps.some(n => owned.has(n) && jewelRange(n).includes(id))) || !room(owned, id)) continue;
       owned.add(id);
       moved = true;
     }
@@ -139,16 +156,33 @@ function clean(start, saved, points) {
   return owned;
 }
 
+/** 存檔裡嵌著、倉庫也真的有的珠寶：[星位, { jewel, rank }]。同一種只算第一個。 */
+function placedJewels(saved) {
+  const rows = Object.entries(saved && typeof saved === "object" ? saved : {}).filter(([id, jewel]) => ranges.has(id) && jewelOf(jewel));
+  if (!rows.length) return [];
+  const materials = rules.materials(), seen = new Set();
+  return rows.map(([id, jewel]) => [id, { jewel: jewelOf(jewel), rank: jewelRank(jewelCount(materials, jewel)) }])
+    .filter(([, { jewel, rank }]) => rank && !seen.has(jewel.id) && seen.add(jewel.id));
+}
+/** 影響這一點的珠寶 { jewel, rank }，沒有是 null。範圍不跨區，所以最多一顆。 */
+export function jewelAt(state, id) {
+  for (const [socket, row] of Object.entries(state.jewels)) if (jewelRange(socket).includes(id)) return row;
+  return null;
+}
+export const ownedJewels = () => { const materials = rules.materials(); return JEWELS.map(jewel => ({ jewel, count: jewelCount(materials, jewel.id) })); };
+
 /** 目前的星盤；公會戰與對戰配置不使用星盤，回傳 null。 */
 export function starState(character) {
   if (!character || character.pvpWeapon || character.warTalentIds) return null;
   const start = startOf(character);
   if (!start) return null;
   const saved = character.starChart && typeof character.starChart === "object" ? character.starChart : {};
-  const points = earnedPoints(character), owned = clean(start, saved.nodes, points.total), spent = owned.size - 1;
+  const points = earnedPoints(character), placed = placedJewels(saved.jewels), leaps = placed.filter(([, row]) => row.jewel.kind === "leap").map(([id]) => id);
+  const owned = clean(start, saved.nodes, points.total, leaps), spent = owned.size - 1;
   const cards = Object.fromEntries(Object.entries(saved.cards && typeof saved.cards === "object" ? saved.cards : {})
     .filter(([id, card]) => owned.has(id) && isType(id, "socket") && Number.isFinite(card)));
-  return { start, owned, spent, points, left: points.total - spent, cards, main: typeof saved.main === "string" ? saved.main : null,
+  const jewels = Object.fromEntries(placed.filter(([id]) => owned.has(id)));
+  return { start, owned, spent, points, left: points.total - spent, cards, jewels, leaps: leaps.filter(id => owned.has(id)), main: typeof saved.main === "string" ? saved.main : null,
     pin: NODES.has(saved.pin) && !owned.has(saved.pin) ? saved.pin : null };
 }
 
@@ -163,7 +197,7 @@ export function route(state, target) {
   const from = new Map([...state.owned].map(id => [id, null])), queue = [...state.owned];
   while (queue.length) {
     const id = queue.shift();
-    for (const next of neighbours(id)) {
+    for (const next of reach(id, state.leaps)) {
       if (from.has(next) || next !== target && isType(next, "socket")) continue;
       from.set(next, id);
       if (next === target) {
@@ -193,7 +227,7 @@ export function take(character, target) {
 export function dropped(state, target) {
   if (!state.owned.has(target) || target === state.start) return [];
   const kept = new Set([state.start]), queue = [state.start];
-  while (queue.length) for (const next of neighbours(queue.shift())) if (next !== target && state.owned.has(next) && !kept.has(next)) { kept.add(next); queue.push(next); }
+  while (queue.length) for (const next of reach(queue.shift(), state.leaps)) if (next !== target && state.owned.has(next) && !kept.has(next)) { kept.add(next); queue.push(next); }
   return [...state.owned].filter(id => !kept.has(id));
 }
 export function drop(character, target) {
@@ -203,7 +237,7 @@ export function drop(character, target) {
   return true;
 }
 export const reset = character => { if (starState(character)) edit(character, { nodes: [] }); };
-export const restore = (character, nodes) => { if (starState(character)) edit(character, { nodes }); };
+export const restore = (character, nodes, jewels) => { if (starState(character)) edit(character, jewels ? { nodes, jewels } : { nodes }); };
 export const setMain = (character, main) => edit(character, { main });
 export const setPin = (character, pin) => edit(character, { pin });
 export function setStart(character, region) { if (picksStart(character) && REGIONS.some(r => r.id === region)) { character.starChart = { ...character.starChart, v: 1, start: region, nodes: [] }; } }
@@ -213,6 +247,16 @@ export function setCard(character, node, card) {
   const cards = { ...state.cards };
   if (card == null) delete cards[node]; else cards[node] = card;
   edit(character, { cards });
+  return true;
+}
+
+/** 嵌珠寶；id 是 null 就拿下來。同一種已經嵌在別的星位時會搬過來。拿掉躍星後連不到的星點會熄掉。 */
+export function setJewel(character, node, id) {
+  const state = starState(character);
+  if (!state?.owned.has(node) || !isType(node, "socket") || id != null && !(jewelOf(id) && jewelCount(rules.materials(), id))) return false;
+  const jewels = Object.fromEntries(Object.entries(state.jewels).map(([at, row]) => [at, row.jewel.id]).filter(([at, own]) => at !== node && own !== id));
+  if (id != null) jewels[node] = id;
+  edit(character, { jewels });
   return true;
 }
 

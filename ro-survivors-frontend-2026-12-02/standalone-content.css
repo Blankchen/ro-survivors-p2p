@@ -1037,6 +1037,8 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .go-orbs img { width: 20px; height: 20px; object-fit: contain; }
 .go-unique { display: flex; align-items: center; gap: 8px; }
 .go-unique img { width: 32px; height: 32px; }
+.go-unique small { display: block; }
+.go-jewel b { color: #7a4fc0 !important; }
 .go-unique b { display: block; color: #d0533f; }
 #en-note { color: #2f7d45; font-weight: 600; }
 #en-note.bad { color: #a42e26; }

@@ -89,6 +89,20 @@
 .star-sum ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .star-node.picked i { animation: none; } }
 
+/* 星盤珠寶 */
+.star-node.near::after { content: ""; position: absolute; inset: 0; border: 2px dotted var(--jewel, #9fd8ff); border-radius: 50%; opacity: .9; pointer-events: none; }
+.star-node.socket i img { filter: none; object-fit: contain; }
+.star-jewel { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
+.star-jewel > span { flex: 1; min-width: 0; }
+.star-jewel b, .star-jewels b { color: var(--gold); }
+.star-jewel small, .star-jewels small { display: block; margin-top: 2px; line-height: 1.4; }
+.star-jewel button { flex: none; min-height: 44px; padding: 0 12px; }
+.star-jewel img, .star-jewels img { width: 34px; height: 34px; flex: none; }
+.star-jewels { display: grid; gap: 6px; max-height: 42vh; margin-bottom: 8px; overflow-y: auto; }
+.star-panel .star-jewels button { display: flex; align-items: flex-start; gap: 10px; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #1d294d; color: var(--ink); font: inherit; text-align: left; }
+.star-panel .star-jewels .on { border-color: var(--gold); background: #46391a; opacity: 1; }
+.star-panel .star-touched { color: #9fd8ff; }
+
 /* 技能星圖 */
 .star-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .star-panel :is(.star-modes, .sky-lines, .sky-jobs) button { min-height: 44px; padding: 0 4px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(#2c3b68, #1d294d); color: var(--ink); font: inherit; }
