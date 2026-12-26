@@ -56,7 +56,7 @@ test("a same-size change to a shell file or an asset gets a new cache version",(
   assert.equal(asset.shell,code.shell);assert.notEqual(asset.assets,code.assets);
 }));
 
-test("sw.js carries the release.json version, or none without a release",()=>fixture(({root})=>{
+test("sw.js carries the release.json version plus the build, so every deploy notifies players in game",()=>fixture(({root})=>{
   const release=()=>{
     const result=spawnSync("python3",[fileURLToPath(new URL("../scripts/precache.py",import.meta.url)),"--root",root],{encoding:"utf8"});
     assert.equal(result.status,0,result.stderr);
@@ -64,7 +64,9 @@ test("sw.js carries the release.json version, or none without a release",()=>fix
   };
   assert.equal(release(),"");
   writeFileSync(join(root,"release.json"),JSON.stringify({version:" 1.4.0 ",changes:[]}));
-  assert.equal(release(),"1.4.0");
+  const first=release();assert.match(first,/^1\.4\.0\+[0-9a-f]{12}$/);assert.equal(release(),first);
+  writeFileSync(join(root,"dependency.js"),"export const value=3;");
+  assert.match(release(),/^1\.4\.0\+/);assert.notEqual(release(),first);
 }));
 
 test("committed cache versions are rejected so branches stop conflicting on sw.js",()=>fixture(({root,check})=>{

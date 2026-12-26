@@ -131,7 +131,7 @@ def asset_identity(folder):
 
 
 def release_version(root):
-    """The release.json version. Players in game are told about an update only when it changes."""
+    """The release.json version. render() adds the shell identity, so every deployed change tells players in game."""
     path = Path(root) / "release.json"
     if not path.is_file():
         return ""
@@ -158,11 +158,13 @@ def render(root):
     entries, shell = shell_manifest(root)
     entries.extend(startup_manifest(root))
     payload = base64.b64encode(json.dumps(entries, separators=(",", ":")).encode()).decode()
+    # 每次部署內容有變就換一個版本字串，遊戲中的玩家才會收到「有新版」通知；不必記得手動改 release.json。
+    release = release_version(root)
     return (source
             .replace(SHELL_TOKEN, "ro-shell-" + shell)
             .replace(ASSETS_TOKEN, "ro-assets-" + asset_identity(root / "assets"))
             .replace(PRECACHE_TOKEN, "atob('" + payload + "')")
-            .replace(RELEASE_TOKEN, json.dumps(release_version(root))))
+            .replace(RELEASE_TOKEN, json.dumps(f"{release}+{shell}" if release else "")))
 
 
 def inputs_signature(root):

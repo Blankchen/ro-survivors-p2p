@@ -1127,8 +1127,8 @@ function DC(a,e,t,s,n,o=null){Te("go-title").textContent=d(e?"¡Has sobrevivido!
 // older worker without RELEASE). The answer for the worker that served this
 // page is kept in runningRelease.
 function workerRelease(a){return new Promise(e=>{if(!a||typeof MessageChannel>"u"){e("");return}const t=new MessageChannel,s=setTimeout(()=>e(""),3e3);t.port1.onmessage=n=>{var i;clearTimeout(s),e(String(((i=n.data)==null?void 0:i.release)??""))};try{a.postMessage({t:"release?"},[t.port2])}catch{clearTimeout(s),e("")}})}
-// Only a new release.json version interrupts the player. A deploy that keeps
-// the version stays waiting and is applied on the title screen or next visit.
+// Only a new release string interrupts the player. scripts/precache.py adds the
+// build to it, so every deploy does; an identical one stays waiting and is applied on the title screen or next visit.
 function Nx(a){if(pf=a,Mg())return;Promise.all([runningRelease??"",workerRelease(a)]).then(([e,t])=>{pf===a&&!(e&&t&&e===t)&&Bb()})}let Sy=0;function Bb(){var a;if(clearTimeout(Sy),mf.playing()||!((a=document.getElementById("npc-dialog"))!=null&&a.classList.contains("hidden"))){Sy=window.setTimeout(Bb,5e3);return}qe(d("Versión nueva"),d("Hay una versión nueva del juego. Recarga la página para ponerla: se descarga en la portada y vuelves a entrar."),[{label:d("Más tarde"),run:()=>Sy=window.setTimeout(Bb,10*6e4)},{label:d("Recargar"),primary:!0,run:acceptUpdate}])}
 // Loot reaches the disk asynchronously. While a write is failing the town still
 // shows it, but a reload would bring back the older save without it.
