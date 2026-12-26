@@ -81,11 +81,8 @@ export function createWikiLibrary(data) {
         "Prepare-se na Praça da Fonte ou encontre outros jogadores no Portão Sul. Caminhe em direção ao portão e fale com os NPCs dos dois lados.")) +
     box(t("南門右側｜遠征與裝備","East side · Expeditions & gear", "Leste · Expedições e equipamentos"),`<div class="wk-npcs">` +
       npc("npc_knight",t("遠征隊長","Expedition Captain", "Capitão da Expedição"),t("單人選關、續玩、組隊與快速組隊。","Solo, resume, party and quick party.", "Partida solo, continuar, grupo ou grupo rápido."),"stages") +
-      npc("npc_vendor",t("礦石商人","Ore Merchant", "Mercador de Minérios"),t("賣裝備與卡片換卡普拉點數，購買洗鍊用的礦石，也能用 3 張重複的卡換 1 張指定的卡。選角畫面也能賣裝。","Sell gear and cards for Kafra Points and buy reforging ores. Also available at character selection.",
-        "Venda equipamentos e cartas por pontos Kafra e compre minérios de refino. Também disponível na seleção de personagens."),"gear") +
-      npc("npc_weapons",t("武器商人","Weapon Merchant", "Vendedor de Armas"),t("補買初始武器，或在收藏商店查找其他職業的裝備。","Buy starter weapons or browse the Collection shop.", "Compre armas iniciais ou visite a loja de coleção."),"collection") +
-      npc("npc_postman",t("郵差","Mail Carrier", "Carteiro"),t("只在南門，位於武器商人右下方。訪客與登入玩家都能收到公告和活動信。登入後可在「管理員信箱」寫信、查看回覆及領取獎勵。驚嘆號表示有未讀信件或未領附件。","Only at the South Gate, southeast of the Weapon Merchant. Guests and signed-in players receive announcements and event letters. Sign in to contact the admin, read replies and claim rewards. An exclamation mark means unread mail or unclaimed attachments.",
-        "Só no Portão Sul, a sudeste do Vendedor de Armas. Todos recebem avisos e cartas de eventos. Entre na conta para escrever à administração, ler respostas e resgatar recompensas. Uma exclamação indica cartas não lidas ou recompensas pendentes.")) +
+      npc("npc_vendor",t("礦石商人","Ore Merchant", "Mercador de Minérios"),t("賣裝備與卡片換卡普拉點數，購買做裝備的材料、初始武器與收藏商店的裝備，也能用 3 張重複的卡換 1 張指定的卡。選角畫面也能賣裝。","Sell gear and cards for Kafra Points. Buy crafting materials, starter weapons and Collection gear. Also available at character selection.",
+        "Venda equipamentos e cartas por pontos Kafra. Compre materiais, armas iniciais e itens da Coleção. Também disponível na seleção de personagens."),"gear") +
       npc("npc_smith",t("鐵匠忽克連","Hollgrehenn", "Hollgrehenn"),t("精煉到 +4 必定成功。之後失敗只消耗遠征勳章，下次成功率 +10%。","Refining can’t fail up to +4. After that a failure only costs medals and adds +10% to the next try.", "Até +4 o refino não falha. Depois, uma falha só gasta medalhas e soma +10% à próxima tentativa."),"gear") +
       npc("npc_jeweler",t("珠寶商","Jeweler", "Joalheiro"),t("粉碎、製作與鑲嵌 T3 以上裝備的寶石。","Break, craft and socket jewels for T3+ gear.", "Triture, crie e encaixe gemas em equipamentos T3 ou superiores."),"jewels") +
       npc("npc_lantern_girl",t("節慶主持人","Festival Host", "Anfitriã do Festival"),t("燈籠節與扭蛋。後方城牆旁是「特殊副本」。","Lantern Festival and capsules. Special Dungeons is by the wall behind her.", "Festival das Lanternas e cápsulas. A Masmorra especial fica junto ao muro atrás dela."),"special") +
@@ -113,13 +110,6 @@ export function createWikiLibrary(data) {
       t("有開放雲端存檔的站台可用 Email 和驗證碼註冊。換機後登入同一帳號，等待同步完成再開始。共用裝置用完記得登出。",
         "On sites with cloud saves, register by email and verification code. On another device, sign in and wait for sync. Sign out on shared devices.",
           "Nos sites com salvamento na nuvem, cadastre-se com e-mail e código de verificação. Em outro dispositivo, entre e aguarde a sincronização. Saia da conta em dispositivos compartilhados.")) +
-    article(t("南門郵差與管理員信箱","South Gate mail and admin replies", "Carteiro e respostas da administração"),
-      t("從南門武器商人往右下走找郵差。訪客也能收公開信，已讀與刪除紀錄由同一存檔的角色共用。登入後選「管理員信箱」→「寫信給管理員」，按「重新整理」查看回覆。使用官方帳號的分站玩家請回官網收寄信。",
-        "Find the Mail Carrier southeast of the South Gate Weapon Merchant. Guests can read public mail. Read and deleted status is shared across characters on one save. Sign in and choose Contact admin → Write. Refresh to see replies. If you use an official account on another site, visit the official site for private mail.",
-          "O Carteiro fica a sudeste do Vendedor de Armas no Portão Sul. Visitantes podem ler avisos públicos. O estado de leitura e exclusão é compartilhado pelos personagens do mesmo arquivo. Entre e escolha “Contato → Escrever”. Atualize para ver respostas. Se usar a conta oficial em outro site, abra o site oficial para ler mensagens privadas."),
-      t("按「領取獎勵」將附件存入共用倉庫。私信與領取紀錄跟著帳號，不會隨存檔匯出。還原領獎前的存檔會覆蓋倉庫，已領過的附件無法再領。",
-        "Claim attachments to your shared storage. Private messages and claims stay on your account and are excluded from exports. Restoring an older save replaces storage and does not let you claim the same reward again.",
-          "Os anexos resgatados vão para o armazém compartilhado. Mensagens privadas e resgates ficam na conta e não são exportados. Restaurar um arquivo antigo substitui o armazém e não permite resgatar o mesmo prêmio de novo.")) +
     article(t("從手機主畫面登入分站","Sign in from a home screen shortcut", "Entrar por um atalho da tela inicial"),
       t("只授權信任的分站。選「使用 RO Survivors 官方帳號登入」→「前往官方網站登入」。確認官方網址是 ro.philforge.com，分站網址與兩邊的六位配對號碼都相符，再於官網登入。號碼只需核對。",
         "Only authorize sites you trust. Choose the official RO Survivors account option and open the official site. Verify ro.philforge.com, the game site address and the matching six-digit numbers before signing in. You do not need to type the pairing number.",

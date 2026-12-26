@@ -54,8 +54,7 @@ window.__servicesTest={lobby:()=>ce,world:()=>W,
 };`;
 // The overlay each NPC opens and the control that closes it again.
 const PANELS={
-  postman:['#mailbox','#mb-close'],
-  vendor:['#shop','#shop-close'],armory:['#npc-dialog','#npc-options button:last-child'],smith:['#smith','#smith-close'],
+  vendor:['#shop','#shop-close'],smith:['#smith','#smith-close'],
   jeweler:['#jeweler','#jw-close'],chronicle:['#chronicle','#chr-close'],petkeeper:['#petkeeper','#pk-close'],
   presets:['#presets','#ps-close'],stylist:['#stylist','#st-close'],librarian:['#wiki','#wk-close'],
   festival:['#festival','#festival-close'],event:['#special-dungeons','#sd-close'],
@@ -139,7 +138,7 @@ async function verifyMobileChat(){
   await page.locator('#lobby-town').tap();
   await page.locator('#south-gate-town[data-connection="online"]').waitFor({timeout:60000});
   await page.locator('#loading').waitFor({state:'hidden'});
-  await page.evaluate(()=>window.__servicesTest.near('armory'));
+  await page.evaluate(()=>window.__servicesTest.near('vendor'));
   const prompt=page.locator('#lobby-prompt'),input=page.locator('#chat-input');
   await prompt.waitFor();
   await page.locator('#chat-toggle').tap();
@@ -189,17 +188,9 @@ async function verifyMobileChat(){
   assert.equal(await input.inputValue(),'先去找武器商人','room actions preserve the public draft');
   await page.locator('#chat-toggle').tap();
   await prompt.tap();
-  await page.locator('#npc-options button:last-child').tap();
+  await page.locator('#shop-close').tap();
   await page.locator('#chat-toggle').waitFor();
   assert.ok(await input.isHidden(),'closing an overlay keeps a collapsed chat collapsed');
-  await page.evaluate(()=>window.__servicesTest.near('postman'));
-  await page.waitForFunction(()=>window.__servicesTest.lobby().near?.id==='postman');
-  await prompt.tap();
-  await page.locator('#mailbox:not(.hidden)').waitFor();
-  await page.locator('#mb-read .mb-body').waitFor();
-  await page.locator('#mb-list .mb-row').last().tap();
-  await page.screenshot({path:fileURLToPath(new URL('mail-mobile.png',results)),animations:'disabled'});
-  await page.locator('#mb-close').tap();
   await prompt.waitFor();
   await page.context().close();
   report.mobileChat=true;
@@ -223,20 +214,17 @@ try{
   }
   await page.evaluate(()=>window.__servicesTest.arrive(0,0));await page.waitForTimeout(300);
   report.npcs=await page.evaluate(()=>window.__servicesTest.npcs());
-  assert.deepEqual(report.npcs.map(npc=>npc.id).sort(),['armory','captain','chronicle','event','festival','jeweler','librarian','petkeeper','postman','presets','smith','stylist','vendor','xmas']);
+  assert.deepEqual(report.npcs.map(npc=>npc.id).sort(),['captain','chronicle','event','festival','jeweler','librarian','petkeeper','presets','smith','stylist','vendor','xmas']);
   // East and west arcs mirror each other across the gate path.
   const at=Object.fromEntries(report.npcs.map(npc=>[npc.id,npc])),axis=(at.chronicle.x+at.captain.x)/2;
-  for(const [west,east]of [['chronicle','captain'],['petkeeper','smith'],['stylist','jeweler'],['presets','vendor'],['librarian','armory']]){
+  for(const [west,east]of [['chronicle','captain'],['petkeeper','smith'],['stylist','jeweler'],['presets','vendor']]){
     assert.ok(Math.abs((axis-at[west].x)-(at[east].x-axis))<1&&Math.abs(at[west].y-at[east].y)<1,`${west} mirrors ${east}`);
   }
   assert.equal(await page.locator('#south-gate-town').getAttribute('data-players'),'1','NPCs are scenery, not players');
   await page.screenshot({path:fileURLToPath(new URL('south-gate-services.png',results)),animations:'disabled'});
   for(const [id,[panel,close]]of Object.entries(PANELS)){
     if(id==='smith')await page.evaluate(()=>window.__servicesTest.seedSmith());
-    if(id==='postman'){
-      // From the arrival point, follow the name label to the postman.
-      await page.locator('[data-town-service="postman"] .npc-alert').waitFor();
-    }else if(id==='event'){
+    if(id==='event'){
       // Approach the dungeon from the gate path, past the festival host.
       await page.evaluate(([x,y])=>{
         const lobby=window.__servicesTest.lobby();
@@ -249,41 +237,25 @@ try{
     }
     await page.locator(`[data-town-service="${id}"]`).click();
     await page.locator(`${panel}:not(.hidden)`).waitFor({timeout:20000});
-    if(id==='postman'){
-      assert.equal(await page.locator('#mb-support').count(),0,'guests see public notices only');
-      assert.equal(await page.locator('#mailbox .ro-title').textContent(),'郵差');
-      const rows=page.locator('#mb-list .mb-row'),alert=page.locator('[data-town-service="postman"] .npc-alert');
-      await page.locator('#mb-read .mb-body').waitFor();
-      assert.ok(await rows.count()>=2);
-      assert.equal(await page.locator('#mb-list .mb-tag').count(),await rows.count()-1,'only the displayed letter is read');
-      assert.ok(await alert.isVisible());
-      assert.ok(await page.locator('#mb-claim').isHidden() && await page.locator('#mb-delete').isVisible());
-      await page.screenshot({path:fileURLToPath(new URL('mail-unread.png',results)),animations:'disabled'});
-      for(const row of (await rows.all()).slice(1))await row.click();
-      assert.equal(await alert.count(),0);
-      const deleted=await page.locator('#mb-list .sel').getAttribute('data-id');
-      await page.locator('#mb-delete').click();
-      await page.locator('#npc-options button:first-of-type').click();
-      assert.ok(await page.locator(`#mb-list [data-id="${deleted}"]`).isVisible());
-      await page.locator('#mb-delete').click();
-      await page.locator('#npc-options button.primary').click();
-      assert.equal(await page.locator(`#mb-list [data-id="${deleted}"]`).count(),0);
-      report.deletedLetter=deleted;
-    }
     if(id==='presets'){
       assert.equal(await kafraAlert.count(),0,'talking clears the alert before saving or loading');
       await page.locator("#ps-list [data-save='4']:enabled").click();
       await page.locator("#ps-list [data-load='4']:enabled").waitFor();
       assert.equal(await page.locator('#ps-list [data-save]').count(),5);
     }
-    if(id==='armory')assert.ok((await page.locator('#npc-dialog .ro-title').textContent()).length>0);
+    if(id==='vendor'){
+      // The starter weapons and the Collection shop moved here from the weapon merchant.
+      await page.locator('#shop [data-shop="buy"]').click();await page.locator('[data-starter-shop]').click();
+      await page.locator('#npc-dialog:not(.hidden) [data-weapon]').first().waitFor();
+      await page.screenshot({path:fileURLToPath(new URL('starter-shop.png',results)),animations:'disabled'});
+      await page.locator('[data-standalone-collection]').click();
+      assert.ok(await page.locator('#npc-dialog:not(.hidden)').isVisible());
+      await page.locator('#npc-options button').last().click();
+      if(await page.locator('#npc-dialog:not(.hidden)').count())await page.locator('#npc-options button').last().click();
+    }
     if(id==='smith')await verifySmith(page);
     await page.screenshot({path:fileURLToPath(new URL(`panel-${id}.png`,results)),animations:'disabled'});
     await page.locator(close).click();await page.locator(panel).waitFor({state:'hidden'});
-    if(id==='postman'){
-      assert.equal(await page.locator('[data-town-service="postman"] .npc-alert').count(),0);
-      assert.equal(await page.evaluate(()=>window.__servicesTest.lobby().near?.id),'postman','the next talk prompt still targets the postman');
-    }
     assert.equal(await page.evaluate(()=>!!document.querySelector('#south-gate-town[data-connection="online"]')),true,`${id} keeps the south gate open`);
     report.opened.push(id);
   }
@@ -313,31 +285,6 @@ try{
     await page.locator(`[data-town-service="${id}"]`).waitFor();report[`${id}Return`]=true;
     assert.equal(await kafraAlert.count(),0,'returning from battle keeps the notice dismissed');
   }
-  // Returning from a battle preserves mail status. Check the next delivery
-  // on this same visit without a game reload or a live mail server.
-  await page.evaluate(()=>window.__servicesTest.near('postman'));
-  await page.waitForFunction(()=>window.__servicesTest.lobby().near?.id==='postman');
-  await page.locator('#lobby-prompt').click();
-  await page.locator('#mb-read .mb-body').waitFor();
-  assert.equal(await page.locator(`#mb-list [data-id="${report.deletedLetter}"]`).count(),0,'discarded letters stay deleted after returning from battle');
-  assert.equal(await page.locator('#mb-list .mb-tag').count(),0);
-  await page.keyboard.press('Escape');
-  await page.locator('#mailbox').waitFor({state:'hidden'});
-  const delivery={id:'fresh-notice',date:'2026-12-21',title:{en:'New <b>letter</b>'},body:{en:'<img src="bad">Hello'}};
-  await page.route('**/mail.json',route=>route.fulfill({json:[delivery]}),{times:1});
-  await page.locator('#lobby-prompt').click();
-  await page.locator('#mb-list [data-id="fresh-notice"]').waitFor();
-  assert.equal(await page.locator('#mb-read .mb-body').textContent(),delivery.body.en);
-  assert.equal(await page.locator('#mb-read img').count(),0);
-  await page.locator('#mb-close').click();
-  await page.route('**/mail.json',route=>route.abort(),{times:1});
-  await page.locator('#lobby-prompt').click();
-  await page.locator('#mb-list [data-id="fresh-notice"]').waitFor();
-  await page.locator('#mb-delete').click();
-  await page.locator('#npc-options button.primary').click();
-  await page.locator('#mb-list .empty-note').waitFor();
-  assert.ok(await page.locator('#mb-delete').isHidden());
-  await page.locator('#mb-close').click();
   // Keyboard: focus a name and press Enter to walk over and talk.
   await page.evaluate(()=>window.__servicesTest.near('librarian'));await page.waitForTimeout(150);
   await page.locator('[data-town-service="librarian"]').focus();await page.keyboard.press('Enter');await page.locator('#wiki:not(.hidden)').waitFor({timeout:20000});await page.locator('#wk-close').click();
@@ -348,7 +295,7 @@ try{
   await page.setViewportSize({width:1280,height:900});
   await page.locator('#btn-play').click();
   await page.waitForFunction(()=>window.__servicesTest.lobby()?.map.name==='prontera_plaza');
-  assert.equal(await page.evaluate(()=>window.__servicesTest.npcs().some(npc=>npc.id==='postman')),false,'the postman left the fountain plaza');
+  assert.equal(await page.evaluate(()=>window.__servicesTest.npcs().some(npc=>['postman','armory'].includes(npc.id))),false,'the weapon merchant and the postman are gone');
   const plazaAlert=()=>page.evaluate(()=>window.__servicesTest.lobby().npcs.find(npc=>npc.id==='presets').label.querySelectorAll('.npc-alert').length);
   assert.equal(await plazaAlert(),0,'the fountain plaza shares the south gate dismissal');
 

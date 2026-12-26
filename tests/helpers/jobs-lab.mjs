@@ -176,7 +176,7 @@ function lab() {
     },
     statsLeft: c => c.level && _r(c.level, c.stats),
     read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, stats: K5, sky: skillSky, native: c => { const l = yg(c); return nativeTowerSkills(c, []).pool.filter(id => !l.starSkills.includes(id)); }, icon: id => re.icons.get(id), save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
-    async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(),
+    async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(), lobby: () => ce, southGate: id => enterStandaloneSouthGate(id, () => {}), stash: Pt, saveStash: Yo,
     captain: (id = "jobs-lab") => OV(id),
     /** 直接從選關流程用的 Zi 進場，回傳是否跑成劇情。 */
     async launch(id, stage) {

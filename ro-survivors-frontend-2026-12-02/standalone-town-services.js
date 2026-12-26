@@ -9,7 +9,7 @@ export const TOWN_GATE_DX = -4.5;
 // Like the fountain plaza, the NPCs stand in two mirrored arcs, here flanking
 // the path from the gate: x is cells from the gate's centre line, y is cells
 // from the spawn row (the gate is at -24). Each side keeps its Prontera
-// company: captain, smith, jeweler, vendor and armory on the east; chronicle,
+// company: captain, smith, jeweler and vendor on the east; chronicle,
 // petkeeper, stylist, presets and librarian on the west. The arcs start below
 // the guard house and the trees beside the gate, leaving the gate path open;
 // players arrive between them, as at the fountain. dir faces the path.
@@ -29,8 +29,6 @@ export const TOWN_PLAZA_LAYOUT = Object.freeze({
   presets: { x: -9, y: -4, dir: 5 },
   vendor: { x: 9, y: -4, dir: 3 },
   librarian: { x: -4, y: -1, dir: 5 },
-  armory: { x: 4, y: -1, dir: 3 },
-  postman: { x: 10, y: 1.5, dir: 3 },
 });
 export const TOWN_SERVICE_LAYOUT = Object.freeze(Object.fromEntries(
   Object.entries(TOWN_PLAZA_LAYOUT).filter(([id]) => id !== "captain")));
