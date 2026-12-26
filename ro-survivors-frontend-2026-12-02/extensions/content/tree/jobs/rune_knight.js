@@ -1,0 +1,52 @@
+// 盧恩騎士的職業星盤。格式說明在 ../data.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・劍士", "1st · Swordman"], ["二轉・騎士", "2nd · Knight"], ["三轉・盧恩騎士", "3rd · Rune Knight"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .12, critChance: .1, critMult: .4, haste: .2, areaMult: .1, speedMult: .05 },
+  lanes: [
+    ["spear", "長槍", "Spear", "#ffe08a", [{ critMult: .2 }, { bossEliteMult: .12 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["rune", "符火", "Runes", "#ff9a5c", [{ areaMult: .08 }, { maxHpPct: .08 }, { critChance: .05 }, { haste: .06 }]],
+    ["dragon", "龍魂", "Dragon", "#8fb8ff", [{ maxHpPct: .1 }, { damageReduction: .05 }, { areaMult: .08 }, { critMult: .2 }]]],
+  skills: [
+    ["spear", 1, "bash", "dcn", ["破甲重擊", "Armor Breaker", ["expose", "bash", .15, 5], ["nth", "bash", 3, "pierce", 1]], ["震地衝擊", "Shockwave", ["spread", "bash", 3, .6]]],
+    ["spear", 1, "provoke", "cac", ["激將法", "Taunting Pull", ["pull", "provoke", 320], ["after", "provoke", "magnum", 1]], ["先聲奪人", "First Strike", ["after", "provoke", "pierce", 1.2], ["buffs", "provoke", { crit: .2 }, 5]]],
+    ["spear", 2, "pierce", "dcd", ["三人成串", "Skewer", ["multi", "pierce", 2, .6]], ["死點", "Weak Point", ["cull", "pierce", .4, .8], ["leech", "pierce", .04]]],
+    ["spear", 2, A + "spiral", "dcd", ["螺旋突進", "Drilling Rush", ["blink", A + "spiral"], ["refresh", A + "spiral"]], ["螺旋殘影", "Spiral Afterimage", ["echo", A + "spiral", .7, .7]]],
+    ["spear", 2, "charge_attack", "dcd", ["連環衝鋒", "Chain Charge", ["refresh", "charge_attack"], ["after", "charge_attack", "pierce", .8]], ["鐵蹄踐踏", "Trample", ["after", "charge_attack", "brandish_spear", 1]]],
+    ["spear", 2, "spear_boomerang", "dna", ["飛槍齊發", "Spear Volley", ["multi", "spear_boomerang", 2, .6]], ["爆裂長矛", "Exploding Spear", ["burst", "spear_boomerang", .12], ["echo", "spear_boomerang", .8, .6]]],
+    ["spear", 3, T + "hundred_spear", "dcn", ["千里追槍", "Hunting Spears", ["form", T + "hundred_spear", "a", "每一槍都衝到不同的敵人身邊再刺。", "rushes to a different enemy with every thrust."]],
+      ["萬槍貫陣", "Line Breaker", ["form", T + "hundred_spear", "b", "改成往前方一直線刺穿，整排敵人都中槍。", "thrusts straight ahead through the whole line of enemies."]]],
+    ["spear", 3, T + "giant_growth", "tct", ["巨人連刺", "Giant's Flurry", ["after", T + "giant_growth", T + "hundred_spear", 1], ["sustain", T + "giant_growth", 1.5]], ["巨人踏步", "Giant's Stride", ["walk", 170, T + "ignition_break", .5, T + "giant_growth"]]],
+
+    ["rune", 1, "magnum", "dac", ["火焰足跡", "Burning Steps", ["walk", 200, "magnum", .6]], ["連環爆裂", "Chain Blast", ["pull", "magnum", 220], ["burst", "magnum", .12]]],
+    ["rune", 1, "sword_dance", "dan", ["殺戮之舞", "Dance of Slaughter", ["kill", 2, null, "sword_dance", .7]], ["劍氣四射", "Flying Edges", ["spread", "sword_dance", 2, .4]]],
+    ["rune", 2, "bowling_bash", "dcd", ["突進撞擊", "Running Bash", ["blink", "bowling_bash"], ["pull", "bowling_bash", 220]], ["連環撞擊", "Chain Collision", ["spread", "bowling_bash", 3, .5]]],
+    ["rune", 2, A + "aura_blade", "tct", ["劍氣外放", "Released Aura", ["basic", .25, "sword_dance", .6]], ["越戰越勇", "Battle Fervor", ["sustain", A + "aura_blade", 1.5], ["buffs", A + "aura_blade", { crit: .2 }, 5]]],
+    ["rune", 2, "brandish_spear", "dac", ["回馬槍", "Return Sweep", ["echo", "brandish_spear", .5, .7]], ["四面橫掃", "Sweep All Around", ["multi", "brandish_spear", 2, .5]]],
+    ["rune", 2, A + "concentration", "tct", ["專注爆發", "Focused Burst", ["after", A + "concentration", T + "ignition_break", 1]], ["心流", "Flow", ["sustain", A + "concentration", 1.5], ["buffs", A + "concentration", { damage: .15 }, 5]]],
+    ["rune", 3, T + "ignition_break", "dac", ["一路炸開", "Marching Blasts", ["form", T + "ignition_break", "a", "爆炸往前方一路推進，連炸四次。", "marches forward in four blasts."]],
+      ["符文地雷", "Rune Mines", ["form", T + "ignition_break", "b", "在四周埋下 6 顆符文，1 秒後一起引爆，地面繼續燒 3 秒。", "plants six runes around you that go off together after 1 s and keep burning for 3 s."]]],
+    ["rune", 3, T + "wind_cutter", "dac", ["放出龍捲風", "Loose the Tornado", ["form", T + "wind_cutter", "a", "變成一道龍捲風，往敵群捲過去再捲回來。", "becomes a tornado that sweeps out to the crowd and back."]],
+      ["暴風之眼", "Eye of the Gale", ["form", T + "wind_cutter", "b", "持續旋轉 3 秒，邊走邊砍，還會把敵人吸過來。", "keeps you spinning for 3 s while you move, dragging enemies in."]]],
+
+    ["dragon", 1, "shield_bash", "dca", ["彈跳盾", "Bouncing Shield", ["spread", "shield_bash", 3, .6]], ["盾擊反震", "Shield Rebuke", ["hurt", 2, "shield_bash", 1]]],
+    ["dragon", 1, "demoralizing_shout", "aca", ["怒吼餘波", "Rolling Shout", ["after", "demoralizing_shout", "magnum", 1.2]], ["震懾反擊", "Cowing Rebuke", ["hurt", 3, "demoralizing_shout", 1], ["buffs", "demoralizing_shout", { reduction: .15 }, 4]]],
+    ["dragon", 1, "endure", "tct", ["霸體衝撞", "Unstoppable", ["walk", 180, "magnum", .6, "endure"]], ["痛擊奉還", "Payback", ["hurt", 1.5, "brandish_spear", 1]]],
+    ["dragon", 1, "hp_recovery", "ctc", ["絕處逢生", "Second Wind", ["buffs", "hp_recovery", { reduction: .2, damage: .15 }, 8]], ["生命爆發", "Burst of Life", ["after", "hp_recovery", "magnum", 2]]],
+    ["dragon", 2, "auto_counter", "dac", ["連環反擊", "Rolling Counter", ["spread", "auto_counter", 3, .5], ["leech", "auto_counter", .05]], ["龍怒反擊", "Dragon's Answer", ["after", "auto_counter", T + "dragon_breath", .25]]],
+    ["dragon", 2, A + "parrying", "tct", ["格擋反刺", "Riposte", ["hurt", 1.5, "pierce", 1]], ["攻守一體", "Sword and Guard", ["after", A + "parrying", "bowling_bash", 1.5], ["buffs", A + "parrying", { reduction: .15 }, 5]]],
+    ["dragon", 2, A + "tension_relax", "ctc", ["重整旗鼓", "Rally", ["buffs", A + "tension_relax", { damage: .25 }, 8], ["after", A + "tension_relax", T + "dragon_breath", 1]], ["不屈", "Unyielding", ["hurt", 3, "magnum", 1], ["buffs", A + "tension_relax", { reduction: .3 }, 6]]],
+    ["dragon", 2, A + "berserk", "tct", ["血戰到底", "Fight to the End", ["sustain", A + "berserk", 2], ["leech", T + "dragon_breath", .04]], ["狂怒龍息", "Raging Breath", ["after", A + "berserk", T + "dragon_breath", 1], ["every", 7, T + "dragon_breath", .5]]],
+    ["dragon", 3, T + "dragon_breath", "dac", ["環形龍息", "Encircling Flame", ["form", T + "dragon_breath", "a", "邊轉邊噴，火焰掃過你四周一整圈。", "sweeps the flames in a full circle around you."]],
+      ["焦土", "Scorched Earth", ["form", T + "dragon_breath", "b", "噴過的地面會燒 4 秒，站在上面的敵人持續受傷。", "sets the ground ablaze for 4 s, burning whoever stands on it."]]],
+    ["dragon", 3, T + "dragon_howling", "aca", ["吼完就噴", "Roar and Burn", ["after", T + "dragon_howling", T + "dragon_breath", .25]], ["龍威", "Dragon's Presence", ["pull", T + "dragon_howling", 320], ["hurt", 3, T + "dragon_howling", 1], ["after", T + "dragon_howling", T + "ignition_break", .8], ["buffs", T + "dragon_howling", { reduction: .2 }, 4]]],
+  ],
+  routes: [
+    { key: "spear", zh: "百槍", en: "Hundred Spears", use: ["打王", "Bosses"], play: ["衝到敵人身邊連刺，刺完換下一個。", "Rush from enemy to enemy with a flurry of thrusts."],
+      targets: [T + "hundred_spear.a", T + "giant_growth.a", "charge_attack.a", "pierce.a"] },
+    { key: "rune", zh: "符火", en: "Rune Fire", use: ["清怪", "Crowds"], play: ["一路往前炸，龍捲風來回捲。", "Blast your way forward while a tornado sweeps the field."],
+      targets: [T + "ignition_break.a", T + "wind_cutter.a", "bowling_bash.b", A + "aura_blade.b"] },
+    { key: "dragon", zh: "龍息", en: "Dragon Breath", use: ["耐打", "Sturdy"], play: ["站在怪群中間噴火，被打就反擊。", "Stand in the middle breathing fire and hit back when struck."],
+      targets: [T + "dragon_breath.a", T + "dragon_howling.a", "auto_counter.b", A + "parrying.a"] },
+  ],
+};

@@ -30,7 +30,34 @@ export default {
       text: ["Four columns of holy light fall on the largest group, blinding and slowing it. The enemy at the center takes full damage, others 30%. Each column burns hotter than the last; undead take +40%.",
         "四道聖光接連降在最密集的敵群，使其致盲並緩速，後面的光柱威力逐道提高。中央的敵人承受全額傷害，其餘 30%。不死系受到的傷害 +40%。"],
       cast(ctx) {
-        const { point, radius, count, mod, area, repeat, ring, decal, sheet, random } = ctx;
+        const { game, origin, point, radius, scale, count, mod, form, targets, line, area, repeat, ring, decal, sheet, random } = ctx;
+        const holy = { ...UNDEAD, blind: 1 + (mod.hit.blind ?? 0), slow: 1 };
+        if (form === "a") {
+          const prey = targets(count + 2, "cluster"), used = [], spots = [];
+          // 先挑彼此離得夠遠的敵群，不夠再重複。
+          for (const e of prey.concat(targets(20, "random"))) if (used.every(o => Math.hypot(o.x - e.x, o.y - e.y) > radius * 0.8)) used.push(e);
+          for (let i = 0; i < count + 2; i++) spots.push(used[i % Math.max(1, used.length)]);
+          repeat(count + 2, 0.14, i => {
+            const e = spots[i], at = e ? { x: e.x, y: e.y } : point;
+            pillar(ctx, at, 34);
+            ring(at, radius, i % 2 ? 0xffffff : 0xffe680, 340);
+            area(at, focus(ctx, at, radius, 0.9, 0.45), holy);
+          });
+          return;
+        }
+        if (form === "b") {
+          const length = 330 * scale, turn = random() * Math.PI / 2;
+          repeat(count, 0.24, i => {
+            const at = { x: game.player.x, y: game.player.y };
+            pillar(ctx, at, 26);
+            for (let k = 0; k < 4; k++) {
+              const a = turn + i * Math.PI / 8 + k * Math.PI / 2;
+              ctx.beam(at, { x: at.x + Math.cos(a) * length, y: at.y + Math.sin(a) * length }, k % 2 ? 0xffffff : 0xffe680, 22, 320);
+              line({ x: origin.x + Math.cos(a) * 100, y: origin.y + Math.sin(a) * 100 }, length, 95 * scale, 0.7, holy);
+            }
+          });
+          return;
+        }
         decal({ kind: "circle", x: point.x, y: point.y, r: radius }, count * 0.28 + 0.3);
         sheet("fx_angelfeather", point, { ms: 900, scale: 1 });
         repeat(count, 0.28, i => {
@@ -64,7 +91,37 @@ export default {
       text: ["Three rays of judgement strike the strongest enemy and deal half damage around it. When the target falls, the next ray judges another. Undead take +40%.",
         "三道審判之光劈向最強的敵人，並對周圍造成一半傷害。目標倒下後，剩下的光會改審判下一個。不死系受到的傷害 +40%。"],
       cast(ctx) {
-        const { enemy, point, radius, count, area, repeat, targets, str, sound, visualOnly } = ctx;
+        const { enemy, point, radius, count, form, around, after, ring, shake, area, repeat, targets, str, sound, visualOnly } = ctx;
+        if (form === "a") {
+          const judged = new Set();
+          let now = enemy, from = null;
+          repeat(count + 3, 0.13, i => {
+            if (i) { const at = from ?? point, near = around(at, 380).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)); now = near.find(e => !judged.has(e)) ?? near[0]; }
+            if (!now || now.dead) return;
+            judged.add(now);
+            const at = { x: now.x, y: now.y }, main = now;
+            if (from) ctx.beam(from, at, 0xfff0b0, 8, 260);
+            pillar(ctx, at, 16, 0xfffbe0);
+            str("str_holyhit", at, 1);
+            if (i % 2) sound("ef_signum");
+            area(at, e => e === main ? 0.8 : 0.4, UNDEAD, radius);
+            from = at;
+          });
+          return;
+        }
+        if (form === "b") {
+          ring(point, radius * 1.7, 0xfff0b0, 800);
+          after(0.8, () => {
+            const at = enemy && !enemy.dead ? { x: enemy.x, y: enemy.y } : point;
+            pillar(ctx, at, 90, 0xfffbe0);
+            for (const k of [1, 0.65, 0.35]) ring(at, radius * 1.7 * k, 0xffffff, 520);
+            str("str_holyhit", at, 2.2);
+            sound("ef_signum");
+            shake(0.25, 6);
+            area(at, e => count * (e === enemy ? 1.1 : 0.75), UNDEAD, radius * 1.7);
+          });
+          return;
+        }
         let target = enemy, at = point;
         repeat(count, 0.17, i => {
           if (!visualOnly && (!target || target.dead)) target = targets(1, "strongest")[0] ?? target;
@@ -97,7 +154,26 @@ export default {
       text: ["Calls down a sacred tree where you stand for 10 s. Every second it heals you and allies beneath it for 1.6% max HP and burns enemies with holy light; the closest takes full damage, others 40%.",
         "在原地降下聖樹 10 秒。每秒替樹下的自己與隊友回復 1.6% 最大 HP，並以聖光灼燒範圍內的敵人：離樹最近的承受全額傷害，其餘 40%。"],
       cast(ctx) {
-        const { game, id, origin, radius, duration, mod, area, repeat, ring, decal, sheet, str, sparks, visualOnly } = ctx;
+        const { game, id, origin, radius, duration, mod, form, targets, hit, beam, area, repeat, ring, decal, sheet, str, sparks, visualOnly } = ctx;
+        if (form === "a") {
+          const life = skillHealing(game, game.stats.maxHp * 0.012 * Math.min(2, 1 + mod.dmg));
+          repeat(Math.max(1, Math.round(duration * 2)), 0.5, i => {
+            const at = { x: game.player.x, y: game.player.y };
+            sheet("live_peach_tree", { x: at.x, y: at.y - 48 }, { action: "idle", loops: 99, ms: 540, scale: 1.5, tint: 0xb8ffc0 });
+            ring(at, radius, i % 2 ? 0xffffff : 0x9ff0a0, 480);
+            if (i % 2 === 0) { if (game.hp < game.stats.maxHp) game.healPlayer(life); sharePartyHealingZone(game, id, at.x, at.y, radius, life); }
+            area(at, focus(ctx, at, radius, 0.5, 0.4), UNDEAD);
+          }, 0);
+          return;
+        }
+        if (form === "b") repeat(Math.max(1, Math.round(duration)) * 3, 1 / 3, i => {
+          const list = game.enemiesInRadius(origin.x, origin.y, 420).filter(e => !e.dead && e.hiddenUntil <= game.time).sort((a, b) => Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y));
+          const target = list[i % Math.min(3, list.length)];
+          if (!target) return;
+          beam({ x: origin.x, y: origin.y - 90 }, target, i % 2 ? 0xffffff : 0xc9ffc0, 9, 240);
+          str("str_holyhit", target, 0.7);
+          hit(target, 0.8, UNDEAD);
+        }, 0.3);
         decal({ kind: "circle", x: origin.x, y: origin.y, r: radius }, duration);
         // 發光的半透明樹影，站在角色後方，不擋住戰場。
         sheet("live_peach_tree", { x: origin.x, y: origin.y - 48 }, { action: "idle", loops: 99, ms: duration * 1000, scale: 1.7, tint: 0xb8ffc0 });
@@ -120,7 +196,7 @@ export default {
       text: ["Heals you and nearby allies for 14% max HP, then keeps regenerating for 8 s. The light also burns enemies around you; the closest takes full damage, others 60%. If nobody is hurt, only the light is spent and half the cooldown is refunded.",
         "替自己與附近隊友回復 14% 最大 HP，之後 8 秒持續恢復；聖光同時灼燒周圍的敵人，最近的承受全額傷害，其餘 60%。沒有人受傷時只放出聖光，並返還一半冷卻。"],
       cast(ctx) {
-        const { game, weapon, origin, radius, heal, area, after, ring, str, sheet, sparks, visualOnly } = ctx;
+        const { game, weapon, origin, radius, form, buff, repeat, heal, area, after, ring, str, sheet, sparks, visualOnly } = ctx;
         ring(origin, radius, 0xb8ffc8, 520);
         ring(origin, radius * 0.6, 0xffffff, 420);
         str("str_angelus", origin, 1.1);
@@ -131,6 +207,24 @@ export default {
           heal(0.14);
           shareBuff(ctx, { regen: game.stats.maxHp * 0.006 });
         } else after(0.05, () => { weapon.timer *= 0.5; });
+        if (form === "a") {
+          repeat(3, 0.28, i => {
+            const size = radius * (0.8 + i * 0.4);
+            ring(origin, size, i % 2 ? 0xffffff : 0xb8ffc8, 520);
+            area(origin, focus(ctx, origin, size, 0.7, 0.6), UNDEAD, size);
+          });
+          return;
+        }
+        if (form === "b") {
+          buff({ reduction: 0.2 }, { seconds: 6 });
+          repeat(6, 1, i => {
+            const at = { x: game.player.x, y: game.player.y };
+            ring(at, radius, i % 2 ? 0xffffff : 0xb8ffc8, 620);
+            sparks(at, "tex_alpha_center", { n: 6, tint: 0xc9ffd6, ms: 700 });
+            area(at, focus(ctx, at, radius, 0.6, 0.5), UNDEAD);
+          });
+          return;
+        }
         area(origin, focus(ctx, origin, radius, 1, 0.6), UNDEAD);
       },
     },

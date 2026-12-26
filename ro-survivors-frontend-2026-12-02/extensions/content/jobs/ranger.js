@@ -45,7 +45,29 @@ export default {
       text: ["Three volleys of arrows. Each volley re-aims at the largest group, and the last one throws enemies back. The enemy at the center takes full damage, others 12%.",
         "連射三波箭雨。每一波都會重新瞄準當下最密集的敵群，最後一波把敵人震退。落點中央的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
-        const { point, radius, count, area, repeat, ring, targets, visualOnly, shake } = ctx;
+        const { game, point, radius, count, form, area, repeat, ring, targets, visualOnly, shake } = ctx;
+        if (form === "a") {
+          repeat(6 + (count - 3) * 2, 0.5, i => {
+            const at = { x: game.player.x, y: game.player.y }, size = radius * 1.25;
+            ring(at, size, i % 2 ? 0xf2ffd0 : 0xa9e05c, 320);
+            arrowRain(ctx, at, size, 9, 0xc8f58a);
+            area(at, focus(ctx, at, size, 0.55, 0.45), {}, size);
+          });
+          return;
+        }
+        if (form === "b") {
+          let target = targets(1, "strongest")[0];
+          repeat(count + 2, 0.24, i => {
+            if (!target || target.dead) target = targets(1, "strongest")[0];
+            if (!target) return;
+            const at = { x: target.x, y: target.y };
+            ring(at, 70, 0xf2ffd0, 260);
+            arrowRain(ctx, at, 60, 8 + i * 2, i % 2 ? 0xffffff : 0xc8f58a);
+            area(at, focus(ctx, at, 70, 0.6 + i * 0.2, 0.3), {}, 70);
+            if (i > 2) shake(0.08, 3);
+          });
+          return;
+        }
         repeat(count, 0.32, i => {
           const next = i && !visualOnly ? targets(1, "cluster")[0] : null, at = next ? { x: next.x, y: next.y } : point, last = i === count - 1;
           ring(at, radius, last ? 0xf2ffd0 : 0xa9e05c, 320);
@@ -75,7 +97,42 @@ export default {
       text: ["Throws a bomb at the largest group. The enemy at the center takes full damage, others 12%. Then four bomblets scatter, each dealing 8%. Extra bombs seek other groups.",
         "把炸彈丟進最密集的敵群，中央的敵人承受全額傷害，其餘 12% 並被炸飛；接著散出四顆子炸彈，各造成 8% 傷害。追加的炸彈會找別的敵群。"],
       cast(ctx) {
-        const { point, origin, radius, count, area, repeat, after, targets, ring, str, beam, sparks, shake, sound, visualOnly, random } = ctx;
+        const { point, origin, radius, count, form, around, decal, area, repeat, after, targets, ring, str, beam, sparks, shake, sound, visualOnly, random } = ctx;
+        if (form) {
+          const boom = (at, size, power, side) => {
+            sound("ef_magnumbreak");
+            ring(at, size, 0xffa24a, 420);
+            str("str_meteor1", at, 1);
+            sparks(at, "tex_pok1", { n: 12, tint: 0xffb060, size: 0.6 });
+            shake(0.12, 3);
+            area(at, focus(ctx, at, size, power, side), { knock: 40 }, size);
+          };
+          if (form === "a") {
+            // 每次都彈向附近還沒炸過的敵人，沒有新的就回頭再炸。
+            const seen = new Set();
+            let from = origin, at = point;
+            repeat(count + 3, 0.36, i => {
+              if (i) {
+                const near = around(at, 360).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)), next = near.find(e => !seen.has(e) && Math.hypot(e.x - at.x, e.y - at.y) > radius * 0.6) ?? near[0];
+                if (next) { from = at; at = { x: next.x, y: next.y }; }
+              }
+              for (const e of around(at, radius * 0.6)) seen.add(e);
+              beam(from, at, 0xffd08a, 8, 300);
+              boom(at, radius, 0.35, 0.2);
+            });
+          }
+          if (form === "b") {
+            const n = count + 5, turn = random() * Math.PI, mines = Array.from({ length: n }, (_, k) => ({ x: origin.x + Math.cos(turn + k * Math.PI * 2 / n) * 105, y: origin.y + Math.sin(turn + k * Math.PI * 2 / n) * 105 }));
+            for (const at of mines) { decal({ kind: "circle", x: at.x, y: at.y, r: 26 }, 8, 0xffb060); ring(at, 34, 0xffe0a0, 400); }
+            repeat(32, 0.25, () => {
+              const live = mines.findIndex(at => around(at, 70).length);
+              if (live >= 0) boom(mines.splice(live, 1)[0], radius * 0.9, 0.5, 0.3);
+            }, 0.4);
+            // 時間到了還沒人踩的，自己爆掉。
+            after(8.4, () => { for (const at of mines.splice(0)) boom(at, radius * 0.9, 0.5, 0.3); });
+          }
+          return;
+        }
         const prey = targets(count, "cluster");
         const land = (at, power) => {
           sound("ef_magnumbreak");
@@ -108,7 +165,31 @@ export default {
       text: ["Plants an electric trap under the largest group. It holds regular enemies for 1.5 s, then shocks and slows everyone inside every half second for 4 s. The enemy nearest the coil takes full damage, others 12%.",
         "在最密集的敵群腳下埋設電網：先定住一般敵人 1.5 秒，之後 4 秒內每半秒電擊並緩速網內所有敵人。離線圈最近的敵人承受全額傷害，其餘 12%。"],
       cast(ctx) {
-        const { point, radius, duration, mod, area, around, repeat, ring, decal, beam, str, sound, visualOnly } = ctx;
+        const { game, point, radius, duration, mod, form, targets, hit, area, around, repeat, ring, decal, beam, str, sound, visualOnly } = ctx;
+        const times = Math.max(1, Math.round(duration / 0.5)), numb = { slow: Math.max(1, mod.hit.slow ?? 0) };
+        if (form === "a") {
+          repeat(times, 0.5, i => {
+            const at = { x: game.player.x, y: game.player.y };
+            ring(at, radius, i % 2 ? 0xfff6b8 : 0xffe75a, 420);
+            for (const e of around(at).slice(0, 5)) beam(at, e, i % 2 ? 0xfff6b8 : 0xffd936, 6, 300);
+            if (i % 2 === 0) sound("ef_lightbolt");
+            area(at, focus(ctx, at, radius, 0.8, 0.4), numb);
+          });
+          return;
+        }
+        if (form === "b") {
+          repeat(times, 0.5, i => {
+            let from = { x: game.player.x, y: game.player.y };
+            for (const e of targets(4, "random", 460)) {
+              beam(from, e, i % 2 ? 0xffffff : 0xffd936, 8, 260);
+              str("str_lightning", e, 0.7);
+              hit(e, 0.6, i ? numb : { stun: 1, stunChance: 1 });
+              from = { x: e.x, y: e.y };
+            }
+            if (i % 2 === 0) sound("ef_lightbolt");
+          });
+          return;
+        }
         decal({ kind: "circle", x: point.x, y: point.y, r: radius }, duration + 0.3);
         ring(point, radius, 0xfff2a0, 360);
         str("str_lightning", point, 1);
@@ -124,8 +205,33 @@ export default {
       damage: 90, power: 0.85, color: 0xd9c8a4, sound: "wolf_attack",
       text: ["Your warg pounces on the strongest enemy and bites twice. Bites have a 20% chance to stun and deal 75% beside the prey. Basic hits shorten its cooldown by 0.15 s.",
         "座狼撲向最強的敵人連咬兩口，20% 機率暈眩，並波及旁邊的敵人造成 75% 傷害。普通攻擊命中會讓冷卻縮短 0.15 秒。"],
-      cast({ enemy, point, origin, count, mod, area, repeat, targets, beam, sheet, slash, impact, sound, visualOnly }) {
-        const prey = targets(Math.ceil(count / 2), "strongest"), stunChance = 0.2 + (mod.hit.stunChance ?? 0);
+      cast({ game, enemy, point, origin, radius, count, mod, form, leap, area, repeat, targets, beam, sheet, slash, impact, sound, visualOnly }) {
+        const prey = targets(form === "a" ? count + 4 : Math.ceil(count / 2), "strongest"), stunChance = 0.2 + (mod.hit.stunChance ?? 0);
+        const bite = (at, side) => { for (const k of [-0.35, 0, 0.35]) slash(at, 46, side * 0.8 + k, 0xfff0d0, Math.PI * 0.8, 240); impact(at, 26, 0.8); };
+        if (form === "a") {
+          repeat(count + 4, 0.12, i => {
+            let target = prey[i % Math.max(1, prey.length)];
+            if (!target || target.dead) target = targets(1, "nearest")[0];
+            if (!target) return;
+            const at = { x: target.x, y: target.y }, side = i % 2 ? 1 : -1;
+            if (i < 6) { beam(origin, at, 0xcbb58a, 12, 220); sheet("vagabond_wolf", { x: at.x + side * 34, y: at.y + 10 }, { action: "attack", add: false, ms: 460, scale: 1.05 }); }
+            if (i % 2 === 0) sound("wolf_attack");
+            bite(at, side);
+            area(at, e => e === target ? 0.35 : 0.15, { stun: 1, stunChance });
+          });
+          return;
+        }
+        if (form === "b") {
+          leap(enemy, 50);
+          sheet("vagabond_wolf", { x: game.player.x, y: game.player.y + 14 }, { action: "attack", add: false, ms: 900, scale: 1.5 });
+          repeat(count + 2, 0.2, i => {
+            const at = { x: game.player.x, y: game.player.y }, angle = i * 1.6;
+            bite({ x: at.x + Math.cos(angle) * 60, y: at.y + Math.sin(angle) * 60 }, i % 2 ? 1 : -1);
+            if (i % 2 === 0) sound("wolf_attack");
+            area(at, 0.2, { stun: 1, stunChance }, radius * 1.9);
+          });
+          return;
+        }
         repeat(count, 0.2, i => {
           // 每隻座狼咬兩口；目標倒下就換最近的下一隻。
           let target = visualOnly ? null : prey[Math.floor(i / 2) % Math.max(1, prey.length)] ?? enemy;
@@ -147,7 +253,31 @@ export default {
       power: 1.1, color: 0xfff1b0, sound: "hit_arrow",
       text: ["A heavy bolt through up to 3 enemies in line. Deals double damage to stunned or frozen enemies and +30% to slowed ones.",
         "瞄準後射出重箭，貫穿直線上最多 3 名敵人。目標暈眩或凍結時傷害加倍，緩速時 +30%。"],
-      cast({ game, point, origin, count, repeat, around, hit, beam, impact, ring, shake }) {
+      cast({ game, enemy, point, origin, scale, count, form, repeat, around, hit, line, beam, impact, ring, shake }) {
+        const bonus = e => shocked(game, e) ? 2 : slowed(game, e) ? 1.3 : 1;
+        if (form === "a") {
+          // 每一跳找最近的其他敵人；只剩一隻時彈回同一隻，威力較低。
+          let from = origin, target = enemy;
+          repeat(6 + (count - 1) * 2, 0.11, i => {
+            if (i && target) { const at = { x: target.x, y: target.y }, last = target; target = around(at, 340).filter(e => e !== last).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y) + (Math.random() - 0.5) * 80)[0] ?? (last.dead ? null : last); }
+            if (!target || target.dead) return;
+            beam(from, target, i % 2 ? 0xffe08a : 0xfff7d0, 9, 260);
+            impact(target, 30, 0.8);
+            hit(target, bonus(target) * (i ? 0.2 : 0.6));
+            from = { x: target.x, y: target.y };
+          });
+          return;
+        }
+        if (form === "b") {
+          const length = 640, wide = 100 * scale, angle = Math.atan2(point.y - origin.y, point.x - origin.x);
+          repeat(count, 0.22, () => {
+            for (const side of [-0.3, 0, 0.3]) beam({ x: origin.x - Math.sin(angle) * wide * side, y: origin.y + Math.cos(angle) * wide * side }, { x: origin.x + Math.cos(angle) * length, y: origin.y + Math.sin(angle) * length }, side ? 0xffe08a : 0xffffff, side ? 12 : 24, 380);
+            ring(origin, 70, 0xfff1b0, 300);
+            shake(0.14, 5);
+            line(point, length, wide, e => bonus(e) * 0.45, { knock: 120 });
+          });
+          return;
+        }
         const reach = 520, angle = Math.atan2(point.y - origin.y, point.x - origin.x), cos = Math.cos(angle), sin = Math.sin(angle);
         const tip = { x: origin.x + cos * reach, y: origin.y + sin * reach };
         repeat(count, 0.16, i => {

@@ -1,11 +1,14 @@
 // 職業星盤的資料：整條職業路線（一轉→二轉→三轉）的主動技能都是星星，點亮才會用。
-// 取代這個職業的一二轉天賦、三轉天賦、昇華、星盤、輔助寶石與珠寶。目前有十字斬首者與咒術士。純資料，不匯入任何模組。
+// 取代這個職業的一二轉天賦、三轉天賦、昇華、星盤、輔助寶石與珠寶。十字斬首者與咒術士寫在這裡，其他職業各一檔放在 jobs/。純資料，不匯入主程式。
 //   lanes  三條路線 [代號, 中文, 英文, 顏色, 路徑點每點的能力（依序循環）]
 //   skills [路線, 階段 1～3, 技能代號, 三顆小星, 終點 a, 終點 b]
 //     小星：d 傷害、c 冷卻、a 範圍、n 次數、t 持續時間。終點：[中文, 英文, ...規則]，規則寫法見 ../jobs/rules.js，兩個只能選一個。
 //   base   換用星盤後補回的底子（原本一二轉天賦給的生存能力）
 //   routes 推薦路線，targets 依序走到點數用完
 // 每招點滿的威力倍率在 power.js，由 tests/tree-balance.mjs 量出來。
+import arch_bishop from "./jobs/arch_bishop.js";
+import ranger from "./jobs/ranger.js";
+import rune_knight from "./jobs/rune_knight.js";
 export const SKILL_LIMIT = 6, BASE_POINTS = 10, LEVELS_PER_POINT = 5;
 export const pointsAt = level => BASE_POINTS + Math.floor(level / LEVELS_PER_POINT);
 
@@ -115,5 +118,6 @@ export const TREES = Object.freeze({
         targets: ["third_jack_frost.a", "third_frost_misty.a", "storm_gust.a", "frost_nova.b"] },
     ],
   },
+  rune_knight, ranger, arch_bishop,
 });
 export const hasTree = id => Object.hasOwn(TREES, id);

@@ -1,0 +1,52 @@
+// 大主教的職業星盤。格式說明在 ../data.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・服事", "1st · Acolyte"], ["二轉・祭司", "2nd · Priest"], ["三轉・大主教", "3rd · Arch Bishop"]],
+  base: { damageMult: .25, maxHpPct: .35, damageReduction: .15, critChance: .1, critMult: .5, haste: .3, castHaste: .2, areaMult: .1 },
+  lanes: [
+    ["light", "聖光", "Radiance", "#fff0a0", [{ areaMult: .08 }, { critChance: .05 }, { maxHpPct: .1 }, { critMult: .2 }]],
+    ["judge", "審判", "Judgement", "#ffc9a0", [{ critMult: .2 }, { bossEliteMult: .12 }, { maxHpPct: .1 }, { haste: .06 }]],
+    ["grove", "聖樹", "Sacred Tree", "#9ff0a0", [{ maxHpPct: .1 }, { damageReduction: .05 }, { areaMult: .08 }, { haste: .06 }]]],
+  skills: [
+    ["light", 1, "holy_light", "dcn", ["聖光連鎖", "Chained Light", ["spread", "holy_light", 3, .5]], ["呼喚聖光", "Call the Light", ["nth", "holy_light", 3, T + "adoramus", .7]]],
+    ["light", 1, "signum_crucis", "dat", ["行走聖環", "Walking Halo", ["walk", 230, "signum_crucis", .6]], ["驅魔陣", "Ward Circle", ["pull", "signum_crucis", 280], ["expose", "signum_crucis", .15, 4]]],
+    ["light", 2, "magnus_exorcismus", "dan", ["二次驅魔", "Second Rite", ["echo", "magnus_exorcismus", 1, .7]], ["虔誠詠唱", "Devout Chant", ["still", "magnus_exorcismus", .3, 1.8]]],
+    ["light", 2, A + "lex_aeterna", "dac", ["天罰", "Divine Wrath", ["after", A + "lex_aeterna", T + "judex", 1]], ["罪人名冊", "Roll of Sinners", ["multi", A + "lex_aeterna", 2, 1], ["cull", A + "lex_aeterna", .4, .6]]],
+    ["light", 2, "benedictio", "dac", ["聖水潑灑", "Sprinkled Blessing", ["spread", "benedictio", 2, .4], ["expose", "benedictio", .1, 5]], ["淨化爆發", "Cleansing Burst", ["pull", "benedictio", 240], ["burst", "benedictio", .12]]],
+    ["light", 2, A + "mana_recharge", "tct", ["魔力湧泉", "Wellspring", ["after", A + "mana_recharge", "magnus_exorcismus", .7]], ["源源不絕", "Overflowing", ["sustain", A + "mana_recharge", 1.5], ["buffs", A + "mana_recharge", { damage: .15 }, 5]]],
+    ["light", 3, T + "adoramus", "dan", ["四方聖光", "Scattered Light", ["form", T + "adoramus", "a", "每道光柱落在不同的敵群上，再多落兩道。", "every column falls on a different group, with two extra columns."]],
+      ["聖光十字", "Radiant Cross", ["form", T + "adoramus", "b", "以自己為中心劈出十字聖光，掃過四個方向。", "a cross of light bursts from you in four directions."]]],
+    ["light", 3, T + "oratio", "dac", ["禱告應驗", "Prayer Answered", ["after", T + "oratio", T + "adoramus", .4]], ["懺悔", "Repentance", ["pull", T + "oratio", 320], ["expose", T + "oratio", .15, 6]]],
+
+    ["judge", 1, "holy_smite", "dcn", ["聖擊突進", "Smiting Rush", ["blink", "holy_smite"], ["refresh", "holy_smite"]], ["聖擊波", "Smiting Wave", ["spread", "holy_smite", 3, .6]]],
+    ["judge", 1, "ruwach", "dna", ["光球齊射", "Orb Barrage", ["after", "ruwach", "holy_light", 1.5]], ["光獵反擊", "Hunter's Rebuke", ["hurt", 2, "holy_light", 1]]],
+    ["judge", 1, "decrease_agi", "aca", ["束縛", "Bind", ["pull", "decrease_agi", 300], ["after", "decrease_agi", "holy_light", 1]], ["緩刑", "Stay of Judgement", ["every", 6, "decrease_agi", 1], ["expose", "decrease_agi", .15, 5]]],
+    ["judge", 2, "impositio", "tct", ["聖靈附體", "Possessed by Light", ["basic", .25, T + "judex", .5]], ["狂熱", "Zeal", ["sustain", "impositio", 1.5], ["buffs", "impositio", { crit: .2 }, 5]]],
+    ["judge", 2, A + "gloria", "tct", ["榮耀審判", "Glorious Verdict", ["after", A + "gloria", T + "judex", 1]], ["凱歌", "Song of Triumph", ["kill", 2, null, T + "judex", .5]]],
+    ["judge", 2, "magnificat", "tct", ["聖歌連唱", "Unbroken Hymn", ["after", "magnificat", "holy_light", 1.5]], ["步步高歌", "Marching Song", ["walk", 170, "holy_light", .6, "magnificat"]]],
+    ["judge", 2, A + "meditatio", "ctc", ["冥想頓悟", "Epiphany", ["after", A + "meditatio", T + "judex", 1.2]], ["心如止水", "Still Waters", ["hurt", 2.5, "holy_light", 1], ["buffs", A + "meditatio", { reduction: .25 }, 5]]],
+    ["judge", 3, T + "judex", "dcn", ["連鎖審判", "Chained Verdict", ["form", T + "judex", "a", "審判之光會在敵人之間一個接一個跳下去，共 6 次。", "judgement leaps from one enemy to the next, six times in all."]],
+      ["最終審判", "Final Verdict", ["form", T + "judex", "b", "蓄力 0.8 秒，把所有光合成一道巨大光柱砸下。", "gathers for 0.8 s, then drops every ray as one giant pillar."]]],
+    ["judge", 3, T + "lauda_ramus", "tct", ["讚美成光", "Praise into Light", ["after", T + "lauda_ramus", T + "judex", 1.2]], ["凱旋聖詠", "Triumphal Psalm", ["sustain", T + "lauda_ramus", 1.5], ["kill", 2, null, T + "adoramus", .4]]],
+
+    ["grove", 1, "heal", "dac", ["聖光外溢", "Overflowing Light", ["spread", "heal", 2, .5], ["burst", "heal", .1]], ["應急治療", "First Aid", ["hurt", 3, "heal", .6]]],
+    ["grove", 1, "aqua_benedicta", "dat", ["沿路灑聖水", "Blessed Path", ["walk", 230, "aqua_benedicta", .6]], ["聖水池", "Holy Pool", ["pull", "aqua_benedicta", 260], ["expose", "aqua_benedicta", .15, 4]]],
+    ["grove", 1, "blessing", "tct", ["祝福之手", "Blessed Hands", ["basic", .25, "holy_light", .6]], ["長久祝福", "Lasting Grace", ["sustain", "blessing", 1.5], ["buffs", "blessing", { reduction: .12 }, 6]]],
+    ["grove", 2, A + "basilica", "dac", ["不滅聖域", "Eternal Basilica", ["every", 6, A + "basilica", .7]], ["聖域壓制", "Crushing Sanctity", ["pull", A + "basilica", 300], ["burst", A + "basilica", .1]]],
+    ["grove", 2, A + "assumptio", "tct", ["聖母同行", "Walk with Grace", ["walk", 160, "benedictio", .8, A + "assumptio"]], ["聖母之怒", "Grace and Wrath", ["after", A + "assumptio", A + "basilica", 1], ["buffs", A + "assumptio", { damage: .2 }, 5]]],
+    ["grove", 2, "sanctuary", "dat", ["行走聖堂", "Walking Sanctuary", ["walk", 280, "sanctuary", .5]], ["聖堂裁決", "Hallowed Ground", ["pull", "sanctuary", 280], ["expose", "sanctuary", .15, 4]]],
+    ["grove", 2, "safety_wall", "tct", ["障壁爆發", "Bursting Ward", ["after", "safety_wall", T + "highness_heal", .8]], ["光之反擊", "Light's Answer", ["hurt", 2, "benedictio", 1]]],
+    ["grove", 3, T + "epiclesis", "dat", ["行走聖樹", "Walking Tree", ["form", T + "epiclesis", "a", "聖樹跟著你走，一直補血也一直燒身邊的敵人。", "the tree walks with you, healing you and burning those nearby."]],
+      ["聖樹射光", "Radiant Boughs", ["form", T + "epiclesis", "b", "聖樹留在原地，每秒射出 3 道光打附近的敵人。", "the tree stays put and shoots three rays at nearby enemies every second."]]],
+    ["grove", 3, T + "highness_heal", "dac", ["聖光新星", "Nova of Light", ["form", T + "highness_heal", "a", "聖光分三圈往外擴散，一圈比一圈遠。", "the light spreads outward in three widening rings."]],
+      ["聖光護體", "Mantle of Light", ["form", T + "highness_heal", "b", "聖光護體 6 秒：受到的傷害 −20%，每秒灼燒身邊的敵人。", "six seconds of light: 20% less damage taken and enemies beside you burn every second."]]],
+  ],
+  routes: [
+    { key: "light", zh: "聖光", en: "Radiance", use: ["清怪", "Crowds"], play: ["光柱同時砸向每一群敵人。", "Columns of light fall on every group at once."],
+      targets: [T + "adoramus.a", T + "oratio.a", "magnus_exorcismus.a", A + "lex_aeterna.a"] },
+    { key: "judge", zh: "審判", en: "Judgement", use: ["打王", "Bosses"], play: ["開聖歌，審判之光一個接一個跳。", "Sing, and judgement leaps from enemy to enemy."],
+      targets: [T + "judex.a", T + "lauda_ramus.a", A + "gloria.a", "impositio.a"] },
+    { key: "grove", zh: "聖樹", en: "Sacred Tree", use: ["安全", "Safe"], play: ["聖樹跟著你走，一邊補血一邊燒怪。", "The tree walks with you, healing and burning."],
+      targets: [T + "epiclesis.a", T + "highness_heal.b", A + "basilica.a", A + "assumptio.a"] },
+  ],
+};

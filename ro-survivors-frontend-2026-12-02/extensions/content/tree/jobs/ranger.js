@@ -1,0 +1,53 @@
+// 遊俠的職業星盤。格式說明在 ../data.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・弓箭手", "1st · Archer"], ["二轉・獵人", "2nd · Hunter"], ["三轉・遊俠", "3rd · Ranger"]],
+  base: { damageMult: .2, maxHpPct: .3, damageReduction: .1, critChance: .15, critMult: .5, haste: .25, flee: .1, speedMult: .1, doubleChance: .1 },
+  lanes: [
+    ["rain", "箭雨", "Arrows", "#bdf07a", [{ critChance: .05 }, { areaMult: .08 }, { maxHpPct: .08 }, { critMult: .2 }]],
+    ["trap", "陷阱", "Traps", "#ffc35a", [{ areaMult: .08 }, { maxHpPct: .08 }, { haste: .06 }, { damageReduction: .04 }]],
+    ["warg", "鷹與狼", "Beasts", "#d9c8a4", [{ speedMult: .06 }, { bossEliteMult: .12 }, { flee: .04 }, { critMult: .2 }]]],
+  skills: [
+    ["rain", 1, "double_strafe", "dcd", ["箭雨起手", "Opening Volley", ["nth", "double_strafe", 3, "arrow_shower", 1]], ["散射", "Split Arrows", ["spread", "double_strafe", 2, .5]]],
+    ["rain", 1, "arrow_shower", "dan", ["四面箭幕", "Arrows All Around", ["multi", "arrow_shower", 2, .6]], ["邊跑邊射", "Running Fire", ["walk", 180, "arrow_shower", .6]]],
+    ["rain", 1, "arrow_rain", "dan", ["隨行箭雨", "Following Rain", ["walk", 230, "arrow_rain", .7]], ["第二輪箭雨", "Second Volley", ["echo", "arrow_rain", 1, .7]]],
+    ["rain", 2, A + "sharpshot", "dac", ["穿雲連箭", "Twin Piercer", ["echo", A + "sharpshot", .4, .7]], ["屏息一箭", "Held Breath", ["still", A + "sharpshot", .35, 1.8]]],
+    ["rain", 2, A + "true_sight", "tct", ["鎖定射擊", "Locked On", ["after", A + "true_sight", A + "sharpshot", 1.2]], ["鷹眼不閉", "Unblinking", ["sustain", A + "true_sight", 1.5], ["buffs", A + "true_sight", { damage: .15 }, 4]]],
+    ["rain", 2, "phantasmic_arrow", "dna", ["幻影分身", "Phantom Doubles", ["multi", "phantasmic_arrow", 2, .6]], ["幻影回射", "Returning Phantom", ["echo", "phantasmic_arrow", .6, .7]]],
+    ["rain", 2, "beast_strafing", "dcn", ["獵王", "Kingslayer", ["expose", "beast_strafing", .15, 5]], ["獵殺節奏", "Hunting Rhythm", ["refresh", "beast_strafing"], ["spread", "beast_strafing", 2, .5]]],
+    ["rain", 3, T + "arrow_storm", "dan", ["移動箭幕", "Moving Storm", ["form", T + "arrow_storm", "a", "箭雨跟著你下 3 秒，跑到哪射到哪。", "the storm follows you for 3 s wherever you run."]],
+      ["萬箭穿心", "Thousand Arrows", ["form", T + "arrow_storm", "b", "所有箭集中射向最強的敵人，越射越痛。", "every arrow falls on the strongest enemy, each volley harder than the last."]]],
+    ["rain", 3, T + "fear_breeze", "tct", ["風中漫步", "Walk on the Wind", ["walk", 140, "arrow_shower", .8, T + "fear_breeze"]], ["風暴連鎖", "Chained Gales", ["kill", 1.5, null, T + "arrow_storm", .5]]],
+
+    ["trap", 1, "fire_arrow", "dan", ["爆燃", "Conflagration", ["burst", "fire_arrow", .12]], ["火藥箭", "Powder Arrow", ["nth", "fire_arrow", 3, T + "cluster_bomb", .6]]],
+    ["trap", 1, "arcane_shot", "dcn", ["黑洞箭", "Black Hole Arrow", ["pull", "arcane_shot", 300], ["expose", "arcane_shot", .15, 4]], ["祕法連鎖", "Arcane Chain", ["spread", "arcane_shot", 3, .5]]],
+    ["trap", 2, "claymore_trap", "dan", ["沿路佈雷", "Mined Path", ["walk", 200, "claymore_trap", .7]], ["連環爆破", "Chain Demolition", ["kill", 2, null, "claymore_trap", .7]]],
+    ["trap", 2, A + "freezing_trap", "dac", ["冰霜足跡", "Frozen Steps", ["walk", 220, A + "freezing_trap", .7]], ["碎冰箭", "Shatter Shot", ["after", A + "freezing_trap", T + "aimed_bolt", 1]]],
+    ["trap", 2, "sandman", "aca", ["惡夢", "Nightmare", ["after", "sandman", "claymore_trap", 1.2]], ["流沙坑", "Sinkhole", ["pull", "sandman", 300], ["after", "sandman", T + "cluster_bomb", .5]]],
+    ["trap", 2, A + "ankle_snare", "dac", ["陷阱陣", "Snare Field", ["multi", A + "ankle_snare", 2, .7]], ["落網獵物", "Caught Prey", ["pull", A + "ankle_snare", 220], ["expose", A + "ankle_snare", .2, 5]]],
+    ["trap", 3, T + "cluster_bomb", "dac", ["彈跳炸彈", "Bouncing Bomb", ["form", T + "cluster_bomb", "a", "炸完彈向下一群敵人，連炸四次。", "bounces to the next group after each blast, four blasts in all."]],
+      ["地雷區", "Minefield", ["form", T + "cluster_bomb", "b", "在四周撒 6 顆地雷，留 8 秒，敵人踩到就爆。", "scatters six mines around you that last 8 s and blow up when stepped on."]]],
+    ["trap", 3, T + "electric_shocker", "dat", ["貼身電場", "Personal Field", ["form", T + "electric_shocker", "a", "電網跟著你走，靠近的敵人一直被電。", "the field follows you and keeps shocking whoever comes close."]],
+      ["連鎖電弧", "Arcing Current", ["form", T + "electric_shocker", "b", "電流每次跳到 4 名敵人身上，離很遠也會中。", "the current leaps to four enemies at a time, even far away."]]],
+
+    ["warg", 1, "arrow_repel", "dna", ["雙重衝鋒箭", "Double Charge", ["echo", "arrow_repel", .5, .7]], ["蓄力衝鋒箭", "Drawn Charge", ["still", "arrow_repel", .3, 1.5]]],
+    ["warg", 1, "retreat", "dcd", ["退後掃射", "Covering Fire", ["after", "retreat", "arrow_shower", 1.2]], ["誘敵", "Bait", ["after", "retreat", T + "warg_strike", .8], ["buffs", "retreat", { reduction: .2 }, 3]]],
+    ["warg", 1, "concentration", "tct", ["狼群同心", "One with the Pack", ["after", "concentration", T + "warg_strike", 1]], ["專注不息", "Unbroken Focus", ["sustain", "concentration", 1.5], ["buffs", "concentration", { crit: .15 }, 5]]],
+    ["warg", 2, "blitz_beat", "dcn", ["鷹群", "Flock", ["nth", "blitz_beat", 2, A + "falcon_assault", .6]], ["連環俯衝", "Chained Dives", ["kill", 1.5, null, "blitz_beat", .8]]],
+    ["warg", 2, A + "falcon_assault", "dcd", ["盤旋獵鷹", "Circling Falcon", ["every", 5, A + "falcon_assault", .6]], ["撕裂獵物", "Rend", ["cull", A + "falcon_assault", .4, .8], ["leech", A + "falcon_assault", .04]]],
+    ["warg", 2, "detecting", "ccc", ["鷹狼齊下", "Fang and Talon", ["after", "detecting", A + "falcon_assault", .8]], ["標記獵殺", "Marked for Death", ["kill", 2, null, T + "warg_strike", .6]]],
+    ["warg", 2, A + "wind_walk", "tct", ["乘風獵殺", "Hunt on the Wind", ["walk", 150, "blitz_beat", .6, A + "wind_walk"]], ["風之反擊", "Wind's Answer", ["hurt", 2, "double_strafe", 1.5]]],
+    ["warg", 3, T + "warg_strike", "dcn", ["狼群圍獵", "Pack Hunt", ["form", T + "warg_strike", "a", "多來兩隻狼，每一口都咬不同的敵人。", "two more wolves join, and every bite takes a different enemy."]],
+      ["騎狼突擊", "Warg Rider", ["form", T + "warg_strike", "b", "騎狼衝到敵人身邊，連續撕咬身邊所有敵人。", "you ride the warg to the prey and it mauls everyone around you."]]],
+    ["warg", 3, T + "aimed_bolt", "dcn", ["跳彈", "Ricochet", ["form", T + "aimed_bolt", "a", "命中後在敵人之間彈跳 6 次。", "ricochets between enemies six times."]],
+      ["重弩貫穿", "Siege Bolt", ["form", T + "aimed_bolt", "b", "變成又寬又長的重箭，貫穿整排敵人，不限人數。", "becomes a wide, long bolt that pierces the entire line."]]],
+  ],
+  routes: [
+    { key: "rain", zh: "箭雨", en: "Arrow Storm", use: ["邊跑邊打", "On the move"], play: ["一直跑，箭雨跟著你下。", "Keep running; the storm of arrows follows you."],
+      targets: [T + "arrow_storm.a", T + "fear_breeze.a", A + "sharpshot.a", A + "true_sight.a"] },
+    { key: "trap", zh: "陷阱", en: "Trapper", use: ["清怪", "Crowds"], play: ["炸彈彈來彈去，靠近你的怪被電到動不了。", "Bombs bounce around while your field shocks whoever comes close."],
+      targets: [T + "cluster_bomb.a", T + "electric_shocker.a", "claymore_trap.a", A + "freezing_trap.a"] },
+    { key: "warg", zh: "鷹狼", en: "Fang and Talon", use: ["打王", "Bosses"], play: ["你專心閃，鷹和狼替你咬。", "You dodge while the falcon and wolves do the biting."],
+      targets: [T + "warg_strike.a", T + "aimed_bolt.a", A + "falcon_assault.a", "blitz_beat.a"] },
+  ],
+};

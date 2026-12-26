@@ -7,7 +7,27 @@ export default {
       power: 0.65, color: 0xff7a32, sound: "ef_magnumbreak",
       text: ["Slams a rune into the ground: a wide fire blast around you that throws enemies back. Extra hits blast again.",
         "把符文砸進地面，以自己為中心炸開大範圍火焰並擊退敵人。攻擊次數增加時會連續引爆。"],
-      cast({ origin, radius, count, area, repeat, ring, str, sparks, shake, visualOnly, game }) {
+      cast({ origin, point, radius, scale, count, form, area, after, random, targets, decal, repeat, ring, str, sparks, shake, visualOnly, game }) {
+        const blast = (at, size, power) => {
+          ring(at, size, 0xff8a3c, 420);
+          for (let k = 0; k < 4; k++) str(`str_firehit${1 + k % 3}`, { x: at.x + Math.cos(k * 1.571) * size * 0.5, y: at.y + Math.sin(k * 1.571) * size * 0.5 }, 1);
+          sparks(at, "tex_pok1", { n: 10, tint: 0xffa04a, size: 0.55 });
+          shake(0.12, 3);
+          area(at, power, { knock: 60 }, size);
+        };
+        if (form === "a") {
+          // 朝最密集的敵群一路推進；半徑小一點，靠推進距離蓋住整片。
+          const prey = targets(1, "cluster", 420)[0] ?? point, angle = Math.atan2(prey.y - origin.y, prey.x - origin.x);
+          repeat(count + 3, 0.17, i => blast({ x: origin.x + Math.cos(angle) * 105 * (i + 0.4) * scale, y: origin.y + Math.sin(angle) * 105 * (i + 0.4) * scale }, radius * 0.72, 0.6));
+          return;
+        }
+        if (form === "b") {
+          const turn = random() * Math.PI, spots = Array.from({ length: count + 5 }, (_, k) => ({ x: origin.x + Math.cos(turn + k * Math.PI * 2 / (count + 5)) * radius * 0.85, y: origin.y + Math.sin(turn + k * Math.PI * 2 / (count + 5)) * radius * 0.85 }));
+          for (const at of spots) { decal({ kind: "circle", x: at.x, y: at.y, r: radius * 0.6 }, 4, 0xff8a3c); ring(at, 40, 0xffd08a, 600); }
+          after(1, () => { for (const at of spots) blast(at, radius * 0.6, 0.6); });
+          repeat(3, 1, () => { for (const at of spots) area(at, 0.12, {}, radius * 0.6); }, 2);
+          return;
+        }
         repeat(count, 0.28, i => {
           const at = visualOnly ? origin : { x: game.player.x, y: game.player.y };
           ring(at, radius, 0xff8a3c, 420);
@@ -35,8 +55,18 @@ export default {
       damage: 74, power: 1.6, color: 0xff5a26, sound: "ef_fireball",
       text: ["Breathes a cone of fire at the largest group. The healthier you are, the hotter it burns, up to +30% at full HP.",
         "朝敵人最密集的方向噴出扇形火焰。自己的 HP 越滿威力越高，滿血時 +30%。"],
-      cast({ game, point, origin, radius, cone, fan, str, sparks }) {
+      cast({ game, point, origin, radius, form, around, hit, repeat, cone, fan, str, sparks }) {
         const vigor = 1 + 0.3 * Math.min(1, game.hp / game.stats.maxHp);
+        if (form === "a") {
+          const from = Math.atan2(point.y - origin.y, point.x - origin.x);
+          repeat(6, 0.13, i => {
+            const a = from + i * Math.PI / 3, at = { x: origin.x + Math.cos(a) * 100, y: origin.y + Math.sin(a) * 100 };
+            cone(at, radius, 62, vigor * 0.9);
+            fan(a, radius, 62, i % 2 ? 0xff8a3c : 0xff5a26);
+            for (let k = 1; k <= 3; k++) str(`str_firehit${k}`, { x: origin.x + Math.cos(a) * radius * k * 0.3, y: origin.y + Math.sin(a) * radius * k * 0.3 }, 0.5 + k * 0.2);
+          });
+          return;
+        }
         const angle = cone(point, radius, 80, vigor);
         fan(angle, radius, 80, 0xff5a26);
         // 越遠火焰越大、越散，看起來才像從口中噴出。
@@ -45,6 +75,16 @@ export default {
           str(`str_firehit${1 + (step + k) % 3}`, { x: origin.x + Math.cos(a) * r, y: origin.y + Math.sin(a) * r }, 0.45 + step * 0.17);
         }
         sparks({ x: origin.x + Math.cos(angle) * radius * 0.6, y: origin.y + Math.sin(angle) * radius * 0.6 }, "tex_pok1", { n: 12, tint: 0xff8a3c, size: 0.6 });
+        if (form === "b") {
+          // 噴過的扇形留在原地燒，記下角度，之後走開也不會跟著移動。
+          const inside = e => Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - origin.y, e.x - origin.x) - angle), Math.cos(Math.atan2(e.y - origin.y, e.x - origin.x) - angle))) <= Math.PI * 0.24;
+          repeat(8, 0.5, i => {
+            if (i % 2) fan(angle, radius, 80, 0xff8a3c);
+            const r = radius * (0.35 + i % 3 * 0.25);
+            str(`str_firehit${1 + i % 3}`, { x: origin.x + Math.cos(angle) * r, y: origin.y + Math.sin(angle) * r }, 0.9);
+            for (const e of around(origin, radius)) if (inside(e)) hit(e, 0.2);
+          }, 0.5);
+        }
       },
     },
     dragon_howling: {
@@ -64,7 +104,31 @@ export default {
       damage: 17, power: 0.78, color: 0xffe08a, sound: "ef_bash",
       text: ["Five lightning-fast thrusts at the strongest enemy in reach. Every thrust also deals half damage to enemies beside it.",
         "對範圍內最強的敵人瞬間連刺五槍，每一槍都波及旁邊的敵人，造成一半傷害。"],
-      cast({ enemy, point, origin, count, radius, hit, area, repeat, beam, impact, sound, visualOnly }) {
+      cast({ game, enemy, point, origin, count, radius, scale, form, leap, line, targets, hit, area, repeat, beam, impact, sound, visualOnly }) {
+        if (form === "a") {
+          const prey = targets(count, "strongest", 420);
+          repeat(count, 0.14, i => {
+            let target = prey[i % Math.max(1, prey.length)];
+            if (!target || target.dead) target = targets(1, "nearest", 420)[0];
+            if (!target) return;
+            leap(target, 60);
+            beam({ x: game.player.x, y: game.player.y }, target, 0xffe08a, 11, 200);
+            impact(target, 30, 0.9);
+            sound("hit_sword");
+            area(target, e => e === target ? 1 : 0.5, { knock: 20 });
+          });
+          return;
+        }
+        if (form === "b") {
+          const length = 400 * scale, angle = Math.atan2(point.y - origin.y, point.x - origin.x);
+          repeat(count, 0.1, i => {
+            const side = (i % 3 - 1) * 24, from = { x: origin.x - Math.sin(angle) * side, y: origin.y + Math.cos(angle) * side };
+            beam(from, { x: from.x + Math.cos(angle) * length, y: from.y + Math.sin(angle) * length }, i % 2 ? 0xffffff : 0xffe08a, 10, 200);
+            if (i) sound("hit_sword");
+            line(point, length, 110 * scale, 0.85, { knock: 20 });
+          });
+          return;
+        }
         repeat(count, 0.09, i => {
           const at = visualOnly || !enemy || enemy.dead ? point : { x: enemy.x, y: enemy.y };
           beam({ x: origin.x, y: origin.y + (i % 3 - 1) * 16 }, at, 0xffe08a, 9, 200);
@@ -79,7 +143,26 @@ export default {
       type: "aoe", tags: ["physical", "melee", "area", "wind"], self: true, range: 150, radius: 160, count: 1, swing: true,
       power: 0.34, color: 0x8effc4, sound: "sonicblow",
       text: ["Spins once with a wind-wrapped weapon, cutting everyone around you.", "揮舞纏繞著風的武器旋轉一圈，砍中身邊所有敵人。"],
-      cast({ game, origin, radius, count, area, repeat, slash, str, random, visualOnly }) {
+      cast({ game, origin, radius, scale, count, form, targets, area, repeat, slash, str, random, visualOnly }) {
+        if (form === "a") {
+          const prey = targets(1, "cluster", 440)[0], angle = prey ? Math.atan2(prey.y - origin.y, prey.x - origin.x) : random() * Math.PI * 2, steps = 12 + (count - 1) * 4;
+          repeat(steps, 0.13, i => {
+            const far = Math.sin((i + 0.5) / steps * Math.PI) * 380 * scale, at = { x: origin.x + Math.cos(angle) * far, y: origin.y + Math.sin(angle) * far };
+            slash(at, radius * 0.6, i * 1.7, i % 2 ? 0xd8ffee : 0x8effc4, Math.PI * 2, 260);
+            if (i % 2) str(`str_windhit${1 + i % 3}`, at, 1);
+            area(at, 0.3, { knock: 20 }, radius * 0.72);
+          });
+          return;
+        }
+        if (form === "b") {
+          repeat(10 + (count - 1) * 3, 0.3, i => {
+            const at = { x: game.player.x, y: game.player.y };
+            slash(at, radius, i * 2.1, i % 2 ? 0xd8ffee : 0x8effc4, Math.PI * 2, 300);
+            if (i % 3 === 0) game.vortexPull(at.x, at.y, radius * 1.7, 0.4);
+            area(at, 0.32);
+          });
+          return;
+        }
         repeat(count, 0.22, i => {
           const at = visualOnly ? origin : { x: game.player.x, y: game.player.y }, angle = random() * Math.PI * 2;
           slash(at, radius, angle, 0x8effc4, Math.PI * 2.2, 380);

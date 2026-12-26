@@ -7,14 +7,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const args = process.argv.slice(2), jobs = args.filter(a => !a.startsWith("--")), level = Number(args.find(a => a.startsWith("--level="))?.slice(8) ?? 70), ends = args.includes("--ends"), write = args.includes("--write"), only = args.find(a => a.startsWith("--only="))?.slice(7).split(",") ?? null;
 const file = new URL("../ro-survivors-frontend-2026-12-02/extensions/content/tree/power.js", import.meta.url);
-const list = jobs.length ? jobs : ["guillotine_cross", "warlock"], lab = await openLab(), parts = ends ? 5 : 1, power = { ...(await import(file)).POWER };
+const list = jobs.length ? jobs : Object.keys((await import(new URL("data.js", file))).TREES), lab = await openLab(), parts = ends ? 5 : 1, power = { ...(await import(file)).POWER };
 /** 一招點滿的目標：單體、八隻的每秒傷害。三招加起來就是一套完整的配點。 */
 const GOAL = [3.2e5, 13e5];
 
 async function inPage([job, level, ends, part, parts, only]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
   const { recommendedBuilds, applyRecommended } = await at("star/recommended.js"), { TREES, treeGraph, route, makeState, routeNodes } = await at("tree/chart.js"), { fullPower } = await at("tree/effects.js");
-  const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock"].includes(job), out = [];
+  const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop"].includes(job), bow = job === "ranger", out = [];
   const dress = (c, main) => {
     const base = c.inventory.find(i => i.uid === c.equipped.weapon), type = items[base.itemId].wtype, two = twoHanded(items[base.itemId]);
     const all = Object.values(items).filter(d => !d.starter && !d.season && usable(c, d)), power = d => (magic ? (d.base?.matk ?? 0) * 2 + (d.base?.atk ?? 0) * .1 : d.base?.atk ?? 0) + (d.base?.def ?? 0);
@@ -22,21 +22,21 @@ async function inPage([job, level, ends, part, parts, only]) {
     for (const slot of ["weapon", "armor", "shield", "garment", "shoes", "head_top", "head_mid", "head_low", "acc1", "acc2"]) {
       const kind = slot.startsWith("acc") ? "acc" : slot, best = all.filter(d => d.slot === kind && (slot !== "weapon" || d.wtype === type)).sort((x, y) => power(y) - power(x))[0];
       if (!best || slot === "shield" && two) continue;
-      const item = { ...make(best.id, 4), uid: "S" + slot, quality: 4, tier: 7, refine: 7, star: 5, affixes: [{ stat: magic ? "int" : "str", value: 7 }, { stat: attack[n % 4], value: .07 }, { stat: attack[(n + 1) % 4], value: .07 }, { stat: "hp", value: 35 }, { stat: "skill", skill: main, value: .15 }] };
+      const item = { ...make(best.id, 4), uid: "S" + slot, quality: 4, tier: 7, refine: 7, star: 5, affixes: [{ stat: magic ? "int" : bow ? "dex" : "str", value: 7 }, { stat: attack[n % 4], value: .07 }, { stat: attack[(n + 1) % 4], value: .07 }, { stat: "hp", value: 35 }, { stat: "skill", skill: main, value: .15 }] };
       n++;
       const fit = Object.keys(cards).map(Number).filter(k => cards[k].compound === cardType(items[best.id].slot) && cards[k].bonuses?.length).sort((x, y) => (cards[y].tier ?? 0) - (cards[x].tier ?? 0) || x - y).slice(0, 12);
       item.cards = item.cards.map((_, i) => fit.length ? fit[(i * 5 + n * 7) % fit.length] : null);
       c.inventory.push(item); c.equipped[slot] = item.uid;
     }
   };
-  const fresh = nodes => { const c = L.hero(job, { third: 0 }); c.thirdJob.level = level; if (nodes) { L.tree.switchTree(c, true); L.tree.setStars(c, nodes); } return c; };
+  const fresh = nodes => { const c = L.hero(job, { third: 0 }); c.thirdJob.level = level; if (bow) Object.assign(c.stats, { str: 40, dex: 70 }); if (nodes) { L.tree.switchTree(c, true); L.tree.setStars(c, nodes); } return c; };
   /** 一半時間在走路、最多站定 2.5 秒；挨打與擊倒改成固定每隔一段時間發生。 */
   async function fight(c, count, seconds) {
     const g = await L.battle(c, count), skills = L.tree.lit(c) ?? c.runSkills.filter(id => new Set([...g.loadout.learned, ...g.loadout.advancedCatalog ?? []]).has(id)).slice(0, g.maxSkills);
     L.reset(g, skills, 6);
     for (const r of g.stats.ext.rules ?? []) if (r[0] === "hurt") r.splice(0, 2, "every", Math.max(1.5, r[1]) * 1.3); else if (r[0] === "kill") { r.splice(0, 3, "every", r[1] * 1.5); }
     const sum = () => Object.fromEntries([...g.dmgLog].map(([src, rows]) => [src, [...rows.values()].reduce((a, b) => a + b, 0)])), before = sum(), x = g.origin.x;
-    for (let i = 0; i < seconds * 20; i++) { g.origin.x = x + Math.abs(i % 40 - 20) * 5 - 50; g.stillTime = Math.min(g.stillTime, 2.5); L.run(g, .05); }
+    for (let i = 0; i < seconds * 20; i++) { if (i % 30 === 0) for (const w of g.weapons) w.onPlayerHit?.(g, g.labMobs[0]); g.origin.x = x + Math.abs(i % 40 - 20) * 5 - 50; g.stillTime = Math.min(g.stillTime, 2.5); L.run(g, .05); }
     const rows = Object.entries(sum()).map(([k, v]) => [k, (v - (before[k] ?? 0)) / seconds]).sort((a, b) => b[1] - a[1]);
     return { total: rows.reduce((a, r) => a + r[1], 0), rows, skills };
   }

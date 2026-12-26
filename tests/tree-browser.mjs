@@ -37,6 +37,7 @@ const run = async (job, routes, big) => {
   await page.locator('[data-do="old"]').click(); const back = await saved(); assert.equal(back.tree.on, false); assert.deepEqual({ ...back, tree: null }, { ...before, tree: null }); assert.ok(await page.locator(".tree-job").count() >= 2);
 };
 try {
-  await Promise.all([run("guillotine_cross", ["blade", "execute", "venom"], "third_poison_smoke"), run("warlock", ["comet", "sphere", "frost"], "third_jack_frost")]);
+  await Promise.all([run("guillotine_cross", ["blade", "execute", "venom"], "third_poison_smoke"), run("warlock", ["comet", "sphere", "frost"], "third_jack_frost"),
+    run("rune_knight", ["spear", "rune", "dragon"], "third_dragon_breath"), run("ranger", ["rain", "trap", "warg"], "third_warg_strike"), run("arch_bishop", ["light", "judge", "grove"], "third_epiclesis")]);
   assert.deepEqual(lab.errors, []); console.log("PASS tree");
 } finally { await lab.close(); }

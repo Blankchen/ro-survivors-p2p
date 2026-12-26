@@ -37,6 +37,9 @@ try {
   await page.click(".third-tab");
   await page.click(".third-change");
   await yes(page);
+  // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
+  await page.locator('[data-do="old"]').click();
+  if (!await page.locator(".third-head").count()) await page.click(".third-tab");
   await page.locator(".third-head").waitFor();
   assert.match(await page.innerText("#cp-title"), /盧恩騎士/);
   assert.match(await page.innerText(".third-head"), /Lv 1\/70/);

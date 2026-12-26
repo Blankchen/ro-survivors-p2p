@@ -53,6 +53,9 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await open({ advancedJob: "lord_knight", jobLevel: 100, stagesCleared: ["prt_castle", "glast_heim", "geffen_dungeon"] });
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
+    // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
+    await page.locator('[data-do="old"]').click();
+    if (!await page.locator(".third-head").count()) await page.click(".third-tab");
     await page.locator(".third-head").waitFor();
     assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
     const grown = await page.evaluate(id => jobsLab.settle(id, { charExp: { base: 0, job: 60000 } }), id);

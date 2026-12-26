@@ -95,6 +95,7 @@ test("characters that were already raised to full level keep it, and older speci
 test("talents mix across the trees, follow rows, requirements and exclusive paths, and can be reset", () => {
   const c = knight();
   jobs.changeToThird(c, rune, adapter);
+  assert.equal(jobs.switchTree(c, false), true); // 新轉職預設用職業星盤，這裡測的是換回去的天賦
   c.thirdJob.level = jobs.LEVEL_CAP;
   assert.equal(jobs.addTalent(c, node(0, "s1a1"), 1), false, "row closed");
   jobs.addTalent(c, node(0, "s1"), 1);
