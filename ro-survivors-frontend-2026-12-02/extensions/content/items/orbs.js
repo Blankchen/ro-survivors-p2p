@@ -1,6 +1,6 @@
 // 通貨石：打關卡會掉，用來改造自己打到的裝備。概念參考 Path of Exile 的通貨，種類與機率是自己定的。
 // 記在共用倉庫的 materials 裡（和遠征勳章一樣），存檔、匯出與雲端備份不用另外處理。
-import { legendOf, legendAffixes, byAffixes, LEGEND_QUALITY, UNIT } from "./legends.js";
+import { legendOf, legendAffixes, byAffixes, UNIT } from "./legends.js";
 import { primeIndex } from "./prime.js";
 
 export const EPIC = 3;
@@ -84,15 +84,18 @@ const list = affixes => affixes.map(key).join();
 /** 崇高石多加的條數。natural 是這個品質原本的條數。 */
 export const extraLines = (item, natural) => Math.max(0, (item.affixes?.length ?? 0) - natural);
 
-/** 這件裝備能不能用這種通貨石。natural(quality) 回傳該品質的詞條數。 */
-export function usable(id, item, def, natural, legends = 0) {
+/** 聖物最高到第幾階。 */
+export const RELIC_TIER = 8;
+/** 這件裝備能不能用這種通貨石。natural(quality) 回傳該品質的詞條數；top 是打過的最高階級，命運石只能把聖物升到那裡。聖物只能靠掉落，做不出來。 */
+export function usable(id, item, def, natural, top = 0) {
   const quality = item.quality ?? 0;
-  if (!def || def.starter || legendOf(item)) return false;
+  if (!def || def.starter) return false;
+  if (legendOf(item)) return id === "orb_fate" && item.tier < Math.min(top, RELIC_TIER);
   if (id === "orb_alchemy") return quality < EPIC;
   if (id === "orb_chaos" || id === "orb_divine" || id === "orb_essence") return quality > 0 && !!item.affixes?.length;
   if (quality < EPIC) return false;
   if (id === "orb_annul") return item.affixes?.length >= 2;
-  return id === "orb_exalt" ? extraLines(item, natural(quality)) < 1 : id === "orb_fate" && legends > 0;
+  return id === "orb_exalt" && extraLines(item, natural(quality)) < 1;
 }
 
 function extra(taken, roll, random) {
@@ -138,11 +141,11 @@ export function essenceChoices(roll, draws = 400) {
 
 /**
  * 使用一顆並直接改 item，回傳是否成功；失敗時不改 item。材料由呼叫端檢查與扣除。
- * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；legend 是命運石要變成的聖物。
- * 極品詞條一律留著，只有命運石會整件換掉。
+ * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；ilvl(tier) 是該階的物品等級，命運石升階時用。
+ * 極品詞條一律留著。
  * keep 是混沌石要留住的詞條位置陣列（顆數見 cost），至少要留一條可以重抽；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
  */
-export function apply(id, item, { roll, sockets, legend, keep, want, tier = 1, random = Math.random }) {
+export function apply(id, item, { roll, sockets, ilvl, keep, want, tier = 1, random = Math.random }) {
   const quality = item.quality ?? 0, lines = item.affixes ?? [], draw = () => roll(quality), prime = primeIndex(lines, tier);
   let next = null;
   if (id === "orb_alchemy") next = { quality: EPIC, affixes: roll(EPIC) };
@@ -173,7 +176,10 @@ export function apply(id, item, { roll, sockets, legend, keep, want, tier = 1, r
   } else if (id === "orb_exalt") {
     const more = extra(lines, draw, random);
     if (more) next = { affixes: [...lines, more] };
-  } else if (id === "orb_fate" && legend) next = { itemId: legend.itemId, quality: LEGEND_QUALITY, tier, affixes: legendAffixes(legend, tier) };
+  } else if (id === "orb_fate") {
+    const legend = legendOf(item), up = tier + 1;
+    if (legend && up <= RELIC_TIER) next = { tier: up, affixes: legendAffixes(legend, up), ...(ilvl ? { ilvl: ilvl(up) } : {}) };
+  }
   if (!next) return false;
   // 品質提升後自帶的孔變多；已鑲的卡片都留著。
   const more = sockets(next.itemId ?? item.itemId, next.quality ?? quality) - sockets(item.itemId, quality);

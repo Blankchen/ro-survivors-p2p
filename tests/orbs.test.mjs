@@ -66,14 +66,21 @@ test("each orb changes only what it says; upgrades and cards stay", () => {
   assert.ok(orbs.apply("orb_chaos", item, { roll, sockets, keep: [0, 1, 2, 3] }), "the extra bonus can be rerolled alone");
 });
 
-test("a fate orb makes a unique that orbs can no longer change", () => {
-  const item = piece(3), legend = legends.LEGENDS[0];
-  assert.equal(orbs.usable("orb_fate", item, def, natural, 0), false);
-  assert.ok(orbs.usable("orb_fate", item, def, natural, 1));
-  assert.ok(orbs.apply("orb_fate", item, { roll, sockets, legend, tier: 5 }));
-  assert.deepEqual([item.itemId, item.quality, item.tier, item.uid, item.refine], [legend.itemId, 5, 5, "a", 7]);
+test("orbs cannot make a relic; a fate orb raises one by a tier, up to the best tier cleared", () => {
+  const plain = piece(3), before = structuredClone(plain), legend = legends.LEGENDS[0];
+  assert.equal(orbs.usable("orb_fate", plain, def, natural, 8), false);
+  assert.equal(orbs.apply("orb_fate", plain, { roll, sockets, tier: 5 }), false);
+  assert.deepEqual(plain, before);
+  const item = { ...piece(5), itemId: legend.itemId, tier: 5, affixes: legends.legendAffixes(legend, 5) }, cards = [...item.cards];
+  assert.equal(orbs.usable("orb_fate", item, def, natural, 5), false);
+  assert.ok(orbs.usable("orb_fate", item, def, natural, 6));
+  assert.ok(orbs.apply("orb_fate", item, { roll, sockets, tier: 5, ilvl: tier => tier * 10 }));
+  assert.deepEqual([item.itemId, item.quality, item.tier, item.ilvl, item.uid, item.refine, item.cards], [legend.itemId, 5, 6, 60, "a", 7, cards]);
+  assert.deepEqual(item.affixes, legends.legendAffixes(legend, 6));
   assert.equal(legends.legendOf(item), legend);
-  for (const id of Object.keys(orbs.ORBS)) assert.equal(orbs.usable(id, item, def, natural, 1), false, id);
+  for (const id of Object.keys(orbs.ORBS)) assert.equal(orbs.usable(id, item, def, natural, 11), id === "orb_fate", id);
+  assert.equal(orbs.usable("orb_fate", { ...item, tier: 8 }, def, natural, 11), false);
+  assert.equal(orbs.apply("orb_fate", { ...item, tier: 8 }, { roll, sockets, tier: 8 }), false);
   assert.equal(legends.legendOf({ ...item, itemId: 1 }), undefined);
 });
 

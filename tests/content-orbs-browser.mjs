@@ -10,6 +10,7 @@ const hook = `;window.orbTest = {
     hero.equipped = {weapon:"sword"}; sd([hero]);
     Yo({...Pt(), kafra:0, inventory:[{...Lh(1105,1), uid:"sword", quality:1, tier:6, ilvl:80, refine:7, star:3, affixes:Sh(1,6,1105,"swordsman"), cards:[4115], ...more}], cards:{}, materials});
   },
+  relic: tier => { const s = Pt(), i = s.inventory.find(i => i.uid === "sword"), l = legends.LEGENDS[0]; Object.assign(i, { itemId: l.itemId, quality: 5, tier, ilvl: 60, affixes: legends.legendAffixes(l, tier) }); Yo(s); const c = st("orbs"); c.stagesCleared = We.filter(w => w.tier <= 6).map(w => w.id); c.mvpsDefeated = We.filter(w => w.tier <= 6).map(w => w.mvp.id); io(c); },
   item: uid => Pt().inventory.find(i => i.uid === uid), bag: () => Pt(), open: uid => openEnhance("orbs", uid, null, "lines"), name: uid => ea(Pt().inventory.find(i => i.uid === uid)),
   rates: uid => { const i = Pt().inventory.find(i => i.uid === uid); return i.affixes.map(a => orbs.lineRate(a, En(i))); },
   touch: uid => { const stash = Pt(); stash.inventory.find(i => i.uid === uid).refine++; Yo(stash); },
@@ -145,11 +146,17 @@ try {
   await page.waitForTimeout(400);
   await lab.shot(page, "orbs-phone");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
-  await orb("orb_fate").click(); await yes();
+  assert.ok(await orb("orb_fate").isDisabled(), "命運石不能把一般裝備變成聖物");
+  await T("relic", 5); await T("open", "sword");
+  assert.match(await page.locator("#en-body").innerText(), /第 5 階 → 第 6 階/);
+  await lab.shot(page, "orbs-fate");
+  await orb("orb_fate").click();
+  assert.match(await note(), /升到第 6 階/);
   const unique = await item();
   assert.deepEqual([unique.itemId, unique.quality, unique.tier, unique.refine, unique.cards[0], unique.affixes[0].stat], [1139, 5, 6, 7, 4115, "dmg"]);
   assert.match(await T("name", "sword"), /【噬魂】/);
-  assert.equal(await page.locator("#en-body [data-orb], #en-body [data-line]").count(), 0, "聖物不能洗");
+  assert.equal(await page.locator("#en-body [data-orb]:not([data-orb=orb_fate]), #en-body [data-line]").count(), 0, "聖物不能洗");
+  assert.ok(await orb("orb_fate").isDisabled(), "不能超過打過的最高階級");
   assert.deepEqual((await T("bag")).materials, { medal: 1 });
   assert.ok(await T("tradable", "sword"));
   const stats = await T("stats", "sword");

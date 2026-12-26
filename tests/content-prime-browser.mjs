@@ -54,7 +54,7 @@ try {
   const at = await T("at", "new"), best = item.affixes[at];
   assert.equal(await page.locator(`[data-lock="${at}"]`).count(), 0);
   await page.locator('[data-orb="orb_chaos"]').scrollIntoViewIfNeeded();
-  assert.match(await page.locator("[data-kind=orbs] .prime-tag").innerText(), /只有命運石會整件換掉/);
+  assert.match(await page.locator("[data-kind=orbs] .prime-tag").innerText(), /一律保留/);
   await lab.shot(page, "prime-orbs");
   for (let n = 0; n < 12; n++) {
     await page.locator('[data-orb="orb_chaos"]').click();
