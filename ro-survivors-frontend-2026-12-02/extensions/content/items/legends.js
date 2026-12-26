@@ -1,11 +1,13 @@
-// 傳奇裝備：有自己的名字，詞條固定，不能洗。數值跟著裝備階級走，仍可強化、鑲卡。
+// 聖物裝備：有自己的名字，詞條固定，不能洗。數值跟著裝備階級走，仍可強化、鑲卡。
 //
-// 傳奇不另外記欄位，由「底材＋詞條組合」辨認，所以存檔、匯出、交易與查看裝備都不必改格式。
+// 聖物不另外記欄位，由「底材＋詞條組合」辨認，所以存檔、匯出、交易與查看裝備都不必改格式。
 // 每件都含一般隨機詞條抽不到的「全部傷害」(dmg)，不會和洗出來的裝備混淆。
 /** 每一階、每一倍率的數值。 */
 export const UNIT = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1, crit: .01, pierce: .01, cd: .01, area: .01, hp: 5, armor: .4, spd: .01, flee: .01,
   discovery: .03, dmg: .01, cast: .01, regen: .1, basic: .05 };
 export const LEGEND_QUALITY = 5;
+/** 專屬色：避開綠藍紫橘紅五個可洗品質，樣式在 standalone-content.css 的 .is-relic。 */
+export const RELIC_COLOR = "#0b948a";
 
 // [底材, [英, 中, 葡], 詞條與倍率]。一般詞條的倍率是 1；交易會擋超過 3 倍的數值，這裡最高 2.5。
 const row = (itemId, name, stats) => Object.freeze({ itemId, name, stats: Object.entries(stats) });
@@ -45,7 +47,7 @@ export const LEGENDS = Object.freeze([
 const signature = stats => stats.join();
 const byStats = new Map(LEGENDS.map(legend => [signature(legend.stats.map(([stat]) => stat)), legend]));
 
-/** 從詞條組合認出傳奇；名稱只看詞條，因為有些畫面只拿得到詞條。 */
+/** 從詞條組合認出聖物；名稱只看詞條，因為有些畫面只拿得到詞條。 */
 export const byAffixes = affixes => affixes?.length ? byStats.get(signature(affixes.map(a => a.stat))) : undefined;
 export function legendOf(item) {
   const legend = byAffixes(item?.affixes);
@@ -53,7 +55,7 @@ export function legendOf(item) {
 }
 export const legendAffixes = (legend, tier) => legend.stats.map(([stat, times]) => ({ stat, value: Number((UNIT[stat] * times * Math.max(1, tier)).toFixed(3)) }));
 
-/** 這個角色能穿的傳奇。like 是要改造的底材：限同部位，武器還要同類型，才不會和副手衝突。 */
+/** 這個角色能穿的聖物。like 是要改造的底材：限同部位，武器還要同類型，才不會和副手衝突。 */
 export function candidates(gear, wearable, like) {
   return LEGENDS.filter(({ itemId }) => {
     const def = gear[itemId];

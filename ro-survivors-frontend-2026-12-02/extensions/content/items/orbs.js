@@ -37,7 +37,7 @@ export function rollOrbs({ share, tier = 1, loot = 1 }, random = Math.random) {
   }
   return won;
 }
-/** 直接掉一件傳奇裝備的機率。 */
+/** 直接掉一件聖物裝備的機率。 */
 export const legendChance = ({ share, tier = 1, loot = 1 }) => tier < 3 || !(share > 0) ? 0 : Math.min(.15, .02 * share * loot * (1 + .1 * (tier - 3)));
 
 export function add(stash, won) {
@@ -138,7 +138,7 @@ export function essenceChoices(roll, draws = 400) {
 
 /**
  * 使用一顆並直接改 item，回傳是否成功；失敗時不改 item。材料由呼叫端檢查與扣除。
- * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；legend 是命運石要變成的傳奇。
+ * roll(quality) 產生一組新詞條；sockets(itemId, quality) 是品質自帶的卡片孔；legend 是命運石要變成的聖物。
  * 極品詞條一律留著，只有命運石會整件換掉。
  * keep 是混沌石要留住的詞條位置陣列（顆數見 cost），至少要留一條可以重抽；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
  */
@@ -153,7 +153,7 @@ export function apply(id, item, { roll, sockets, legend, keep, want, tier = 1, r
     const others = affixes => list(affixes.filter((_, i) => !keeps.includes(i)));
     for (let n = 0; n < 50 && (!next || others(next.affixes) === others(lines)); n++) {
       const affixes = rerollAround(item, keeps, draw, random);
-      // 詞條組合和傳奇一樣會被認成傳奇，不能要。
+      // 詞條組合和聖物一樣會被認成聖物，不能要。
       if (affixes && !byAffixes(affixes)) next = { affixes };
     }
   } else if (id === "orb_chaos") {

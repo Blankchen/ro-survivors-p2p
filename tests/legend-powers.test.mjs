@@ -24,7 +24,7 @@ const mult = (game, e, hit = { src: "fire" }, crit = false) => Math.round(L.dama
 const hurt = (game, damage) => L.hurt[0](game, damage);
 const skill = { id: "fire", type: "attack", timer: 5, isCasting: () => false, aim: () => ({}), fireBoosted(game, aim, power) { this.shots = (this.shots ?? 0) + power; } };
 
-test("每件傳奇都有一個特效，效果與代價都寫清楚", () => {
+test("每件聖物都有一個特效，效果與代價都寫清楚", () => {
   assert.deepEqual(Object.keys(POWERS).map(Number).sort(), LEGENDS.map(l => l.itemId).sort());
   for (const { itemId } of LEGENDS) for (const text of [(en, zh) => zh, en => en]) {
     const { line, bad } = describePower(powerOf(item(itemId)), text);
@@ -39,7 +39,7 @@ test("傷害加成相加，同一件只算一次，特效傷害不再觸發特�
   assert.equal(mult(battle(1185, 1237), boss), 1.38);
   assert.equal(mult(battle(1185), boss, { src: SRC }), 1);
   assert.equal(mult(battle(1185), boss, { src: "fire", final: true }), 1);
-  assert.equal(mult(battle(5002, 1185, 2524), boss), 1.26, "王者看其他傳奇的件數");
+  assert.equal(mult(battle(5002, 1185, 2524), boss), 1.26, "王者看其他聖物的件數");
 });
 test("PVP 與公會戰不生效", () => {
   const game = Object.assign(battle(2153, 2621), { pvp: true });

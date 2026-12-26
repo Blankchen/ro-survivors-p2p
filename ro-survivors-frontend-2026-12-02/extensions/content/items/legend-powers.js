@@ -1,5 +1,5 @@
-// 傳奇特效：每件傳奇各有一個改變打法的能力，都帶代價。跟著底材走，不另外存欄位，舊的傳奇也直接有。
-// 同名只算一次；傷害加成彼此相加（不相乘），免得整身傳奇疊到失控。PVP 與公會戰不生效。
+// 聖物特效：每件聖物各有一個改變打法的能力，都帶代價。跟著底材走，不另外存欄位，舊的聖物也直接有。
+// 同名只算一次；傷害加成彼此相加（不相乘），免得整身聖物疊到失控。PVP 與公會戰不生效。
 // 不匯入主程式，單元測試可以直接載入。
 import { legendOf } from "./legends.js";
 
@@ -17,7 +17,7 @@ const life = game => game.hp / game.stats.maxHp;
  *   cast / kill / hit / dodge / tick     事件；hurt 回傳新的傷害
  *   crit(game, state)                    額外暴擊率
  * 爆發類的傷害以「近期最重一擊」為準（5 秒內、不含特效），角色強弱與技能不同都不會失衡。
- * state 是這件傳奇這場戰鬥的暫存，act 是下面的工具。
+ * state 是這件聖物這場戰鬥的暫存，act 是下面的工具。
  */
 export const POWERS = Object.freeze({
   1139: { zh: "擊倒敵人吸收靈魂：每個靈魂讓傷害 +1.5%，最多 12 個，6 秒沒擊倒就消散", en: "Kills grant souls: +1.5% damage each, up to 12, lost after 6 s without a kill",
@@ -61,7 +61,7 @@ export const POWERS = Object.freeze({
     mult: (game, s, enemy) => enemy.hp < enemy.maxHp * .3 ? .45 : enemy.hp >= enemy.maxHp ? -.12 : 0 },
   13308: { zh: "移動時傷害 +16%", en: "+16% damage while moving", czh: "站定超過 1 秒時，傷害 −8%", cen: "-8% damage after standing still for 1 s",
     mult: game => game.stillTime > 1 ? -.08 : game.stillTime === 0 ? .16 : 0 },
-  5002: { zh: "身上每多一件不同的傳奇，傷害 +3%，最多 +15%", en: "+3% damage per other different unique worn, up to +15%", czh: "最大 HP −8%", cen: "-8% max HP", stats: { maxHpPct: -.08 },
+  5002: { zh: "身上每多一件不同的聖物，傷害 +3%，最多 +15%", en: "+3% damage per other different relic worn, up to +15%", czh: "最大 HP −8%", cen: "-8% max HP", stats: { maxHpPct: -.08 },
     mult: (game, s) => .03 * Math.min(5, s.worn - 1) },
   5421: { zh: "每 5 秒注視附近血最多的敵人，牠受到你的傷害 +16%", en: "Every 5 s you gaze at the healthiest nearby enemy: it takes +16% from you", czh: "對其他敵人傷害 −5%", cen: "-5% damage to the others",
     tick(game, s, act) { if (!(s.eye?.dead === false && !s.eye.removed && game.time < s.until)) { const near = game.nearestEnemies(12, 600); s.eye = near.reduce((a, b) => !a || b.hp > a.hp ? b : a, null); s.until = game.time + 5; if (s.eye) act.ring(game, s.eye, 40, 0xff6a4a); } },

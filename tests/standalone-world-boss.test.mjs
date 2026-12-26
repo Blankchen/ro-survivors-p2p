@@ -1074,7 +1074,7 @@ test("a returning hunter binds a zero-damage run and recovers a lost private ran
   assert.equal(saved[1],null);
   assert.notEqual(claims[2],claims[0]);
   const zh = (es,en,zh)=>zh;
-  assert.match(mayaPrizesHtml(zh), /貢獻獎.*前 5 名.*一件 T4 聖物裝備/);
+  assert.match(mayaPrizesHtml(zh), /貢獻獎.*前 5 名.*一件 T4 神話裝備/);
   const html = worldBossResultHtml({...run,rankReward:saved[0]},zh);
   assert.match(html,/<small>貢獻獎<\/small><strong>王冠<\/strong>/);
   assert.match(html,/目前名次<\/span><b>#1 \/ 2/);

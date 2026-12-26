@@ -331,17 +331,17 @@ export function mayaPrizesHtml(text, thumbnail = url => url, mode = "dungeon") {
         `Se estiver na luta quando Maya cair, receba o ovo dela ou um equipamento ${gear} se já a tiver.`,
         `全体HPがゼロになった時に参戦中ならマヤーの卵を獲得。所持済みなら${gear}装備を1個獲得。`)],
     [text("Contribución", "Contribution", "貢獻獎", "Contribuição", "貢献報酬"),
-      text(`Si estás entre los ${rankLimit} primeros por puntos y sigues en combate al ganar, recibes una pieza de equipo ${gear} de calidad Reliquia adicional.`,
-        `Finish in the top ${rankLimit} by hunt points and stay until victory to earn one extra piece of ${gear} Relic gear.`,
-        `全服擊敗蟻后時仍在場的累積討伐點前 ${rankLimit} 名，各加發一件 ${gear} 聖物裝備。可與參與獎、最後一擊獎勵疊加。`,
-        `Se ficar entre os ${rankLimit} primeiros em pontos e lutar até a vitória, você ganha mais um equipamento ${gear} de qualidade Relíquia.`,
-        `討伐時に参戦中で累積ポイント上位${rankLimit}位以内なら、${gear}のレリック装備を追加で1個獲得します。`)],
+      text(`Si estás entre los ${rankLimit} primeros por puntos y sigues en combate al ganar, recibes una pieza de equipo ${gear} de calidad Mítica adicional.`,
+        `Finish in the top ${rankLimit} by hunt points and stay until victory to earn one extra piece of ${gear} Mythic gear.`,
+        `全服擊敗蟻后時仍在場的累積討伐點前 ${rankLimit} 名，各加發一件 ${gear} 神話裝備。可與參與獎、最後一擊獎勵疊加。`,
+        `Se ficar entre os ${rankLimit} primeiros em pontos e lutar até a vitória, você ganha mais um equipamento ${gear} de qualidade Mítica.`,
+        `討伐時に参戦中で累積ポイント上位${rankLimit}位以内なら、${gear}のミシック装備を追加で1個獲得します。`)],
     [text("Último golpe", "Last hit", "最後一擊", "Último golpe", "とどめ"),
-      text(`Un premio extra: carta de Maya (${card}) o una de las tres piezas ${gear} de calidad Reliquia (${relic} cada una).`,
-        `One extra reward. Maya Card has a ${card} chance and each of the three ${gear} Relic items has a ${relic} chance.`,
-        `額外抽一份獎品，蟻后卡片 ${card}，三種 ${gear} 聖物裝備各 ${relic}。`,
-        `Um prêmio extra: Carta Maya (${card}) ou um dos três equipamentos ${gear} de qualidade Relíquia (${relic} cada).`,
-        `追加報酬はマヤーカードが${card}、レリック品質の${gear}装備3種が各${relic}です。`)],
+      text(`Un premio extra: carta de Maya (${card}) o una de las tres piezas ${gear} de calidad Mítica (${relic} cada una).`,
+        `One extra reward. Maya Card has a ${card} chance and each of the three ${gear} Mythic items has a ${relic} chance.`,
+        `額外抽一份獎品，蟻后卡片 ${card}，三種 ${gear} 神話裝備各 ${relic}。`,
+        `Um prêmio extra: Carta Maya (${card}) ou um dos três equipamentos ${gear} de qualidade Mítica (${relic} cada).`,
+        `追加報酬はマヤーカードが${card}、ミシック品質の${gear}装備3種が各${relic}です。`)],
   ];
   return `<div class="wb-prizes"><ul>${icons}</ul><dl>${rows.map(([name, detail]) =>
     `<dt>${name}</dt><dd>${detail}</dd>`).join("")}</dl></div>`;
@@ -554,7 +554,7 @@ export function worldBossResultHtml(run, text) {
     if (!item) return "";
     const card = id === MAYA_CARD;
     if (key === "last-hit" && MAYA_LAST_HIT_GEAR.includes(id))
-      label += " · " + text("Relic", "Relic", "聖物", "Relíquia", "レリック");
+      label += " · " + text("Mythic", "Mythic", "神話", "Mítico", "ミシック");
     return `<div class="wb-reward${card ? " wb-card-prize" : ""}" data-reward="${key}">`
       + `<img alt="" src="${worldBossRewardIcon(id)}"><div><small>${label}</small><strong>${item}</strong></div></div>`;
   };

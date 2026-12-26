@@ -11,7 +11,7 @@ export const MARK = "✦";
 const times = ({ stat, value }, tier) => stat !== "skill" && Object.hasOwn(UNIT, stat) ? value / (UNIT[stat] * Math.max(1, tier || 1)) : 0;
 const near = (a, b) => Math.abs(a - b) < .02;
 
-/** 極品詞條在第幾條；沒有就是 -1。傳奇裝備的固定詞條不算。 */
+/** 極品詞條在第幾條；沒有就是 -1。聖物裝備的固定詞條不算。 */
 export const primeIndex = (affixes, tier) => !affixes?.length || byAffixes(affixes) ? -1 : affixes.findIndex(affix => near(times(affix, tier), PRIME_TIMES));
 
 /** 掉落時擲一次，回傳新的詞條；沒中就原樣傳回。 */

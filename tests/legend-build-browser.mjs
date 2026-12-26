@@ -1,4 +1,4 @@
-// 傳奇特效在真的戰鬥裡觸發、裝備說明；預設組合存整套流派，並用代碼帶到另一個角色。
+// 聖物特效在真的戰鬥裡觸發、裝備說明；預設組合存整套流派，並用代碼帶到另一個角色。
 import assert from "node:assert/strict";
 import { openLab } from "./helpers/jobs-lab.mjs";
 

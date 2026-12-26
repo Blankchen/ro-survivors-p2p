@@ -263,7 +263,7 @@ try {
     if (prizes.querySelector("dt:last-of-type")?.textContent !== "最後一擊") throw Error("Incorrect last-hit label");
     await Promise.all(items.map(el => el.querySelector("img").decode()));
     const sources = prizes.querySelector("dl").textContent;
-    if (!/鑽地掉落.*10%.*T4.*參與獎.*蟻后寵物蛋.*已持有.*貢獻獎.*前 5 名.*一件 T4 聖物裝備.*最後一擊.*蟻后卡片 10%.*聖物.*30%/.test(sources))
+    if (!/鑽地掉落.*10%.*T4.*參與獎.*蟻后寵物蛋.*已持有.*貢獻獎.*前 5 名.*一件 T4 神話裝備.*最後一擊.*蟻后卡片 10%.*神話.*30%/.test(sources))
       throw Error("Missing world reward details: " + sources);
     document.querySelector("#sd-go").click();
     let w = null;
@@ -557,7 +557,7 @@ try {
       const result = document.querySelector("#wb-result");
       const prizes = [...result.querySelectorAll(".wb-reward")].map(n=>[n.dataset.reward,n.querySelector("strong").textContent]);
       const saved=t.Pt().inventory.filter(i=>!prior.has(i.uid)&&i.src==="maya").map(i=>[i.itemId,i.quality,i.tier,i.ilvl]);
-      const relic=result.querySelector('[data-reward="last-hit"] small').textContent.includes("聖物");
+      const relic=result.querySelector('[data-reward="last-hit"] small').textContent.includes("神話");
       return {feed,prizes,delta:count()-before,bonus:r.participation,card:!!result.querySelector(".wb-card-prize"),saved,relic,
         rank:r.state.me.rank,extra:r.rankReward,label:result.querySelector('[data-reward="rank"] small')?.textContent};
     }, id);

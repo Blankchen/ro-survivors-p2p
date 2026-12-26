@@ -66,7 +66,7 @@ export function createPointShop(ui) {
     medal: ["Upgrades gear.", "強化裝備用"], orb_alchemy: ["Turns gear epic with new bonuses.", "把裝備變成史詩，詞條重抽"],
     orb_chaos: ["Rerolls bonuses; lock the ones you want to keep.", "重抽詞條，可以鎖住想留的"], orb_divine: ["Rerolls the values.", "只重抽詞條的數值"],
     orb_essence: ["Rerolls with one bonus you choose.", "重抽，並指定其中一條"], orb_annul: ["Removes one random bonus.", "隨機拿掉一條詞條"],
-    orb_exalt: ["Adds one bonus to epic gear or better.", "史詩以上多加一條詞條"], orb_fate: ["Turns epic gear into a unique.", "把史詩以上的裝備變成傳奇"],
+    orb_exalt: ["Adds one bonus to epic gear or better.", "史詩以上多加一條詞條"], orb_fate: ["Turns epic gear into a relic.", "把史詩以上的裝備變成聖物"],
   };
   const SLOTS = { weapon: ["Weapon", "武器"], head: ["Headgear", "頭飾"], armor: ["Armor", "身體"], shield: ["Shield", "盾牌"], garment: ["Garment", "披肩"], shoes: ["Shoes", "鞋子"], acc: ["Accessory", "飾品"] };
   const price = n => `${format(n)} ${points()}`;

@@ -141,7 +141,7 @@ test("a lock that cannot work leaves the item alone", () => {
   fails(piece(3, { affixes: roll(3) }), { keep: [0, 1, 2, 3] });
   const only = q => [{ stat: "str", value: 1 }, { stat: "agi", value: 1 }].slice(0, q);
   fails(piece(2, { affixes: [{ stat: "hp", value: 5 }, { stat: "str", value: 1 }, { stat: "vit", value: 1 }] }), { keep: [1], roll: only });
-  // 活動裝的「全部傷害」留著時，也不能湊出傳奇的組合。
+  // 活動裝的「全部傷害」留著時，也不能湊出聖物的組合。
   const [legend] = legends.LEGENDS, lines = legends.legendAffixes(legend, 1);
   fails(piece(5, { affixes: [lines[0], ...["vit", "int", "dex", "luk"].map(stat => ({ stat, value: 1 }))] }), { keep: [0], roll: () => structuredClone(lines) });
   const item = piece(3, { affixes: roll(3) });

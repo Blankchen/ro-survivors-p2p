@@ -1027,7 +1027,15 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .en-legends li { display: flex; align-items: center; gap: 8px; }
 .en-legends li img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .en-legends small { display: block; color: #6a7487; }
-.legend-tag { color: #d0533f; }
+/* 聖物：詞條固定、不能洗。青綠色和可以洗詞條的五種品質分開。 */
+.is-relic { --qc: #0b948a; --qg: rgba(11, 148, 138, .55); }
+.item-cell.q5.is-relic { border-color: #0b948a; background: linear-gradient(225deg, #0b948a 12px, transparent 12px), linear-gradient(#effffc, #b5ebe4); }
+.equip-slot.q5.is-relic .ico { background: linear-gradient(225deg, #0b948a 9px, transparent 9px), linear-gradient(#effffc, #b5ebe4); }
+:is(.go-items, .loot-row) img.q5.is-relic { border-color: #0b948a; background: linear-gradient(#effffc, #b5ebe4); }
+.gl-icon.q5.is-relic { border-color: #0b948a; }
+.cand.q5.is-relic { border-left-color: #0b948a; }
+.bon-list.is-relic li:not(.bon-card) { color: #08756d; }
+.legend-tag { color: #0b948a; }
 .legend-power { display: grid; gap: 1px; margin: 4px 0; padding: 5px 7px; border-left: 3px solid #e08a3c; border-radius: 4px; background: #fff4e4; color: #8a4412; line-height: 1.4; }
 .legend-power b { font-weight: 700; }
 .legend-power span { color: #a03a3a; }
@@ -1053,7 +1061,7 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .go-unique img { width: 32px; height: 32px; }
 .go-unique small { display: block; }
 .go-jewel b { color: #7a4fc0 !important; }
-.go-unique b { display: block; color: #d0533f; }
+.go-unique b { display: block; color: #0b948a; }
 #en-note { color: #2f7d45; font-weight: 600; }
 #en-note.bad { color: #a42e26; }
 #smith-enhance[hidden] { display: none; }

@@ -1,4 +1,4 @@
-// 通貨石與傳奇裝備：真的按強化視窗的按鈕，重新載入後詞條不變；每場結算會掉，傳奇可以交易。
+// 通貨石與聖物裝備：真的按強化視窗的按鈕，重新載入後詞條不變；每場結算會掉，聖物可以交易。
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { openLab } from "./helpers/jobs-lab.mjs";
@@ -31,7 +31,7 @@ try {
   await page.setViewportSize(PHONE);
   await load();
   for (const [name, known, title, bonuses] of await T("all")) assert.ok(known && bonuses && title.startsWith(`【${name}】`), `${name} ${title}`);
-  for (const [job, count] of await T("jobs")) assert.ok(count > 0, `${job} 沒有能用的傳奇武器`);
+  for (const [job, count] of await T("jobs")) assert.ok(count > 0, `${job} 沒有能用的聖物武器`);
 
   const orb = id => page.locator(`#en-body [data-orb="${id}"]`), yes = () => page.locator("#npc-options button.primary").click(), item = () => T("item", "sword");
   const lock = i => page.locator(`#en-body [data-lock="${i}"]`), owned = async id => (await T("bag")).materials[id] ?? 0, note = () => page.locator("#en-note").innerText();
@@ -149,23 +149,23 @@ try {
   const unique = await item();
   assert.deepEqual([unique.itemId, unique.quality, unique.tier, unique.refine, unique.cards[0], unique.affixes[0].stat], [1139, 5, 6, 7, 4115, "dmg"]);
   assert.match(await T("name", "sword"), /【噬魂】/);
-  assert.equal(await page.locator("#en-body [data-orb], #en-body [data-line]").count(), 0, "傳奇不能洗");
+  assert.equal(await page.locator("#en-body [data-orb], #en-body [data-line]").count(), 0, "聖物不能洗");
   assert.deepEqual((await T("bag")).materials, { medal: 1 });
   assert.ok(await T("tradable", "sword"));
   const stats = await T("stats", "sword");
-  assert.match(stats.tip, /傳奇/);
-  console.log("傳奇裝分", stats.gs, "同底材隨機聖物平均", Math.round(await T("normal")));
+  assert.match(stats.tip, /聖物/);
+  console.log("聖物裝分", stats.gs, "同底材隨機神話平均", Math.round(await T("normal")));
   await page.locator("#en-body").evaluate(b => { b.scrollTop = b.scrollHeight; });
   await lab.shot(page, "orbs-unique");
   await load();
   assert.deepEqual(await item(), unique, "重新載入後詞條不變");
 
-  // 結算：亂數為 0 時每種都掉，並多一件傳奇；重新載入後還在。
+  // 結算：亂數為 0 時每種都掉，並多一件聖物；重新載入後還在。
   await T("go", "c3_thor");
   await page.waitForFunction(() => window.orbTest.world()?.enemies.length > 0, null, { timeout: 60000 });
   await page.evaluate(() => { const native = Math.random; Math.random = () => 0; try { window.orbTest.finish(true, 700); } finally { Math.random = native; } });
   await page.locator("#gameover:not(.hidden)").waitFor();
-  assert.match(await page.locator("#go-stats .go-orbs").innerText(), /獲得傳奇裝備！[\s\S]*【[\s\S]*點金石[\s\S]*混沌石[\s\S]*神聖石[\s\S]*精髓石[\s\S]*崇高石[\s\S]*剝離石[\s\S]*命運石/);
+  assert.match(await page.locator("#go-stats .go-orbs").innerText(), /獲得聖物裝備！[\s\S]*【[\s\S]*點金石[\s\S]*混沌石[\s\S]*神聖石[\s\S]*精髓石[\s\S]*崇高石[\s\S]*剝離石[\s\S]*命運石/);
   await page.locator("#go-stats .go-orbs").scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await lab.shot(page, "orbs-result");
