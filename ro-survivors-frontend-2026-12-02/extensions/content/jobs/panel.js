@@ -70,7 +70,7 @@ export function createPanel(ui) {
     const list = ui.styles.list(state.def);
     if (!list.length) return "";
     return `<section class="third-styles"><div class="asc-title"><b>${text("Pick a style", "選流派")}</b><span>${state.style ? text("Swap free any time", "隨時免費更換") : text("Trial", "試玩")}</span></div>
-      <p class="muted">${text("One tap sets everything: skills, bonuses and traits. It grows with your third job level. Changes start next run.", "選一個就全部配好：技能、加成、特性，會跟著三轉等級變強，不用點天賦和星盤。下一場生效。")}</p>
+      <p class="muted">${text("One tap sets everything: skills, bonuses and traits. It grows with your third job level. Changes start next run. Swap skills under Starting skills before you leave.", "選一個就全部配好：技能、加成、特性，會跟著三轉等級變強，不用點天賦和星盤。下一場生效。想換技能，出發前按「開場技能」。")}</p>
       <div class="style-cards">${list.map(style => {
         const on = state.style === style, row = ui.styles.row(state, style), main = ui.skills[`third_${style.main}`];
         return `<article class="${on ? "on" : ""}"><header><img src="${ui.icon(main.icon)}" alt=""><span><b>${name(style)}</b><em>${text(style.use[1], style.use[0])}</em></span>

@@ -9,7 +9,6 @@ import { applyRecommended, recommendedBuilds } from "./recommended.js";
 import { snapshotBuild, restoreBuild } from "../build-code.js";
 import { ASCENDANCIES } from "../jobs/ascend.js";
 import { jobPower } from "../jobs/balance.js";
-import { styleOf } from "../jobs/state.js";
 
 export const STAR_TAB = "@star";
 const HEIGHT = 496;
@@ -20,10 +19,11 @@ export function createPanel(ui) {
   const view = { mode: "sky", line: null, job: null, skill: null, hero: null, region: null, node: null, open: null, undo: null };
 
   function tabs(hero, active, html) {
-    const state = starState(hero), styled = !!styleOf(hero);
-    if (!state && !styled) return html;
+    const state = starState(hero);
+    // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在出發前的「開場技能」換。
+    if (!state) return html;
     const on = active === STAR_TAB, own = on ? html.replaceAll("tree-job active", "tree-job") : html;
-    const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${styled ? text("Skills", "技能星圖") : `${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b>`}</button>`;
+    const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b></button>`;
     return own ? own.replace(/<\/div>\s*$/, `${button}</div>`) : `<div class="tree-jobs"><button class="ro-btn small tree-job${on ? "" : " active"}" data-job="${hero.job}">${ui.jobName(hero)}</button>${button}</div>`;
   }
 
@@ -165,7 +165,7 @@ export function createPanel(ui) {
       ${own ? "" : `<p class="muted">${text("From another class: no weapon or shield needed, and it uses your highest attack.", "外職技能：不用換武器或盾牌，用你最高的攻擊力計算。")}</p>`}
       ${fixed ? `<p class="muted">${text("Granted by a talent, always carried.", "天賦給的技能，固定帶著。")}</p>` : !on && !open ? `<p class="req">${text("Reach this job tier first.", "自己也要轉到這一階才能點亮。")}</p>` : !on && full ? `<p class="req">${text(`All ${plan.max} slots are used. Remove one first.`, `已經帶滿 ${plan.max} 招，先拿下一招。`)}</p>` : ""}
       <div class="btn-row">${fixed ? "" : on ? `<button class="ro-btn" data-act="unlight">${text("Remove", "拿下這招")}</button>` : `<button class="ro-btn primary" data-act="light"${full || !open ? " disabled" : ""}>${text("Light it", "點亮帶上")}</button>`}
-      ${on && !styleOf(hero) ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
+      ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
   }
 
   // ───── 輔助寶石 ─────
@@ -203,31 +203,12 @@ export function createPanel(ui) {
       ${power ? `<p class="muted">${text(`Job balance: damage ${power > 0 ? "+" : ""}${power}%.`, `職業平衡：這個職業目前傷害 ${power > 0 ? "+" : "−"}${Math.abs(power)}%。`)}</p>` : ""}`;
   }
 
-  /** 用流派的角色沒有星盤，只剩技能星圖可以換要帶的技能。 */
-  function skyOnly(options, hero) {
-    const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
-    resetButton.closest(".cp-reset-row").classList.add("hidden");
-    root.innerHTML = `${tabHtml}<div class="star-panel">${sky(hero)}</div>`;
-    const again = () => skyOnly(options, read());
-    const change = run => { if (!locked && run(read()) !== false) { ui.chime(); onChange(); } };
-    const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset); };
-    on(".tree-job", data => { close(); onJob(data.job); });
-    on("[data-line]", data => { view.line = data.line; view.job = view.skill = null; again(); });
-    on("[data-skyjob]", data => { view.job = data.skyjob; view.skill = null; again(); });
-    on("[data-skill]", data => { view.skill = data.skill; const row = ui.sky().find(r => r.skills.includes(data.skill)); if (row) { view.line = row.line; view.job = row.job; } again(); reveal(root); });
-    on("[data-act=light]", () => change(target => { const plan = ui.plan(target), foreign = ui.foreign(target); return light(target, view.skill, { native: plan.pool.filter(id => !foreign.includes(id)), carried: plan.equipped, max: plan.max }); }));
-    on("[data-act=unlight]", () => change(target => unlight(target, view.skill)));
-    if (locked) for (const el of root.querySelectorAll("[data-act]")) el.disabled = true;
-    return true;
-  }
-
   function render(options) {
     const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
     const hero = read(), state = starState(hero);
-    if (!state && !styleOf(hero)) return false;
+    if (!state) return false;
     ensureStyle();
     if (view.hero !== hero.id) Object.assign(view, { line: null, job: null, skill: null, hero: hero.id, region: null, node: null, open: null, undo: null, before: null });
-    if (!state) return skyOnly(options, hero);
     const start = NODES.get(state.start), region = regionOf(view.region ?? start.region ?? start.from);
     view.region = region.id;
     const pool = ui.pool(hero), sources = ui.sources(hero), { points } = state, count = id => [...state.owned].filter(n => NODES.get(n).region === id).length;
