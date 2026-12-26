@@ -1,0 +1,120 @@
+// 流派存檔：預設組合裡除了裝備與天賦以外的部分（三轉配點、昇華、星盤、輔助寶石、開場技能與放逐），
+// 以及可以貼給朋友的流派代碼。代碼不含裝備本體，只列出用了哪些底材當作參考。
+// 還原時只寫回存檔欄位，點數、等級、有沒有珠寶與卡片都由各系統讀取時重新檢查。
+import { thirdState } from "./jobs/state.js";
+import { ASCENDANCIES } from "./jobs/ascend.js";
+import { NODES, starState } from "./star/chart.js";
+import { supportOf } from "./star/supports.js";
+
+const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
+const copy = value => JSON.parse(JSON.stringify(value));
+const sum = ranks => Object.values(ranks ?? {}).reduce((a, b) => a + b, 0);
+
+/** 目前的流派；沒有的部分不寫，還原時會清掉。 */
+export function snapshotBuild(character) {
+  const out = {}, third = character.thirdJob;
+  if (plain(third)) out.third = { id: third.id, talents: copy(third.talents ?? {}), ascend: copy(third.ascend ?? []) };
+  if (plain(character.starChart)) out.star = copy(character.starChart);
+  if (character.runSkills?.length) out.skills = [...character.runSkills];
+  if (character.runBans?.length) out.bans = [...character.runBans];
+  if (character.runAuto === false) out.manual = true;
+  return out;
+}
+
+/** 寫回角色，回傳沒辦法照原樣套用的說明。build 是 undefined（舊的預設組合）時什麼都不動。 */
+export function restoreBuild(character, build, text) {
+  const notes = [];
+  if (!plain(build)) return notes;
+  const now = thirdState(character);
+  if (build.third) {
+    if (now?.def.id === build.third.id) {
+      character.thirdJob = { ...character.thirdJob, talents: copy(build.third.talents), ascend: [...build.third.ascend] };
+      const lost = sum(build.third.talents) - thirdState(character).spent;
+      if (lost > 0) notes.push(text(`${lost} third job points did not fit.`, `三轉天賦有 ${lost} 點放不進去（等級還不夠）。`));
+    } else notes.push(text("The third job is different, so its talents were left alone.", "三轉職業不同，三轉天賦與昇華維持現在的。"));
+  }
+  const put = (key, value) => { if (value === undefined) delete character[key]; else character[key] = value; };
+  put("starChart", build.star && copy(build.star));
+  put("runSkills", build.skills && [...build.skills]);
+  put("runBans", build.bans && [...build.bans]);
+  put("runAuto", build.manual ? false : undefined);
+  const want = new Set((build.star?.nodes ?? []).filter(id => NODES.has(id))), state = starState(character);
+  const missing = [...want].filter(id => !state?.owned.has(id)).length;
+  if (missing) notes.push(text(`${missing} stars could not be lit.`, `星盤有 ${missing} 點沒點亮（點數不夠或連不到）。`));
+  const jewels = Object.keys(build.star?.jewels ?? {}).length - Object.keys(state?.jewels ?? {}).length;
+  if (jewels > 0) notes.push(text(`${jewels} star jewels are missing.`, `少了 ${jewels} 顆星盤珠寶。`));
+  return notes;
+}
+
+/** 預設組合列表上的一行摘要；skillName(id) 回傳技能名稱。輸出是純文字。 */
+export function describeBuild(build, text, skillName) {
+  if (!plain(build)) return "";
+  const name = row => text(row.en, row.zh), parts = [], star = build.star;
+  const main = star?.main ?? build.skills?.[0];
+  if (main && skillName(main)) parts.push(`${text("Main", "主修")} ${skillName(main)}`);
+  const keys = (star?.nodes ?? []).map(id => NODES.get(id)).filter(node => node?.type === "keystone").map(name);
+  if (star?.nodes?.length) parts.push(`${text("Stars", "星盤")} ${star.nodes.length}${keys.length ? ` (${keys.join(text(", ", "、"))})` : ""}`);
+  const gems = (star?.supports ?? []).map(supportOf).filter(Boolean).map(name);
+  if (gems.length) parts.push(`${text("Supports", "輔助")} ${gems.join(text(", ", "、"))}`);
+  const picked = (ASCENDANCIES[build.third?.id] ?? []).filter(([key]) => build.third.ascend.includes(key)).map(([, zh, en]) => text(en, zh));
+  if (picked.length) parts.push(`${text("Ascendancy", "昇華")} ${picked.join(text(", ", "、"))}`);
+  return parts.join(" · ");
+}
+
+// ───── 流派代碼 ─────
+const MARK = "ROB1.", LIMIT = 60000;
+const pipe = async (bytes, stream) => {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.length) > LIMIT) { reader.cancel().catch(() => {}); throw Error("too large"); }
+    parts.push(value);
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+};
+
+/** data 是預設組合的內容；拿掉裝備編號、寵物與外觀，只留底材代號。 */
+export async function encodeBuild(data) {
+  const { v, j, s, t, sp, sp2, k, e, g } = data;
+  const gear = g ?? Object.fromEntries(Object.entries(e ?? {}).map(([slot, [, itemId]]) => [slot, itemId]));
+  const bytes = await pipe(new TextEncoder().encode(JSON.stringify({ v, j, s, t, sp, sp2, k, g: gear })), new CompressionStream("deflate-raw"));
+  let raw = "";
+  for (const byte of bytes) raw += String.fromCharCode(byte);
+  return MARK + btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+// 代碼是別人給的，每一欄都重新組一份，只收認得的形狀。
+const ID = /^[\w.]{1,60}$/, isId = value => typeof value === "string" && ID.test(value) && !Object.hasOwn(Object.prototype, value) && value !== "__proto__";
+const ids = (list, max) => Array.isArray(list) ? [...new Set(list.filter(isId))].slice(0, max) : [];
+const table = (value, ok, max) => Object.fromEntries(Object.entries(plain(value) ? value : {}).filter(([key, v]) => isId(key) && ok(v)).slice(0, max));
+const rank = v => Number.isInteger(v) && v > 0 && v <= 100, item = v => Number.isInteger(v) && v > 0 && v < 1e6;
+
+export function cleanBuild(raw) {
+  if (!plain(raw) || raw.v !== 1 || !isId(raw.j) || !Array.isArray(raw.s) || raw.s.length !== 6 || !raw.s.every(n => Number.isInteger(n) && n > 0 && n < 1000)) return null;
+  const k = plain(raw.k) ? raw.k : {}, build = {};
+  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4) };
+  if (plain(k.star)) {
+    const star = k.star;
+    build.star = { v: 1, nodes: ids(star.nodes, 60), cards: table(star.cards, item, 6), jewels: table(star.jewels, isId, 6), supports: ids(star.supports, 6) };
+    for (const key of ["main", "start", "pin"]) if (isId(star[key])) build.star[key] = star[key];
+  }
+  const skills = ids(k.skills, 20), bans = ids(k.bans, 200);
+  if (skills.length) build.skills = skills;
+  if (bans.length) build.bans = bans;
+  if (k.manual === true) build.manual = true;
+  const out = { v: 1, j: raw.j, s: [...raw.s], t: table(raw.t, rank, 300), g: table(raw.g, item, 12), k: build };
+  for (const key of ["sp", "sp2"]) if (Number.isInteger(raw[key]) && raw[key] >= 0 && raw[key] < 10) out[key] = raw[key];
+  return out;
+}
+/** 看不懂就回傳 null。 */
+export async function decodeBuild(code) {
+  const body = String(code).replace(/\s+/g, "");
+  if (!body.startsWith(MARK) || body.length > 20000) return null;
+  try {
+    const raw = atob(body.slice(MARK.length).replaceAll("-", "+").replaceAll("_", "/"));
+    const bytes = await pipe(Uint8Array.from(raw, c => c.charCodeAt(0)), new DecompressionStream("deflate-raw"));
+    return cleanBuild(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch { return null; }
+}
