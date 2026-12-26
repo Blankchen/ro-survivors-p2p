@@ -74,7 +74,8 @@ try {
   assert.equal(a.stage, stageId); assert.equal(b.stage, stageId); assert.equal(a.mood, b.mood);
   assert.ok(b.kinds.some(k => a.kinds.includes(k)), JSON.stringify([a.kinds, b.kinds]));
   say(`一起進入 ${stageId}，怪物：${b.kinds.join("、")}`);
-  const bosses = await host.evaluate(id => lab.pt[id].bosses, stageId);
+  const bosses = await host.evaluate(() => lab.world().script.bosses); // 輪替班底時和 pt 裡的不同
+  assert.deepEqual(await guest.evaluate(() => lab.world().script.bosses), bosses, "兩邊要是同一批頭目");
   for (const [i, boss] of bosses.entries()) {
     await host.evaluate(t => { const w = lab.world(); if (w.time < t - .3) w.time = t - .3; }, boss.t);
     await both(p => p.waitForFunction(id => lab.world().enemies.some(e => e.def.id === id && !e.dead), boss.id, { timeout: 30000 }));

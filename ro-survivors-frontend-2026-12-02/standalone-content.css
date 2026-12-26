@@ -967,6 +967,19 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .weekly-locked { color: #b3261e; }
 .weekly-result p { margin: 0 0 4px; }
 .weekly-new { color: #c0533a; }
+.abyss-pick { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.abyss-pick b { min-width: 6em; text-align: center; font-size: 1.15em; }
+.abyss-pick .ro-btn { min-width: 44px; min-height: 40px; padding: 4px 8px; }
+.challenge-reward img, .stg-relics img { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; }
+.stg-relics { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.stg-relics span:not(.found) img { filter: grayscale(1); opacity: .6; }
+.codex-row .is-relic, .stg-relics .is-relic, .challenge-reward .is-relic { color: #0b7f77; }
+.codex p { margin: 0 0 8px; }
+.codex-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-top: 1px solid rgba(80, 100, 150, .2); }
+.codex-row img { flex: none; width: 36px; height: 36px; object-fit: contain; }
+.codex-row:not(.found) img { filter: grayscale(1); opacity: .5; }
+.codex-row small { display: block; }
+.codex-row b + small { display: inline; }
 
 /* 掉落機率：選關圖示下方、怪物說明與圖鑑共用。 */
 .drop-rate { font-size: 10px; font-weight: 800; line-height: 1.2; color: #2f6b3c; white-space: nowrap; }

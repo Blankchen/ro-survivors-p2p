@@ -37,7 +37,7 @@ export const RULES = {
     note: ["Los monstruos comunes se mueven un 25% más rápido", "Regular monsters move 25% faster", "一般魔物移速 +25%", "Monstros comuns se movem 25% mais rápido", "通常モンスターの移動速度+25%"] },
 };
 
-function seeded(seed) {
+export function seeded(seed) {
   let a = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
   return () => {
     a = a + 0x6d2b79f5 >>> 0;
@@ -46,7 +46,7 @@ function seeded(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function shuffled(list, random) {
+export function shuffled(list, random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -89,11 +89,18 @@ export function battleChallenge(week, stage) {
 /** 魔物出場時套用條件。 */
 export function toughen(enemy, challenge) {
   if (!challenge) return;
-  if (!enemy.def.boss) { enemy.speedMult *= challenge.mobSpeed; return; }
+  if (!enemy.def.boss) {
+    enemy.speedMult *= challenge.mobSpeed;
+    if (challenge.mobHp) { enemy.maxHp = enemy.hp = Math.round(enemy.maxHp * challenge.mobHp); enemy.damage = Math.round(enemy.damage * challenge.mobDamage); }
+    return;
+  }
   enemy.maxHp = enemy.hp = Math.round(enemy.maxHp * challenge.bossHp);
   enemy.damage = Math.round(enemy.damage * challenge.bossDamage);
   enemy.speedMult *= challenge.bossSpeed;
 }
+
+/** 每週第一次通關的通貨石；另外送一件還沒收集到的聖物。 */
+export const WEEKLY_ORBS = Object.freeze({ orb_chaos: 10, orb_alchemy: 4, orb_divine: 3, orb_exalt: 1 });
 
 /** 通關入帳：回傳新的紀錄表（{ 週次: { time, clears, name } }）與這次的結果。 */
 export function recordClear(records, week, time, name) {

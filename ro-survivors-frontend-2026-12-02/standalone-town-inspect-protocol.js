@@ -64,7 +64,7 @@ export function sanitizeInspectProfile(value) {
   const source = record(value.record) ? value.record : {};
   const advancedJob = typeof value.advancedJob === "string" && /^[a-z][a-z_]{0,31}$/.test(value.advancedJob) ? value.advancedJob : undefined;
   const profile = {level, jobLevel, stats, talents, gear:items,
-    record:{stage:int(source.stage, 0, 999) ?? 0, bestLevel:count(source.bestLevel), wins:count(source.wins), runs:count(source.runs), totalKills:count(source.totalKills), mvps:count(source.mvps)},
+    record:{stage:int(source.stage, 0, 999) ?? 0, bestLevel:count(source.bestLevel), wins:count(source.wins), runs:count(source.runs), totalKills:count(source.totalKills), mvps:count(source.mvps), ...(int(source.abyss, 1, 999) ? {abyss:source.abyss} : {})},
     ...(advancedJob ? {advancedJob} : {}),
     ...inspectThirdJob(value.thirdJob),
     ...(typeof value.gs === "number" && Number.isFinite(value.gs) && value.gs >= 0 ? {gs:Math.min(Math.round(value.gs), 1e9)} : {})};

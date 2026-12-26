@@ -13,6 +13,8 @@ const out = new URL("../test-results/", import.meta.url);
 await mkdir(out, { recursive: true });
 const shot = name => page.screenshot({ path: fileURLToPath(new URL(`weekly-${name}${mobile ? "-mobile" : ""}.png`, out)) });
 const win = () => page.evaluate(() => { const w = lab.world(); w.state = "over"; w.events.onGameOver(true); });
+const entry = page.locator("#stg-weekly");
+const openWeekly = async () => { await entry.click(); await page.locator("#npc-options button", { hasText: "每週挑戰" }).click(); };
 const ready = () => page.waitForFunction(() => lab.world()?.challenge && lab.world().world3d && !lab.world().world3d.loading, null, { timeout: 120000 });
 try {
   // 1. 選關視窗 → 說明 → 返回 → 開始挑戰
@@ -22,15 +24,15 @@ try {
     lab.OV("weekly"); // 遠征隊長的選關
     return { ...c, notes: c.rules.map(id => lab.weekly.RULES[id].text[2]), name: lab.We.find(s => s.id === c.stage).name };
   });
-  const entry = page.locator("#stg-weekly");
-  assert.equal(await entry.innerText(), "每週挑戰");
+  assert.equal(await entry.innerText(), "挑戰・聖物");
   await shot("stages");
-  await entry.click();
+  await openWeekly();
   const text = page.locator("#npc-text");
   for (const word of [...expected.notes, expected.name, "本週還沒通關"]) assert.ok((await text.innerText()).includes(word), word);
   await shot("info");
   await page.locator("#npc-options button", { hasText: "返回" }).click();
-  await entry.click();
+  await page.locator("#npc-text", { hasText: "聖物圖鑑" }).waitFor();
+  await page.locator("#npc-options button", { hasText: "每週挑戰" }).click();
   await page.locator("#npc-options button", { hasText: "開始挑戰" }).click();
   await ready();
   const battle = await page.evaluate(() => { const w = lab.world(); w.god = true; return { stage: w.stageId, rules: w.challenge?.rules, week: w.challenge?.week, hp: w.difficulty.hp, count: w.difficulty.count }; });
@@ -155,7 +157,7 @@ try {
   await page.evaluate(() => { lab.open(); lab.EG(lab.st("weekly"), () => {}, { party: true, only: new Set(lab.PARTY_STAGES), canSkip: () => false, onSkip() {} }); });
   assert.equal(await entry.isVisible(), false);
   await page.evaluate(() => { const week = lab.weekly.weekOf(); lab.Yo({ ...lab.Pt(), weekly: { [week]: { time: 601, clears: 2, name: "Lab" } } }); lab.EG(lab.st("weekly"), () => {}, {}); });
-  await entry.click();
+  await openWeekly();
   assert.match(await text.innerText(), /個人最佳 10:01 · Lab/);
   assert.deepEqual(lab.errors, []);
   console.log("content-challenge: ok", JSON.stringify(Object.fromEntries(Object.entries(effects).map(([k, v]) => [k, v.limit ? `${v.rules}/${v.limit.toFixed(0)}s of ${v.normal}` : v.rules.join()]))));

@@ -1,3 +1,5 @@
+import { validRecord } from "./extensions/content/challenge/abyss.js";
+import { validRelics } from "./extensions/content/items/relic-codex.js";
 import {isProgressKey, mailKey, validMailState, progressStorage} from "./save-storage.js";
 import {maxFileBytes} from "./save-code.js";
 import {saveHistory} from "./save-history.js";
@@ -61,6 +63,7 @@ function validAccount(account) {
     && ["kafra", "dust"].every(key => account[key] === undefined || Number.isFinite(account[key]))
     && (account.weekly === undefined || isRecord(account.weekly) && Object.entries(account.weekly).every(([week, best]) =>
       /^\d+$/.test(week) && isRecord(best) && isCount(best.time) && isCount(best.clears) && typeof best.name === "string"))
+    && (account.abyss === undefined || validRecord(account.abyss)) && (account.relics === undefined || validRelics(account.relics))
     && (account.inventory === undefined || Array.isArray(account.inventory) && account.inventory.every(validGear))
     && (account.unlocks === undefined || Array.isArray(account.unlocks));
 }
