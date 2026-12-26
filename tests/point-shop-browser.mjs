@@ -26,15 +26,12 @@ try {
   const tab = id => page.locator(`#shop [data-shop="${id}"]`), good = id => page.locator(`#shop [data-good="${id}"]`), fits = () => page.evaluate(() => { const w = document.querySelector(".shop-window"); return document.documentElement.scrollWidth <= innerWidth && w.scrollWidth <= w.clientWidth + 1; });
 
   await tab("buy").click();
-  assert.equal(await page.locator("#shop [data-good]").count(), 8);
-  await good("medal").click(); await good("orb_chaos").click(); await good("orb_chaos").click();
-  assert.deepEqual((await T("bag")).materials, { medal: 10, orb_chaos: 2 });
-  assert.equal((await T("bag")).kafra, 1e6 - 5000 - 2000 - 2200);
-  assert.match(await page.locator("#shop-buy .info-panel").innerText(), /混沌石/);
-  await good("orb_fate").click();
-  assert.match(await page.locator("#npc-text").innerText(), /60,000[\s\S]*命運石/);
-  await page.locator("#npc-options button.primary").click();
-  assert.equal((await T("bag")).materials.orb_fate, 1);
+  assert.equal(await page.locator("#shop [data-good]").count(), 1);
+  await good("medal").click(); await good("medal").click();
+  assert.deepEqual((await T("bag")).materials, { medal: 20 });
+  assert.equal((await T("bag")).kafra, 1e6 - 10000);
+  assert.match(await page.locator("#shop-buy .info-panel").innerText(), /遠征勳章/);
+  assert.match(await page.locator("#shop-buy").innerText(), /通貨石只有打關卡才會掉/);
   assert.ok(await fits(), "購買頁超出手機寬度");
   await lab.shot(page, "point-shop-goods");
 
@@ -54,7 +51,7 @@ try {
 
   await load();
   const saved = await T("bag");
-  assert.deepEqual([saved.kafra, saved.shopDay, saved.inventory.length], [after.kafra, after.shopDay, 7], "重新載入後價格與裝備都要還在");
+  assert.deepEqual([saved.kafra, saved.inventory.length], [after.kafra, 7], "重新載入後點數與裝備都要還在");
 
   const resale = await T("resale"); const worst = resale.reduce((a, b) => b[2] > a[2] ? b : a);
   console.log("賣回比例最高", worst);

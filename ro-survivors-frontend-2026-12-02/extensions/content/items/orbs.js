@@ -6,13 +6,13 @@ import { primeIndex } from "./prime.js";
 export const EPIC = 3;
 /** rate：在第 1 階、標準難度打贏一場平均掉幾顆；from：第幾階關卡起才會掉。 */
 export const ORBS = Object.freeze({
-  orb_alchemy: { rate: .6, from: 1, color: "#e8b93c" },
-  orb_chaos: { rate: 1.5, from: 1, color: "#b05a3c" },
-  orb_divine: { rate: .3, from: 2, color: "#5fb8b0" },
-  orb_essence: { rate: .25, from: 2, color: "#7fb24a" },
-  orb_exalt: { rate: .12, from: 3, color: "#6a8fe0" },
-  orb_annul: { rate: .1, from: 3, color: "#8a93a5" },
-  orb_fate: { rate: .03, from: 4, color: "#a04fd0" },
+  orb_alchemy: { rate: 1.2, from: 1, color: "#e8b93c" },
+  orb_chaos: { rate: 3, from: 1, color: "#b05a3c" },
+  orb_divine: { rate: .7, from: 2, color: "#5fb8b0" },
+  orb_essence: { rate: .6, from: 2, color: "#7fb24a" },
+  orb_exalt: { rate: .3, from: 3, color: "#6a8fe0" },
+  orb_annul: { rate: .25, from: 3, color: "#8a93a5" },
+  orb_fate: { rate: .05, from: 4, color: "#a04fd0" },
 });
 export const isOrb = id => Object.hasOwn(ORBS, id);
 export const held = (stash, id) => Math.max(0, Math.floor(stash?.materials?.[id] ?? 0));

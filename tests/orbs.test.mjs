@@ -16,7 +16,7 @@ test("orb drops follow the run: none for a quick loss, rare ones only from later
   assert.deepEqual(orbs.rollOrbs({ share: 0, tier: 8 }, () => 0), {});
   assert.deepEqual(Object.keys(orbs.ORBS), ["orb_alchemy", "orb_chaos", "orb_divine", "orb_essence", "orb_exalt", "orb_annul", "orb_fate"]);
   assert.deepEqual(Object.keys(orbs.rollOrbs({ share: 1, tier: 2 }, () => 0)), ["orb_alchemy", "orb_chaos", "orb_divine", "orb_essence"]);
-  assert.deepEqual(orbs.rollOrbs({ share: 1, tier: 1 }, () => 0), { orb_alchemy: 1, orb_chaos: 2 });
+  assert.deepEqual(orbs.rollOrbs({ share: 1, tier: 1 }, () => 0), { orb_alchemy: 2, orb_chaos: 3 });
   assert.deepEqual(Object.keys(orbs.rollOrbs({ share: 1, tier: 4 }, () => 0)), Object.keys(orbs.ORBS));
   assert.equal(orbs.legendChance({ share: 1, tier: 2 }), 0);
   assert.equal(orbs.legendChance({ share: 1, tier: 3 }), .02);
