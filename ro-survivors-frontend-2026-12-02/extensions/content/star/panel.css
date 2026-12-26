@@ -28,6 +28,21 @@
 .star-plans img { width: 34px; height: 34px; border: 1px solid #d99a5a; border-radius: 6px; }
 .star-plans span { display: flex; flex-direction: column; }
 .star-plans b { color: #ffcf9a; }
+.build-list { display: grid; gap: 8px; }
+.build-list article { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgb(10 16 34 / 55%); }
+.build-list article.on { border-color: var(--gold); }
+.build-list header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.build-list header img { width: 36px; height: 36px; border: 2px solid var(--gold); border-radius: 8px; background: #0c1328; }
+.build-list header span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.build-list header b { color: var(--gold); }
+.build-list header .ro-btn, .build-undo .ro-btn { min-height: 44px; padding: 0 14px; }
+.build-list em { padding: 0 6px; border-radius: 4px; background: #46567f; color: #fff; font-size: 11px; font-style: normal; line-height: 18px; }
+.build-list .use-boss { background: #a3403a; } .build-list .use-clear { background: #2f7a55; }
+.star-panel .build-list small { display: flex; gap: 8px; line-height: 1.5; color: var(--ink); }
+.build-list small i { flex: 0 0 2.4em; color: var(--soft); font-style: normal; }
+.build-skills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.build-skills img { width: 28px; height: 28px; border-radius: 5px; background: #0c1328; }
+.build-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 6px 8px; border: 1px solid #4d8a63; border-radius: 8px; }
 .star-start, .star-regions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .star-start > small { grid-column: 1 / -1; }
 .star-start button { min-height: 44px; }
@@ -104,11 +119,11 @@
 .star-panel .star-touched { color: #9fd8ff; }
 
 /* 技能星圖 */
-.star-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.star-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
 .star-panel :is(.star-modes, .sky-lines, .sky-jobs) button { min-height: 44px; padding: 0 4px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(#2c3b68, #1d294d); color: var(--ink); font: inherit; }
 .star-panel :is(.star-modes, .sky-lines, .sky-jobs) .on { border-color: #ffe3a0; background: linear-gradient(#6b5526, #3f3217); color: #ffe3a0; }
 .star-panel :is(.star-modes, .sky-lines, .sky-jobs) small { display: inline-block; min-width: 16px; margin-left: 4px; border-radius: 8px; background: var(--gold); color: #2b1c05; font-size: 11px; line-height: 16px; text-align: center; }
-.star-modes button { font-weight: 700; }
+.star-modes button { font-size: 13px; font-weight: 700; }
 .sky-lines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .sky-lines b { font-weight: 400; font-size: 13px; }
 .sky-jobs { display: flex; gap: 5px; margin-top: 6px; }

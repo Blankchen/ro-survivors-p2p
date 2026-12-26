@@ -175,8 +175,10 @@ function lab() {
       return st(id);
     },
     statsLeft: c => c.level && _r(c.level, c.stats),
-    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, stats: K5, sky: skillSky, native: c => { const l = yg(c); return nativeTowerSkills(c, []).pool.filter(id => !l.starSkills.includes(id)); }, icon: id => re.icons.get(id), save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
+    read: () => st("jobs-lab"), name: Ju, label: Wm, loadout: yg, stats: K5, sky: skillSky, pool: c => nativeTowerSkills(c, []).pool, native: c => { const l = yg(c); return nativeTowerSkills(c, []).pool.filter(id => !l.starSkills.includes(id)); }, icon: id => re.icons.get(id), save: io, awaitsPromotion: castleAwaitsPromotion, profile: WA, inspect: QG, closeInspect: Ru,
     async enter(c) { Gt.hide(); io(c); await os(c.id); }, openCharacter: () => document.querySelector("#lobby-char").click(), lobby: () => ce, southGate: id => enterStandaloneSouthGate(id, () => {}), stash: Pt, saveStash: Yo, menuList: () => stageMenu.map(s => [s.id, s.name, s.place, s.page ?? s.chapter ?? "", s.levels, "T" + s.tier, "gs" + s.gsMin, s.after ?? "", s.season ? "節慶" : "", s.mvp.id, Xe[s.mvp.id]?.hp]),
+    mvps: () => Ps.map(s => s.mvp.id),
+    async tower(id) { Gt.hide(); document.getElementById("splash").classList.add("hidden"); if (ce) Ws(); await Zi(st(id), undefined, { ...An }, "endless", null, 1, null, null, null); await W.world3d.whenReady(); Es.ticker.stop(); return W; },
     captain: (id = "jobs-lab") => OV(id),
     presets: id => { Gt.hide(); document.getElementById("splash").classList.add("hidden"); k9(id, () => {}); }, find: id => st(id), tip: (item, c) => gl(item, "", c),
     /** 直接從選關流程用的 Zi 進場，回傳是否跑成劇情。 */

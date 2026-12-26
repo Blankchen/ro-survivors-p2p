@@ -74,7 +74,7 @@ export const profiles = {
   "kunai": {"type":"projectile","cd":5,"damage":85.8,"reach":600,"radius":0,"count":3,"school":"ranged","element":"neutral"},
   "huuma": {"type":"projectile","cd":8,"damage":156,"reach":600,"radius":0,"count":1,"school":"ranged","cast":2,"element":"neutral"},
   "flaming_petals": {"type":"aoe","cd":10,"damage":384,"reach":600,"radius":110,"count":1,"school":"magic","cast":5,"element":"fire"},
-  "lightning_strike": {"type":"aoe","cd":12,"damage":624,"reach":130,"radius":130,"count":1,"school":"magic","self":true,"cast":5,"element":"wind"},
+  "lightning_strike": {"type":"aoe","cd":12,"damage":480,"reach":130,"radius":130,"count":1,"school":"magic","self":true,"cast":5,"element":"wind"},
   "mirror_image": {"type":"buff","cd":14,"damage":0,"reach":0,"radius":0,"count":1,"school":"ranged","element":"neutral"},
   "triple_action": {"type":"projectile","cd":4,"damage":36,"reach":600,"radius":0,"count":3,"school":"ranged","element":"neutral"},
   "rapid_shower": {"type":"projectile","cd":6,"damage":30,"reach":600,"radius":0,"count":5,"school":"ranged","element":"neutral"},

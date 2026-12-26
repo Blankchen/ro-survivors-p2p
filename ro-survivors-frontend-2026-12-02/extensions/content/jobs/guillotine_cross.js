@@ -95,7 +95,7 @@ export default {
       text: ["A poison cloud follows you, hurting everyone inside twice a second and poisoning them.",
         "身邊湧出一團跟著你移動的毒霧，每 0.5 秒傷害裡面的所有敵人並使其中毒。"],
       cast({ game, weapon, level, mod, origin, radius, duration, area, repeat, ring, sheet, sparks, visualOnly }) {
-        const venom = weapon.cfg.dmg(level) * (1 + mod.dmg) * 0.25;
+        const venom = weapon.cfg.dmg(level) * (1 + mod.dmg) * 0.12;
         ring(origin, radius, 0x9ad24a, 520);
         repeat(Math.round(duration / 0.5), 0.5, i => {
           const at = visualOnly ? origin : { x: game.player.x, y: game.player.y };

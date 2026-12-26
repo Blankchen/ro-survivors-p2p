@@ -150,15 +150,15 @@ export function addTalent(character, node, delta) {
 }
 export const resetTalents = character => thirdState(character) && edit(character, { talents: {} });
 
-/** 一鍵配點：把剩下的點數優先給指定分支的兩招、終極天賦與傷害，已經點的不動。 */
-export function recommend(character, branch) {
+/** 一鍵配點：把剩下的點數優先給指定分支的兩招、終極天賦與傷害，已經點的不動。path 是兩招優先走的路線（"a" 或 "b"）。 */
+export function recommend(character, branch, path) {
   const def = thirdState(character)?.def;
   if (!def?.branches[branch]) return false;
   const weight = n => n.kind === "learn" ? 0 : n.key.endsWith("f") ? 1 : n.path ? 2 : /^(dmg|haste|crit|critDmg|boss|double)$/.test(n.kind) ? 3 : 4;
   let changed = false;
   // 這個分支點滿後，剩下的點數依序補其他分支。
   for (const i of [branch, ...def.branches.keys()]) {
-    const order = [...def.branches[i].nodes].sort((a, b) => weight(a) - weight(b) || a.row - b.row);
+    const order = [...def.branches[i].nodes].sort((a, b) => weight(a) - weight(b) || (path ? (b.path?.[2] === path) - (a.path?.[2] === path) : 0) || a.row - b.row);
     while (order.some(n => addTalent(character, n, 1))) changed = true;
   }
   return changed;

@@ -49,7 +49,7 @@ export const starChart = Object.freeze({
     const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
     const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;
     const main = mainSkill(character), free = main ? slotsOf(character) - activeSupports(character).length : 0;
-    return [state.left > 0 && text(`${state.left} star points unspent`, `星盤還有 ${state.left} 點沒點`), !main && text("no main skill chosen", "還沒選主修技能"),
+    return [state.left > 0 && text(`${state.left} star points unspent`, `星盤還有 ${state.left} 點沒點`), !main && text("no main skill chosen (Star chart has one-tap builds)", "還沒選主修技能（星盤的「推薦流派」可以一鍵配好）"),
       spare && text("a star socket has no jewel", "星位還沒嵌珠寶"),
       free > 0 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
   },
