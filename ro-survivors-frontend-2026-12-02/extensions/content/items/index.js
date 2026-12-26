@@ -9,6 +9,8 @@
 //   經由 extensions 的 monsters 欄位登錄的怪物不必呼叫，主程式載入完 MOD 後會自動檢查一次。
 //   怪物若已有自己的掉落表，原有的列完全不動，只在後面附加。
 
+import { cardImage } from "./card-art.js";
+
 const FILES = { cards: "items-cards", gear: "items-gear", drops: "items-drops", aliases: "aliases-items", sources: "items-sources" };
 
 export async function loadItemData(fetcher = fetch) {
@@ -81,7 +83,7 @@ export function installItemArt(manifest) {
     }
   }
   for (const card of data.cards) {
-    cards[card.id] ??= { name: card.nameEn, image: `cards/wiki-${card.slot}${card.rank === "mvp" ? "-mvp" : ""}.png` };
+    cards[card.id] ??= { name: card.nameEn, image: cardImage(card) };
   }
 }
 
