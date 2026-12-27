@@ -41,7 +41,7 @@ test("三轉的每個終點都真的換一種打法", async () => {
 });
 
 test("星星不重疊、不超出畫面", () => {
-  const size = { start: 30, path: 13, skill: 28, small: 11, end: 20 };
+  const size = { start: 30, path: 13, skill: 28, small: 11, end: 20, core: 24 };
   for (const id of Object.keys(TREES)) { const g = G.treeGraph(id), all = [...g.nodes.values()];
     for (const [i, a] of all.entries()) { assert.ok(a.x > 20 && a.x < g.width - 20 && a.y > 20 && a.y < g.height - 20, a.id); for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > size[a.type] + size[b.type], `${a.id} 疊到 ${b.id}`); } }
 });

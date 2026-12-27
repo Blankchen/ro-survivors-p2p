@@ -49,7 +49,8 @@ function cardOf(game, key) {
 function poolOf(game) {
   const main = attacks(game)[0];
   if (!main) return [];
-  return [...Object.keys(COMMON), ...attacks(game).map(id => `surge/${id}`), ...game.loadout.lit.filter(id => id !== main && kit.skills[id]?.create).map(id => `link/${id}`)];
+  // 只帶一招攻擊技能時，「再放另一招」沒有東西可放。
+  return [...Object.keys(COMMON).filter(key => key !== "chain" || attacks(game).length > 1), ...attacks(game).map(id => `surge/${id}`), ...game.loadout.lit.filter(id => id !== main && kit.skills[id]?.create).map(id => `link/${id}`)];
 }
 
 // ───── 這一場的狀態 ─────

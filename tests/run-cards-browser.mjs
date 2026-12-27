@@ -40,7 +40,7 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     now = await state(); assert.equal(Object.values(now.cards).reduce((a, b) => a + b, 0), 1); assert.deepEqual([now.pending, now.state], [0, "playing"]);
 
     // 固定拿幾張看效果與說明
-    await page.evaluate(() => { const g = jobsLab.world(); for (const id of ["tally", "tally", "blast", "ward"]) g.applyCard({ id: "battle:" + id }); });
+    await page.evaluate(had => { const g = jobsLab.world(); for (const id of ["tally", "tally", "blast", "ward"].slice(had ? 1 : 0)) g.applyCard({ id: "battle:" + id }); }, now.cards.tally);
     const slot = page.locator('#runitems [data-item="battle-cards"]'); await slot.waitFor(); await slot.hover();
     await page.locator("#skill-tip:not(.hidden)").waitFor(); assert.match(await page.locator("#skill-tip").innerText(), /殺意累積 II[\s\S]*每擊倒 40 隻/);
     const box = await slot.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= viewport.width);

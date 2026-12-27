@@ -4,7 +4,7 @@
 .tm-bar strong { margin-right: auto; font-size: 14px; font-weight: 600; } .tm-bar strong b { font-size: 22px; color: #9fb0dc; } .tm-bar strong b.has { color: #ffd76a; }
 .tm .ro-btn { min-height: 40px; } .tm-bar .ro-btn.active { outline: 2px solid #ffd76a; }
 .tm-lit small { color: #a9b7e0; } .tm-lit span { color: #a9b7e0; font-size: 13px; }
-.tm-lit button { width: 40px; height: 40px; padding: 4px; border-radius: 50%; border: 2px solid #6f7fb8; background: #0a0f26; cursor: pointer; } .tm-lit button.full { border-color: #ffd76a; } .tm-lit img { width: 100%; height: 100%; image-rendering: pixelated; }
+.tm-lit button:not(.ro-btn) { width: 40px; height: 40px; padding: 4px; border-radius: 50%; border: 2px solid #6f7fb8; background: #0a0f26; cursor: pointer; } .tm-lit button.full { border-color: #ffd76a; } .tm-lit img { width: 100%; height: 100%; image-rendering: pixelated; }
 .tm-frame { position: relative; min-width: 0; }
 .tm-map { height: min(56vh, 560px); overflow: auto; overscroll-behavior: contain; border-radius: 12px; border: 1px solid #32407a; background: radial-gradient(ellipse at 50% 0, #26336e, #0a0f26 75%); scrollbar-width: none; touch-action: pan-x pan-y; }
 .tm-map::-webkit-scrollbar { display: none; }
@@ -36,3 +36,7 @@
 .tm-gear.on img, .tm-gear.have img { opacity: 1; } .tm-gear.on em { color: #8fe6a0; } .tm-builds { grid-column: 1 / -1; }
 .tm-foot { justify-content: space-between; } .tm-foot small { color: #a9b7e0; }
 .tm-offer { border: 2px solid #d9a63a; border-radius: 12px; background: #151d47; color: #e9eefc; padding: 12px; margin: 8px 0; } .tm-offer b { color: #ffe39a; font-size: 16px; } .tm-offer p { margin: 6px 0 10px; font-size: 14px; }
+.tm-star.core .tm-ring { stroke-width: 4; stroke-opacity: 1; } .tm-star.core image { opacity: .8; } .tm-star.core .tm-name { fill: var(--lane); font-size: 14px; }
+.tm-core-row .ro-btn { width: auto; height: auto; min-height: 40px; border-radius: 8px; padding: 4px 14px; }
+.tm-cores article img { width: 24px; height: 24px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; } .tm-cores article.first { border-color: #fff; } .tm-cores .tm-loss { color: #ffb3a0; }
+.tm-trait { border-left: 3px solid #ffd76a; padding-left: 9px; } .tm-trait b { display: block; color: #ffd76a; }

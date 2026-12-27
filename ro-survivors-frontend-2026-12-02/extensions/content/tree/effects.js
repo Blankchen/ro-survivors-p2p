@@ -1,6 +1,7 @@
 // 把點亮的星星加進 loadout，並產生每顆星的說明。說明由資料產生，和實際效果一定一致。
 import { describeRule, skillsInRule } from "../jobs/rules.js";
-import { litSkills, endOf } from "./chart.js";
+import { battleSkills, endOf } from "./chart.js";
+import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
@@ -17,7 +18,8 @@ export const powerOf = (state, skill) => { const end = endOf(state, skill), job 
 
 /** 星星的說明，一行一句。 */
 export function describeNode(state, node, text, name) {
-  if (node.type === "start") return [text("Your journey starts here.", "從這裡出發。")];
+  if (node.type === "start") { const t = TRAITS[state.graph.id]; return t ? [`${text(t.en, t.zh)}${text(": ", "：")}${text(t.line[1], t.line[0])}`] : [text("Your journey starts here.", "從這裡出發。")]; }
+  if (node.type === "core") { const c = CORES[node.core]; return [text(c.gain[1], c.gain[0]), text(`Price: ${c.loss[1]}`, `代價：${c.loss[0]}`)]; }
   if (node.type === "path") return [Object.entries(node.stats).map(([k, v]) => text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、")), text("Leads further down the chart.", "往下走的路。")];
   if (node.type === "end") return node.rules.map(rule => describeRule(rule, text, name));
   const power = starPower(node.skill, endOf(state, node.skill), state.graph.id), final = power > 1.005 ? text(`, final damage ×${power.toFixed(2)}`, `、最終傷害 ×${power.toFixed(2)}`) : "";
@@ -29,7 +31,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   if (!state) return;
   const { graph, owned } = state, live = [], more = new Map(), form = {}, add = values => stats.push(s => { for (const [k, v] of Object.entries(values)) s[k] += v; });
   add(graph.data.base);
-  const skills = litSkills(state);
+  const skills = battleSkills(state), cores = new Set(coresIn(owned));
   learned.push(...skills);
   for (const id of skills) more.set(id, powerOf(state, id));
   for (const id of owned) {
@@ -44,7 +46,8 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
+  live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }
-  stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...live]; s.ext.styleMore = more; s.ext.form = form; });
+  stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...live]; s.ext.styleMore = more; s.ext.form = form; s.ext.cores = cores; s.ext.trait = graph.id; });
 }

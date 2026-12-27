@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["核心星：一顆星改變整個角色", "Core stars: one star changes the whole character", "Estrelas centrais: uma estrela muda o personagem"], lines: [
+    ["每個職業的星盤起點多了八顆核心星，不花點數，最多點兩顆，好處大、代價也大：獨奏只帶一招但那招極強，幻影由兩個分身替你出招，靜止要站著不動才強，還有血祭、巨力、玻璃大砲、以守為攻和混沌。",
+      "Every star chart now has eight core stars around its start. They are free, you may light two, and each has a big gain and a big price: Solo, Phantom, Stillness, Blood Rite, Colossus, Glass Cannon, Living Fortress and Chaos.",
+      "Cada mapa estelar tem oito estrelas centrais gratuitas em volta do início; acenda até duas. Cada uma tem um grande ganho e um grande custo."],
+    ["刺客系有了「破綻」：同一個敵人打中 6 下就引爆。巫師系有了「元素融合」：用兩種屬性打同一個敵人，火加水會蒸氣爆炸，火加風會燃起野火，水加風會感電。",
+      "Guillotine Cross gains Openings: six hits on an enemy burst. Warlock gains Elemental Fusion: hit an enemy with two elements for a steam blast, wildfire or a chain shock.",
+      "Guillotine Cross ganha Openings: seis golpes no mesmo inimigo explodem. Warlock ganha Elemental Fusion: dois elementos no mesmo inimigo se fundem."] ] },
   { date: "2026-12-27", title: ["場內升級改成戰場卡", "Level-ups are now battle cards", "Melhorias agora são cartas de batalha"], lines: [
     ["用星盤的職業，招式的傷害、冷卻和範圍改成升級時自動強化，不再一直停下來選。每 4 級選一張戰場卡：擊倒 50 隻就放一次主招、敵人倒下會爆炸、連放另一招等，只在這一場有效。",
       "With a star chart, skill damage, cooldown and area now grow on their own as you level. Every 4 levels you pick a battle card for this run only: a free main skill every 50 kills, exploding enemies, chained casts and more.",

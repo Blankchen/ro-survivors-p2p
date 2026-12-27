@@ -4,7 +4,8 @@ import { applyThird, installEffects, describeNode } from "./effects.js";
 import { applyAscend, ascendRows, ascendState, toggleAscend } from "./ascend.js";
 import { installRules } from "./rules.js";
 import { TREES } from "../tree/data.js";
-import { litSkills } from "../tree/chart.js";
+import { battleSkills } from "../tree/chart.js";
+import { installCores } from "../tree/cores.js";
 import { applyTree } from "../tree/effects.js";
 import { createTreePanel } from "../tree/panel.js";
 import { activeBonds, bondsOf } from "../tree/bonds.js";
@@ -40,7 +41,9 @@ async function load(native) {
     } catch (error) { console.error(`[jobs] ${id} disabled`, error); }
   }));
   installEffects(native.listeners, state.isThirdSkill, { decal: native.decal, basic: native.basic });
-  installRules(native.listeners, native, [...new Set(Object.keys(TREES).filter(id => state.thirdDefs.has(id)).flatMap(id => TREES[id].skills.map(row => row[2])))]);
+  const used = [...new Set(Object.keys(TREES).filter(id => state.thirdDefs.has(id)).flatMap(id => TREES[id].skills.map(row => row[2])))];
+  installRules(native.listeners, native, used);
+  installCores(native.listeners, native, used);
   native.listeners.damageMult.push((game, enemy, hit) => cardMultiplier(game, hit, state.isThirdSkill));
   tree = createTreePanel({ ...native, text });
   panel = createPanel({ ...native, text, ascend: { state: hero => ascendState(hero, progress.openAll), rows: def => ascendRows(def, text), toggle: (hero, key) => toggleAscend(hero, key, progress.openAll) },
@@ -60,7 +63,7 @@ export const thirdJobs = Object.freeze({
   /** 查看隊友資料時帶過去的三轉狀態。 */
   profile(character) { const s = state.thirdState(character); return s ? { thirdJob: character.thirdJob } : {}; },
   /** 職業星盤點亮的技能，沒用星盤是 null。這時只有點亮的技能能帶、也只會出現它們的升級卡。 */
-  lit(character) { const s = state.treeState(character); return s && litSkills(s); },
+  lit(character) { const s = state.treeState(character); return s && battleSkills(s); },
   hasTab: tab => tab === THIRD_TAB,
   tabs: (character, active, html) => state.treeOn(character) ? "" : panel ? panel.tabs(character, active, html) : html,
   /** 用職業星盤時整個天賦頁只有這一張圖。 */

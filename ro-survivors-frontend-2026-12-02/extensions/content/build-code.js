@@ -44,7 +44,7 @@ export function restoreBuild(character, build, text) {
   put("runBans", build.bans && [...build.bans]);
   put("runAuto", build.manual ? false : undefined);
   // 用職業星盤時原本的星盤與三轉配點不生效，只是留著，不必檢查點不點得亮。
-  if (treeOn(character)) { const short = build.third?.tree ? build.third.tree.length - treeState(character).spent : 0; return short > 0 ? [text(`${short} stars could not be lit.`, `星盤有 ${short} 點沒點亮（點數不夠或連不到）。`)] : []; }
+  if (treeOn(character)) { const short = build.third?.tree ? build.third.tree.length - (treeState(character).owned.size - 1) : 0; return short > 0 ? [text(`${short} stars could not be lit.`, `星盤有 ${short} 點沒點亮（點數不夠或連不到）。`)] : []; }
   const want = new Set((build.star?.nodes ?? []).filter(id => NODES.has(id))), state = starState(character);
   const missing = [...want].filter(id => !state?.owned.has(id)).length;
   if (missing) notes.push(text(`${missing} stars could not be lit.`, `星盤有 ${missing} 點沒點亮（點數不夠或連不到）。`));

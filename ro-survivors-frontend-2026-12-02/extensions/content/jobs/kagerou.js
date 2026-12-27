@@ -1,5 +1,7 @@
 // 影狼（男）／朧（女）（忍者）：風魔手裏劍、苦無與分身。
 // 飛行物與分身直接用角色身上既有的圖形類別畫，不需要新圖檔。
+import { shade } from "./shade.js";
+
 const PINK = 0xffb3d9, STEEL = 0xd8e4ff, FIRE = 0xff7a32, SHADE = 0x9a7bff, MOON = 0xffe9a8;
 const female = game => game.look?.look?.gender === "f";
 const move = (from, angle, length) => ({ x: from.x + Math.cos(angle) * length, y: from.y + Math.sin(angle) * length });
@@ -42,31 +44,6 @@ const drawCharm = color => g => {
   g.roundRect(-7, -13, 14, 26, 2).fill({ color: 0xfff3d6 }).stroke({ width: 1.5, color });
   g.moveTo(0, -9).lineTo(0, 9).moveTo(-4, -5).lineTo(4, -5).moveTo(-4, 1).lineTo(4, 1).stroke({ width: 1.6, color });
 };
-
-/** 自己的分身站在 spot 揮刀；pose 秒後消失。follow 傳入函式時會跟著移動。 */
-function shade(game, spot, target, ms, tint) {
-  const player = game.player;
-  if (!game.fxRoom() || !player.sprite?.sheets) return null;
-  const twin = new player.constructor(player.def, player.sprite.sheets);
-  twin.x = spot.x; twin.y = spot.y;
-  twin.facingX = target.x - spot.x; twin.facingY = target.y - spot.y || 0.01;
-  twin.sprite.tint = tint;
-  twin.sprite.alpha = 0.7;
-  game.entityLayer.addChild(twin.view);
-  twin.attack();
-  twin.update(0, 0, 0);
-  let t = 0;
-  const effect = { twin, view: new game.fxLayer.constructor(), update(dt) {
-    t += dt;
-    twin.sprite.alpha = 0.7 * Math.min(1, Math.max(0, ms - t) / 250);
-    twin.update(dt / 1000, 0, 0);
-    if (t < ms) return false;
-    twin.view.destroy({ children: true });
-    return true;
-  } };
-  game.addFx(effect);
-  return effect;
-}
 
 const wounds = new WeakMap(); // 帶有十字傷的敵人 → 到期時間
 const charms = new WeakMap(); // 角色 → 目前這一輪符咒

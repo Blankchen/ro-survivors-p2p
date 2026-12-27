@@ -16,6 +16,7 @@ import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
+import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
 
 const percent = value => Math.round(value * 100) + "%";
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -286,6 +287,11 @@ export function createWikiLibrary(data) {
       t("括號裡是核心聖物：點亮那一招又穿上聖物時，那一招會多一個搭配效果，聖物原本的特效照樣有。",
         "Core relics are in brackets: wear one with its skill lit and that skill gains an extra effect on top of the relic’s own power.",
           "As relíquias principais estão entre parênteses: com a habilidade acesa e a relíquia equipada, a habilidade ganha um efeito extra além do poder da relíquia.")) +
+    article(t("核心星與職業專屬機制","Core stars and job traits","Estrelas centrais e traços de classe"),
+      t(`星盤起點兩旁有 ${Object.keys(CORES).length} 顆核心星，不花點數，最多點 ${CORE_LIMIT} 顆，每一顆都有大好處和大代價：`,`Around the start of the chart are ${Object.keys(CORES).length} core stars. They are free, you may light ${CORE_LIMIT}, and each has a big gain and a big price:`,`Em volta do início há ${Object.keys(CORES).length} estrelas centrais gratuitas; acenda até ${CORE_LIMIT}. Cada uma tem um grande ganho e um grande custo:`),
+      ...Object.values(CORES).map(c => t(`${c.zh}：${c.gain[0]}代價：${c.loss[0]}`,`${c.en}: ${c.gain[1]} Price: ${c.loss[1]}`,`${c.en}: ${c.gain[1]} ${c.loss[1]}`)),
+      ...Object.entries(TRAITS).map(([id, r]) => t(`${{ guillotine_cross: "十字斬首者", warlock: "咒術士" }[id]}專屬「${r.zh}」：${r.line[0]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]} trait, ${r.en}: ${r.line[1]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]}, ${r.en}: ${r.line[1]}`)),
+      t("換推薦路線時核心星會留著；決鬥時不生效。","Core stars stay when you switch routes. They do nothing in duels.","As estrelas centrais ficam ao trocar de rota e não valem em duelos.")) +
     p(t("以下的技能星圖、能力星盤、珠寶、輔助寶石與昇華，是「換回舊的天賦」之後用的；用職業星盤時這些不生效，也不會被刪掉。",
       "The Skill sky, Powers chart, star jewels, support gems and ascendancy below belong to the old talents. They are switched off, not deleted, while a job star chart is in use.",
         "O Céu de habilidades, o mapa de poderes, as joias, as gemas de suporte e a ascensão abaixo fazem parte dos talentos antigos. Ficam desligados, sem serem apagados, enquanto um mapa de classe está em uso.")) +

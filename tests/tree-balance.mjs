@@ -2,6 +2,7 @@
 //   node tests/tree-balance.mjs [job…] [--level=70]   推薦路線 vs 舊的推薦流派，以及各招占多少
 //   node tests/tree-balance.mjs [job…] --ends         每個終點單獨點滿的輸出
 //   node tests/tree-balance.mjs [job…] --relic         推薦路線換上核心聖物
+//   node tests/tree-balance.mjs [job…] --cores         每條推薦路線各加一顆核心星，印出和沒點時的比例
 //     加 --only=技能,技能 只量幾招
 //   node tests/tree-balance.mjs --ends --write        把每個終點調到同一個水準，寫回 tree/power.js（多跑一次會更準）
 import { readFile, writeFile } from "node:fs/promises";
@@ -14,7 +15,7 @@ const keyOf = (job, skill) => Object.keys(TREES).find(id => TREES[id].skills.som
 /** 一招點滿的目標：單體、八隻的每秒傷害。三招加起來就是一套完整的配點。 */
 const GOAL = [3.2e5, 13e5];
 
-async function inPage([job, level, ends, part, parts, only, relics]) {
+async function inPage([job, level, ends, part, parts, only, relics, cores]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
   const { recommendedBuilds, applyRecommended } = await at("star/recommended.js"), { TREES, treeGraph, route, makeState, routeNodes } = await at("tree/chart.js"), { fullPower } = await at("tree/effects.js");
   const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop", "sorcerer", "soul_reaper"].includes(job), bow = ["ranger", "minstrel", "rebellion"].includes(job), out = [];
@@ -57,6 +58,19 @@ async function inPage([job, level, ends, part, parts, only, relics]) {
     }
     return out;
   }
+  if (cores) {
+    const { CORES } = await at("tree/cores.js");
+    for (const r of TREES[job].routes) {
+      const row = [`${job} ${r.key}`]; let base;
+      for (const core of [null, ...Object.keys(CORES)]) {
+        const c = fresh([...routeNodes(job, r.key, level), ...core ? ["core." + core] : []]); dress(c, r.targets[0].slice(0, -2));
+        const got = [(await fight(c, 1, 20)).total, (await fight(c, 8, 20)).total]; base ??= got;
+        row.push(core ? `${core} ${got.map((v, i) => (v / base[i]).toFixed(2)).join("/")}` : got.map(v => (v / 1e6).toFixed(2) + "M").join("/"));
+      }
+      out.push(row.join(" | "));
+    }
+    return out;
+  }
   const variants = recommendedBuilds(fresh()).map(b => ["舊 " + b.use, () => { const c = fresh(); applyRecommended(c, b, hero => L.pool(hero)); return [c, c.starChart.main]; }]);
   const { bondOf } = await at("tree/bonds.js"), { LEGENDS, legendAffixes } = await at("items/legends.js");
   for (const r of TREES[job].routes) variants.push([r.zh, () => [fresh(routeNodes(job, r.key, level)), r.targets[0].slice(0, -2)]]);
@@ -75,7 +89,7 @@ try {
   await Promise.all(Array.from({ length: 18 }, async () => {
     for (let next; next = queue.shift();) {
       const [job, part] = next, page = await lab.person(job + part);
-      done.push([job, await page.evaluate(inPage, [job, level, ends, part, parts, only, args.includes("--relic")])]);
+      done.push([job, await page.evaluate(inPage, [job, level, ends, part, parts, only, args.includes("--relic"), args.includes("--cores")])]);
       await page.close();
     }
   }));

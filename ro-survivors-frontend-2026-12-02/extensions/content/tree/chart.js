@@ -3,8 +3,10 @@
 // 存在 character.thirdJob.tree = { v: 1, on, nodes: [星星代號…] }。每次讀取都重新檢查點數與連線，改壞或改版刪掉的星星會自動退點。
 //   start            起點，免費
 //   p.<路線>.<n>      路徑點，往下走到二轉、三轉
+//   core.<代號>       起點兩旁的核心星，不花點數、最多兩顆（cores.js）
 //   <技能>            技能星，點亮才會用；<技能>.1～.3 小星；<技能>.a、<技能>.b 兩個終點只能選一個
 import { TREES, SKILL_LIMIT, pointsAt, hasTree } from "./data.js";
+import { CORES, coreBlocked, coresIn, coreKey } from "./cores.js";
 
 const LANE = 340, ROW = 214, HEAD = 74, TOP = 132;
 /** 右半邊的技能，座標相對於路徑點；左半邊鏡射。 */
@@ -19,6 +21,7 @@ export function treeGraph(id) {
   const join = (a, b) => { edges.push([a, b]); links.get(a).push(b); links.get(b).push(a); };
   const width = LANE * data.lanes.length;
   add({ id: "start", type: "start", x: width / 2, y: 52 });
+  Object.entries(CORES).forEach(([key, { color, zh, en }], i) => { add({ id: `core.${key}`, type: "core", core: key, color, zh, en, x: width / 2 + (i % 2 ? 1 : -1) * (112 * Math.floor(i / 2 + 1)), y: 46 }); join("start", `core.${key}`); });
   const last = data.lanes.map(() => "start"), step = data.lanes.map(() => 0);
   let top = TOP;
   data.tiers.forEach((name, t) => {
@@ -53,16 +56,19 @@ export function treeGraph(id) {
 export const twin = node => node.type === "end" ? `${node.skill}.${node.end === "a" ? "b" : "a"}` : null;
 
 const count = (graph, owned) => [...owned].filter(id => graph.nodes.get(id).type === "skill").length;
+/** 已經花掉的點數；核心星不算。 */
+const spentOn = owned => owned.size - 1 - coresIn(owned).length;
 /** 走到這裡會不會超過能帶的招數，或同時踩到兩個終點。 */
-const room = (graph, owned, id) => { const node = graph.nodes.get(id); return !(node.type === "skill" && count(graph, owned) >= SKILL_LIMIT) && !(node.type === "end" && owned.has(twin(node))); };
+const room = (graph, owned, id) => { const node = graph.nodes.get(id); return !(node.type === "core" && coreBlocked(owned, node.core)) && !(node.type === "skill" && count(graph, owned) >= SKILL_LIMIT) && !(node.type === "end" && owned.has(twin(node))); };
 
 /** 只留下從起點連得到、點數夠、沒超過上限的星星。 */
 export function cleanNodes(graph, saved, points) {
   const owned = new Set(["start"]), want = [...new Set(Array.isArray(saved) ? saved : [])].filter(id => typeof id === "string" && id !== "start" && graph.nodes.has(id));
-  for (let moved = true; moved && owned.size - 1 < points;) {
+  for (const id of want) if (coreKey(id) && room(graph, owned, id)) owned.add(id);
+  for (let moved = true; moved && spentOn(owned) < points;) {
     moved = false;
     for (const id of want) {
-      if (owned.size - 1 >= points) break;
+      if (spentOn(owned) >= points) break;
       if (owned.has(id) || !graph.links.get(id).some(n => owned.has(n)) || !room(graph, owned, id)) continue;
       owned.add(id);
       moved = true;
@@ -74,7 +80,7 @@ export function cleanNodes(graph, saved, points) {
 /** state：{ graph, owned, points, left }，由 jobs/state.js 的 treeState 產生。 */
 export const makeState = (id, level, saved) => {
   const graph = treeGraph(id), points = pointsAt(level), owned = cleanNodes(graph, saved, points);
-  return { graph, owned, points, spent: owned.size - 1, left: points - owned.size + 1 };
+  return { graph, owned, points, spent: spentOn(owned), left: points - spentOn(owned) };
 };
 
 /** 走到這一點還要點哪些星星（含自己），已經有了回傳 null。技能星底下是死巷，所以只會沿著路徑點走。 */
@@ -95,11 +101,12 @@ export function route({ graph, owned }, target) {
   return null;
 }
 /** 要花幾點；換成另一個終點不花點。 */
-export const cost = (state, target) => { const path = route(state, target); return path ? path.length - (state.owned.has(twin(state.graph.nodes.get(target))) ? 1 : 0) : 0; };
+export const cost = (state, target) => { const path = route(state, target); return path && !coreKey(target) ? path.length - (state.owned.has(twin(state.graph.nodes.get(target))) ? 1 : 0) : 0; };
 /** 不能點的原因：null 表示可以。 */
 export function blocked(state, target) {
   const path = route(state, target);
   if (!path) return "owned";
+  if (coreKey(target)) return coreBlocked(state.owned, coreKey(target));
   if (path.some(id => state.graph.nodes.get(id).type === "skill") && count(state.graph, state.owned) >= SKILL_LIMIT) return "skills";
   return cost(state, target) > state.left ? "points" : null;
 }
@@ -138,6 +145,14 @@ export function litSkills({ graph, owned }) {
   const depth = id => ["1", "2", "3", "a", "b"].filter(k => owned.has(`${id}.${k}`)).length;
   return [...owned].filter(id => graph.nodes.get(id).type === "skill").sort((a, b) => depth(b) - depth(a) || graph.nodes.get(b).tier - graph.nodes.get(a).tier);
 }
+/** 真的帶進場的技能：點了「獨奏」只帶投入最多的攻擊招式。 */
+export function battleSkills(state) {
+  const lit = litSkills(state);
+  return state.owned.has("core.solo") && lit.length ? [lit.find(id => !isBuff(id)) ?? lit[0]] : lit;
+}
+/** 小星有「持續時間」又沒有傷害的是增益招式。 */
+const isBuff = id => BUFFS.has(id);
+const BUFFS = new Set(Object.values(TREES).flatMap(t => t.skills.filter(row => !/[da]/.test(row[3])).map(row => row[2])));
 export const endOf = ({ owned }, skill) => owned.has(`${skill}.a`) ? "a" : owned.has(`${skill}.b`) ? "b" : null;
 /** 目前走的是哪條推薦路線：前兩個目標都點到了就算。 */
 export const routeOf = state => state.graph.data.routes.find(r => r.targets.slice(0, 2).every(id => state.owned.has(id))) ?? null;
