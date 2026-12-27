@@ -7,7 +7,10 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `chapter1.js`～`chapter5.js`、`endless.js` | 每章一檔 |
+| `chapter1.js`～`chapter5.js`、`endless.js` | 新關卡的招式與設定。檔名是資料來源的分章，和遊戲裡的 7 章不同 |
+| `chapters.js` | 遊戲裡的 7 章：關卡順序、解鎖、難度倍率與建議裝備分數 |
+| `editions.js` | 併掉的重複關卡：魔物與頭目改在併入的關卡輪替出場 |
+| `pace.js`、`packs.js` | 每場長度；單人關卡的怪物改少改強 |
 | `index.js` | 安裝程式（把資料接到遊戲的資料表、分身、解鎖、客串頭目） |
 | `kit.js` | 招式元件，與沒寫招式時的預設招式 |
 | `moods.js` | 沿用既有地圖時的色調 |
@@ -36,6 +39,7 @@ export default {
 };
 ```
 
+- 要列進主線，還要把關卡加進 `chapters.js` 的 `stages`（支線放 `side`）。
 - 關卡必須和它的 `after`（前置關卡）一起開放，前置沒開放就永遠鎖住。
 - 沒寫招式的頭目會依種族、屬性自動得到 3～4 招，所以可以先開放再慢慢寫。
 - 同一隻怪物的分身（`c4f_`、`c5_`、`_b1` 等，資料裡有 `variantOf`）沒寫招式時沿用原怪物的招式。
@@ -95,6 +99,12 @@ node tests/content-stages-browser.mjs --try c3_amatsu    # 還沒開放（或前
 node --test tests/content-stages.test.mjs                # 資料、難度曲線、每章都能組裝
 node tests/content-stages-party-browser.mjs c2_glast     # 兩個瀏覽器用房號連線打同一張
 node tests/content-stages-save-browser.mjs               # 舊存檔、進行中存檔、匯出匯入、選關介面（桌機、直向與橫向手機）
+```
+
+調整章節難度後，用滿級角色實測。`--built` 是同階裝備＋星盤都配好，不加就是沒配：
+
+```
+node tests/content-balance.mjs c5_rift --third=warlock --route=comet --built --short
 ```
 
 自己寫測試時可直接用 `tests/helpers/stage-lab.mjs` 的 `openStageLab()` 與 `runStage(page, id)`。

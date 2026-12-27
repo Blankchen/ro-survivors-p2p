@@ -11,6 +11,9 @@
 | `effects.js` | 天賦種類 → 實際作用與說明 |
 | `skills.js` / `fx.js` | 技能元件與特效元件 |
 | `panel.js` / `panel.css` | 天賦頁籤的三轉分頁 |
+| `rules.js` | 改變打法的規則（追加施放、反擊、分身…），昇華、職業星盤與聖物搭配共用 |
+| `ascend.js` | 昇華：每職業 4 個大點選 2 個，給沒有職業星盤的職業用 |
+| `balance.js` | 各職業輸出的校正倍率 |
 | `index.js` | 主程式掛勾的唯一入口 |
 
 ## 新增一個職業
@@ -84,6 +87,31 @@ export default {
 
 技能缺少欄位會讓節點沒有作用（例如有 `skillTime` 節點卻沒寫 `duration`），`content-jobs.test.mjs` 會列出來。
 
+## 職業星盤與流派
+
+有職業星盤的職業，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤、輔助寶石與珠寶。
+目前有 `guillotine_cross`、`warlock`、`rune_knight`、`ranger`、`arch_bishop`。檔案在 `../tree/`：
+
+| 檔案 | 內容 |
+|---|---|
+| `data.js` | 格式說明、點數、十字斬首者與咒術士的星盤 |
+| `jobs/<job>.js` | 其他職業的星盤，一職業一檔 |
+| `chart.js` | 圖與配點規則；存在 `thirdJob.tree = { v, on, nodes }`，讀取時重新檢查 |
+| `effects.js` | 點亮的星星 → 實際作用與說明 |
+| `power.js` | 每個終點的威力倍率，由量測產生，不要手改 |
+| `bonds.js` | 聖物搭配：每條推薦路線一件核心聖物，以及該找的詞條與卡片 |
+| `panel.js` / `panel.css` | 星盤畫面與流派卡 |
+
+場內的技能格、重抽與放逐依星盤調整，寫在 `../run-skills.js`。
+
+新增一張星盤：
+
+1. 照 `data.js` 開頭的格式寫 `tree/jobs/<job>.js`，在 `data.js` 匯入並加進 `TREES`。
+2. 在 `index.html` 依字母順序補上 `modulepreload`。
+3. 跑 `node tests/tree-balance.mjs <job> --ends --write`，量出每個終點的威力。
+4. 在 `bonds.js` 為每條路線選一件核心聖物，用 `node tests/tree-balance.mjs <job> --relic` 確認沒有過強。
+5. 跑下面的星盤測試，並親眼看過手機截圖。
+
 ## 測試
 
 ```sh
@@ -92,6 +120,8 @@ node tests/jobs-lab.mjs <job>            # 真瀏覽器建立滿級角色，施�
 node tests/jobs-lab.mjs <job> --shots    # 另存每招畫面 test-results/jobs-<job>-<技能>.png，務必親眼看過
 node tests/jobs-lab.mjs <job> --damage   # 與停在進階二轉的同角色比較整體傷害
 node --test tests/content-jobs.test.mjs  # 資料、天賦有無作用
+node --test tests/tree.test.mjs          # 星盤資料、配點、聖物搭配
+node tests/tree-browser.mjs              # 星盤與流派卡（手機；加 desktop 是桌機）
 ```
 
 `--damage` 分別用 1 隻與 12 隻木樁跑 60 秒，為兩個角色各挑最強的一組技能。目標是每個分支的平均倍率落在 1.3～1.6；
