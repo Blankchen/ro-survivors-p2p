@@ -142,6 +142,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     const px = g.player.x, py = g.player.y; if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
     if ((think -= 1) <= 0) { think = 6; if (!still) steer(); }
     g.step(1 / 60); out.speed = Math.max(out.speed ?? 0, i % 60 ? 0 : Math.round(Math.hypot(g.player.x - px, g.player.y - py) * 60));
+    if (g.level > (out.lastLevel ?? 0)) { out.lastLevel = g.level; if ([2, 5, 9, 13, 17, 21, 25, 29, 40].includes(g.level)) (out.levelAt ??= {})[g.level] = Math.round(g.time); }
     if (i % 60 === 0) { const n = g.enemies.filter(e => !e.dead).length; out.mobs = Math.max(out.mobs ?? 0, n); alive.push(n); out.items = Math.max(out.items ?? 0, g.pickups.length); }
     for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, 1); out.bosses[b.def.id] = { at: Math.round(g.time), hp: b.maxHp }; }
     for (const b of seen.keys()) if (b.dead && seen.get(b)) { seen.set(b, 0); const o = out.bosses[b.def.id]; o.took = Math.round(g.time - o.at); }

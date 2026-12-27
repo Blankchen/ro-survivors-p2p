@@ -2,6 +2,7 @@
 // 星盤決定帶哪些招、怎麼打；裝備決定多痛、多耐打；這裡只管這一場的變化。純邏輯與掛鉤，不匯入主程式。
 import { describeRule } from "./jobs/rules.js";
 import { pickLevelCard } from "./run-skills.js";
+import { applyRunJobs, growable, installRunJobs, ownSkills, owedSkills, reachLevel, rollSkillCards, setOwed, usesRunCards } from "./run-jobs.js";
 
 export const MAX_RANK = 3;
 /** 第 3 級起每 4 級挑一張，一場大約 12 次。 */
@@ -10,8 +11,7 @@ export const isPick = level => level >= FIRST && (level - FIRST) % EVERY === 0;
 
 const PREFIX = "battle:", ROMAN = ["", "I", "II", "III"];
 const pct = v => `${Math.round(v * 100)}%`;
-/** 對戰、公會戰、世界王、討伐與無盡有自己的升級規則，維持原本的卡。 */
-export const usesRunCards = game => !!game.loadout?.lit?.length && !game.pvp && !game.guildWar && !game.endless && !game.wbRun && !game.raid && !game.isStory && !game.isSkillTest;
+export { usesRunCards };
 export const isRunCard = card => typeof card?.id === "string" && card.id.startsWith(PREFIX);
 
 // 通用卡：v 是三階的數值；rule 產生規則引擎的規則，其他的由下面的掛鉤處理。
@@ -36,7 +36,7 @@ const COMMON = {
 let kit = null;
 const say = (zh, en) => kit ? kit.text(en, zh) : zh;
 const nameOf = (game, id) => game.skillDef?.(id)?.name ?? kit?.skills[id]?.name ?? id;
-const attacks = game => game.loadout.lit.filter(id => kit.skills[id]?.create && !["buff", "orbit"].includes(kit.skills[id].type));
+const attacks = game => ownSkills(game).filter(id => kit.skills[id]?.create && !["buff", "orbit"].includes(kit.skills[id].type));
 
 /** 每招各自的卡：攻擊招可以暴走，主招以外的招可以接主招。 */
 function cardOf(game, key) {
@@ -50,7 +50,9 @@ function poolOf(game) {
   const main = attacks(game)[0];
   if (!main) return [];
   // 只帶一招攻擊技能時，「再放另一招」沒有東西可放。
-  return [...Object.keys(COMMON).filter(key => key !== "chain" || attacks(game).length > 1), ...attacks(game).map(id => `surge/${id}`), ...game.loadout.lit.filter(id => id !== main && kit.skills[id]?.create).map(id => `link/${id}`)];
+  // 借來的招式不給專屬卡，強化留給流派的招式。
+  const lit = ownSkills(game).filter(id => game.loadout.lit.includes(id));
+  return [...Object.keys(COMMON).filter(key => key !== "chain" || attacks(game).length > 1), ...attacks(game).filter(id => lit.includes(id)).map(id => `surge/${id}`), ...lit.filter(id => id !== main && kit.skills[id]?.create).map(id => `link/${id}`)];
 }
 
 // ───── 這一場的狀態 ─────
@@ -64,13 +66,16 @@ function rebuild(game, state) {
   const main = attacks(game)[0];
   // 規則引擎用規則物件記住計數與冷卻，沒變的規則要留著同一個。
   state.rules = [...state.ranks].flatMap(([key, rank]) => {
-    const card = cardOf(game, key), old = state.rules.find(r => r.card === key && r.rank === rank);
+    const card = cardOf(game, key), old = state.rules.find(r => r.card === key && r.rank === rank && r.owner === main);
     return card?.rule ? [old ?? Object.assign(card.rule(card.v[rank - 1], main), { card: key, rank, owner: main })] : [];
   });
 }
 /** 每次重算能力時把規則接在星盤的規則後面。 */
 export function applyRunCards(game, stats) {
+  applyRunJobs(game, stats);
   const state = memory.get(game);
+  // 學到新招式後主招可能換了，卡片跟著換。
+  if (state?.ranks.size && usesRunCards(game)) rebuild(game, state);
   if (state?.rules.length && usesRunCards(game)) stats.ext.rules = [...stats.ext.rules ?? [], ...state.rules];
 }
 
@@ -79,9 +84,11 @@ export function applyRunCards(game, stats) {
 export function growLevels(game, n, random) {
   if (!usesRunCards(game)) return;
   for (let level = game.level - n + 1; level <= game.level; level++) {
-    if (isPick(level) || game.pendingLevelUps <= 0) continue;
+    const skill = reachLevel(game, level);
+    if (isPick(level) || skill === "wait" || game.pendingLevelUps <= 0) continue;
     game.pendingLevelUps--;
-    const all = game.upgradeChoices(), cards = [];
+    if (skill === "done") continue;
+    const all = growable(game, game.upgradeChoices()), cards = [];
     while (all.length && cards.length < 3) cards.push(game.takeChoice(all));
     if (cards.length) game.applyCard(pickLevelCard(cards, new Set(), random));
   }
@@ -89,6 +96,8 @@ export function growLevels(game, n, random) {
 const cardFor = (game, key) => { const rank = (stateOf(game).ranks.get(key) ?? 0) + 1; return { id: PREFIX + key, rank, isNew: false, rarity: rank }; };
 const available = (game, skip = []) => poolOf(game).filter(key => (stateOf(game).ranks.get(key) ?? 0) < MAX_RANK && !game.banished.has(PREFIX + key) && !skip.some(card => card.id === PREFIX + key)).map(key => cardFor(game, key));
 export function rollRunCards(game, n = 3) {
+  const skills = rollSkillCards(game);
+  if (skills.length) return skills;
   const all = available(game), out = [];
   while (all.length && out.length < n) out.push(game.takeChoice(all));
   return out;
@@ -108,12 +117,13 @@ export function takeRunCard(game, card) {
 
 // ───── 存檔：重新整理後接著打 ─────
 export function captureRunCards(game) {
-  const state = memory.get(game);
-  return state && (state.ranks.size || state.kills) ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses } } : {};
+  const state = memory.get(game) ?? fresh(), owed = owedSkills(game);
+  return state.ranks.size || state.kills || owed ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses, ...owed ? { owed } : {} } } : {};
 }
 export function restoreRunCards(game, saved) {
   if (!saved || typeof saved !== "object" || !usesRunCards(game)) return;
   const state = fresh(), pool = new Set(poolOf(game)), whole = n => Number.isInteger(n) && n > 0 ? n : 0;
+  setOwed(game, Math.min(99, whole(saved.owed)));
   for (const [key, rank] of Object.entries(saved.ranks ?? {})) if (pool.has(key) && whole(rank)) state.ranks.set(key, Math.min(MAX_RANK, rank));
   state.kills = whole(saved.kills); state.bosses = whole(saved.bosses);
   memory.set(game, state);
@@ -150,6 +160,7 @@ const active = game => { const state = memory.get(game); return state && usesRun
 const PART = "Carta";
 export function installRunCards(listeners, parts) {
   kit = parts;
+  installRunJobs(parts);
   const { ring } = parts;
   const due = (game, state, key, seconds) => { if (game.time < (state.next[key] ?? 0)) return false; state.next[key] = game.time + seconds; return true; };
 

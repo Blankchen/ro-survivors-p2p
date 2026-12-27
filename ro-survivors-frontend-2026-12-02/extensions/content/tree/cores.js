@@ -62,7 +62,7 @@ export const coreNoLeech = game => !!coresOf(game)?.has("blood");
 /** 規則引擎看得懂的部分：反擊與連放。main 是投入最多的攻擊招式。 */
 export function coreRules(cores, main) {
   const rules = [];
-  if (cores.has("thorns") && main) rules.push(Object.assign(["hurt", CORES.thorns.every, main, CORES.thorns.power], { owner: main }));
+  if (cores.has("thorns") && main) rules.push(Object.assign(["hurt", CORES.thorns.every, main, CORES.thorns.power], { owner: main, core: true }));
   if (cores.has("chaos")) rules.push(["chain", 1, CORES.chaos.power]);
   return rules;
 }

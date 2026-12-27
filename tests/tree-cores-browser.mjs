@@ -25,7 +25,7 @@ try {
       const rows = [], c = jobsLab.read(), base = c.thirdJob.tree.nodes.filter(id => !id.startsWith("core."));
       for (const cores of [[], ["still", "solo"], ["phantom"], ["blood", "giant"], ["thorns", "chaos"], ["glass"]]) {
         jobsLab.tree.setStars(c, [...base, ...cores.map(k => "core." + k)]);
-        const g = await jobsLab.battle(c, 6), hp = g.stats.maxHp, slots = g.slots.length; jobsLab.reset(g, jobsLab.tree.lit(c)); g.hp = g.stats.maxHp; const area = g.stats.areaMult; jobsLab.run(g, 8);
+        const g = await jobsLab.battle(c, 6), hp = g.stats.maxHp; jobsLab.reset(g, jobsLab.tree.lit(c)); const slots = g.slots.length; g.hp = g.stats.maxHp; const area = g.stats.areaMult; jobsLab.run(g, 8);
         rows.push({ cores: cores.join("+"), hp, slots, area: +(g.stats.areaMult / area).toFixed(2), trait: [...g.dmgLog.values()].some(p => p.has("Estallido")), dmg: Math.round([...g.dmgLog.values()].reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0)) });
       }
       return rows;

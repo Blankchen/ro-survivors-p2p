@@ -21,6 +21,9 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
     await page.locator("#loading").waitFor({ state: "hidden" });
     const state = () => page.evaluate(() => { const g = jobsLab.world(); g.hurtPlayer = () => {}; return { level: g.level, pending: g.pendingLevelUps, state: g.state, auto: g.autoPick, ups: g.weapons.reduce((n, w) => n + w.rank, 0), perks: { ...g.perksLeft }, rules: g.stats.ext.rules.length, cards: g.snapshot().battleCards?.ranks ?? {} }; });
+    // 開場先選兩招一轉技能（run-jobs-browser.mjs 專門測），這裡直接選掉。
+    for (let i = 0; i < 2; i++) { await page.waitForFunction(n => jobsLab.world().state === "levelup" && jobsLab.world().pendingLevelUps === n, 2 - i); await page.waitForTimeout(700); while (await page.evaluate(n => jobsLab.world().pendingLevelUps === n, 2 - i)) { await page.keyboard.press("1"); await page.waitForTimeout(300); } }
+    await page.locator("#picker").waitFor({ state: "hidden" });
     const levels = n => page.evaluate(n => { const g = jobsLab.world(); for (let i = 0; i < n; i++) g.gainExp((g.expNext - g.exp) / g.stats.expMult + .01); }, n);
     const start = await state(); assert.equal(start.auto, false);
     await levels(1); await page.waitForTimeout(1500);
@@ -36,7 +39,8 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     const first = await names(); await act("重抽"); const second = await names(); assert.notEqual(second[0], first[0]); assert.deepEqual(second.slice(1), first.slice(1));
     await act("放逐"); const third = await names(); assert.notEqual(third[0], second[0]); assert.equal(third.length, 3);
     now = await state(); assert.deepEqual([start.perks.reroll_card - now.perks.reroll_card, start.perks.banish - now.perks.banish], [1, 1]);
-    await page.keyboard.press("1"); await page.locator("#picker").waitFor({ state: "hidden" });
+    while ((await state()).pending) { await page.keyboard.press("1"); await page.waitForTimeout(300); }
+    await page.locator("#picker").waitFor({ state: "hidden" });
     now = await state(); assert.equal(Object.values(now.cards).reduce((a, b) => a + b, 0), 1); assert.deepEqual([now.pending, now.state], [0, "playing"]);
 
     // 固定拿幾張看效果與說明
@@ -56,10 +60,10 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     await page.locator("#picker").getByRole("button", { name: /自動/ }).evaluate(b => b.click()); await levels(8);
     await page.waitForFunction(() => jobsLab.world().pendingLevelUps === 0 && jobsLab.world().state === "playing"); now = await state();
     assert.ok(Object.values(now.cards).reduce((a, b) => a + b, 0) >= Object.values(kept).reduce((a, b) => a + b, 0) + 3); assert.equal(await page.evaluate(() => jobsLab.read().cardAuto), true);
-    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); now = await state(); assert.deepEqual([now.auto, now.cards], [true, {}], "新的一場從頭開始");
-    // 隊員的等級由隊長送來：一次跳 10 級，只剩該挑的那幾張（3、7、11 級）
+    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.waitForFunction(() => jobsLab.world().weapons.length === 3 && jobsLab.world().pendingLevelUps === 0); now = await state(); assert.deepEqual([now.auto, now.cards], [true, {}], "新的一場從頭開始");
+    // 隊員的等級由隊長送來：一次跳 10 級，只剩該挑的那幾張（3、7、11 級的戰場卡與 9 級的二轉招式）
     const party = await page.evaluate(() => { const g = jobsLab.world(), ups = () => g.weapons.reduce((n, w) => n + w.rank, 0), before = ups(); g.netEcon(11, 0, 1e6, 0, 0); return [g.pendingLevelUps, ups() - before]; });
-    assert.deepEqual(party, [3, 7]);
+    assert.deepEqual(party, [4, 6]);
     // 對戰與公會戰維持原本的卡
     assert.ok(await page.evaluate(() => { const g = jobsLab.world(); g.guildWar = {}; const ok = g.rollChoices().every(c => !c.id.startsWith("battle:")); g.guildWar = null; return ok; }));
     assert.deepEqual(lab.errors, []); console.log("PASS", size, first.join(), JSON.stringify(now.perks));

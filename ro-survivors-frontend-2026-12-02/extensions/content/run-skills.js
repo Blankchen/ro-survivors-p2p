@@ -43,7 +43,7 @@ export const chartPerks = (perks, lit, enabled = () => true) => lit?.length ? Ob
 /** 普通攻擊不佔升級卡。 */
 export const skipsCard = (game, id) => !!game.loadout.lit?.length && id === game.basicAttack;
 /** 至少留兩招還能升級，才不會放逐到沒卡可選。 */
-export const canBanishSkill = (game, id) => !game.loadout.lit?.length || !game.loadout.lit.includes(id) || game.weapons.filter(w => game.loadout.lit.includes(w.id) && !game.banished.has(w.id)).length > 2;
+export const canBanishSkill = (game, id) => !game.loadout.lit?.length || id.startsWith("battle:") || game.weapons.some(w => w.id === id) && (!game.loadout.lit.includes(id) || game.weapons.filter(w => game.loadout.lit.includes(w.id) && !game.banished.has(w.id)).length > 2);
 /** 招式太少湊不滿三張時，同一招給不同的強化。 */
 export function fillCards(game, cards, size = 3) {
   if (!game.loadout.lit?.length) return cards;

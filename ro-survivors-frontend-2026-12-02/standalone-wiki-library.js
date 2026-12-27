@@ -16,6 +16,7 @@ import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
+import { PROMOTE } from "./extensions/content/run-jobs.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
 
 const percent = value => Math.round(value * 100) + "%";
@@ -245,10 +246,17 @@ export function createWikiLibrary(data) {
         `At half HP, minis and MVPs interrupt attacks and ignore damage for ${FURY_SECONDS}s. Damage, movement and attack frequency become ${BOSS_FURY_MULTIPLIER}×; warnings last as long as before. Move away during the burst.`,
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
+    article(t("星盤職業每一場都從一轉打起","Every run starts from the first job","Toda partida começa na primeira classe"),
+      t(`有職業星盤的三轉，進場時先選兩招一轉技能，第 ${PROMOTE[3][1]} 級二轉、第 ${PROMOTE[3][2]} 級三轉，外觀也會跟著換。只有兩階的職業（影狼、叛亂者、超級初心者）在第 ${PROMOTE[2][1]} 級轉職。`,
+        `With a star chart you pick two first-job skills when a run starts, become second job at level ${PROMOTE[3][1]} and third job at level ${PROMOTE[3][2]}, and your outfit changes too. Jobs with only two stages (Kagerou, Rebellion, Super Novice) change at level ${PROMOTE[2][1]}.`,
+          `Com o mapa estelar você escolhe duas habilidades da primeira classe ao começar, vira segunda classe no nível ${PROMOTE[3][1]} e terceira no nível ${PROMOTE[3][2]}. Classes com só duas etapas mudam no nível ${PROMOTE[2][1]}.`),
+      t("星盤點亮的招式每 4 級學到一招，轉職後才會出現那一轉的招式，最後全部到齊；晚學到的會直接跟上目前的強化程度。標著「這一場借用」的是同職業的一轉技能，打完就還。點了核心星「獨奏」則每次轉職換一招，身上永遠只有一招。",
+        "You learn one lit skill every 4 levels, only from jobs you have reached, until you have them all; late skills catch up with your current upgrades. Skills marked as borrowed are first-job skills for this run only. With the Solo core star each job change swaps your single skill instead.",
+          "Você aprende uma habilidade acesa a cada 4 níveis, só das classes já alcançadas, até ter todas. As emprestadas valem só nesta partida.")) +
     article(t("星盤職業的場內升級：戰場卡","Level-ups with a star chart: battle cards","Melhorias com mapa estelar: cartas de batalha"),
-      t(`有職業星盤的三轉，一開場就帶著所有點亮的招式。升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
-        `Third jobs with a star chart start with every lit skill. Skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
-          `Terceiras classes com mapa estelar começam com todas as habilidades acesas, que melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha: um efeito especial só desta partida, com até ${MAX_RANK} graus.`),
+      t(`有職業星盤的三轉，升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
+        `With a star chart, skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
+          `Com mapa estelar, as habilidades melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha: um efeito especial só desta partida, com até ${MAX_RANK} graus.`),
       t(`沒買事蹟也有基本次數：重抽全部 ${CHART_PERKS.reroll} 次、重抽單張 ${CHART_PERKS.reroll_card} 次、放逐 ${CHART_PERKS.banish} 次、專注 ${CHART_PERKS.focus} 次，買了更高的以事蹟為準。想讓系統幫你選，在選卡畫面按「自動」，或在出發前的「開場技能」勾選。決鬥維持原本的升級卡。`,
         `Without any deeds you still get ${CHART_PERKS.reroll} rerolls, ${CHART_PERKS.reroll_card} card rerolls, ${CHART_PERKS.banish} banish and ${CHART_PERKS.focus} focus; higher deed levels replace these. To have cards picked for you, press Auto on the card screen or tick the box under Starting skills. Duels keep the regular cards.`,
           `Mesmo sem feitos há ${CHART_PERKS.reroll} sorteios, ${CHART_PERKS.reroll_card} de carta, ${CHART_PERKS.banish} banimento e ${CHART_PERKS.focus} foco. Duelos mantêm as cartas normais.`)) +

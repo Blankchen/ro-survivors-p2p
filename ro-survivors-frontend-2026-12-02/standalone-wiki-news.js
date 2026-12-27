@@ -1,5 +1,10 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["每一場都從一轉慢慢變強", "Grow from first job to third in every run", "Cresça da primeira à terceira classe em cada partida"], lines: [
+    ["有職業星盤的三轉，進場先選兩招一轉技能，第 9 級二轉、第 17 級三轉（影狼、叛亂者、超級初心者是第 13 級轉職），外觀跟著換，星盤點亮的招式一招一招學到，最後全部到齊。",
+      "With a star chart you now pick two first-job skills at the start, reach second job at level 9 and third job at level 17 (level 13 for Kagerou, Rebellion and Super Novice), change outfits along the way and learn your lit skills one by one.",
+      "Com o mapa estelar você escolhe duas habilidades da primeira classe, vira segunda classe no nível 9 e terceira no nível 17, e aprende as habilidades acesas uma a uma."],
+    ["無盡之塔與決鬥照舊，一開場就帶齊所有招式。", "The tower and duels still start with every skill.", "A torre e os duelos continuam com todas as habilidades desde o início."] ] },
   { date: "2026-12-27", title: ["核心星：一顆星改變整個角色", "Core stars: one star changes the whole character", "Estrelas centrais: uma estrela muda o personagem"], lines: [
     ["每個職業的星盤起點多了八顆核心星，不花點數，最多點兩顆，好處大、代價也大：獨奏只帶一招但那招極強，幻影由兩個分身替你出招，靜止要站著不動才強，還有血祭、巨力、玻璃大砲、以守為攻和混沌。",
       "Every star chart now has eight core stars around its start. They are free, you may light two, and each has a big gain and a big price: Solo, Phantom, Stillness, Blood Rite, Colossus, Glass Cannon, Living Fortress and Chaos.",
