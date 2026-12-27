@@ -61,9 +61,9 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     await page.waitForFunction(() => jobsLab.world().pendingLevelUps === 0 && jobsLab.world().state === "playing"); now = await state();
     assert.ok(Object.values(now.cards).reduce((a, b) => a + b, 0) >= Object.values(kept).reduce((a, b) => a + b, 0) + 3); assert.equal(await page.evaluate(() => jobsLab.read().cardAuto), true);
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.waitForFunction(() => jobsLab.world().weapons.length === 3 && jobsLab.world().pendingLevelUps === 0); now = await state(); assert.deepEqual([now.auto, now.cards], [true, {}], "新的一場從頭開始");
-    // 隊員的等級由隊長送來：一次跳 10 級，只剩該挑的那幾張（3、7、11 級的戰場卡與 9 級的二轉招式）
+    // 隊員的等級由隊長送來：一次跳 10 級，只剩該挑的那幾張（3、7、11 級的戰場卡、9 級的選流派與二轉招式）
     const party = await page.evaluate(() => { const g = jobsLab.world(), ups = () => g.weapons.reduce((n, w) => n + w.rank, 0), before = ups(); g.netEcon(11, 0, 1e6, 0, 0); return [g.pendingLevelUps, ups() - before]; });
-    assert.deepEqual(party, [4, 6]);
+    assert.deepEqual(party, [5, 6]);
     // 對戰與公會戰維持原本的卡
     assert.ok(await page.evaluate(() => { const g = jobsLab.world(); g.guildWar = {}; const ok = g.rollChoices().every(c => !c.id.startsWith("battle:")); g.guildWar = null; return ok; }));
     assert.deepEqual(lab.errors, []); console.log("PASS", size, first.join(), JSON.stringify(now.perks));

@@ -14,17 +14,23 @@ await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], [
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.locator("#loading").waitFor({ state: "hidden" });
     await page.evaluate(() => { const g = jobsLab.world(); g.hurtPlayer = () => {}; window.worn = 0; const s = g.player.sprite, set = s.setSheets; s.setSheets = function (...a) { window.worn++; return set.apply(this, a); }; });
     const state = () => page.evaluate(() => { const g = jobsLab.world(); return { level: g.level, pending: g.pendingLevelUps, state: g.state, have: g.weapons.map(w => w.id).filter(id => id !== g.basicAttack), lit: g.loadout.lit, worn: window.worn, name: document.querySelector("#hud-name small").textContent, slots: g.slots.length, max: g.maxSkills }; });
-    const pick = async label => { await page.locator(CARD).first().waitFor(); await page.waitForTimeout(900); if (label) await lab.shot(page, `run-jobs-${job}-${label}`); const head = await page.locator("#pk-title").innerText(), n = await page.locator(CARD).count();
+    const pick = async (label, key = "1") => { await page.locator(CARD).first().waitFor(); await page.waitForTimeout(900); if (label) await lab.shot(page, `run-jobs-${job}-${label}`); const head = await page.locator("#pk-title").innerText(), n = await page.locator(CARD).count();
       await page.waitForFunction(([sel, w]) => [...document.querySelectorAll(sel)].every(c => { const b = c.getBoundingClientRect(); return b.left >= 0 && b.right <= w; }), [CARD, viewport.width]);
-      const before = (await state()).pending; while ((await state()).pending >= before) { await page.keyboard.press("1"); await page.waitForTimeout(300); } return [head, n]; };
-    const levels = async to => { while ((await state()).level < to) { await page.evaluate(() => { const g = jobsLab.world(); g.gainExp((g.expNext - g.exp) / g.stats.expMult + .01); }); await page.waitForTimeout(500); const now = await state(); for (let i = now.pending; i > 0; i--) await pick(i === now.pending && now.level % 4 === 1 ? `lv${now.level}` : ""); } };
-    const [head, n] = await pick("start"); assert.match(head, /一轉|忍者/); assert.equal(n, 3); await pick(""); let now = await state(); assert.equal(now.have.length, 2); assert.equal(now.slots, 2); assert.match(now.name, /盜賊|魔法師|忍者/); assert.ok(now.max >= now.lit.length);
+      const before = (await state()).pending; while ((await state()).pending >= before) { await page.keyboard.press(key); await page.waitForTimeout(300); } return [head, n]; };
+    let asked = 0; const levels = async to => { while ((await state()).level < to) { await page.evaluate(() => { const g = jobsLab.world(); g.gainExp((g.expNext - g.exp) / g.stats.expMult + .01); }); await page.waitForTimeout(500); const now = await state(); let first = true;
+      while ((await state()).pending > 0) {
+        await page.locator(CARD).first().waitFor(); await page.waitForTimeout(700);
+        const path = await page.evaluate(() => jobsLab.world().snapshot().battleCards?.pathDue === true); // 換卡動畫中畫面還留著上一組，要看遊戲狀態
+        if (path) { asked++; assert.equal((await page.locator("#picker .pk-card").first().innerText()).includes("你的星盤"), true); }
+        await pick(first && now.level % 4 === 1 ? `lv${now.level}` : path ? "path" : "", path && job === "warlock" ? "2" : "1"); first = false;
+      } } };
+    const own = (await state()).lit, [head, n] = await pick("start"); assert.match(head, /一轉|忍者/); assert.equal(n, 3); await pick(""); let now = await state(); assert.equal(now.have.length, 2); assert.equal(now.slots, 2); assert.match(now.name, /盜賊|魔法師|忍者/); assert.ok(now.max >= now.lit.length);
     await page.waitForTimeout(1500); await lab.shot(page, `run-jobs-${job}-stage1`);
     if (job !== "kagerou") { await levels(9); await page.waitForTimeout(1800); await lab.shot(page, `run-jobs-${job}-stage2`); }
     // 續玩：身上的招式與外觀接著來
     const kept = await state(); await page.evaluate(() => { window.kept = JSON.parse(JSON.stringify(jobsLab.world().snapshot())); }); await page.evaluate(async () => { await jobsLab.launch("jobs-lab", "payon"); const g = jobsLab.world(); g.hurtPlayer = () => {}; g.restore(window.kept); }); await page.waitForTimeout(900);
-    now = await state(); assert.deepEqual([now.have, now.level, now.pending], [kept.have, kept.level, 0]);
-    await levels(21); now = await state(); assert.ok(now.lit.every(id => now.have.includes(id)), JSON.stringify(now)); assert.match(now.name, /十字斬首者|咒術士|影狼/); if (job !== "kagerou") assert.ok(now.worn >= 1); await page.waitForTimeout(1500); await lab.shot(page, `run-jobs-${job}-stage3`);
+    now = await state(); assert.deepEqual([now.have, now.level, now.pending, now.lit], [kept.have, kept.level, 0, kept.lit]); if (job === "warlock") assert.notDeepEqual(now.lit, own, "換了流派"); if (job !== "kagerou") assert.equal(asked, 1);
+    await levels(21); now = await state(); assert.ok(now.lit.every(id => now.have.includes(id)), JSON.stringify(now)); assert.equal(asked, 1); assert.match(now.name, /十字斬首者|咒術士|影狼/); if (job !== "kagerou") assert.ok(now.worn >= 1); await page.waitForTimeout(1500); await lab.shot(page, `run-jobs-${job}-stage3`);
     assert.deepEqual(lab.errors, []); console.log("PASS", job, now.have.join());
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `run-jobs-${job}-failed`); throw error; } finally { await lab.close(); }
 }));

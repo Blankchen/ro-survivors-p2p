@@ -97,6 +97,7 @@ export default {
 |---|---|
 | `data.js` | 格式說明、點數、十字斬首者與咒術士的星盤 |
 | `jobs/<job>.js` | 其他職業的星盤，一職業一檔 |
+| `classics.js` | 每個職業一條「經典流派」（參考 iRO Wiki 的常見打法），併進 `TREES` 的推薦路線；沒有核心聖物 |
 | `chart.js` | 圖與配點規則；存在 `thirdJob.tree = { v, on, nodes }`，讀取時重新檢查 |
 | `effects.js` | 點亮的星星 → 實際作用與說明 |
 | `power.js` | 每個終點的威力倍率，由量測產生，不要手改；好幾個職業共用的招式另存成 `職業:招式` |

@@ -162,7 +162,7 @@ test("聖物搭配：每條路線的核心聖物都存在、規則合法，穿�
   const B2 = await at("tree/bonds.js"), { LEGENDS } = await at("items/legends.js"), { sourcesOf } = await at("items/relic-codex.js");
   assert.deepEqual(Object.keys(B2.BONDS).sort(), Object.keys(TREES).sort());
   for (const [job, routes] of Object.entries(B2.BONDS)) {
-    assert.deepEqual(Object.keys(routes), TREES[job].routes.map(r => r.key));
+    assert.deepEqual(Object.keys(routes), TREES[job].routes.filter(r => !r.classic).map(r => r.key)); assert.equal(TREES[job].routes.filter(r => r.classic).length, 1);
     for (const [key, b] of Object.entries(routes)) {
       assert.ok(LEGENDS.some(l => l.itemId === b.item) && sourcesOf(b.item).length === 2 && b.zh && b.en && b.want.length === 2, key);
       assert.equal(TREES[job].routes.find(r => r.key === key).targets[0].slice(0, -2), b.skill);

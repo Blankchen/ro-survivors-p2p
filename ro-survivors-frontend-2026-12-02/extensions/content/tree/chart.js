@@ -133,7 +133,7 @@ export function routeNodes(id, key, level) {
   };
   go(first);
   // 其餘的招先點亮離得近的，點數少的時候才有好幾招能用。
-  for (let left = rest.map(id => id.replace(/\.[ab]$/, "")); left.length;) {
+  for (let left = rest.map(id => id.replace(/\.\w$/, "")); left.length;) {
     const state = makeState(id, level, nodes), far = target => route(state, target)?.length ?? 0;
     left.sort((a, b) => far(a) - far(b)); go(left.shift());
   }

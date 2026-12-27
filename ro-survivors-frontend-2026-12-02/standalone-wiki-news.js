@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["升級時選這一場的流派", "Choose your build as you level up", "Escolha sua build ao subir de nível"], lines: [
+    ["有職業星盤的三轉，第 9 級二轉時先選這一場要走的流派（影狼、叛亂者、超級初心者是第 5 級）：第一張是你自己的星盤，另外兩張是同職業的其他打法，重抽可以換。選了別條，接下來學的招式就照那條走，只算這一場，打完星盤還是原本的樣子。",
+      "At level 9 (level 5 for Kagerou, Rebellion and Super Novice) you now choose a build for the run: your own chart, or one of two other styles of your job. The skills you learn next follow it. Your saved chart does not change.",
+      "No nível 9 (nível 5 para Kagerou, Rebellion e Super Novice) você escolhe a build da partida: seu próprio mapa ou outro estilo da classe. O mapa salvo não muda."],
+    ["每個職業多一條經典流派，一樣可以在星盤一鍵點好：例如十字斬首者的靈魂毀滅、咒術士的雷霆、盧恩騎士的風刃、大主教的驅魔、修羅的阿修羅、機械工匠的旋風斧。",
+      "Every job also gains a classic build you can apply in one tap, such as Soul Destroyer for Guillotine Cross, Thunderstorm for Warlock, Wind Cutter for Rune Knight, Magnus Exorcismus for Arch Bishop and Guillotine Fist for Sura.",
+      "Cada classe ganhou uma build clássica aplicável com um toque, como Soul Destroyer, Thunderstorm, Wind Cutter, Magnus Exorcismus e Guillotine Fist."] ] },
   { date: "2026-12-27", title: ["每一場都從一轉慢慢變強", "Grow from first job to third in every run", "Cresça da primeira à terceira classe em cada partida"], lines: [
     ["有職業星盤的三轉，進場先選兩招一轉技能，第 9 級二轉、第 17 級三轉（影狼、叛亂者、超級初心者是第 13 級轉職），外觀跟著換，星盤點亮的招式一招一招學到，最後全部到齊。",
       "With a star chart you now pick two first-job skills at the start, reach second job at level 9 and third job at level 17 (level 13 for Kagerou, Rebellion and Super Novice), change outfits along the way and learn your lit skills one by one.",

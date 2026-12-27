@@ -74,7 +74,7 @@ export function createTreePanel(ui) {
   }
   function routes(state, hero) {
     return `<div class="tm-routes">${state.graph.data.routes.map(r => `<article><b>${name(r)}<em>${text(r.use[1], r.use[0])}</em></b><p>${text(r.play[1], r.play[0])}</p>
-      <div class="tm-kit">${[...new Set(r.targets.map(id => id.replace(/\.[ab]$/, "")))].map(id => `<img src="${ui.icon(ui.skills[id].icon)}" alt="${escape(skillName(id))}" title="${escape(skillName(id))}">`).join("")}</div>${gear(state, r, hero)}
+      <div class="tm-kit">${[...new Set(r.targets.map(id => id.replace(/\.\w$/, "")))].map(id => `<img src="${ui.icon(ui.skills[id].icon)}" alt="${escape(skillName(id))}" title="${escape(skillName(id))}">`).join("")}</div>${gear(state, r, hero)}
       <button class="ro-btn small primary" data-route="${r.key}">${text("Use this", "照這條點")}</button></article>`).join("")}<button class="ro-btn small tm-builds" data-do="builds">${text("Save or switch whole builds (stars, gear, stats)", "存下或切換整套流派（星盤、裝備、素質）")}</button></div>`;
   }
 

@@ -20,12 +20,13 @@ import sorcerer from "./jobs/sorcerer.js";
 import soul_reaper from "./jobs/soul_reaper.js";
 import star_emperor from "./jobs/star_emperor.js";
 import super_novice from "./jobs/super_novice.js";
+import { CLASSICS } from "./classics.js";
 import sura from "./jobs/sura.js";
 export const SKILL_LIMIT = 6, BASE_POINTS = 13, LEVELS_PER_POINT = 6;
 export const pointsAt = level => BASE_POINTS + Math.floor(level / LEVELS_PER_POINT);
 
 const T = "third_", A = "advanced_";
-export const TREES = Object.freeze({
+const BASE = {
   guillotine_cross: {
     tiers: [["一轉・盜賊", "1st · Thief"], ["二轉・刺客", "2nd · Assassin"], ["三轉・十字斬首者", "3rd · Guillotine Cross"]],
     base: { damageMult: .2, maxHpPct: .3, damageReduction: .08, flee: .1, speedMult: .08, critChance: .1, critMult: .4, doubleChance: .1, haste: .1, poisonDmg: .4, poisonTime: 2.5 },
@@ -133,5 +134,6 @@ export const TREES = Object.freeze({
   rune_knight, ranger, arch_bishop,
   sura, royal_guard, mechanic, genetic, sorcerer, shadow_chaser, minstrel,
   kagerou, rebellion, star_emperor, soul_reaper, super_novice,
-});
+};
+export const TREES = Object.freeze(Object.fromEntries(Object.entries(BASE).map(([id, tree]) => [id, { ...tree, routes: [...tree.routes, CLASSICS[id]] }])));
 export const hasTree = id => Object.hasOwn(TREES, id);

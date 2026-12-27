@@ -2,7 +2,7 @@
 // 星盤決定帶哪些招、怎麼打；裝備決定多痛、多耐打；這裡只管這一場的變化。純邏輯與掛鉤，不匯入主程式。
 import { describeRule } from "./jobs/rules.js";
 import { pickLevelCard } from "./run-skills.js";
-import { applyRunJobs, growable, installRunJobs, ownSkills, owedSkills, reachLevel, rollSkillCards, setOwed, usesRunCards } from "./run-jobs.js";
+import { applyRunJobs, growable, installRunJobs, ownSkills, owedSkills, reachLevel, rollSkillCards, savedPath, setOwed, usesRunCards } from "./run-jobs.js";
 
 export const MAX_RANK = 3;
 /** 第 3 級起每 4 級挑一張，一場大約 12 次。 */
@@ -117,8 +117,8 @@ export function takeRunCard(game, card) {
 
 // ───── 存檔：重新整理後接著打 ─────
 export function captureRunCards(game) {
-  const state = memory.get(game) ?? fresh(), owed = owedSkills(game);
-  return state.ranks.size || state.kills || owed ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses, ...owed ? { owed } : {} } } : {};
+  const state = memory.get(game) ?? fresh(), owed = owedSkills(game), path = savedPath(game);
+  return state.ranks.size || state.kills || owed || path.path ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses, ...owed ? { owed } : {}, ...path } } : {};
 }
 export function restoreRunCards(game, saved) {
   if (!saved || typeof saved !== "object" || !usesRunCards(game)) return;

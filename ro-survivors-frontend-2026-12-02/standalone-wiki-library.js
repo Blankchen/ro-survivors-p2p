@@ -16,7 +16,7 @@ import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
-import { PROMOTE } from "./extensions/content/run-jobs.js";
+import { DIRECTION, PROMOTE } from "./extensions/content/run-jobs.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
 
 const percent = value => Math.round(value * 100) + "%";
@@ -252,7 +252,10 @@ export function createWikiLibrary(data) {
           `Com o mapa estelar você escolhe duas habilidades da primeira classe ao começar, vira segunda classe no nível ${PROMOTE[3][1]} e terceira no nível ${PROMOTE[3][2]}. Classes com só duas etapas mudam no nível ${PROMOTE[2][1]}.`),
       t("星盤點亮的招式每 4 級學到一招，轉職後才會出現那一轉的招式，最後全部到齊；晚學到的會直接跟上目前的強化程度。標著「這一場借用」的是同職業的一轉技能，打完就還。點了核心星「獨奏」則每次轉職換一招，身上永遠只有一招。",
         "You learn one lit skill every 4 levels, only from jobs you have reached, until you have them all; late skills catch up with your current upgrades. Skills marked as borrowed are first-job skills for this run only. With the Solo core star each job change swaps your single skill instead.",
-          "Você aprende uma habilidade acesa a cada 4 níveis, só das classes já alcançadas, até ter todas. As emprestadas valem só nesta partida.")) +
+          "Você aprende uma habilidade acesa a cada 4 níveis, só das classes já alcançadas, até ter todas. As emprestadas valem só nesta partida."),
+      t(`第 ${DIRECTION[3]} 級（只有兩階的職業是第 ${DIRECTION[2]} 級）會先問這一場要走哪個流派：第一張固定是你自己的星盤，另外兩張是同職業的其他推薦路線，重抽可以換。選了別條，後面學的招式就照那條走，前面學到的也留著；只算這一場，存好的星盤不會變。按「自動」時照自己的星盤打。`,
+        `At level ${DIRECTION[3]} (level ${DIRECTION[2]} for two-tier jobs) you choose a build for the run: your own chart comes first, next to two other suggested routes of your job, and a reroll swaps them. Later skills follow your choice and earlier ones stay. Your saved chart never changes, and Auto keeps your own chart.`,
+          `No nível ${DIRECTION[3]} (nível ${DIRECTION[2]} nas classes de dois estágios) você escolhe a build da partida: seu mapa ou outra rota sugerida da classe. O mapa salvo não muda, e o modo automático mantém o seu.`)) +
     article(t("星盤職業的場內升級：戰場卡","Level-ups with a star chart: battle cards","Melhorias com mapa estelar: cartas de batalha"),
       t(`有職業星盤的三轉，升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
         `With a star chart, skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
@@ -288,7 +291,7 @@ export function createWikiLibrary(data) {
       t(`三轉後，一轉到三轉的所有招式都放在同一張圖上，每個職業一張，從起點往喜歡的方向點。點亮的招式就是進場帶的招式，最多 ${SKILL_LIMIT} 招；每招走到底有兩個終點，選一個決定打法。起始 ${BASE_POINTS} 點，三轉每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。`,
         `After the third job, every skill from first to third job is on one chart, and each job has its own. Light a path from the start in the direction you like. Lit skills are the ones you bring, up to ${SKILL_LIMIT}, and each ends in one of two play styles. You start with ${BASE_POINTS} points and gain 1 every ${LEVELS_PER_POINT} third job levels. Changing is always free.`,
           `Após a terceira classe, todas as habilidades ficam num só mapa, um para cada classe. Acenda um caminho a partir do início. As habilidades acesas são as que você leva, até ${SKILL_LIMIT}, e cada uma termina em um de dois estilos. São ${BASE_POINTS} pontos iniciais e mais 1 a cada ${LEVELS_PER_POINT} níveis da terceira classe. Mudar é sempre grátis.`),
-      t("「推薦路線」可以一鍵點好。流派卡會寫核心聖物有沒有、去哪一關打、詞條和卡片找什麼；最下面可以存下或切換整套流派。想用回以前的天賦，按「換回舊的天賦」就好，兩邊的配點都會留著。",
+      t("「推薦路線」可以一鍵點好，每個職業四條，其中三條有核心聖物。流派卡會寫核心聖物有沒有、去哪一關打、詞條和卡片找什麼；最下面可以存下或切換整套流派。想用回以前的天賦，按「換回舊的天賦」就好，兩邊的配點都會留著。",
         "Suggested routes set the chart in one tap. Each build card shows its core relic, where to get it and which bonuses and cards to look for; save or switch whole builds at the bottom. You can go back to the old talents at any time and both setups are kept.",
           "As rotas sugeridas montam o mapa com um toque. Cada build mostra a relíquia principal, onde consegui-la e quais bônus e cartas procurar; no fim dá para salvar ou trocar builds inteiras. Você pode voltar aos talentos antigos quando quiser."),
       ...thirds.filter(def=>TREES[def.id]).map(def=>`<b>${t(def.zh,def.en)}</b> · ${TREES[def.id].routes.map(route=>{ const bond = bondOf(def.id,route.key); return t(route.zh,route.en) + (bond ? `（${t(bond.zh,bond.en)}：${item(bond.item)}）` : ""); }).join(t("、",", "))}`),

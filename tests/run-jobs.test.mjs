@@ -2,7 +2,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 const at = path => new URL("../ro-survivors-frontend-2026-12-02/extensions/content/" + path, import.meta.url);
-const J = await import(at("run-jobs.js")), C = await import(at("run-cards.js")), { TREES } = await import(at("tree/data.js")), { routeNodes, makeState, battleSkills } = await import(at("tree/chart.js")), { coreRules } = await import(at("tree/cores.js"));
+const J = await import(at("run-jobs.js")), C = await import(at("run-cards.js")), { TREES } = await import(at("tree/data.js")), { routeNodes, makeState, battleSkills, routeOf } = await import(at("tree/chart.js")), { coreRules } = await import(at("tree/cores.js"));
 
 const isBuff = row => !/[da]/.test(row[3]), skills = {};
 const weapon = id => ({ id, rank: 1, rollUpgrade: () => ({}), applyUpgrade() { this.rank++; }, destroy() { this.gone = true; } });
@@ -14,9 +14,15 @@ function make(job, key, cores = [], extra = {}) {
   const game = { loadout: { lit, weapon: { wtype: "katar" } }, basicAttack: "atk", weapons: [weapon("atk")], slots: [], level: 1, pendingLevelUps: 0, banished: new Set(), state: "playing", player: { x: 0, y: 0 }, stats: null, said, worn,
     events: { onAnnounce: t => said.push(t) }, dressStage: n => worn.push(n), schedule: (_, fn) => fn(), openLevelUp() { game.state = "levelup"; },
     addWeapon(id) { game.weapons.push(weapon(id)); game.slots.push(id); }, takeChoice: list => list.shift(), upgradeChoices: () => game.weapons.slice(1).map(w => ({ id: w.id, rarity: 0 })),
-    applyCard(card) { if (C.isRunCard(card)) C.takeRunCard(game, card); else if (J.isSkillCard(game, card)) J.learnSkill(game, card.id); else game.weapons.find(w => w.id === card.id).rank++; },
+    applyCard(card) { if (C.isRunCard(card)) C.takeRunCard(game, card); else if (J.isPathCard(card)) J.takePath(game, card); else if (J.isSkillCard(game, card)) J.learnSkill(game, card.id); else game.weapons.find(w => w.id === card.id).rank++; },
     recomputeStats() { game.stats = { maxHp: 100, ext: { trait: job, cores: new Set(cores), rules: [...rules], styleMore: new Map() } }; C.applyRunCards(game, game.stats); } };
   game.recomputeStats();
+  return game;
+}
+/** 主程式的 wardrobe 會掛上 game.paths；這裡用同樣的規則換掉點亮的招式。 */
+function withPaths(job, key) {
+  const game = make(job, key), own = routeOf(makeState(job, 70, routeNodes(job, key, 70)));
+  game.paths = { own, list: J.otherPaths(TREES[job], game.loadout.lit, own?.key), take(next) { const nodes = routeNodes(job, next, 70); if (!nodes) return false; game.loadout = { ...game.loadout, lit: battleSkills(makeState(job, 70, nodes)) }; return true; } };
   return game;
 }
 const settle = game => { while (game.pendingLevelUps > 0) { game.applyCard(C.rollRunCards(game)[0]); game.pendingLevelUps--; } game.state = "playing"; };
@@ -55,4 +61,34 @@ test("別的模式照舊帶齊；存讀檔記得還欠幾次選招", () => {
   const game = make("warlock", "comet"); J.beginRun(game); const saved = JSON.parse(JSON.stringify(C.captureRunCards(game).battleCards)); assert.equal(saved.owed, 2);
   const next = make("warlock", "comet"); next.pendingLevelUps = 2; C.restoreRunCards(next, saved); assert.ok(J.isSkillCard(next, C.rollRunCards(next)[0])); settle(next); assert.equal(have(next).length, 2); assert.deepEqual(C.captureRunCards(next), {});
   const head = J.skillPickHead(game, C.rollRunCards(game)); assert.match(head.title, /一轉/); assert.match(head.gain, /9.*二轉/); assert.equal(J.skillPickHead(game, [{ id: "battle:tally" }]), null);
+});
+test("升級時選流派：第一張是自己的星盤，換到任何一條都學得齊，之後不再問", () => {
+  for (const job in TREES) for (const { key } of TREES[job].routes) {
+    const level = J.DIRECTION[TREES[job].tiers.length], probe = withPaths(job, key); assert.equal(probe.paths.list.length, TREES[job].routes.length - 1); assert.ok(!probe.paths.list.some(r => r.key === key));
+    for (const pick of ["", ...probe.paths.list.map(r => r.key)]) {
+      const game = withPaths(job, key), mine = game.loadout.lit, name = `${job}/${key}→${pick}`; let asked = 0; J.beginRun(game); settle(game);
+      while (game.level < 45) {
+        game.level++; game.pendingLevelUps++; C.growLevels(game, 1, () => 0);
+        while (game.pendingLevelUps > 0) {
+          let cards = C.rollRunCards(game);
+          if (J.isPathCard(cards[0])) { asked++; assert.equal(game.level, level, name); assert.equal(cards[0].id, "path:"); assert.ok(cards.length >= 2 && cards.length <= 3 && cards.slice(1).every(c => c.rarity < cards[0].rarity)); cards = [{ id: "path:" + pick }]; }
+          game.applyCard(cards[0]); game.pendingLevelUps--;
+        }
+        game.state = "playing";
+      }
+      assert.equal(asked, 1, name); assert.equal(game.pendingLevelUps, 0, name); assert.equal(J.owedSkills(game), 0, name);
+      assert.ok(game.loadout.lit.every(id => have(game).includes(id)), `${name} ${have(game)}`); assert.equal(new Set(have(game)).size, have(game).length, name);
+      if (!pick) assert.equal(game.loadout.lit, mine);
+    }
+  }
+});
+test("選流派：存讀檔記得選了哪條、還沒選也記得；卡片說明與標題", () => {
+  const reach = () => { const g = withPaths("guillotine_cross", "blade"); J.beginRun(g); settle(g); while (g.level < 9) { g.level++; g.pendingLevelUps++; C.growLevels(g, 1, () => 0); if (g.level < 9) settle(g); } return g; }, save = g => JSON.parse(JSON.stringify(C.captureRunCards(g).battleCards));
+  const game = reach(), cards = C.rollRunCards(game), head = J.skillPickHead(game, cards); assert.ok(J.isPathCard(cards[0])); assert.match(head.title, /刺客|十字/); assert.match(head.subtitle, /流派/);
+  const view = J.pathCardView(game, cards[0]), other = J.pathCardView(game, cards[1]); assert.equal(view.badge, "你的星盤"); assert.ok(view.name && other.name && other.name !== view.name && other.lines.length === 2);
+  const due = save(game); assert.equal(due.pathDue, true); const back = withPaths("guillotine_cross", "blade"); back.level = 9; back.pendingLevelUps = game.pendingLevelUps; J.restorePath(back, due); C.restoreRunCards(back, due); assert.ok(J.isPathCard(C.rollRunCards(back)[0]));
+  game.applyCard({ id: "path:soul" }); game.pendingLevelUps--; settle(game); const kept = save(game); assert.equal(kept.path, "soul"); assert.equal(kept.pathDue, undefined);
+  const next = withPaths("guillotine_cross", "blade"); J.restorePath(next, kept); assert.deepEqual(next.loadout.lit, game.loadout.lit); assert.ok(!J.isPathCard(C.rollRunCards(next)[0]));
+  for (const bad of [null, {}, { path: 5 }, { path: "nope" }, { path: "__proto__" }]) { const g = withPaths("warlock", "comet"), lit = g.loadout.lit; J.restorePath(g, bad); assert.deepEqual(g.loadout.lit, lit); }
+  assert.equal(J.fixedHand(withPaths("guillotine_cross", "blade"), cards), false);
 });

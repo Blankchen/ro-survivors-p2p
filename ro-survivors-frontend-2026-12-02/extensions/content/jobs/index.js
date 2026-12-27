@@ -4,7 +4,8 @@ import { applyThird, installEffects, describeNode } from "./effects.js";
 import { applyAscend, ascendRows, ascendState, toggleAscend } from "./ascend.js";
 import { installRules } from "./rules.js";
 import { TREES } from "../tree/data.js";
-import { battleSkills } from "../tree/chart.js";
+import { battleSkills, routeNodes, routeOf } from "../tree/chart.js";
+import { otherPaths } from "../run-jobs.js";
 import { installCores } from "../tree/cores.js";
 import { applyTree } from "../tree/effects.js";
 import { createTreePanel } from "../tree/panel.js";
@@ -64,6 +65,12 @@ export const thirdJobs = Object.freeze({
   profile(character) { const s = state.thirdState(character); return s ? { thirdJob: character.thirdJob } : {}; },
   /** 職業星盤點亮的技能，沒用星盤是 null。這時只有點亮的技能能帶、也只會出現它們的升級卡。 */
   lit(character) { const s = state.treeState(character); return s && battleSkills(s); },
+  /** 場內選流派：自己的星盤像哪一條、還能改走哪幾條；tryPath 傳回只換掉星盤的角色副本，不動存檔。 */
+  paths(character) { const s = state.treeState(character); return s && { own: routeOf(s), list: otherPaths(s.graph.data, battleSkills(s), routeOf(s)?.key) }; },
+  tryPath(character, key) {
+    const s = state.treeState(character), nodes = s && routeNodes(s.graph.id, key, state.thirdState(character).level);
+    return nodes && { ...character, thirdJob: { ...character.thirdJob, tree: { v: 1, on: true, nodes: [...[...s.owned].filter(id => id.startsWith("core.")), ...nodes] } } };
+  },
   hasTab: tab => tab === THIRD_TAB,
   tabs: (character, active, html) => state.treeOn(character) ? "" : panel ? panel.tabs(character, active, html) : html,
   /** 用職業星盤時整個天賦頁只有這一張圖。 */
