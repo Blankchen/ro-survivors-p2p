@@ -1,4 +1,4 @@
-// 真瀏覽器（手機與電腦）：星盤職業升級時自動強化，每 4 級跳出戰場卡；重抽、放逐、挑卡、HUD 說明、續玩、自動挑卡。
+// 真瀏覽器（手機與電腦）：星盤職業升級時自動強化，每 4 級跳出戰場卡；重抽、放逐、挑卡、HUD 說明、續玩、沒有自動挑卡。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
@@ -55,12 +55,12 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     await page.evaluate(async () => { await jobsLab.launch("jobs-lab", "payon"); jobsLab.world().restore(window.kept); });
     now = await state(); assert.deepEqual(now.cards, kept); assert.ok(now.rules > start.rules);
 
-    // 按「自動」以後不再停下來，下一場也記得
-    await levels(4); await page.locator(CARD).first().waitFor(); await page.waitForTimeout(600);
-    await page.locator("#picker").getByRole("button", { name: /自動/ }).evaluate(b => b.click()); await levels(8);
-    await page.waitForFunction(() => jobsLab.world().pendingLevelUps === 0 && jobsLab.world().state === "playing"); now = await state();
-    assert.ok(Object.values(now.cards).reduce((a, b) => a + b, 0) >= Object.values(kept).reduce((a, b) => a + b, 0) + 3); assert.equal(await page.evaluate(() => jobsLab.read().cardAuto), true);
-    await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.waitForFunction(() => jobsLab.world().weapons.length === 3 && jobsLab.world().pendingLevelUps === 0); now = await state(); assert.deepEqual([now.auto, now.cards], [true, {}], "新的一場從頭開始");
+    // 沒有自動選卡：每次都停下來自己挑，舊存檔開過自動也一樣。
+    assert.equal(await page.evaluate(() => jobsLab.world().events && document.querySelector("#battle-controls [data-battle-control=autoPick]")), null);
+    await levels(4); await page.locator(CARD).first().waitFor(); await page.waitForTimeout(600); assert.equal(await page.locator("#picker").getByRole("button", { name: /自動/ }).count(), 0); await lab.shot(page, `run-cards-${size}-3-noauto`);
+    await page.evaluate(() => { const c = jobsLab.read(); c.cardAuto = c.runAuto = true; jobsLab.save(c); return jobsLab.launch("jobs-lab", "payon"); }); now = await state(); assert.deepEqual([now.auto, now.pending, now.cards], [false, 2, {}], "新的一場從頭開始，開場兩招自己選");
+    for (let i = 0; i < 2; i++) { await page.locator(CARD).first().waitFor(); await page.waitForTimeout(700); while (await page.evaluate(n => jobsLab.world().pendingLevelUps === n, 2 - i)) { await page.keyboard.press("1"); await page.waitForTimeout(300); } }
+    await page.locator("#picker").waitFor({ state: "hidden" });
     // 隊員的等級由隊長送來：一次跳 10 級，只剩該挑的那幾張（3、7、11 級的戰場卡、5 級的一轉進化、9 級的選流派與二轉招式）
     const party = await page.evaluate(() => { const g = jobsLab.world(), ups = () => g.weapons.reduce((n, w) => n + w.rank, 0), before = ups(); g.netEcon(11, 0, 1e6, 0, 0); return [g.pendingLevelUps, ups() - before]; });
     assert.deepEqual(party, [6, 5]);

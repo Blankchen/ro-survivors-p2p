@@ -1,5 +1,5 @@
 // 技能星圖：全部職業的主動技能都能點亮帶進場，不限自己的職業。
-// 點亮的外職技能存在 starChart.skills；要帶哪幾招沿用開場技能 runSkills，兩邊看到的是同一份。
+// 點亮的外職技能存在 starChart.skills；要帶哪幾招存在 runSkills。
 export const SKILL_LIMIT = 12;
 const rules = { tier: () => 0, reached: () => 3, openAll: () => false };
 export const configureSky = own => Object.assign(rules, own);

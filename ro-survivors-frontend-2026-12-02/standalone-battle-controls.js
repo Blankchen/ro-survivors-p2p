@@ -5,7 +5,6 @@ const AUTO_SELL_KEY = "ro-survivors:battle-auto-sell";
 const icon = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ICONS = {
   compact: icon('<path d="m12 3 6 7-6 7-6-7Z"/><path d="M5 21h14M3 14l2 3m16-3-2 3"/>'),
-  autoPick: icon('<rect x="8" y="3" width="12" height="17" rx="2"/><path d="M4 7v13a2 2 0 0 0 2 2m5-10 2 2 4-4"/>'),
   autoChest: icon('<path d="M3 11h18v9H3Zm0 0V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3M8 3v8m8-8v8"/><rect x="10" y="10" width="4" height="5" rx="1"/>'),
   autoDeity: icon('<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="m12 9 2.2 4.5 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7Z"/>'),
   speed: icon('<path d="m3 5 9 7-9 7Zm9 0 9 7-9 7"/>'),
@@ -49,12 +48,6 @@ export function resolveBattleAutoChoice(game, kind, adapters) {
   if (game.standaloneParty?.room?.pvpRules === "duel") return false;
   if (kind === "autoDeity") return resolveAutoDeity(game, adapters);
   if (game.state !== "levelup") return false;
-  if (kind === "autoPick" && game.autoPick && game.pendingLevelUps > 0 && game.hand?.level?.length) {
-    const choice = adapters.pickLevel(game, game.hand.level);
-    adapters.closePicker();
-    game.choose(choice);
-    return true;
-  }
   if (kind === "autoChest" && game.autoChest && game.hand?.chest?.length) {
     const choices = game.hand.chest.filter(choice => {
       const current = game.runItems.slots.get(choice.slot);
@@ -86,7 +79,7 @@ export function readAutoSell(storage, qualities) {
 
 // ⚙ 設定「掉落」分頁：每場開始就套用，存在這台裝置。autoSell 與戰鬥中的「賣出」共用同一個設定。
 const PREFS_KEY = "ro-survivors:battle-prefs";
-const AUTO_KEYS = ["autoPick", "autoChest", "autoDeity"];
+const AUTO_KEYS = ["autoChest", "autoDeity"];
 const PREFS_EVENT = "ro-battle-prefs";
 const deviceStorage = () => { try { return globalThis.localStorage; } catch { return undefined; } };
 
@@ -115,7 +108,7 @@ export function writeBattlePrefs(patch, storage = deviceStorage(), qualities = 6
 }
 
 export const resetBattlePrefs = storage => writeBattlePrefs(
-  { revealFrom: 0, revealOther: true, bossSlow: true, autoPick: false, autoChest: false, autoDeity: false, autoSell: null }, storage);
+  { revealFrom: 0, revealOther: true, bossSlow: true, autoChest: false, autoDeity: false, autoSell: null }, storage);
 
 /** 依設定判斷這件掉落要不要暫停戰鬥、跳出畫面。擲骰分配與結果一律照常顯示。 */
 export function hidesBattleDrop(prefs, drop) {
@@ -141,7 +134,6 @@ export function battlePrefsHtml(text, qualities, storage) {
     + row(keep, text("Lo demás se vende solo al acabar la partida; las cartas nunca se venden", "Anything lower is sold when the run ends; cards are never sold", "較低品質在結算時自動賣成卡普拉點數，卡片不會賣", "O resto é vendido ao fim da partida; cartas nunca são vendidas", "それ未満は終了時に自動売却。カードは売りません"),
       select("autoSell", keep, [["", text("Todo", "All", "全部", "Tudo", "すべて")], ...steps.map(([index, name]) => [index - 1, name]), [last, text("Nada", "None", "全部賣掉", "Nada", "すべて売却")]], prefs.autoSell ?? ""))
     + `<div class="opt-section-title">${text("Elegir solo al empezar cada partida", "Choose automatically from the start of each run", "每場一開始就自動選取", "Escolher sozinho desde o início da partida", "開始時から自動で選ぶ")}</div>`
-    + check("autoPick", text("Cartas de habilidad", "Skill cards", "技能卡片", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "優先選已標記的技能", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
     + check("autoChest", text("Cofres", "Chests", "寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
     + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"))
     + `<div class="opt-section-title">${text("Velocidad", "Battle speed", "戰鬥速度", "Velocidade", "戦闘速度")}</div>`
@@ -186,7 +178,7 @@ export function canSimplifyBattleDrop(drop) {
 export function battleControlKeys(game) {
   // Party runs and world boss runs keep a fixed speed: no speed button.
   if (game.standaloneParty?.room?.pvpRules === "duel") return [];
-  return game.standaloneParty || game.script?.worldRun || game.script?.raid || game.script?.guildWar ? ["autoPick", "autoChest", "autoDeity", "autoSell"] : ["speed", "compact", "autoPick", "autoChest", "autoDeity", "autoSell"];
+  return game.standaloneParty || game.script?.worldRun || game.script?.raid || game.script?.guildWar ? ["autoChest", "autoDeity", "autoSell"] : ["speed", "compact", "autoChest", "autoDeity", "autoSell"];
 }
 
 // The tower has a minimap even though it doesn't use the battle shortcuts.
@@ -224,7 +216,7 @@ export function mountMinimapToggle(root, endless, text) {
 }
 
 export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
-  pickLevel, pickChest, closePicker, checkpoint, dropName, toast, onAuto, qualities = [],
+  pickChest, closePicker, checkpoint, dropName, toast, onAuto, qualities = [],
   root = document.getElementById("battle-controls"), storage }) {
   if (!root || !enabled || game.standaloneParty?.room?.pvpRules === "duel" || game.endless || game.isStory || game.coop && !game.standaloneParty) return null;
   // The auto group starts open on desktop and collapsed on phones (touch or narrow screens),
@@ -244,7 +236,6 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
   for (const key of AUTO_KEYS) if (prefs[key]) game[key] = true;
   const labels = {
     compact: () => text("Omitir presentación del botín", "Skip drop display", "略過掉落展示", "Pular exibição dos drops", "ドロップ表示を省略"),
-    autoPick: () => text("Auto habilidades", "Auto skills", "自動選取卡片", "Habilidades auto", "スキル自動"),
     autoChest: () => text("Auto cofres", "Auto chests", "自動選取寶箱", "Baús auto", "宝箱自動"),
     autoDeity: () => text("Auto Deity", "Auto deity", "自動選取神祇", "Deity auto", "神格自動"),
     autoSell: () => text("Venta auto", "Auto sell", "自動賣出", "Venda auto", "自動売却"),
@@ -252,7 +243,6 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
   };
   const shortLabels = {
     compact: () => text("Omitir", "Skip", "略過展示", "Pular", "表示省略"),
-    autoPick: () => text("Cartas", "Cards", "選取卡片", "Cartas", "スキル"),
     autoChest: () => text("Cofre", "Chest", "選取寶箱", "Baú", "宝箱"),
     autoDeity: () => text("Deity", "Deity", "選取神祇", "Deity", "神格"),
     autoSell: () => text("Vender", "Sell", "賣出", "Vender", "売却"),
@@ -260,7 +250,6 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
   };
   const hints = {
     compact: text("Omite la presentación del botín; conserva los premios.", "Show drops as brief notices; keep every reward.", "略過掉落展示，改用簡短提示；獎勵照常取得。", "Mostra drops em avisos curtos; mantém os prêmios.", "報酬をそのまま獲得し、表示を短い通知にします。"),
-    autoPick: text("Prioriza las habilidades enfocadas; las demás se eligen al azar.", "Prefer focused skills; otherwise choose at random.", "優先選擇已標記的技能，其餘依原規則隨機選擇。", "Prioriza habilidades marcadas; senão escolhe ao acaso.", "指定したスキルを優先し、それ以外はランダムに選びます。"),
     autoChest: text("Elige premios compatibles; los reemplazos se eligen a mano.", "Choose compatible rewards; select replacements by hand.", "自動選擇相容獎勵；需要替換現有物品時仍手動選擇。", "Escolhe prêmios compatíveis; trocas são manuais.", "適合する報酬を自動選択し、装備交換は手動で選びます。"),
     autoDeity: text("En Nv 20 la Deity va a la skill con más mejoras; en empate, a la enfocada.", "At Lv 20 the deity goes to your most-upgraded skill; a focused one wins a tie.", "Lv 20 時神祇自動放到升級次數最多的技能；同分時優先已標記的技能。", "No Nv 20 a Deity vai para a skill mais melhorada; no empate, a marcada.", "Lv 20 で神格を最も強化したスキルに付けます。同数なら指定したスキルを優先します。"),
     autoSell: text("Vende al Mercader de equipo el equipo de la calidad elegida o inferior al guardar la partida; las cartas no se venden. Pulsa otra vez para desactivarla.", "Sells gear of the chosen quality or lower to the Gear Merchant when the run is saved; cards are kept. Click again to turn it off.", "選擇品質後，該品質及以下的裝備會在結算時自動賣給裝備商人換卡普拉點數；卡片不會賣出。開啟時再點一次即關閉。", "Vende ao Mercador de equipamentos o equipamento da qualidade escolhida ou inferior ao salvar a partida; cartas não são vendidas. Toque de novo para desligar.", "選んだ品質以下の装備を、終了時に装備商人へ自動で売却します。カードは売却しません。もう一度押すとオフになります。"),
@@ -327,7 +316,7 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
         game[key] = !game[key];
         // 由主程式記下來，下一場沿用；和 ⚙ 設定「掉落」分頁是同一份。
         onAuto?.(key, game[key]);
-        resolveBattleAutoChoice(game, key, { pickLevel, pickChest, closePicker });
+        resolveBattleAutoChoice(game, key, { pickChest, closePicker });
       }
       checkpoint();
       update();
@@ -472,7 +461,7 @@ export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
   function update() {
     root.hidden = game.state === "over";
     if (sellOpen && (root.hidden || !autoOpen || game.player.dead)) setSellOpen(false);
-    const state = [compact, autoOpen, game.autoPick, game.autoChest, game.autoDeity, game.autoSell, sellOpen, getSpeed(), game.player.dead, labels.speed(), qualityName(game.autoSell ?? 0)];
+    const state = [compact, autoOpen, game.autoChest, game.autoDeity, game.autoSell, sellOpen, getSpeed(), game.player.dead, labels.speed(), qualityName(game.autoSell ?? 0)];
     const next = JSON.stringify(state);
     if (signature === next) return;
     signature = next;

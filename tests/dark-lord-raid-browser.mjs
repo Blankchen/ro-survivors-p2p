@@ -95,7 +95,7 @@ async function prepared(page) {
   await page.evaluate(()=>{const w=window.raidTest.world();w.autoChest=true;w.god=true;});
   await page.waitForFunction(()=>{
     const w=window.raidTest.world();
-    if(w?.state==="levelup" && !w.autoPick)document.querySelector("#pk-bar button:last-child")?.click();
+    if(w?.state==="levelup" && !w.autoPick)document.querySelector("#picker:not(.hidden) .pk-card")?.click();
     return !!w?.raid?.boss;
   },null,{polling:200,timeout:40000});
   await page.locator("#dark-lord-raid").waitFor();

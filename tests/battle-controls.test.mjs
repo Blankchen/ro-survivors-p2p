@@ -63,18 +63,18 @@ test("temporary effects stay within the latest manual choice and never overwrite
 });
 
 test("party speed and skip controls stay absent before coop initialization while auto choices remain available",()=>{
-  assert.deepEqual(battleControlKeys({standaloneParty:{}}),["autoPick","autoChest","autoDeity","autoSell"]);
-  assert.deepEqual(battleControlKeys({}),["speed","compact","autoPick","autoChest","autoDeity","autoSell"]);
+  assert.deepEqual(battleControlKeys({standaloneParty:{}}),["autoChest","autoDeity","autoSell"]);
+  assert.deepEqual(battleControlKeys({}),["speed","compact","autoChest","autoDeity","autoSell"]);
   // A world boss run keeps its fixed speed: no speed button (practice keeps it).
-  assert.deepEqual(battleControlKeys({script:{worldRun:true}}),["autoPick","autoChest","autoDeity","autoSell"]);
-  assert.deepEqual(battleControlKeys({script:{guildWar:true}}),["autoPick","autoChest","autoDeity","autoSell"]);
-  assert.deepEqual(battleControlKeys({script:{}}),["speed","compact","autoPick","autoChest","autoDeity","autoSell"]);
+  assert.deepEqual(battleControlKeys({script:{worldRun:true}}),["autoChest","autoDeity","autoSell"]);
+  assert.deepEqual(battleControlKeys({script:{guildWar:true}}),["autoChest","autoDeity","autoSell"]);
+  assert.deepEqual(battleControlKeys({script:{}}),["speed","compact","autoChest","autoDeity","autoSell"]);
 });
 
 test("direct duel drafting cannot bypass its counted choices with expedition auto controls",()=>{
- const game={standaloneParty:{room:{pvpRules:"duel"}},state:"levelup",autoPick:true,pendingLevelUps:1,hand:{level:[{id:"bash"}]}};
+ const game={standaloneParty:{room:{pvpRules:"duel"}},state:"levelup",autoChest:true,hand:{chest:[{slot:"artifact",item:"x"}]}};
  assert.deepEqual(battleControlKeys(game),[]);
- assert.equal(resolveBattleAutoChoice(game,"autoPick",{closePicker:()=>assert.fail("Must retain the counted draft offer")}),false);
+ assert.equal(resolveBattleAutoChoice(game,"autoChest",{closePicker:()=>assert.fail("Must retain the counted draft offer")}),false);
 });
 
 test("auto chest keeps replacement-only choices manual, even with a deity missing", () => {
@@ -113,7 +113,7 @@ test("the deity has its own auto switch: it settles the open picker or the pendi
   const later = deityGame({autoDeity:true,state:"playing",focused:new Set(["provoke"])});
   assert.equal(resolveBattleAutoChoice(later,"autoDeity",{closePicker:()=>assert.fail("No picker open")}),true);
   assert.equal(later.deity,"provoke");
-  for (const key of ["autoPick","autoChest"]) {
+  for (const key of ["autoChest"]) {
     const other = deityGame({[key]:true});
     assert.equal(wantsAutoDeity(other),false, `${key} must not pick the deity`);
     assert.equal(resolveBattleAutoChoice(other,key,{closePicker:()=>assert.fail()}),false);
@@ -174,11 +174,11 @@ const memoryStorage = (entries = {}) => {
 };
 
 test("drop preferences default to showing everything, keep the older auto sell choice and survive bad data", () => {
-  const defaults = {revealFrom:0,revealOther:true,bossSlow:true,autoPick:false,autoChest:false,autoDeity:false,autoSell:null};
+  const defaults = {revealFrom:0,revealOther:true,bossSlow:true,autoChest:false,autoDeity:false,autoSell:null};
   assert.deepEqual(readBattlePrefs(memoryStorage()), defaults);
   assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-auto-sell":"3"})), {...defaults,autoSell:3});
   assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":"{bad"})), defaults);
-  assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":'{"revealFrom":99,"autoPick":"yes"}'})), defaults);
+  assert.deepEqual(readBattlePrefs(memoryStorage({"ro-survivors:battle-prefs":'{"revealFrom":99,"autoChest":"yes"}'})), defaults);
   const storage = memoryStorage();
   writeBattlePrefs({revealFrom:4,autoSell:3,autoChest:true}, storage);
   assert.deepEqual(readBattlePrefs(storage), {...defaults,revealFrom:4,autoSell:3,autoChest:true});
@@ -230,11 +230,12 @@ test("the settings page shows the saved choices and stores changes", () => {
   assert.equal(changeBattlePref({dataset:{check:"muted"},type:"checkbox",checked:true}, storage), false);
   assert.equal(changeBattlePref({dataset:{battlePref:"revealFrom"},type:"select-one",value:"4"}, storage), true);
   changeBattlePref({dataset:{battlePref:"autoSell"},type:"select-one",value:"3"}, storage);
-  changeBattlePref({dataset:{battlePref:"autoPick"},type:"checkbox",checked:true}, storage);
+  changeBattlePref({dataset:{battlePref:"autoChest"},type:"checkbox",checked:true}, storage);
   const html = battlePrefsHtml(text, qualities, storage);
   assert.match(html, /<option value="4" selected>傳說以上<\/option>/);
   assert.match(html, /<option value="3" selected>傳說以上<\/option>/);
-  assert.match(html, /data-battle-pref="autoPick" checked/);
+  assert.match(html, /data-battle-pref="autoChest" checked/);
+  assert.doesNotMatch(html, /autoPick/, "level cards are always picked by hand");
   changeBattlePref({dataset:{battlePref:"autoSell"},type:"select-one",value:""}, storage);
   assert.equal(readBattlePrefs(storage).autoSell, null);
 });

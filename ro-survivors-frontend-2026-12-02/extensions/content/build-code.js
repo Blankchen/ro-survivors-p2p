@@ -1,4 +1,4 @@
-// 流派存檔：預設組合裡除了裝備與天賦以外的部分（三轉配點、昇華、星盤、輔助寶石、開場技能與放逐），
+// 流派存檔：預設組合裡除了裝備與天賦以外的部分（三轉配點、昇華、星盤、輔助寶石、帶著的技能），
 // 以及可以貼給朋友的流派代碼。代碼不含裝備本體，只列出用了哪些底材當作參考。
 // 還原時只寫回存檔欄位，點數、等級、有沒有珠寶與卡片都由各系統讀取時重新檢查。
 import { chartState, setClassic, setStars, switchTree, thirdState, treeOn, treeState } from "./jobs/state.js";
@@ -24,8 +24,6 @@ export function snapshotBuild(character) {
   if (plain(third)) out.third = { id: third.id, talents: copy(third.talents ?? {}), ascend: copy(third.ascend ?? []), ...stars(character) };
   if (plain(character.starChart)) out.star = copy(character.starChart);
   if (character.runSkills?.length) out.skills = [...character.runSkills];
-  if (character.runBans?.length) out.bans = [...character.runBans];
-  if (character.runAuto === false) out.manual = true;
   return out;
 }
 
@@ -55,8 +53,6 @@ export function restoreBuild(character, build, text) {
   const put = (key, value) => { if (value === undefined) delete character[key]; else character[key] = value; };
   put("starChart", build.star && copy(build.star));
   put("runSkills", build.skills && [...build.skills]);
-  put("runBans", build.bans && [...build.bans]);
-  put("runAuto", build.manual ? false : undefined);
   // 用職業星盤時原本的星盤與三轉配點不生效，只是留著，不必檢查點不點得亮。
   if (treeOn(character)) { const short = build.third?.tree ? (hasWheel(build.third.id) && !build.third.path && !build.third.classic ? 0 : build.third.tree.length - (chartState(character).owned.size - 1)) : 0; return short > 0 ? [text(`${short} stars could not be lit.`, `星盤有 ${short} 點沒點亮（點數不夠或連不到）。`)] : []; }
   const want = new Set((build.star?.nodes ?? []).filter(id => NODES.has(id))), state = starState(character);
@@ -129,10 +125,8 @@ export function cleanBuild(raw) {
     build.star = { v: 1, nodes: ids(star.nodes, 60), cards: table(star.cards, item, 6), jewels: table(star.jewels, isId, 6), supports: ids(star.supports, 6) };
     for (const key of ["main", "start", "pin"]) if (isId(star[key])) build.star[key] = star[key];
   }
-  const skills = ids(k.skills, 20), bans = ids(k.bans, 200);
+  const skills = ids(k.skills, 20);
   if (skills.length) build.skills = skills;
-  if (bans.length) build.bans = bans;
-  if (k.manual === true) build.manual = true;
   const out = { v: 1, j: raw.j, s: [...raw.s], t: table(raw.t, rank, 300), g: table(raw.g, item, 12), k: build };
   for (const key of ["sp", "sp2"]) if (Number.isInteger(raw[key]) && raw[key] >= 0 && raw[key] < 10) out[key] = raw[key];
   return out;

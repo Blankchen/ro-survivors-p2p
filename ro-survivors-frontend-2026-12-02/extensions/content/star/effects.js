@@ -12,7 +12,7 @@ export const SOURCES = {
   refine: ["武器強化每 +1", "per weapon upgrade level"], armorRefine: ["防具與飾品強化每 +1（加總）", "per upgrade level of your other gear"],
   stars: ["全身強化每 +1（加總）", "per upgrade level of all gear"], cards: ["裝備上每張卡片", "per card in your gear"],
   sets: ["每個生效的套裝階段", "per active set tier"], rare: ["每件聖物或極品裝備", "per relic or prime item"],
-  bans: ["每個放逐的技能", "per banished skill"], level: ["每 10 級角色等級", "per 10 base levels"],
+  bans: ["每招帶著的技能", "per carried skill"], level: ["每 10 級角色等級", "per 10 base levels"],
   skill: ["主修技能場內每 1 級", "per main skill level in the run"],
 };
 /** 作用：[中文, 英文, stats 欄位或 null, 主修技能欄位]。 */
@@ -49,7 +49,7 @@ export const BIG = {
   auto: { zh: "普通攻擊命中時有 8% 機率免費施放主修技能，威力 50%", en: "Basic hits have an 8% chance to cast the main skill free at 50% power" },
   craft: { zh: "每件聖物或極品裝備讓所有傷害 +1.5%（最多 5 件）", en: "+1.5% damage per relic or prime item (up to 5)" },
   fortune: { stats: { zenyMult: .15, discovery: .1 }, zh: "獲得的 Zeny +15%、稀有裝備機率 +10%", en: "+15% zeny and +10% discovery" },
-  focus: { zh: "每放逐一招，主修技能傷害 +1%（最多 10 招）", en: "+1% main skill damage per banished skill (up to 10)" },
+  focus: { zh: "每帶一招技能，主修技能傷害 +1%（最多 10 招）", en: "+1% main skill damage per carried skill (up to 10)" },
   ally: { zh: "召喚、陷阱、砲台類技能傷害 +15%", en: "+15% damage from summons, traps and turrets" },
 
   lastStand: { zh: "HP 低於一半時，所有傷害 +35%", en: "+35% damage below half HP", badZh: "受到的治療減半", badEn: "healing received is halved" },

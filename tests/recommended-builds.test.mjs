@@ -36,8 +36,8 @@ test("每個三轉職業都有 2～3 套，還沒三轉也有打王與清怪", (
   }
 });
 
-test("套用後三轉天賦、昇華、星盤、主修、輔助與開場技能都照推薦，放逐的同一招會取消", () => {
-  const c = hero("knight", "rune_knight"); c.runBans = ["bash", "endure"]; c.equipped = { weapon: "x" };
+test("套用後三轉天賦、昇華、星盤、主修、輔助與帶著的技能都照推薦", () => {
+  const c = hero("knight", "rune_knight"); c.equipped = { weapon: "x" };
   const list = recommendedBuilds(c);
   assert.ok(list.length >= 2 && list.every(b => b.branch >= 0));
   for (const b of list) {
@@ -47,7 +47,6 @@ test("套用後三轉天賦、昇華、星盤、主修、輔助與開場技能�
     assert.deepEqual(c.thirdJob.ascend, b.ascend);
     assert.equal(c.starChart.main, b.main); assert.deepEqual(c.starChart.supports, b.supports); assert.equal(c.runSkills[0], b.main); assert.deepEqual([...c.runSkills].sort(), [...b.skills].sort()); assert.deepEqual(c.starChart.skills, b.skills.slice(0, 2));
     assert.equal(chart.starState(c).left, 0); assert.ok(chart.starState(c).owned.has(b.plan));
-    assert.ok(!c.runBans.some(id => b.skills.includes(id)));
     assert.equal(jobPower(c), JOB_POWER.rune_knight[1 + b.branch]);
   }
   assert.deepEqual(c.equipped, { weapon: "x" });

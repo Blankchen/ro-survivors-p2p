@@ -1,6 +1,4 @@
-// 開場技能：出發前先選好技能，開場直接佔滿格子；之後升級的卡片自動選。
-// 角色存檔欄位：runSkills = 技能代號（依選擇順序），runAuto = false 表示升級時自己選卡，
-// runBans = 開場就放逐的技能代號（整場不會出現在升級卡片；同時帶著的就停在 1 級）。
+// 場內技能：舊天賦在「技能星圖」點亮的招式（存檔欄位 runSkills，依選擇順序）一開場就帶著，其餘都在場內升級時自己選。
 
 /** 三轉比其他階段多帶兩招。 */
 export const THIRD_SLOTS = 2;
@@ -8,25 +6,10 @@ export const extraSlots = third => third ? THIRD_SLOTS : 0;
 
 const strings = list => Array.isArray(list) ? [...new Set(list.filter(id => typeof id === "string"))] : [];
 export const savedSkills = character => strings(character?.runSkills);
-export const savedBans = character => strings(character?.runBans);
-/** 用職業星盤的角色預設自己挑戰場卡，另外記在 cardAuto；其他角色照舊預設自動。 */
-export const autoCards = (character, lit) => lit ? character?.cardAuto === true : character?.runAuto !== false;
+/** 進場時要給的技能；沒有就傳回 null，從空格子開始。plan 是 towerSkillSelection 的結果。 */
+export const runStart = plan => plan.chosen.length || plan.lit ? plan.equipped : null;
 
-/** 進場時要給的技能與是否自動選卡。沒選過的角色照舊，從空格子開始。plan 是 towerSkillSelection 的結果。 */
-export function runStart(character, plan) {
-  if (!plan.chosen.length && !plan.lit) return null;
-  return { skills: plan.equipped, auto: autoCards(character, plan.lit) };
-}
-
-/** 放逐與帶著互不影響：帶著又放逐的技能停在開場等級，升級都給別招。沒開放的技能留在存檔裡但不算數。 */
-export const activeBans = (character, plan) => savedBans(character).filter(id => plan.pool.includes(id));
-
-export function toggleBan(character, id) {
-  const bans = savedBans(character);
-  character.runBans = bans.includes(id) ? bans.filter(key => key !== id) : [...bans, id];
-}
-
-/** 自動選卡：先看玩家指定的，再補滿空格，其餘挑稀有度最高的；同分隨機。 */
+/** 組隊時一次補很多級，前面幾級由系統挑：先看玩家指定的，再補滿空格，其餘挑稀有度最高的；同分隨機。 */
 export function pickLevelCard(cards, focused, random = Math.random) {
   const wanted = cards.find(card => focused.has(card.id));
   if (wanted) return wanted;

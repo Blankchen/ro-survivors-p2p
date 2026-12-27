@@ -215,6 +215,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     const resumed = await page.evaluate(async () => {
       const run = JSON.parse(JSON.stringify(testGame.world().snapshot()));
       Object.assign(run.mercenary, { hp: 0, down: 20, falls: 3 });
+      Object.assign(run, { pendingLevelUps: 0, hand: null }); // 還沒選的升級續玩時會跳出選卡，這裡不測
       await testGame.leave();
       await testGame.resume(run);
       for (let i = 0; !testGame.world().mercenary && i < 200; i++) await new Promise(r => setTimeout(r, 50));
@@ -310,7 +311,7 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
       if (name === "dark_lord") await page.waitForFunction(() => {
         const w = testGame.world();
         w.god = true;
-        if (w.state === "levelup" && !w.autoPick) document.querySelector("#pk-bar button:last-child")?.click();
+        if (w.state === "levelup") { const { god } = w; testGame.pick(w); w.god = god; }
         return w.state === "playing" && w.time > 0;
       }, null, { polling: 100 });
       const fight = await simulate(page, 40);

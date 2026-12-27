@@ -6,7 +6,7 @@ import { configure } from "../ro-survivors-frontend-2026-12-02/extensions/conten
 const zh = (en, text) => text;
 configure({ chain: job => [job], rank: () => 1, materials: () => ({ star_jewel_bright: 1 }), bosses: [], advanced: () => false, awakens: () => false, openAll: () => true });
 const nodes = ["swordsman.a1", "swordsman.a2", "swordsman.n1"];
-const hero = () => ({ job: "swordsman", jobLevel: 50, starChart: { v: 1, nodes: [...nodes], main: "bash", supports: ["swift"], cards: {}, jewels: {} }, runSkills: ["bash", "magnum"], runBans: ["endure"], runAuto: false });
+const hero = () => ({ job: "swordsman", jobLevel: 50, starChart: { v: 1, nodes: [...nodes], main: "bash", supports: ["swift"], cards: {}, jewels: {} }, runSkills: ["bash", "magnum"] });
 const data = c => ({ v: 1, j: c.job, s: [50, 40, 30, 1, 20, 10], t: { "sw.a": 5 }, sp: 1, e: { weapon: ["uid-1", 1139] }, d: 3, p: "poring", w: { x: 1 }, k: snapshotBuild(c) });
 
 test("存下整套流派再換回來一模一樣", () => {

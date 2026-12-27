@@ -1,4 +1,4 @@
-// 推薦流派：每個職業 2～3 套實測過的搭配，一鍵套用三轉天賦、昇華、星盤、主修、輔助寶石與開場技能。
+// 推薦流派：每個職業 2～3 套實測過的搭配，一鍵套用三轉天賦、昇華、星盤、主修、輔助寶石與帶著的技能。
 // 資料由 tests/build-search.mjs 量出來（use：boss 打王、clear 清怪、alt 另一條分支）；branch −1 是還沒三轉時用的。
 // 裝備、二轉天賦與珠寶不動。套用前用 snapshotBuild 記下原本的，可以復原。
 import { recommend, resetTalents, setAscend, thirdOptions, thirdState } from "../jobs/state.js";
@@ -147,7 +147,5 @@ export function applyRecommended(character, build, native) {
     const known = native(character);
     character.starChart.skills = build.skills.filter(id => !known.includes(id));
   }
-  // 要帶的技能不能同時放逐，否則整場停在 1 級。
-  if (character.runBans) character.runBans = character.runBans.filter(id => !build.skills.includes(id));
   return true;
 }

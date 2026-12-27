@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["技能都在場內選", "All skill choices now happen in the run", "Todas as escolhas de habilidade agora são na partida"], lines: [
+    ["出發前的「開場技能」與放逐設定、還有自動選卡都拿掉了，升級卡片一律自己選；場內的重抽、放逐照舊。寶箱與神祇還是可以自動。",
+      "The Starting skills window, its banish list and automatic card picks are gone. You pick every level card yourself, and rerolls and banish during the run stay. Chests and deity can still be automatic.",
+      "A janela de Habilidades iniciais, a lista de banidas e a escolha automática de cartas saíram. Você escolhe todas as cartas; sorteios e banimentos na partida continuam."],
+    ["還在用舊天賦的角色，「技能星圖」點亮的招式照樣一開場就帶著。原本隨放逐數量變強的星，改成看帶著幾招技能。",
+      "Characters on the old talents still bring the skills lit in the Skill sky. Stars that grew with banished skills now count carried skills.",
+      "Personagens com os talentos antigos ainda levam as habilidades acesas no Céu de habilidades. Estrelas que contavam banidas agora contam as levadas."] ] },
   { date: "2026-12-27", title: ["十字斬首者與咒術士：招式在場內選，場外配風格", "Guillotine Cross and Warlock: skills in the run, style outside", "Guillotine Cross e Warlock: habilidades na partida, estilo fora dela"], lines: [
     ["這兩個職業的招式不用先在星盤點亮了：進場先選兩招一轉技能，升級、二轉、三轉時再從全部招式裡挑，兩種終點也在場內選。第 9 級選的流派會讓那條的招式比較常出現。",
       "These two jobs no longer light skills on the chart. Pick two first-job skills at the start, then choose from every skill as you level and change jobs, including which of its two endings to take. The build you choose at level 9 makes its skills show up more often.",

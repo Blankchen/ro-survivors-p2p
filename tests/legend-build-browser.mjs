@@ -45,7 +45,7 @@ try {
     const L = window.jobsLab, a = L.hero("rune_knight", { third: 0, name: "Alpha" }), b = L.hero("rune_knight", { third: 1, name: "Beta" });
     a.id = "build-a"; b.id = "build-b"; b.slot = 1;
     a.starChart = { v: 1, main: "bash", supports: ["heavy"] }; chart.applyPlan(a, chart.plans(a)[0].id);
-    toggleAscend(a, "runes", true); a.runSkills = ["bash", "pierce"]; a.runBans = ["endure"];
+    toggleAscend(a, "runes", true); a.runSkills = ["bash", "pierce"];
     L.save(a); L.save(b);
     L.presets("build-a");
   });
@@ -69,7 +69,7 @@ try {
   await page.locator('#ps-list [data-load="1"]:not([disabled])').click();
   const [a, b] = await page.evaluate(() => ["build-a", "build-b"].map(id => jobsLab.find(id)));
   for (const key of ["nodes", "main", "supports"]) assert.deepEqual(b.starChart[key], a.starChart[key], key);
-  for (const key of ["runSkills", "runBans", "talents", "stats"]) assert.deepEqual(b[key], a[key], key);
+  for (const key of ["runSkills", "talents", "stats"]) assert.deepEqual(b[key], a[key], key);
   assert.deepEqual(b.thirdJob.talents, a.thirdJob.talents); assert.deepEqual(b.thirdJob.ascend, ["runes"]);
   assert.deepEqual(b.equipped, before, "裝備沒有被動到");
   await lab.shot(page, "build-loaded");

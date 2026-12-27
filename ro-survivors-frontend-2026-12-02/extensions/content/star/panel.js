@@ -20,7 +20,7 @@ export function createPanel(ui) {
 
   function tabs(hero, active, html) {
     const state = starState(hero);
-    // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在出發前的「開場技能」換。
+    // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在場內選。
     if (!state) return html;
     const on = active === STAR_TAB, own = on ? html.replaceAll("tree-job active", "tree-job") : html;
     const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b></button>`;
@@ -35,7 +35,7 @@ export function createPanel(ui) {
     const missing = id && saved.length && !saved.includes(id);
     return `<section class="star-main"><div class="star-main-now">${id ? `<img src="${ui.icon(ui.skills[id].icon)}" alt="">` : ""}<span><small>${text("Main skill", "主修技能")}</small><b>${id ? escape(skillName(id)) : text("Not chosen", "還沒選")}</b></span>
       <button class="ro-btn small" data-open="main">${view.open === "main" ? text("Close", "收起") : text("Choose", "更換")}</button></div>
-      ${missing ? `<p class="req">${text("This skill is not in your starting skills.", "這招不在你的開場技能裡，記得帶上才會生效。")}</p>` : ""}
+      ${missing ? `<p class="req">${text("You are not carrying this skill.", "這招還沒帶上，到「技能星圖」點亮才會生效。")}</p>` : ""}
       ${view.open === "main" ? `<div class="star-skills">${pool.map(key => `<button data-main="${key}" class="${key === id ? "on" : ""}"><img src="${ui.icon(ui.skills[key].icon)}" alt=""><span>${escape(skillName(key))}${COMPANIONS.has(key) ? `<small>${text("companion", "夥伴")}</small>` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
   }
 
@@ -181,7 +181,7 @@ export function createPanel(ui) {
 
   // ───── 推薦流派 ─────
   const USE = { boss: ["打王", "Bosses"], clear: ["清怪", "Crowds"], alt: ["另一種打法", "Another style"] };
-  /** 目前就是這一套：主修、輔助、開場技能與昇華都一樣。 */
+  /** 目前就是這一套：主修、輔助、帶著的技能與昇華都一樣。 */
   function using(hero, build) {
     const same = (a, b) => a?.length === b.length && b.every(id => a.includes(id));
     return hero.starChart?.main === build.main && same(hero.starChart.supports, build.supports) && same(hero.runSkills, build.skills) && (build.branch < 0 || same(hero.thirdJob?.ascend, build.ascend));
@@ -189,7 +189,7 @@ export function createPanel(ui) {
   function buildCards(hero) {
     const list = recommendedBuilds(hero), power = Math.round((jobPower(hero) - 1) * 100);
     if (!list.length) return `<p class="muted">${text("Change to a second job to see suggested builds.", "轉職到二轉後，這裡會有推薦流派可以一鍵套用。")}</p>`;
-    return `<p class="muted">${text("Tested setups for your job. One tap sets the talents, ascendancy, stars, supports and starting skills. Your gear is never touched.", "實測過的搭配，按一下就配好三轉天賦、昇華、星盤、輔助寶石和開場技能，不會動到裝備。之後可以自己再改。")}</p>
+    return `<p class="muted">${text("Tested setups for your job. One tap sets the talents, ascendancy, stars, supports and carried skills. Your gear is never touched.", "實測過的搭配，按一下就配好三轉天賦、昇華、星盤、輔助寶石和帶著的技能，不會動到裝備。之後可以自己再改。")}</p>
       ${view.before ? `<div class="build-undo"><span>${text("Applied. Changes start next run.", "已套用，下一場生效。")}</span><button class="ro-btn small" data-act="unbuild">${text("Undo", "復原成原本的")}</button></div>` : ""}
       <div class="build-list">${list.map((b, i) => {
         const on = using(hero, b), star = NODES.get(b.plan), gems = b.supports.map(id => SUPPORTS.find(s => s.id === id)).filter(Boolean);

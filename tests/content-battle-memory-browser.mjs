@@ -20,8 +20,8 @@ try {
   await start();
   assert.deepEqual(await read(), [1, "false", false, false, false]);
   await control("speed").click(); await control("speed").click();
-  for (const key of ["compact", "autoPick", "autoChest", "autoDeity"]) await control(key).click();
-  const on = [3, "true", true, true, true];
+  for (const key of ["compact", "autoChest", "autoDeity"]) await control(key).click();
+  const on = [3, "true", false, true, true];
   assert.deepEqual(await read(), on);
   await start();
   assert.deepEqual(await read(), on, "下一場沿用");
@@ -42,11 +42,9 @@ try {
   await page.waitForTimeout(400);
   await page.screenshot({ path: fileURLToPath(new URL("battle-memory.png", out)) });
 
-  // 關掉也會記住；有開場技能的角色，「自動幫我選卡」同步。
-  await page.evaluate(() => { const c = lab.st("memory"); c.runSkills = ["bash"]; lab.io(c); });
-  await start();
-  assert.equal((await read())[2], true);
-  await control("autoPick").click(); await control("autoChest").click(); await control("speed").click();
+  // 關掉也會記住；升級卡片沒有自動選的按鈕。
+  assert.equal(await control("autoPick").count(), 0);
+  await control("autoChest").click(); await control("speed").click();
   await start();
   assert.deepEqual(await read(), [1, "true", false, false, true]);
   assert.deepEqual(lab.errors, []);

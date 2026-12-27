@@ -358,7 +358,7 @@ try{
     assert.equal(await person.page.locator('#town-party-window').count(),0,"party window stays in the south gate");
     assert.equal(await person.page.locator('[data-battle-control="speed"]').count(),0);
     assert.equal(await person.page.locator('[data-battle-control="compact"]').count(),0);
-    assert.equal(await person.page.locator('[data-battle-control="autoPick"]').count(),1);
+    assert.equal(await person.page.locator('[data-battle-control="autoPick"]').count(),0);
     assert.equal(await person.page.locator('[data-battle-control="autoChest"]').count(),1);
     assert.equal(await person.page.evaluate(()=>window.__partyTest.world().coop.rollUi===null),true);
     if(await person.page.locator('#chat-toggle').isVisible())await person.page.locator('#chat-toggle').click();

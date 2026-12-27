@@ -2,7 +2,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import * as C from "../ro-survivors-frontend-2026-12-02/extensions/content/run-cards.js";
-import { autoCards, runStart } from "../ro-survivors-frontend-2026-12-02/extensions/content/run-skills.js";
 import { installRules } from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/rules.js";
 
 const fired = [], def = (id, type) => ({ name: id, icon: id, type, create: () => ({ id, level: 1, mirrorMult: 1, isCasting: () => false, aim: () => ({ kind: "self" }), fireBoosted: (_, __, power) => fired.push([id, power]) }) });
@@ -69,10 +68,9 @@ test("斬殺、屍爆、聚怪、收割、守護、致命保留；換成對戰�
   const s = make(); take(s, "guts"); s.hp = 5; assert.equal(hurt(s, 9), 0); assert.equal(s.hp, 30); assert.equal(hurt(s, 50), 50);
   w.pvp = {}; w.time += 99; assert.equal(hurt(w, 9), 9);
 });
-test("存讀檔接著算；壞資料不影響；自動挑卡另外記", () => {
+test("存讀檔接著算；壞資料不影響", () => {
   const game = make(); assert.deepEqual(C.captureRunCards(game), {}); take(game, "tally", 2); take(game, "link/b"); kill(game);
   const saved = JSON.parse(JSON.stringify(C.captureRunCards(game).battleCards)), next = make(); C.restoreRunCards(next, saved);
   assert.deepEqual(C.captureRunCards(next).battleCards, saved); assert.equal(next.stats.ext.rules.length, 2); assert.match(C.runCardTip(next), /殺意累積 II/); assert.match(C.runCardSlot(next), />3</);
   for (const bad of [null, 5, { ranks: { nope: 2, tally: "x", "link/a": 1 }, kills: -3 }]) { const g = make(); C.restoreRunCards(g, bad); assert.equal(C.runCardRanks(g).size, 0); }
-  const plan = { chosen: [], equipped: ["a"], lit: ["a"] }; assert.equal(runStart({ runAuto: true }, plan).auto, false); assert.equal(runStart({ cardAuto: true }, plan).auto, true); assert.equal(autoCards({}), true);
 });

@@ -139,7 +139,7 @@ export function setClassic(character, on) {
 const starter = (id, level) => routeNodes(id, TREES[id].routes[0].key, level);
 /** 升了 levels 級之後多了幾點星。 */
 export const gainedStars = (character, levels) => { const { level } = thirdState(character); return pointsAt(level) - pointsAt(level - levels); };
-/** 開關職業星盤。原本的天賦、星盤、開場技能都不動，關掉就全部回來；星盤點過的也會記住。 */
+/** 開關職業星盤。原本的天賦、星盤、帶著的技能都不動，關掉就全部回來；星盤點過的也會記住。 */
 export function switchTree(character, on) {
   const state = thirdState(character);
   if (!state || character.pvpWeapon || !hasTree(state.def.id) || state.tree === on) return false;
@@ -147,7 +147,7 @@ export function switchTree(character, on) {
   const old = character.thirdJob.kept?.old;
   edit(character, { tree: { ...character.thirdJob.tree, v: 1, on, nodes } });
   delete character.thirdJob.style; delete character.thirdJob.kept;
-  // 之前選流派時換掉的開場技能與技能星圖，在這裡還給原本的配點。
+  // 之前選流派時換掉的技能與技能星圖，在這裡還給原本的配點。
   if (old) { character.runSkills = [...old.run ?? []]; character.starChart = { ...character.starChart, v: 1, skills: [...old.sky ?? []] }; }
   return true;
 }
