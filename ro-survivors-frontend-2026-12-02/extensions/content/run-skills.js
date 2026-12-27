@@ -9,12 +9,13 @@ export const extraSlots = third => third ? THIRD_SLOTS : 0;
 const strings = list => Array.isArray(list) ? [...new Set(list.filter(id => typeof id === "string"))] : [];
 export const savedSkills = character => strings(character?.runSkills);
 export const savedBans = character => strings(character?.runBans);
-export const autoCards = character => character?.runAuto !== false;
+/** 用職業星盤的角色預設自己挑戰場卡，另外記在 cardAuto；其他角色照舊預設自動。 */
+export const autoCards = (character, lit) => lit ? character?.cardAuto === true : character?.runAuto !== false;
 
 /** 進場時要給的技能與是否自動選卡。沒選過的角色照舊，從空格子開始。plan 是 towerSkillSelection 的結果。 */
 export function runStart(character, plan) {
   if (!plan.chosen.length && !plan.lit) return null;
-  return { skills: plan.equipped, auto: autoCards(character) };
+  return { skills: plan.equipped, auto: autoCards(character, plan.lit) };
 }
 
 /** 放逐與帶著互不影響：帶著又放逐的技能停在開場等級，升級都給別招。沒開放的技能留在存檔裡但不算數。 */

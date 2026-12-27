@@ -119,7 +119,7 @@ test("配點存檔與代碼帶著星盤；舊的流派代碼也讀得懂", () =>
 
 // ───── 戰鬥規則 ─────
 function arena(rules, extra = {}) {
-  const listeners = { cast: [], tick: [], hurt: [], damageMult: [], hit: [] }, fired = [], later = [];
+  const listeners = { cast: [], tick: [], hurt: [], damageMult: [], hit: [], kill: [] }, fired = [], later = [];
   const make = id => ({ id, level: 1, mirrorMult: 1, timer: 5, isCasting: () => false, aim: game => game.foes[0] ? { kind: "enemy", e: game.foes[0], all: [game.foes[0]] } : null, fire(game, aim) { fired.push([id, aim?.e?.n ?? aim?.kind, Math.round(this.mirrorMult * 100) / 100]); return true; }, fireBoosted(game, aim, power) { this.mirrorMult = power; try { this.fire(game, aim); } finally { this.mirrorMult = 1; } } });
   const skills = Object.fromEntries(["a", "b", "c"].map(id => [id, { type: "aoe", create: () => make(id) }]));
   R.installRules(listeners, { skills, basic: id => id === "atk", random: () => 0, ring() {}, decal() {} }, ["a", "b"]);

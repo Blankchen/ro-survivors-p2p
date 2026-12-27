@@ -20,6 +20,9 @@
 //   ["refresh", 招式]                            擊倒敵人立刻冷卻完成
 //   ["sustain", 招式, 秒]                        擊倒敵人延長這招的增益
 //   ["buffs", 招式, { 增益: 值 }, 秒]            施放後得到增益
+//   ["tally", 數量, 招式, 威力]                  每擊倒幾隻就免費施放（戰場卡）
+//   ["roulette", 秒, 威力]                       每隔幾秒隨機放一招攻擊技能（戰場卡）
+//   ["chain", 機率, 威力]                        施放攻擊技能時有機率再放另一招（戰場卡）
 //   ["skill", 招式, { 技能欄位 }]、["stats", { 角色欄位 }]、["form", 招式, 型態, 中文, 英文] 由讀取的一方套用
 import { separateBuffs } from "../../../standalone-stealth.js";
 
@@ -53,6 +56,9 @@ export function describeRule([kind, ...a], text, name) {
     case "refresh": return text(`A kill recharges ${name(a[0])} at once.`, `用「${name(a[0])}」擊倒敵人就立刻冷卻完成。`);
     case "sustain": return text(`Every kill extends ${name(a[0])} by ${a[1]} s.`, `每擊倒一名敵人，「${name(a[0])}」延長 ${a[1]} 秒。`);
     case "buffs": return text(`Casting ${name(a[0])} grants ${list(a[1], BUFF)} for ${a[2]} s.`, `施放「${name(a[0])}」後 ${a[2]} 秒內${list(a[1], BUFF)}。`);
+    case "tally": return text(`Every ${a[0]} kills cast ${name(a[1])} free${at(a[2])}.`, `每擊倒 ${a[0]} 隻，免費施放一次「${name(a[1])}」${at(a[2])}。`);
+    case "roulette": return text(`Casts one of your attack skills at random every ${a[0]} s${at(a[1])}.`, `每 ${a[0]} 秒隨機免費放一招自己的攻擊技能${at(a[1])}。`);
+    case "chain": return text(`Attack skills have a ${part(a[0])} chance to also cast another one free${at(a[1])}.`, `施放攻擊技能時有 ${part(a[0])} 機率再免費放另一招${at(a[1])}。`);
     case "form": return text(`${name(a[0])} ${a[3]}`, `「${name(a[0])}」${a[2]}`);
     case "skill": return `${text(`${name(a[0])}: `, `「${name(a[0])}」`)}${Object.entries(a[1]).map(([k, v]) => text(`${SKILL[k][2](v)} ${SKILL[k][1]}`, `${SKILL[k][0]} ${SKILL[k][2](v)}`)).join(text(", ", "、"))}${text(".", "。")}`;
     case "stats": return `${Object.entries(a[0]).map(([k, v]) => k === "damageReduction" && v < 0 ? text(`${pct(-v)} damage taken`, `受到的傷害 ${pct(-v)}`) : text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、"))}${text(".", "。")}`;
@@ -114,6 +120,8 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
     if (aim) again(game, weapon, aim, power * Math.max(1, (more?.get(rule.owner) ?? 1) / (more?.get(id) ?? 1)));
   });
 
+  /** 帶著的攻擊招式裡隨機一招。 */
+  const another = (game, except) => { const list = game.weapons.map(w => w.id).filter(id => id !== except && !basic(id) && skills[id]?.create && !["buff", "orbit"].includes(skills[id].type)); return list[Math.floor(random() * list.length)]; };
   const nearest = (game, range) => { const p = game.player; let best = null, far = range; for (const e of game.enemiesInRadius(p.x, p.y, range)) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (!e.dead && d < far) { far = d; best = e; } } return best; };
   for (const id of trees) {
     const native = skills[id]?.create;
@@ -143,6 +151,7 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
   }
 
   listeners.cast.push((game, weapon) => { for (const r of rulesOf(game) ?? []) {
+    if (r[0] === "chain" && !basic(weapon.id) && !["buff", "orbit"].includes(skills[weapon.id]?.type) && random() < r[1]) { const next = another(game, weapon.id); if (next) free(game, r, next, r[2]); }
     if (r[1] !== weapon.id) continue;
     if (r[0] === "after") free(game, r, r[2], r[3]);
     if (r[0] === "buffs") for (const [key, value] of Object.entries(r[2])) game.addBuff(key, value, r[3], weapon.id);
@@ -158,6 +167,7 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
     mind.from = { x, y };
     for (const r of rules) {
       if (r[0] === "every" && !lasting(game, r[2]) && ready(game, r, r[1])) free(game, r, r[2], r[3]);
+      if (r[0] === "roulette" && ready(game, r, r[1])) { const next = another(game); if (next) free(game, r, next, r[2]); }
       // 一下子移動很遠是瞬移，不算走路。
       if (r[0] !== "walk" || moved > 60 || r[4] && ![...game.buffs.values()].some(b => b.skill === r[4]) && !(r[4] === "cloaking" && game.hiddenUntil > game.time)) continue;
       const steps = (mind.steps.get(r) ?? 0) + moved;
@@ -169,6 +179,12 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
     if (damage > 0) for (const r of rulesOf(game) ?? []) if (r[0] === "hurt" && ready(game, r, r[1])) free(game, r, r[2], r[3]);
     return damage;
   });
+  listeners.kill.push(game => { for (const r of rulesOf(game) ?? []) {
+    if (r[0] !== "tally") continue;
+    const { casts } = recall(game), n = (casts.get(r) ?? 0) + 1;
+    casts.set(r, n % r[1]);
+    if (n >= r[1]) free(game, r, r[2], r[3]);
+  } });
   listeners.damageMult.push((game, enemy, hit) => {
     const rules = rulesOf(game);
     if (!rules || hit.final) return 1;

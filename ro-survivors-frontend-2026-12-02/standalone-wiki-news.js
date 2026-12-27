@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["場內升級改成戰場卡", "Level-ups are now battle cards", "Melhorias agora são cartas de batalha"], lines: [
+    ["用星盤的職業，招式的傷害、冷卻和範圍改成升級時自動強化，不再一直停下來選。每 4 級選一張戰場卡：擊倒 50 隻就放一次主招、敵人倒下會爆炸、連放另一招等，只在這一場有效。",
+      "With a star chart, skill damage, cooldown and area now grow on their own as you level. Every 4 levels you pick a battle card for this run only: a free main skill every 50 kills, exploding enemies, chained casts and more.",
+      "Com mapa estelar, dano, recarga e área melhoram sozinhos. A cada 4 níveis você escolhe uma carta de batalha válida só nesta partida."],
+    ["戰場卡預設由自己選。想自動選的話，在選卡畫面按「自動」，或在出發前的「開場技能」勾選。畫面下方多一格，點開可以看這一場拿到的卡。",
+      "You pick battle cards yourself by default. Press Auto on the card screen or tick the box under Starting skills to automate it. A new slot at the bottom lists the cards of this run.",
+      "Por padrão você escolhe as cartas. Toque em Auto para automatizar. Um novo espaço embaixo mostra as cartas desta partida."] ] },
   { date: "2026-12-27", title: ["全部三轉職業都有自己的星盤", "Every third job has its own star chart", "Todas as terceiras classes têm mapa estelar"], lines: [
     ["新增修羅、皇家禁衛隊、機械工匠、基因學者、元素使、魅影追蹤者、宮廷樂師與浪姬舞者、影狼與朧、叛亂者、拳皇、獵靈士和超級初心者。每招有兩種終點，三轉攻擊招多半會換一種打法。",
       "Added Sura, Royal Guard, Mechanic, Genetic, Sorcerer, Shadow Chaser, Minstrel and Wanderer, Kagerou and Oboro, Rebellion, Star Emperor, Soul Reaper and Super Novice. Each skill ends in one of two play styles, and most third job attacks change how they work.",

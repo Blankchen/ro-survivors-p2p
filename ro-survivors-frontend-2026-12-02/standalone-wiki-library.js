@@ -15,6 +15,7 @@ import { thirdDefs } from "./extensions/content/jobs/state.js";
 import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/content/tree/data.js";
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
+import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
 
 const percent = value => Math.round(value * 100) + "%";
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -243,10 +244,13 @@ export function createWikiLibrary(data) {
         `At half HP, minis and MVPs interrupt attacks and ignore damage for ${FURY_SECONDS}s. Damage, movement and attack frequency become ${BOSS_FURY_MULTIPLIER}×; warnings last as long as before. Move away during the burst.`,
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
-    article(t("星盤職業的場內升級","Level-ups with a star chart","Melhorias com mapa estelar"),
-      t(`有職業星盤的三轉，技能格數等於點亮的招數，一開場就全部帶著。升級卡只會出這些招的強化，普攻不佔卡片；招數少時，同一招會用不同強化補滿三張。沒買事蹟也有基本次數：重抽全部 ${CHART_PERKS.reroll} 次、重抽卡片 ${CHART_PERKS.reroll_card} 次、放逐 ${CHART_PERKS.banish} 次、放逐強化 ${CHART_PERKS.banish_up} 次、專注 ${CHART_PERKS.focus} 次，買了更高的以事蹟為準。放逐技能至少會留兩招。`,
-        `Third jobs with a star chart have one skill slot per lit skill and start with all of them. Level-ups only offer upgrades for those skills, never basic attacks, and fill three cards with different upgrades of one skill if needed. Without any deeds you still get ${CHART_PERKS.reroll} rerolls, ${CHART_PERKS.reroll_card} card rerolls, ${CHART_PERKS.banish} banish, ${CHART_PERKS.banish_up} upgrade banishes and ${CHART_PERKS.focus} focus; higher deed levels replace these. At least two skills always remain.`,
-          `Terceiras classes com mapa estelar têm um espaço por habilidade acesa e começam com todas. As melhorias são só dessas habilidades, nunca do ataque básico. Mesmo sem feitos há ${CHART_PERKS.reroll} sorteios, ${CHART_PERKS.reroll_card} de carta, ${CHART_PERKS.banish} banimento, ${CHART_PERKS.banish_up} de melhoria e ${CHART_PERKS.focus} foco. Sempre restam ao menos duas habilidades.`)) +
+    article(t("星盤職業的場內升級：戰場卡","Level-ups with a star chart: battle cards","Melhorias com mapa estelar: cartas de batalha"),
+      t(`有職業星盤的三轉，一開場就帶著所有點亮的招式。升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
+        `Third jobs with a star chart start with every lit skill. Skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
+          `Terceiras classes com mapa estelar começam com todas as habilidades acesas, que melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha: um efeito especial só desta partida, com até ${MAX_RANK} graus.`),
+      t(`沒買事蹟也有基本次數：重抽全部 ${CHART_PERKS.reroll} 次、重抽單張 ${CHART_PERKS.reroll_card} 次、放逐 ${CHART_PERKS.banish} 次、專注 ${CHART_PERKS.focus} 次，買了更高的以事蹟為準。想讓系統幫你選，在選卡畫面按「自動」，或在出發前的「開場技能」勾選。決鬥維持原本的升級卡。`,
+        `Without any deeds you still get ${CHART_PERKS.reroll} rerolls, ${CHART_PERKS.reroll_card} card rerolls, ${CHART_PERKS.banish} banish and ${CHART_PERKS.focus} focus; higher deed levels replace these. To have cards picked for you, press Auto on the card screen or tick the box under Starting skills. Duels keep the regular cards.`,
+          `Mesmo sem feitos há ${CHART_PERKS.reroll} sorteios, ${CHART_PERKS.reroll_card} de carta, ${CHART_PERKS.banish} banimento e ${CHART_PERKS.focus} foco. Duelos mantêm as cartas normais.`)) +
     article(t("戰鬥工具列","Battle toolbar", "Barra de batalha"),
       t("單人遠征可隨時切換速度。組隊的速度由隊長決定。開啟「略過掉落展示」會以短提示取代掉落展示，獎勵照常入袋。",
         "Change speed during solo expeditions. In a party the leader sets the speed. Skip drop display replaces the presentation with a short notice and keeps your rewards.",
