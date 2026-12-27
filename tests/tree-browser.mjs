@@ -9,6 +9,7 @@ const run = async (job, routes, big) => {
   const lit = () => page.evaluate(() => { const c = jobsLab.read(); return [jobsLab.tree.lit(c), jobsLab.pool(c)]; });
   await open(); const before = await saved();
   await page.locator('[data-job="@third"]').click(); await page.locator("[data-tree-on]").click();
+  if (await page.locator(".tm-map.wheel").count()) { if (!await page.locator('[data-do="classic"]').count()) await page.locator("[data-do=routes]").click(); await page.locator('[data-do="classic"]').first().click(); } // 天賦星盤另外由 style-browser.mjs 測
   assert.ok((await saved()).tree.on); assert.equal(await page.locator(".tree-board").count(), 0); assert.equal(await page.locator(".tree-job").count(), 0);
   await lab.shot(page, `tree-${job}-first-${tag}`);
   for (const key of routes) {

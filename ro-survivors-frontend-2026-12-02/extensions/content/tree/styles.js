@@ -1,0 +1,284 @@
+// 施法風格：天賦星盤、卡片套卡與 MVP 卡共用的一套機制。招式在場內選，場外配的是「怎麼打」。
+//   STYLES[標籤]  small 小星（輪流給）、a b 大星、k 頂點；set 是 2／4／6 張的套卡；core 是 MVP 卡的核心效果
+//     每一格是 { stats: 加在能力上的數值, fx: 加在 stats.ext.style 的機制 }
+//   FX[機制]      數值越高越強；說明與效果讀同一個數字
+// 對戰與公會戰都不生效。純邏輯與掛鉤，不匯入主程式。
+import { isMvpCard, tagsOf } from "../data/card-tags.js";
+
+const pct = v => `${Math.round(Math.abs(v) * 100)}%`;
+/** 每隻亡靈每一下的威力。 */
+const SPIRIT = .12;
+const times = v => `${+v.toFixed(1)}`;
+/** 機制說明 [中文, 英文]。 */
+export const FX = Object.freeze({
+  power: v => [`招式傷害 ${v < 0 ? "−" : "+"}${pct(v)}。`, `${v < 0 ? "−" : "+"}${pct(v)} skill damage.`],
+  slow: v => [`攻擊招式冷卻 +${pct(v)}。`, `Attack skills take ${pct(v)} longer to recharge.`],
+  taken: v => [`受到的傷害 +${pct(v)}。`, `You take ${pct(v)} more damage.`],
+  // 雙重施放
+  echoMore: v => v >= 1 ? ["雙重施放時一定再多放一次，變成三重。", "Every double cast becomes a triple cast."] : [`雙重施放時有 ${pct(v)} 機率再多放一次。`, `Double casts have a ${pct(v)} chance to repeat once more.`],
+  echoPower: v => [`多放出來的那幾次威力 +${pct(v)}。`, `Repeated casts deal ${pct(v)} more damage.`],
+  // 詠唱
+  castRush: v => [`每放一招，接下來 4 秒冷卻快 ${pct(v)}，最多疊 5 次。`, `Each cast speeds up recharging by ${pct(v)} for 4 s, up to 5 stacks.`],
+  castNova: v => [`每放 8 招，身邊炸開一圈，每隻敵人受到你每秒傷害的 ${pct(v)}。`, `Every 8 casts release a nova for ${pct(v)} of your damage per second to each enemy.`],
+  castFree: v => [`放完招有 ${pct(v)} 機率不用等冷卻。`, `${pct(v)} chance for a skill to recharge at once.`],
+  // 範圍
+  crowd: v => [`身邊每多一隻敵人，招式傷害 +${times(v * 100)}%，最多算 10 隻。`, `+${times(v * 100)}% skill damage per enemy nearby, up to 10.`],
+  lone: v => [`身邊少於 3 隻敵人時，招式傷害 −${pct(v)}（首領在場不算）。`, `−${pct(v)} skill damage with fewer than 3 enemies nearby (unless a boss is present).`],
+  quake: v => [`每放 6 招震動地面，畫面內每隻敵人受到你每秒傷害的 ${pct(v)}。`, `Every 6 casts shake the ground for ${pct(v)} of your damage per second to each enemy.`],
+  // 暈眩
+  stunHurt: v => [`暈眩的敵人受到的招式傷害 +${pct(v)}。首領不會暈，但會被震到 2 秒，一樣加傷。`, `Stunned enemies take ${pct(v)} more skill damage. Bosses are shaken for 2 s instead, which counts.`],
+  stunBurst: v => [`暈眩的敵人倒下時震暈旁邊的敵人，並造成牠最大 HP ${pct(v)} 的傷害。`, `Stunned enemies burst when slain, stunning those nearby for ${pct(v)} of their max HP.`],
+  stunLong: v => [`暈眩時間 +${pct(v)}。`, `Stuns last ${pct(v)} longer.`],
+  stunOnly: v => [`沒暈眩的敵人受到的招式傷害 −${pct(v)}。`, `−${pct(v)} skill damage to enemies that are not stunned.`],
+  stunWave: v => ["每 5 秒震暈身邊所有敵人。", "Stuns everyone nearby every 5 s."],
+  // 冰凍
+  chill: v => [`招式命中有 ${pct(v)} 機率凍住敵人 1 秒。首領不會凍住，但會受寒 2 秒。`, `${pct(v)} chance on hit to freeze for 1 s. Bosses are chilled for 2 s instead.`],
+  coldHurt: v => [`凍結或受寒的敵人受到的招式傷害 +${pct(v)}。`, `Frozen or chilled enemies take ${pct(v)} more skill damage.`],
+  coldBurst: v => [`凍結的敵人倒下時碎裂，凍住旁邊的敵人並造成牠最大 HP ${pct(v)} 的傷害。`, `Frozen enemies shatter when slain, freezing those nearby for ${pct(v)} of their max HP.`],
+  coldLong: v => [`凍結時間 +${pct(v)}。`, `Freezes last ${pct(v)} longer.`],
+  coldOnly: v => [`沒凍結也沒受寒的敵人受到的招式傷害 −${pct(v)}。`, `−${pct(v)} skill damage to enemies that are neither frozen nor chilled.`],
+  coldCull: v => [`凍結的敵人 HP 低於 ${pct(v)} 時直接碎掉（首領除外）。`, `Frozen enemies below ${pct(v)} HP shatter at once (bosses excepted).`],
+  // 持續傷害
+  rot: v => [`招式命中後再侵蝕 3 秒，總共追加 ${pct(v)} 傷害（吃持續傷害加成）。`, `Skill hits corrode for ${pct(v)} extra damage over 3 s, scaling with damage over time.`],
+  rotSpread: v => [`被侵蝕的敵人倒下時，把 ${pct(v)} 的侵蝕傳給旁邊的敵人。`, `Corroded enemies pass ${pct(v)} of the corrosion on when slain.`],
+  rotHurt: v => [`中毒、燃燒、流血或被侵蝕的敵人受到的招式傷害 +${pct(v)}。`, `Poisoned, burning, bleeding or corroded enemies take ${pct(v)} more skill damage.`],
+  rotCrit: v => [`暴擊會引爆敵人身上的侵蝕，一次造成剩餘傷害的 ${times(v)} 倍。`, `Critical hits detonate corrosion for ${times(v)}× what is left.`],
+  // 暴擊
+  critSplash: v => [`暴擊會濺射，對旁邊 3 隻敵人造成 ${pct(v)} 傷害。`, `Critical hits splash to 3 enemies for ${pct(v)} damage.`],
+  critRush: v => [`暴擊讓所有招式的冷卻少 ${v.toFixed(2)} 秒（每 0.2 秒最多一次）。`, `Critical hits cut all cooldowns by ${v.toFixed(2)} s (every 0.2 s at most).`],
+  critOnly: v => [`沒暴擊的招式傷害 −${pct(v)}。`, `−${pct(v)} skill damage on hits that are not critical.`],
+  critFourth: v => ["每第 4 下招式命中必定暴擊。", "Every 4th skill hit is a critical hit."],
+  // 反擊
+  riposte: v => [`受到傷害時免費放一次主招，威力 ${pct(v)}（每 2.5 秒最多一次）。`, `Being hit casts your main skill free at ${pct(v)} power (every 2.5 s at most).`],
+  rage: v => [`受到傷害後 4 秒內，招式傷害 +${pct(v)}。`, `+${pct(v)} skill damage for 4 s after being hit.`],
+  backlash: v => [`受到傷害時往外炸開，身邊每隻敵人受到你每秒傷害的 ${pct(v)}（每秒最多一次）。`, `Being hit blasts everyone nearby for ${pct(v)} of your damage per second (once a second at most).`],
+  // 召喚
+  spirit: v => [`${v} 隻亡靈跟著你，每隻每秒撲向一名敵人，造成你每秒傷害的 ${pct(SPIRIT)}，並波及旁邊。`, `${v} spirits follow you, each striking an enemy and those beside it every second for ${pct(SPIRIT)} of your damage per second.`],
+  spiritRise: v => [`擊倒敵人有 ${pct(v)} 機率讓亡靈立刻多攻擊一次。`, `${pct(v)} chance on kill for your spirits to strike again at once.`],
+});
+const STAT = { damageMult: ["招式傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
+  areaMult: ["範圍", "area"], doubleChance: ["雙重施放", "double cast"], castHaste: ["詠唱速度", "casting speed"], haste: ["冷卻加速", "haste"], stunChance: ["命中暈眩", "stun on hit"], dotDmg: ["持續傷害", "damage over time"] };
+
+const part = (stats, fx = {}) => Object.freeze({ stats, fx });
+const big = (zh, en, stats, fx) => Object.freeze({ zh, en, stats, fx });
+export const STYLES = Object.freeze({
+  double: { zh: "雙重施放", en: "Double cast", short: "雙重", color: "#c9a2ff", icon: "mirror_image", small: [{ doubleChance: .04 }, { damageMult: .06 }],
+    a: big("回音加劇", "Louder Echo", { doubleChance: .03 }, { echoPower: .3 }), b: big("連環回音", "Echo Chain", {}, { echoMore: .35 }), k: big("千重回響", "Endless Echo", { doubleChance: .2 }, { echoPower: .3, slow: .15 }),
+    set: { 2: part({ doubleChance: .06 }), 4: part({ doubleChance: .04 }, { echoMore: .4 }), 6: part({ doubleChance: .2 }, { echoPower: .35, slow: .15 }) },
+    core: part({ doubleChance: .1 }, { echoMore: 1, slow: .1 }) },
+  cast: { zh: "詠唱", en: "Casting", short: "詠唱", color: "#7fd4ff", icon: "sight", small: [{ castHaste: .06, haste: .03 }, { damageMult: .06 }],
+    a: big("越唱越快", "Quickening", {}, { castRush: .04 }), b: big("魔力外溢", "Overflow", {}, { castNova: .5 }), k: big("無詠唱", "Instant Casting", { castHaste: .15 }, { castFree: .25, power: -.08 }),
+    set: { 2: part({ castHaste: .1, haste: .06 }), 4: part({}, { castRush: .05 }), 6: part({ castHaste: .1 }, { castFree: .25, power: -.08 }) },
+    core: part({ castHaste: .1 }, { castFree: .35, power: -.1 }) },
+  area: { zh: "範圍", en: "Area", short: "範圍", color: "#ff9a5c", icon: "magnum", small: [{ areaMult: .05 }, { damageMult: .06 }],
+    a: big("人群狂熱", "Crowd Fever", {}, { crowd: .02 }), b: big("地鳴", "Rumble", { areaMult: .04 }, { quake: .3 }), k: big("天崩地裂", "Cataclysm", { areaMult: .15 }, { power: .12, lone: .15 }),
+    set: { 2: part({ areaMult: .08 }), 4: part({}, { crowd: .025 }), 6: part({ areaMult: .2 }, { power: .22, lone: .2 }) },
+    core: part({ areaMult: .1 }, { quake: .5, crowd: .02 }) },
+  stun: { zh: "暈眩", en: "Stun", short: "暈眩", color: "#ffd76a", icon: "bash", small: [{ stunChance: .03 }, { damageMult: .06 }],
+    a: big("落井下石", "Kick Them Down", { stunChance: .02 }, { stunHurt: .2 }), b: big("連鎖震盪", "Shock Chain", {}, { stunBurst: .15 }), k: big("動彈不得", "Lockdown", { stunChance: .05 }, { stunLong: 1, stunHurt: .3, stunOnly: .15 }),
+    set: { 2: part({ stunChance: .05 }), 4: part({ stunChance: .02 }, { stunBurst: .15 }), 6: part({ stunChance: .04 }, { stunLong: 1, stunHurt: .35, stunOnly: .15 }) },
+    core: part({ stunChance: .03 }, { stunWave: 1, stunHurt: .2 }) },
+  freeze: { zh: "冰凍", en: "Freeze", short: "冰凍", color: "#8fdcff", icon: "frost_diver", small: [{ damageMult: .06 }, { damageReduction: .02, maxHpPct: .04 }],
+    a: big("刺骨", "Bone Chill", {}, { chill: .12, coldHurt: .2 }), b: big("碎冰", "Shatter", {}, { chill: .04, coldBurst: .15 }), k: big("永凍", "Permafrost", {}, { chill: .1, coldLong: 1, coldHurt: .35, coldOnly: .1 }),
+    set: { 2: part({}, { chill: .08 }), 4: part({}, { chill: .05, coldBurst: .15 }), 6: part({}, { chill: .1, coldLong: 1, coldHurt: .35, coldOnly: .1 }) },
+    core: part({}, { chill: .1, coldHurt: .25, coldCull: .2 }) },
+  dot: { zh: "持續傷害", en: "Damage over time", short: "持續", color: "#a4d65a", icon: "envenom", small: [{ dotDmg: .08 }, { damageMult: .06 }],
+    a: big("侵蝕", "Corrosion", { dotDmg: .1 }, { rot: .12 }), b: big("蔓延", "Contagion", {}, { rotSpread: .5, rotHurt: .08 }), k: big("慢性死亡", "Slow Death", { dotDmg: .2 }, { rot: .38, power: -.12 }),
+    set: { 2: part({ dotDmg: .1 }, { rot: .06 }), 4: part({}, { rot: .04, rotSpread: .6 }), 6: part({ dotDmg: .2 }, { rot: .38, power: -.12 }) },
+    core: part({ dotDmg: .1 }, { rot: .15, rotCrit: 1.4 }) },
+  crit: { zh: "暴擊", en: "Critical", short: "暴擊", color: "#ff7a86", icon: "sonic_blow", small: [{ critChance: .04 }, { critMult: .12 }],
+    a: big("血花四濺", "Spatter", { critChance: .02 }, { critSplash: .15 }), b: big("殺意加速", "Killer's Pace", {}, { critRush: .05 }), k: big("一擊必殺", "Lethal", { critMult: .6 }, { critOnly: .2 }),
+    set: { 2: part({ critChance: .06 }), 4: part({ critMult: .1 }, { critSplash: .2 }), 6: part({ critMult: .6 }, { critOnly: .2 }) },
+    core: part({ critMult: .25 }, { critFourth: 1 }) },
+  counter: { zh: "反擊", en: "Counter", short: "反擊", color: "#9be29b", icon: "auto_counter", small: [{ damageReduction: .02, maxHpPct: .06 }, { damageMult: .06 }],
+    a: big("以牙還牙", "Riposte", { maxHpPct: .08 }, { riposte: 1.2 }), b: big("越打越怒", "Rising Anger", { damageReduction: .02 }, { rage: .2 }), k: big("荊棘之身", "Body of Thorns", { maxHpPct: .15 }, { rage: .25, backlash: .8, taken: .12 }),
+    set: { 2: part({ damageReduction: .04, maxHpPct: .08 }), 4: part({ maxHpPct: .06 }, { backlash: .6 }), 6: part({ maxHpPct: .15 }, { rage: .4, riposte: 1.5, taken: .12 }) },
+    core: part({ maxHpPct: .1 }, { rage: .35, riposte: 1.5 }) },
+  summon: { zh: "召喚", en: "Summon", short: "召喚", color: "#d0b8ff", icon: "soul_strike", small: [{ damageMult: .06 }, { haste: .04 }],
+    a: big("亡靈隨行", "Escort", {}, { spirit: 1 }), b: big("亡者歸來", "Return", {}, { spiritRise: .15 }), k: big("亡靈大軍", "Legion", {}, { spirit: 3, power: -.1 }),
+    set: { 2: part({}, { spirit: 1 }), 4: part({}, { spirit: 1, spiritRise: .15 }), 6: part({}, { spirit: 4, power: -.1 }) },
+    core: part({}, { spirit: 3, spiritRise: .2 }) },
+});
+export const TAGS = Object.freeze(Object.keys(STYLES));
+
+/** 一格的說明，一行一句。 */
+export const linesOf = ({ stats, fx }, text) => [...Object.keys(stats).length ? [Object.entries(stats).map(([k, v]) => text(`+${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} +${pct(v)}`)).join(text(", ", "、")) + text(".", "。")] : [], ...Object.entries(fx).map(([k, v]) => { const [zh, en] = FX[k](v); return text(en, zh); })];
+/** 把一格加進能力。 */
+export function give(stats, { stats: gain, fx }) {
+  for (const [k, v] of Object.entries(gain)) stats[k] += v;
+  const own = stats.ext.style = { ...stats.ext.style };
+  for (const [k, v] of Object.entries(fx)) own[k] = (own[k] ?? 0) + v;
+}
+
+// ───── 套卡 ─────
+export const STEPS = Object.freeze([2, 4, 6]), SIDE_CAP = 4;
+/** 身上的卡（只算生效的）湊了哪些標籤。同一種卡只算一張；主流派最多到 6 張，副流派最多到 4 張，其他標籤只湊數不生效。 */
+export function cardSets(cards, chosen) {
+  const count = Object.fromEntries(TAGS.map(tag => [tag, 0])), own = [...new Set(cards.filter(Boolean))];
+  for (const id of own) for (const tag of tagsOf(id)) count[tag]++;
+  const rank = [...TAGS].sort((a, b) => (b === chosen) - (a === chosen) || count[b] - count[a] || TAGS.indexOf(a) - TAGS.indexOf(b)), [main, side] = rank.filter(tag => count[tag] >= STEPS[0] || tag === chosen);
+  const steps = (tag, cap) => tag ? STEPS.filter(n => n <= Math.min(cap, count[tag])) : [];
+  return { count, main, side, on: { ...main ? { [main]: steps(main, 6) } : {}, ...side ? { [side]: steps(side, SIDE_CAP) } : {} }, mvp: own.find(isMvpCard) ?? null };
+}
+export const coreOf = id => isMvpCard(id) ? STYLES[tagsOf(id)[0]].core : null;
+/** 加進 loadout 的函式；沒有任何效果時是 null。 */
+export function cardStyles(cards, chosen) {
+  const { on, mvp } = cardSets(cards, chosen), parts = [...Object.entries(on).flatMap(([tag, steps]) => steps.map(n => STYLES[tag].set[n])), ...mvp ? [coreOf(mvp)] : []];
+  return parts.length ? stats => { for (const p of parts) give(stats, p); } : null;
+}
+/** 卡片說明用：標籤，MVP 卡多一段核心效果。 */
+export function cardTagHtml(id, text) {
+  const list = tagsOf(id), core = coreOf(id);
+  return (list.length ? `<div class="ct-tags">${list.map(tag => `<i style="--tag:${STYLES[tag].color}">${text(STYLES[tag].en, STYLES[tag].zh)}</i>`).join("")}</div>` : "")
+    + (core ? `<div class="ct-core"><b>${text("MVP core · one per character", "MVP 核心・一人限一張")}</b>${linesOf(core, text).map(line => `<span>${line}</span>`).join("")}</div>` : "");
+}
+
+// ───── 戰鬥中 ─────
+const minds = new WeakMap();
+const mindOf = game => { if (!minds.has(game)) minds.set(game, { each: 0, sum: 0, seen: new Set(), casts: 0, hits: 0, rush: [], next: {}, rot: new Map(), angry: -1, near: 0, boss: false, crit: null }); return minds.get(game); };
+const styleOf = game => !game || game.pvp || game.guildWar ? null : game.stats?.ext.style ?? null;
+const due = (game, mind, key, seconds) => { if (game.time < (mind.next[key] ?? 0)) return false; mind.next[key] = game.time + seconds; return true; };
+const stunned = (game, e) => e.stunUntil > game.time || e.shakenUntil > game.time;
+const cold = (game, e) => e.freezeUntil > game.time || e.chillUntil > game.time || e.frostUntil > game.time;
+const ailing = (game, e, mind) => e.poisonUntil > game.time || e.burnUntil > game.time || e.bleedUntil > game.time || mind.rot.has(e);
+let kit = null;
+const attack = weapon => !!weapon && !kit?.basic(weapon.id) && !["buff", "orbit"].includes(weapon.type);
+const PART = "Eco";
+
+/** 冷卻倍率；主程式每次放完招都會問。 */
+export function styleCooldown(game, weapon) {
+  const fx = styleOf(game);
+  if (!fx || !attack(weapon)) return 1;
+  const mind = mindOf(game);
+  if (fx.castFree && Math.random() < fx.castFree) return .05;
+  if (fx.castRush) mind.rush = mind.rush.filter(t => t > game.time - 4);
+  return (1 + (fx.slow ?? 0)) / (1 + (fx.castRush ?? 0) * Math.min(5, mind.rush.length));
+}
+/** 這一下必定暴擊時加滿暴擊率。 */
+export const styleCrit = game => styleOf(game)?.critFourth && mindOf(game).hits % 4 === 3 ? 1 : 0;
+/** 雙重施放的那一次：傳回威力，並決定要不要再多放。 */
+export function styleEcho(game, weapon, aim) {
+  const fx = styleOf(game);
+  if (!fx || !attack(weapon)) return 1;
+  const power = 1 + (fx.echoPower ?? 0), more = Math.floor(fx.echoMore ?? 0) + (Math.random() < (fx.echoMore ?? 0) % 1 ? 1 : 0);
+  for (let i = 1; i <= Math.min(3, more); i++) game.schedule(.22 * i, () => {
+    if (game.player.dead) return;
+    const now = aim?.kind === "enemy" ? weapon.echoAim(game, aim) : aim;
+    if (now) weapon.fireBoosted(game, now, power);
+  });
+  return power;
+}
+
+export function installStyles(listeners, native) {
+  kit = native;
+  const { ring } = native, near = (game, at, r) => game.enemiesInRadius(at.x, at.y, r).filter(e => !e.dead);
+  const strike = (game, e, damage, src) => { if (!e.dead && damage > 0) game.damageEnemy(e, damage, { src, part: PART, final: true }); };
+  const main = game => game.weapons.find(attack)?.id;
+  // each：最近每秒對一隻敵人造成多少傷害，附帶效果的威力都跟著它走，不受單發大小影響。
+  const blast = (game, at, r, damage, color) => { ring?.(game, { x: at.x, y: at.y }, r, color, 380); const src = main(game); for (const e of near(game, at, r)) strike(game, e, damage, src); };
+  const hold = (game, e, key, until) => { e[key] = Math.max(e[key] ?? 0, until); };
+  const stun = (game, e, fx, secs = 1) => e.def?.boss ? hold(game, e, "shakenUntil", game.time + 2) : hold(game, e, "stunUntil", game.time + secs * (1 + (fx.stunLong ?? 0)));
+  const freeze = (game, e, fx, secs = 1) => { if (e.def?.boss) return hold(game, e, "frostUntil", game.time + 2); hold(game, e, "freezeUntil", game.time + secs * (1 + (fx.coldLong ?? 0))); e.petrified = false; };
+  const haunt = (game, mind, n) => {
+    const foes = near(game, game.player, 420);
+    for (let i = 0; i < n && foes.length; i++) { const e = foes[Math.floor(Math.random() * foes.length)]; ring?.(game, { x: e.x, y: e.y }, 34, 0xd0b8ff, 260); for (const o of near(game, e, 80)) strike(game, o, mind.each * SPIRIT, main(game)); }
+  };
+
+  listeners.cast.push((game, weapon) => {
+    const fx = styleOf(game);
+    if (!fx || !attack(weapon)) return;
+    const mind = mindOf(game);
+    mind.casts++;
+    if (fx.castRush) mind.rush.push(game.time);
+    if (fx.castNova && mind.casts % 8 === 0) blast(game, game.player, 190 * game.stats.areaMult, mind.each * fx.castNova, 0x7fd4ff);
+    if (fx.quake && mind.casts % 6 === 0) blast(game, game.player, 420, mind.each * fx.quake, 0xff9a5c);
+  });
+  listeners.damageMult.push((game, enemy, hit, crit) => {
+    const fx = styleOf(game);
+    if (!fx || hit.final || !hit.src || kit.basic(hit.src)) return 1;
+    const mind = mindOf(game);
+    mind.crit = crit ? hit : null;
+    let more = 1 + (fx.crowd ?? 0) * Math.min(10, mind.near), x = 1 + (fx.power ?? 0);
+    if (fx.stunHurt && stunned(game, enemy)) more += fx.stunHurt; else if (fx.stunOnly && !stunned(game, enemy)) x *= 1 - fx.stunOnly;
+    if (fx.coldHurt && cold(game, enemy)) more += fx.coldHurt; else if (fx.coldOnly && !cold(game, enemy)) x *= 1 - fx.coldOnly;
+    if (fx.rotHurt && ailing(game, enemy, mind)) more += fx.rotHurt;
+    if (mind.angry > game.time) more += fx.rage ?? 0;
+    if (fx.critOnly && !crit) x *= 1 - fx.critOnly;
+    if (fx.lone && mind.near < 3 && !mind.boss) x *= 1 - fx.lone;
+    return more * Math.max(.2, x);
+  });
+  listeners.hit.push((game, enemy, dealt, hit) => {
+    const fx = styleOf(game);
+    if (!fx || hit.final || !(dealt > 0) || !hit.src || kit.basic(hit.src)) return;
+    const mind = mindOf(game), crit = mind.crit === hit, boss = !!enemy.def?.boss;
+    mind.sum += dealt; mind.seen.add(enemy);
+    mind.hits++;
+    const chance = game.stats.stunChance;
+    if (chance > 0 && (boss || fx.stunLong) && Math.random() < chance) stun(game, enemy, fx);
+    if (fx.chill && Math.random() < fx.chill) freeze(game, enemy, fx);
+    if (fx.coldCull && !boss && enemy.freezeUntil > game.time && enemy.hp > 0 && enemy.hp < enemy.maxHp * fx.coldCull) game.schedule(.02, () => strike(game, enemy, enemy.maxHp * fx.coldCull + 1, hit.src));
+    if (fx.rot) {
+      const old = mind.rot.get(enemy), left = old ? old.left : 0;
+      mind.rot.set(enemy, { left: left + dealt * fx.rot * (1 + game.stats.dotDmg), until: game.time + 3, src: hit.src });
+    }
+    if (!crit) return;
+    if (fx.rotCrit && mind.rot.has(enemy) && due(game, mind, "detonate", .15)) {
+      const { left } = mind.rot.get(enemy);
+      mind.rot.delete(enemy);
+      ring?.(game, { x: enemy.x, y: enemy.y }, 60, 0xa4d65a, 300);
+      game.schedule(.03, () => strike(game, enemy, left * fx.rotCrit, hit.src));
+    }
+    if (fx.critSplash && due(game, mind, "splash", .04)) {
+      const side = near(game, enemy, 95).filter(e => e !== enemy).slice(0, 3);
+      if (side.length) game.schedule(.03, () => { for (const e of side) strike(game, e, dealt * fx.critSplash, hit.src); });
+    }
+    if (fx.critRush && due(game, mind, "critRush", .2)) for (const w of game.weapons) if (attack(w) && w.timer > .05) w.timer = Math.max(.05, w.timer - fx.critRush);
+  });
+  listeners.kill.push((game, enemy) => {
+    const fx = styleOf(game);
+    if (!fx) return;
+    const mind = mindOf(game), rot = mind.rot.get(enemy), spot = { x: enemy.x, y: enemy.y };
+    mind.rot.delete(enemy);
+    if (rot && fx.rotSpread) for (const e of near(game, spot, 130).filter(e => e !== enemy).slice(0, 4)) { const old = mind.rot.get(e); mind.rot.set(e, { left: (old?.left ?? 0) + rot.left * fx.rotSpread, until: game.time + 3, src: rot.src }); }
+    // 爆炸擊倒的敵人也會再爆，間隔拉開才不會一瞬間清光整張圖。
+    const burst = (v, key, color, apply) => {
+      if (!v || !due(game, mind, key, .15)) return;
+      ring?.(game, spot, 120, color, 320);
+      const side = near(game, spot, 120).filter(e => e !== enemy), damage = enemy.maxHp * v, src = main(game);
+      game.schedule(.06, () => { for (const e of side) if (!e.dead) { apply(e); strike(game, e, damage, src); } });
+    };
+    if (stunned(game, enemy)) burst(fx.stunBurst, "stunBurst", 0xffd76a, e => stun(game, e, fx));
+    if (cold(game, enemy)) burst(fx.coldBurst, "coldBurst", 0x8fdcff, e => freeze(game, e, fx));
+    if (fx.spiritRise && fx.spirit && Math.random() < fx.spiritRise && due(game, mind, "rise", .2)) haunt(game, mind, fx.spirit);
+  });
+  listeners.tick.push(game => {
+    const fx = styleOf(game);
+    if (!fx) return;
+    const mind = mindOf(game);
+    if ((fx.crowd || fx.lone) && due(game, mind, "near", .25)) { mind.near = near(game, game.player, 320).length; mind.boss = game.bosses?.some(b => !b.dead) ?? false; }
+    if (mind.sum && due(game, mind, "each", 1)) { const now = mind.sum / mind.seen.size; mind.each = mind.each ? mind.each * .75 + now * .25 : now; mind.sum = 0; mind.seen.clear(); }
+    if (mind.rot.size && due(game, mind, "rot", .5)) for (const [e, r] of [...mind.rot]) {
+      if (e.dead || e.removed) { mind.rot.delete(e); continue; }
+      const steps = Math.max(1, Math.round((r.until - game.time) / .5)), bite = r.left / steps;
+      if (steps <= 1) mind.rot.delete(e); else r.left -= bite;
+      strike(game, e, bite, r.src);
+    }
+    if (fx.spirit && due(game, mind, "spirit", 1)) haunt(game, mind, fx.spirit);
+    if (fx.stunWave && due(game, mind, "wave", 5)) { ring?.(game, { x: game.player.x, y: game.player.y }, 260, 0xffd76a, 420); for (const e of near(game, game.player, 260)) stun(game, e, fx, 1.2); }
+  });
+  listeners.hurt.push((game, damage) => {
+    const fx = styleOf(game);
+    if (!fx || !(damage > 0)) return damage;
+    const mind = mindOf(game);
+    if (fx.rage) mind.angry = game.time + 4;
+    if (fx.backlash && due(game, mind, "backlash", 1)) game.schedule(.03, () => blast(game, game.player, 170, mind.each * fx.backlash, 0x9be29b));
+    if (fx.riposte && due(game, mind, "riposte", 2.5)) game.schedule(.03, () => {
+      const weapon = game.weapons.find(attack), aim = !game.player.dead && weapon?.aim(game);
+      if (!aim) return;
+      const kept = weapon.extraCast;
+      weapon.extraCast = true;
+      try { weapon.fireBoosted(game, aim, fx.riposte); } finally { weapon.extraCast = kept; }
+    });
+    return damage * (1 + (fx.taken ?? 0));
+  });
+}

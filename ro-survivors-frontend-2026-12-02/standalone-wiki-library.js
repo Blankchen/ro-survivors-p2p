@@ -18,6 +18,7 @@ import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
 import { DIRECTION, PROMOTE } from "./extensions/content/run-jobs.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
+import { STYLES, linesOf } from "./extensions/content/tree/styles.js";
 
 const percent = value => Math.round(value * 100) + "%";
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -255,7 +256,10 @@ export function createWikiLibrary(data) {
           "Você aprende uma habilidade acesa a cada 4 níveis, só das classes já alcançadas, até ter todas. As emprestadas valem só nesta partida."),
       t(`第 ${DIRECTION[3]} 級（只有兩階的職業是第 ${DIRECTION[2]} 級）會先問這一場要走哪個流派：第一張固定是你自己的星盤，另外兩張是同職業的其他推薦路線，重抽可以換。選了別條，後面學的招式就照那條走，前面學到的也留著；只算這一場，存好的星盤不會變。按「自動」時照自己的星盤打。`,
         `At level ${DIRECTION[3]} (level ${DIRECTION[2]} for two-tier jobs) you choose a build for the run: your own chart comes first, next to two other suggested routes of your job, and a reroll swaps them. Later skills follow your choice and earlier ones stay. Your saved chart never changes, and Auto keeps your own chart.`,
-          `No nível ${DIRECTION[3]} (nível ${DIRECTION[2]} nas classes de dois estágios) você escolhe a build da partida: seu mapa ou outra rota sugerida da classe. O mapa salvo não muda, e o modo automático mantém o seu.`)) +
+          `No nível ${DIRECTION[3]} (nível ${DIRECTION[2]} nas classes de dois estágios) você escolhe a build da partida: seu mapa ou outra rota sugerida da classe. O mapa salvo não muda, e o modo automático mantém o seu.`),
+      t("十字斬首者與咒術士不用先點亮招式：每次都從這一轉的全部招式裡挑，最多 6 招，兩種終點也在場內選；選了流派後，那條的招式比較常出現。",
+        "Guillotine Cross and Warlock do not light skills first: they choose from every skill of the current job, up to 6, and pick the ending during the run. Skills of the chosen build show up more often.",
+          "Guillotine Cross e Warlock escolhem entre todas as habilidades durante a partida, até 6, inclusive o final de cada uma.")) +
     article(t("星盤職業的場內升級：戰場卡","Level-ups with a star chart: battle cards","Melhorias com mapa estelar: cartas de batalha"),
       t(`有職業星盤的三轉，升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
         `With a star chart, skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
@@ -298,6 +302,18 @@ export function createWikiLibrary(data) {
       t("括號裡是核心聖物：點亮那一招又穿上聖物時，那一招會多一個搭配效果，聖物原本的特效照樣有。",
         "Core relics are in brackets: wear one with its skill lit and that skill gains an extra effect on top of the relic’s own power.",
           "As relíquias principais estão entre parênteses: com a habilidade acesa e a relíquia equipada, a habilidade ganha um efeito extra além do poder da relíquia.")) +
+    article(t("天賦星盤（十字斬首者、咒術士）","Style chart (Guillotine Cross, Warlock)","Mapa de estilo (Guillotine Cross, Warlock)"),
+      t("這兩個職業的星盤不綁招式，六條分支各是一種施法風格，愈往外愈強，頂點多半有代價。流派可以一鍵點好。舊星盤有留著，在天賦頁最下面切換。",
+        "The chart of these two jobs is not tied to skills. Its six branches are casting styles that grow stronger outwards, and most end stars have a price. A build fills it in one tap. The old chart is kept and can be switched at the bottom of the Talents page.",
+          "O mapa dessas classes não depende de habilidades: seis ramos de estilo, mais fortes nas pontas. O mapa antigo continua guardado.")) +
+    article(t("卡片標籤與流派套卡","Card tags and style sets","Etiquetas de cartas e conjuntos de estilo"),
+      t("全部職業都能用。身上湊到 2、4、6 張同標籤的卡就有效果，同一種卡只算一張；主流派最多算 6 張，副流派最多算 4 張。主流派可以在卡片頁指定，沒指定就是張數最多的。",
+        "For every job. Wearing 2, 4 or 6 cards with the same tag gives its effects; copies count once. The main style counts up to 6 cards and the second up to 4. Choose the main style on the card page, or the one with most cards is used.",
+          "Para todas as classes. Usar 2, 4 ou 6 cartas com a mesma etiqueta ativa os efeitos; cópias contam uma vez."),
+      ...Object.values(STYLES).map(style => { const say = (en, zh) => t(zh, en); return `<b>${t(style.zh,style.en)}</b> · ${[2,4,6].map(n => t(`${n} 張：`,`${n}: `) + linesOf(style.set[n], say).join(" ")).join(" ")}`; }),
+      t("MVP 卡是核心，每個角色只能裝一張，效果寫在卡片說明裡。全由 MVP 卡組成的怪物套卡，裝一張、其餘放在卡冊就算湊到。這些效果在決鬥時不生效。",
+        "MVP cards are cores: one per character, with the effect shown on the card. For monster sets made only of MVP cards, wear one and keep the rest in the album. None of this applies in duels.",
+          "Cartas de MVP são núcleos: uma por personagem. Nada disso vale em duelos.")) +
     article(t("核心星與職業專屬機制","Core stars and job traits","Estrelas centrais e traços de classe"),
       t(`星盤起點兩旁有 ${Object.keys(CORES).length} 顆核心星，不花點數，最多點 ${CORE_LIMIT} 顆，每一顆都有大好處和大代價：`,`Around the start of the chart are ${Object.keys(CORES).length} core stars. They are free, you may light ${CORE_LIMIT}, and each has a big gain and a big price:`,`Em volta do início há ${Object.keys(CORES).length} estrelas centrais gratuitas; acenda até ${CORE_LIMIT}. Cada uma tem um grande ganho e um grande custo:`),
       ...Object.values(CORES).map(c => t(`${c.zh}：${c.gain[0]}代價：${c.loss[0]}`,`${c.en}: ${c.gain[1]} Price: ${c.loss[1]}`,`${c.en}: ${c.gain[1]} ${c.loss[1]}`)),

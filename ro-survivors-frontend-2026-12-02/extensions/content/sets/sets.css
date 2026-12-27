@@ -14,3 +14,21 @@
 @media (max-width: 700px) {
   .content-special, .content-set { font-size: 13px; }
 }
+
+/* 卡片流派標籤、MVP 核心與卡片頁的流派套卡。 */
+.ct-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ct-tags i { font-style: normal; font-weight: 700; font-size: 12px; line-height: 1; padding: 4px 7px; border-radius: 9px; background: #1d2a55; color: var(--tag); }
+.ct-core { margin-top: 5px; padding: 6px 8px; border-left: 3px solid #d9a63a; background: rgba(217, 166, 58, .14); line-height: 1.4; white-space: normal; }
+.ct-core b { display: block; color: #9a6a00; } .ct-core span { display: block; }
+.bon-card:has(.ct-tags) { flex-wrap: wrap; } .bon-card :is(.ct-tags, .ct-core) { flex-basis: 100%; }
+#cp-card-styles { background: #131b42; color: #e9eefc; border-radius: 10px; padding: 9px; margin-bottom: 8px; font-size: 13px; line-height: 1.45; }
+.cs-now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .cs-now > div { background: #1d2759; border-radius: 8px; padding: 6px 8px; min-width: 0; } .cs-now small { display: block; color: #a9b7e0; } .cs-now b { color: var(--tag); display: block; } .cs-now em { font-style: normal; color: #a9b7e0; }
+.cs-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cs-tags button { font: inherit; font-weight: 700; min-height: 36px; padding: 4px 11px; border-radius: 18px; border: 1px solid #45559a; background: #0d1330; color: #cbd5f5; cursor: pointer; }
+.cs-tags button.on { border-color: var(--tag); color: var(--tag); } .cs-tags button.active { background: var(--tag); border-color: var(--tag); color: #0d1330; } .cs-tags small { opacity: .8; }
+.cs-tip { margin: 8px 0 0; color: #a9b7e0; }
+.cs-detail { margin-top: 8px; border: 1px solid var(--tag); border-radius: 10px; padding: 8px; background: #1d2759; } .cs-detail header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .cs-detail header b { color: var(--tag); font-size: 15px; } .cs-detail header small { margin-right: auto; color: #cbd5f5; }
+.cs-detail ul { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 5px; } .cs-detail li { display: grid; grid-template-columns: 44px 1fr; gap: 7px; color: #a9b7e0; } .cs-detail li.on { color: #fff; } .cs-detail li.on b { color: var(--tag); } .cs-detail p { margin: 7px 0 0; color: #cbd5f5; }
+.cs-detail .cs-where li { grid-template-columns: 1fr 1fr; color: #cbd5f5; }
+@media (max-width: 700px) { .cs-now { grid-template-columns: 1fr 1fr; } .cs-now > div:last-child { grid-column: 1 / -1; } .cs-tags button { min-height: 40px; } }
+#shop-swap .cx-tags { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0 0 8px; }

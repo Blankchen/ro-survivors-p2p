@@ -78,8 +78,8 @@ export function cleanNodes(graph, saved, points) {
 }
 
 /** state：{ graph, owned, points, left }，由 jobs/state.js 的 treeState 產生。 */
-export const makeState = (id, level, saved) => {
-  const graph = treeGraph(id), points = pointsAt(level), owned = cleanNodes(graph, saved, points);
+export const makeState = (id, level, saved, graph = treeGraph(id)) => {
+  const points = pointsAt(level), owned = cleanNodes(graph, saved, points);
   return { graph, owned, points, spent: spentOn(owned), left: points - spentOn(owned) };
 };
 

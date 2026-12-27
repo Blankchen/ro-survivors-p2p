@@ -4,6 +4,7 @@
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
 //   --built --route=blade  改用職業星盤的推薦路線（tree/data.js）
+//   --classic  刺客與巫師改用舊的職業星盤
 //   --cores=blood,glass  加點核心星（要配 --route）
 //   --built  套用推薦流派（--use=boss|clear|alt）並升星 5；--short 只印一行重點
 //死亡會原地補滿並計次；這是比較各關難度的量尺，不是斷言測試，腳本不喝水、走位也比真人差。
@@ -19,7 +20,7 @@ const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], by
   biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown, built, use, route, cores, abyss: deep }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown, built, use, route, cores, wheel, abyss: deep }) => {
   const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
   if (arrive && !thirdLevel) third = undefined;
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
@@ -68,7 +69,8 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     const h = st("bal"), { recommendedBuilds, applyRecommended } = await at("star/recommended.js"); thirdJobs.switchTree(h, false);
     const list = recommendedBuilds(h);
     applyRecommended(h, list.find(b => b.use === use) ?? list[0], c => nativeTowerSkills(c, []).pool);
-    if (route) { const { routeNodes } = await at("tree/chart.js"), nodes = [...routeNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])]; thirdJobs.switchTree(h, true); if (!nodes || !thirdJobs.setStars(h, nodes)) throw Error("沒有這條路線：" + route); }
+    if (route && wheel && ["warlock", "guillotine_cross"].includes(h.thirdJob.id)) { const { wheelNodes } = await at("tree/wheel.js"); thirdJobs.switchTree(h, true); thirdJobs.setStars(h, [...wheelNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])], route); }
+    else if (route) { const { routeNodes } = await at("tree/chart.js"), nodes = [...routeNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])]; thirdJobs.switchTree(h, true); thirdJobs.setClassic(h, true); if (!nodes || !thirdJobs.setStars(h, nodes)) throw Error("沒有這條路線：" + route); }
     const main = route ? thirdJobs.lit(h)[0] : h.starChart.main;
     io(h); score = Math.round(hl(st("bal")));
     window.builtAs = { route, main, gems: h.starChart.supports, nodes: h.starChart.nodes?.length, ascend: h.thirdJob?.ascend };
@@ -168,7 +170,7 @@ try {
     const grown = args.includes("--grown"), names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
     if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), built: args.includes("--built"), cores: option("cores", "").split(",").filter(Boolean).map(k => "core." + k), use: option("use", "boss"), route: option("route"), abyss: Number(option("abyss", 0)) || undefined, arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), built: args.includes("--built"), wheel: !args.includes("--classic"), cores: option("cores", "").split(",").filter(Boolean).map(k => "core." + k), use: option("use", "boss"), route: option("route"), abyss: Number(option("abyss", 0)) || undefined, arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
     if (r.unread) console.log("量不到的挨打次數", r.unread); if (args.includes("--short")) console.log([option("abyss") ? `深淵 ${option("abyss")}` : "", r.stage, r.job, r.built ? "配好" : "沒配", `T${r.tier}+${r.refine}`, `分數 ${r.score}/${r.gsMin}`, `頭目 ${Object.values(r.bosses).map(b => b.took ?? "✗").join(",")}`, `死 ${r.died}`, `掉血 ${r.lostPct}%`, r.left.length ? `剩 ${JSON.stringify(r.left)}` : "過關", `時間 ${r.time}`, r.built ? JSON.stringify(r.built) : ""].join(" | "));
     else console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());

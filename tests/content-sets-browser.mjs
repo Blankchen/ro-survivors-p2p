@@ -49,7 +49,7 @@ try {
         const items = gear.length ? gear : [2303];
         const inventory = items.map((item, i) => ({ ...t.Lh(item, 1), uid: `u${i}`, itemId: item, quality: 1, tier: 1, refine: 0, affixes: [], cards: i ? [] : [...cards] }));
         inventory.push({ ...t.Lh(1105, 1), uid: "weapon", itemId: 1105, quality: 1, tier: 1, refine: 0, affixes: [], cards: [] });
-        return { ...t.OI("knight"), id, slot: 0, name: "套裝測試", job: "knight", look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: t.II(), createdAt: Date.now(), level: 60, jobLevel: 40,
+        return { ...t.OI("knight"), id, slot: 0, name: "套裝測試", job: "knight", look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: t.II(), createdAt: Date.now(), level: 60, jobLevel: 40, cards: Object.fromEntries(cards.map(id => [id, 1])), // 全是 MVP 卡的套裝只戴一張，其餘算卡冊
           inventory, equipped: { weapon: "weapon", ...Object.fromEntries(items.map((_, i) => [slots[i], `u${i}`])) } };
       };
     });
@@ -212,13 +212,19 @@ try {
       // 走遊戲自己的受傷與迴避流程，確認接點真的有接上。
       const real = await page.evaluate(() => {
         const g = window.setsTest.world();
-        window.play({ cards: [4128, 4983, 4197] }, .1);
-        const state = window.engine.state(g), biter = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y });
-        biter.hp = biter.maxHp = 1e6;
-        g.god = false; g.buffs.clear(); state.cd = {}; state.ward = null; state.fatalLock = 0;
+        // MVP 卡一次只能戴一張，迴避與免死分兩次戴。
+        const ready = card => {
+          window.play({ cards: [card] }, .1);
+          const state = window.engine.state(g), biter = g.spawnEnemy("poring", 1, false, { x: g.player.x + 60, y: g.player.y });
+          biter.hp = biter.maxHp = 1e6;
+          g.god = false; g.buffs.clear(); state.cd = {}; state.ward = null; state.fatalLock = 0;
+          return [state, biter];
+        };
+        let [state, biter] = ready(4983);
         const flee = g.stats.flee;
         g.stats.flee = 1; g.hp = 50; g.hurtPlayer(20, biter);
         const dodged = { hp: g.hp, fired: state.fired["c4983.0"] };
+        g.stats.flee = flee; [state, biter] = ready(4197);
         g.stats.flee = 0; g.hurtPlayer(9999, biter);
         const saved = { hp: g.hp, dead: g.player.dead, fired: state.fired["c4197.0"] };
         g.stats.flee = flee; g.god = true;

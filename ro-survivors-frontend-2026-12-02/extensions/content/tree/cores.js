@@ -1,6 +1,7 @@
 // 核心星：改變整個角色打法的大星，好處大、代價也大，最多點兩顆，不花點數。每個職業都有同樣八顆。
 // 職業專屬機制（TRAITS）也在這裡：用星盤就一直有，不必點。對戰與公會戰都不生效。
 import { shade } from "../jobs/shade.js";
+import { styleCooldown } from "./styles.js";
 
 export const CORE_LIMIT = 2;
 /** icon 是借用圖示的技能代號；數值集中在這裡，說明與效果都讀同一份。 */
@@ -56,7 +57,7 @@ export function coreCooldown(game, weapon) {
   const cores = coresOf(game);
   let x = 1;
   if (cores && attack(weapon.id)) for (const key of cores) x *= CORES[key].cd ?? 1;
-  return x;
+  return x * styleCooldown(game, weapon);
 }
 export const coreNoLeech = game => !!coresOf(game)?.has("blood");
 /** 規則引擎看得懂的部分：反擊與連放。main 是投入最多的攻擊招式。 */

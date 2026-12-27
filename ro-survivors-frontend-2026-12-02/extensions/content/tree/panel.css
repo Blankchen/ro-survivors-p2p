@@ -40,3 +40,10 @@
 .tm-core-row .ro-btn { width: auto; height: auto; min-height: 40px; border-radius: 8px; padding: 4px 14px; }
 .tm-cores article img { width: 24px; height: 24px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; } .tm-cores article.first { border-color: #fff; } .tm-cores .tm-loss { color: #ffb3a0; }
 .tm-trait { border-left: 3px solid #ffd76a; padding-left: 9px; } .tm-trait b { display: block; color: #ffd76a; }
+.tm-how { margin: 0; font-size: 13px; line-height: 1.5; color: #cbd5f5; } .tm-how span { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.tm-how i, .tm-tags i { font-style: normal; font-weight: 700; font-size: 12.5px; padding: 3px 9px; border-radius: 10px; border: 1px solid var(--tag); color: var(--tag); }
+.tm-tags { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; border-top: 1px solid #34427e; padding-top: 7px; font-size: 12.5px; } .tm-tags .ro-btn { margin-left: auto; } .tm-routes article .tm-tags .ro-btn { grid-column: auto; grid-row: auto; }
+.tm-arm { fill: var(--lane); font-size: 24px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #0a0f26; stroke-width: 6px; }
+.tm-star.mote .tm-ring { stroke-opacity: .9; } .tm-star.key .tm-ring { stroke-width: 5; stroke-opacity: 1; } .tm-star:is(.big, .key) .tm-name { fill: var(--lane); font-size: 14px; }
+.tm-map.wheel { height: min(56vh, 560px, 96vw); background: radial-gradient(circle at 50% 50%, #26336e, #0a0f26 78%); }
+.tm-map.wheel + .tm-zoom { top: auto; bottom: 8px; flex-direction: row; }

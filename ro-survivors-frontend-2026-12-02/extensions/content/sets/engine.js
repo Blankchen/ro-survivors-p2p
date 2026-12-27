@@ -1,6 +1,6 @@
 // 套裝與卡片特殊能力的執行程式。效果只由裝備的擁有者自己計算：傷害走 cardCounterDamage，
 // 組隊時和其他傷害一樣只送出一次；隊友打死的怪（enemy.netKill）不會觸發這邊的擊殺效果。
-import { resolve, applyStats, tiersOf } from "./resolve.js";
+import { resolve, applyStats, fromAlbum, tiersOf } from "./resolve.js";
 import { partsText, partText } from "./describe.js";
 
 const DAMAGE_CAP = .6, TAKEN_CAP = .5, FATAL_LOCK = 30, FLUSH = .5, REFRESH_MAX = 15, SPLASH_RADIUS = 90;
@@ -507,7 +507,7 @@ export function createEngine(data, { random = () => Math.random() } = {}) {
         const entry = worn.find(row => row.set === set), count = entry?.count ?? 0;
         const live = new Set(entry?.tiers ?? tiersOf(set, 0, new Set()));
         const total = set.groups ? 2 : pieces.length;
-        html.push(`<div class="content-set"><b>${set.name}</b> <span class="content-set-count">${count}/${total}</span>${set.tiers.map(tier =>
+        html.push(`<div class="content-set"><b>${set.name}</b> <span class="content-set-count">${count}/${total}</span>${fromAlbum(set) ? "<div>MVP 卡只能裝一張，其餘放在卡冊也算</div>" : ""}${set.tiers.map(tier =>
           `<div class="${live.has(tier) ? "on" : "off"}"><i>${tier.n} ${set.pairs ? "對" : "件"}</i> ${partsText(tier.parts).join("；")}</div>`).join("")}</div>`);
       }
       return html.join("");

@@ -48,7 +48,7 @@ test("星星不重疊、不超出畫面", () => {
 
 test("點數大約夠走完三招；同時只能有一個終點，換終點免費", () => {
   assert.deepEqual([pointsAt(1), pointsAt(70)], [13, 24]);
-  const c = hero({}, { tree: { v: 1, on: true, nodes: [] } });
+  const c = hero({}, { tree: { v: 1, on: true, classic: true, nodes: [] } });
   assert.ok(S.takeStar(c, "third_rolling_cutter.a")); assert.equal(S.treeState(c).spent, 10);
   assert.ok(S.takeStar(c, "third_cross_ripper_slasher.a")); assert.ok(S.takeStar(c, "third_rolling_cutter.b"));
   let s = S.treeState(c); assert.equal(s.spent, 15); assert.ok(s.owned.has("third_rolling_cutter.b") && !s.owned.has("third_rolling_cutter.a"));
@@ -61,7 +61,7 @@ test("最多點亮六招；改壞的存檔只留下合法的部分", () => {
   assert.equal(G.litSkills(many).length, SKILL_LIMIT); assert.equal(G.blocked(many, "shadowstep"), "skills");
   for (const bad of [null, 5, "x", {}, [null, {}, "__proto__", "nope"], ["third_comet.a"]]) assert.equal(G.makeState("warlock", 70, bad).spent, 0);
   const both = G.makeState("warlock", 70, ["p.fire.1", "firebolt", "firebolt.1", "firebolt.2", "firebolt.3", "firebolt.a", "firebolt.b"]); assert.ok(both.owned.has("firebolt.a") !== both.owned.has("firebolt.b"));
-  const c = hero({}, { level: 1, tree: { v: 1, on: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }); assert.ok(S.treeState(c).spent <= 13);
+  const c = hero({}, { level: 1, tree: { v: 1, on: true, classic: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }); assert.ok(S.treeState(c).spent <= 13);
 });
 
 test("推薦路線：剛三轉主招就走完、很快就有三招可用，滿級走完三招並用完點數", () => {
@@ -75,7 +75,7 @@ test("推薦路線：剛三轉主招就走完、很快就有三招可用，滿�
 
 test("用星盤時舊的天賦、昇華、星盤都不生效；換回去全部還在，星盤也記得", () => {
   const c = hero(); S.addTalent(c, S.thirdState(c).def.branches[0].nodes[0], 1); const before = structuredClone(c);
-  assert.ok(S.switchTree(c, true)); assert.equal(S.switchTree(c, true), false);
+  assert.ok(S.switchTree(c, true)); assert.ok(S.setClassic(c, true)); assert.equal(S.switchTree(c, true), false);
   const state = S.thirdState(c); assert.deepEqual([state.tree, state.points, state.spent, chart.starState(c), A.ascendState(c, true), jobPower(c)], [true, 0, 0, null, null, 1]);
   assert.equal(mainSkill(c), "third_rolling_cutter"); assert.ok(S.treeState(c).spent > 0);
   S.gainThirdExp(c, 10, () => 1e9); assert.deepEqual(c.thirdJob.talents, before.thirdJob.talents);
@@ -86,7 +86,7 @@ test("用星盤時舊的天賦、昇華、星盤都不生效；換回去全部�
 
 test("選過流派的角色直接換成同名路線，換回舊天賦時開場技能也還原", () => {
   const c = hero({ runSkills: ["third_x"], starChart: { v: 1, nodes: ["a"], skills: ["third_x"] } }, { style: "execute", kept: { old: { run: ["bash"], sky: ["heal"] } } });
-  assert.equal(G.routeOf(S.treeState(c)).key, "execute"); S.gainThirdExp(c, 5, () => 1e9); assert.equal(G.routeOf(S.treeState(c)).key, "execute");
+  assert.ok(S.setClassic(c, true)); assert.equal(G.routeOf(S.treeState(c)).key, "execute"); S.gainThirdExp(c, 5, () => 1e9); assert.equal(G.routeOf(S.treeState(c)).key, "execute");
   assert.ok(S.takeStar(c, "third_cross_impact.b")); assert.equal(c.thirdJob.style, undefined);
   assert.ok(S.switchTree(c, false)); assert.deepEqual([c.runSkills, c.starChart.skills, c.starChart.nodes, S.treeOn(c), c.thirdJob.kept], [["bash"], ["heal"], ["a"], false, undefined]);
   for (const bad of ["nope", 5, null, "__proto__"]) assert.equal(S.treeOn(hero({}, { style: bad })), false);
@@ -101,14 +101,14 @@ test("新轉職的角色直接用星盤；沒有星盤的職業照舊；升級�
 });
 
 test("加成：小星只強化自己那招，點滿剛好是量出來的倍率，打法與規則都帶進戰鬥", () => {
-  const c = hero({}, { tree: { v: 1, on: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }), r = load(c), spin = "third_rolling_cutter";
+  const c = hero({}, { tree: { v: 1, on: true, classic: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }), r = load(c), spin = "third_rolling_cutter";
   assert.ok(Math.abs(r.mods[spin].dmg - .4) < 1e-9 && Math.abs(r.mods[spin].area - .2) < 1e-9); assert.equal(r.out.ext.form[spin], "a"); assert.ok(Math.abs(r.out.ext.styleMore.get(spin) - F.fullPower(spin, "a")) < 1e-6);
   assert.deepEqual([...r.learned].sort(), [...G.litSkills(S.treeState(c))].sort()); assert.ok(r.out.ext.rules.some(x => x[0] === "every" && x.owner === "advanced_meteor_assault")); assert.ok(r.out.maxHpPct > .3);
   assert.deepEqual(load(hero()).learned, []);
 });
 
 test("配點存檔與代碼帶著星盤；舊的流派代碼也讀得懂", () => {
-  const c = hero(); S.switchTree(c, true); S.setStars(c, G.routeNodes("guillotine_cross", "execute", 70));
+  const c = hero(); S.switchTree(c, true); S.setClassic(c, true); S.setStars(c, G.routeNodes("guillotine_cross", "execute", 70));
   const build = B.snapshotBuild(c), other = hero(); assert.match(B.describeBuild(build, zh, name), /^星盤 處刑 · 【third_cross_impact】/);
   const clean = B.cleanBuild({ v: 1, j: "assassin", s: [1, 1, 1, 1, 1, 1], k: build }).k; assert.deepEqual(clean.third.tree, build.third.tree);
   assert.deepEqual(B.restoreBuild(other, clean, zh), []); assert.equal(G.routeOf(S.treeState(other)).key, "execute");

@@ -2,6 +2,7 @@
 // 同名只算一次；傷害加成彼此相加（不相乘），免得整身聖物疊到失控。PVP 與公會戰不生效。
 // 不匯入主程式，單元測試可以直接載入。
 import { legendOf } from "./legends.js";
+import { styleCrit } from "../tree/styles.js";
 
 /** 特效自己打出來的傷害用這個來源，不會再觸發任何特效。 */
 export const SRC = "legend_power";
@@ -117,7 +118,7 @@ export function legendCrit(game) {
   const pack = packOf(game);
   let sum = 0;
   if (pack) for (const p of pack.powers) if (p.crit) sum += p.crit(game, stateOf(game, p, pack));
-  return sum;
+  return sum + styleCrit(game);
 }
 
 let act = null;

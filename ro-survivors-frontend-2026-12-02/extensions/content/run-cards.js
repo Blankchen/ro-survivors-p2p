@@ -118,7 +118,7 @@ export function takeRunCard(game, card) {
 // ───── 存檔：重新整理後接著打 ─────
 export function captureRunCards(game) {
   const state = memory.get(game) ?? fresh(), owed = owedSkills(game), path = savedPath(game);
-  return state.ranks.size || state.kills || owed || path.path ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses, ...owed ? { owed } : {}, ...path } } : {};
+  return state.ranks.size || state.kills || owed || path.path || path.run ? { battleCards: { ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses, ...owed ? { owed } : {}, ...path } } : {};
 }
 export function restoreRunCards(game, saved) {
   if (!saved || typeof saved !== "object" || !usesRunCards(game)) return;

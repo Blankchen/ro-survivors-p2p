@@ -1,5 +1,22 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["十字斬首者與咒術士：招式在場內選，場外配風格", "Guillotine Cross and Warlock: skills in the run, style outside", "Guillotine Cross e Warlock: habilidades na partida, estilo fora dela"], lines: [
+    ["這兩個職業的招式不用先在星盤點亮了：進場先選兩招一轉技能，升級、二轉、三轉時再從全部招式裡挑，兩種終點也在場內選。第 9 級選的流派會讓那條的招式比較常出現。",
+      "These two jobs no longer light skills on the chart. Pick two first-job skills at the start, then choose from every skill as you level and change jobs, including which of its two endings to take. The build you choose at level 9 makes its skills show up more often.",
+      "Essas duas classes não acendem mais habilidades no mapa: você escolhe todas durante a partida, inclusive o final de cada uma. A build do nível 9 faz as habilidades dela aparecerem mais."],
+    ["星盤改成「天賦星盤」，只決定施法風格：暴擊、暈眩、雙重施放、範圍、詠唱、冰凍、持續傷害、反擊。點數全部退回，按流派就能一次點好；舊星盤有留著，在天賦頁最下面隨時可以換回去。",
+      "Their chart is now a style chart: critical, stun, double cast, area, cast speed, freeze, damage over time and counter. All points are refunded and one tap fills in a build. The old chart is kept and can be switched back at the bottom of the Talents page.",
+      "O mapa agora define só o estilo: crítico, atordoamento, conjuração dupla, área, velocidade, congelamento, dano contínuo e contra-ataque. Os pontos foram devolvidos e o mapa antigo continua guardado."] ] },
+  { date: "2026-12-27", title: ["卡片標籤與流派套卡", "Card tags and style sets", "Etiquetas de cartas e conjuntos de estilo"], lines: [
+    ["大部分卡片都有一到兩個風格標籤，全部職業都能用。身上湊 2 張有小加成，4 張改變玩法，6 張威力最大但有代價；主流派最多算 6 張，副流派最多算 4 張，同一種卡只算一張。原本的怪物套卡照樣有效。",
+      "Most cards now carry one or two style tags, for every job. Wearing 2 gives a small bonus, 4 changes how you play and 6 is strongest but has a price. Your main style counts up to 6 cards and a second one up to 4; copies count once. The original monster sets still work.",
+      "A maioria das cartas tem uma ou duas etiquetas, para todas as classes. Com 2 há um bônus pequeno, com 4 muda o jeito de jogar e com 6 o efeito é máximo, mas tem um custo."],
+    ["卡片頁會寫還差哪幾張、去哪裡打，也能一鍵裝上手上有的；卡片兌換可以依標籤找。",
+      "The card page shows what is missing and where to find it, and can equip what you own in one tap. Card exchange can filter by tag.",
+      "A página de cartas mostra o que falta e onde encontrar, e equipa o que você tem com um toque."],
+    ["MVP 卡改成角色的核心，效果更明顯，每個角色只能裝一張；身上多的已經退回卡冊。「五界巡禮」和「南海三王」全是 MVP 卡，裝一張、其餘放在卡冊就算湊到。",
+      "MVP cards are now a character’s core with a stronger effect, one per character; extra ones went back to your album. For the two sets made only of MVP cards, wear one and keep the rest in the album.",
+      "Cartas de MVP agora são o núcleo do personagem, uma por personagem; as extras voltaram ao álbum."] ] },
   { date: "2026-12-27", title: ["升級時選這一場的流派", "Choose your build as you level up", "Escolha sua build ao subir de nível"], lines: [
     ["有職業星盤的三轉，第 9 級二轉時先選這一場要走的流派（影狼、叛亂者、超級初心者是第 5 級）：第一張是你自己的星盤，另外兩張是同職業的其他打法，重抽可以換。選了別條，接下來學的招式就照那條走，只算這一場，打完星盤還是原本的樣子。",
       "At level 9 (level 5 for Kagerou, Rebellion and Super Novice) you now choose a build for the run: your own chart, or one of two other styles of your job. The skills you learn next follow it. Your saved chart does not change.",

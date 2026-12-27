@@ -104,6 +104,13 @@ export default {
 | `cores.js` | 核心星（每個職業共用八顆，最多點兩顆、不花點數）與職業專屬機制 `TRAITS`；數值、說明與效果都在這裡，用 `node tests/tree-balance.mjs <job> --cores` 量輸出 |
 | `bonds.js` | 聖物搭配：每條推薦路線一件核心聖物，以及該找的詞條與卡片 |
 | `panel.js` / `panel.css` | 星盤畫面與流派卡 |
+| `wheel.js` | 天賦星盤（`WHEELS` 列出的職業才用）：六條風格分支、各流派推薦點法。存在 `thirdJob.tree.style = { nodes, path }`，舊的 `tree.nodes` 不動，`tree.classic` 為真時換回舊星盤 |
+| `styles.js` | 九種風格的數值與機制 `FX`，星星、套卡、MVP 核心共用。附帶傷害都以「你每秒對一隻敵人的傷害」為準，單發大小不影響；用 `node tests/style-balance.mjs <job> [流派]` 量 |
+| `card-panel.js` | 卡片頁的流派套卡 |
+
+卡片標籤在 `../data/card-tags.js`（每張最多兩個，另列 MVP 卡）。全由 MVP 卡組成的套裝在 `../sets/resolve.js` 改看卡冊。
+
+`WHEELS` 的職業在場內從全部招式挑選（`../run-jobs.js` 的 `freeRun`），要讓其他職業也用，在 `WHEELS` 加一筆再量平衡。
 
 場內的技能格、重抽與放逐依星盤調整，寫在 `../run-skills.js`。
 

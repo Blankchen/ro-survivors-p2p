@@ -1,4 +1,5 @@
 // 由身上的裝備與卡片，算出哪些套裝階段與特殊能力生效。純函式，不碰遊戲物件。
+import { isMvpCard } from "../data/card-tags.js";
 function countSet(set, owned) {
   if (set.pairs) return { count: set.pairs.filter(pair => pair.every(id => owned.has(id))).length, total: set.pairs.length };
   if (set.groups) {
@@ -25,12 +26,16 @@ export function membersOf(set) {
   return set.pieces.flat();
 }
 
+/** 整組都是 MVP 卡的套裝：MVP 卡一人只能裝一張，所以身上有其中一張時，其餘放在卡冊也算。 */
+export const fromAlbum = set => set.kind === "card" && set.pieces?.length > 2 && set.pieces.every(options => options.every(isMvpCard));
+
+/** equipped 每筆是一件裝備 { item, cards }；另外可以有一筆帶 album（卡冊裡有的卡號）。 */
 export function resolve({ specials, sets }, equipped) {
   const items = new Set(equipped.map(entry => entry.item));
   const cards = new Set(equipped.flatMap(entry => entry.cards).filter(Boolean));
-  const found = [];
+  const album = new Set([...cards, ...equipped.flatMap(entry => entry.album ?? [])]), found = [];
   for (const set of sets) {
-    const owned = set.kind === "gear" ? items : cards;
+    const owned = set.kind === "gear" ? items : fromAlbum(set) && set.pieces.flat().some(id => cards.has(id)) ? album : cards;
     const { count, total } = countSet(set, owned);
     if (count) found.push({ set, count, total, tiers: tiersOf(set, count, owned) });
   }

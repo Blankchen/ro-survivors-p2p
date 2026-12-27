@@ -6,6 +6,7 @@ import { installRules } from "./rules.js";
 import { TREES } from "../tree/data.js";
 import { battleSkills, routeNodes, routeOf } from "../tree/chart.js";
 import { otherPaths } from "../run-jobs.js";
+import { installStyles } from "../tree/styles.js";
 import { installCores } from "../tree/cores.js";
 import { applyTree } from "../tree/effects.js";
 import { createTreePanel } from "../tree/panel.js";
@@ -45,6 +46,7 @@ async function load(native) {
   const used = [...new Set(Object.keys(TREES).filter(id => state.thirdDefs.has(id)).flatMap(id => TREES[id].skills.map(row => row[2])))];
   installRules(native.listeners, native, used);
   installCores(native.listeners, native, used);
+  installStyles(native.listeners, native);
   native.listeners.damageMult.push((game, enemy, hit) => cardMultiplier(game, hit, state.isThirdSkill));
   tree = createTreePanel({ ...native, text });
   panel = createPanel({ ...native, text, ascend: { state: hero => ascendState(hero, progress.openAll), rows: def => ascendRows(def, text), toggle: (hero, key) => toggleAscend(hero, key, progress.openAll) },
@@ -66,11 +68,13 @@ export const thirdJobs = Object.freeze({
   /** 職業星盤點亮的技能，沒用星盤是 null。這時只有點亮的技能能帶、也只會出現它們的升級卡。 */
   lit(character) { const s = state.treeState(character); return s && battleSkills(s); },
   /** 場內選流派：自己的星盤像哪一條、還能改走哪幾條；tryPath 傳回只換掉星盤的角色副本，不動存檔。 */
-  paths(character) { const s = state.treeState(character); return s && { own: routeOf(s), list: otherPaths(s.graph.data, battleSkills(s), routeOf(s)?.key) }; },
+  paths(character) { const s = state.treeState(character); if (s?.wheel) { const { routes } = s.graph.data; return { own: routes.find(r => r.key === s.wheel.path), list: routes, free: true }; } return s && { own: routeOf(s), list: otherPaths(s.graph.data, battleSkills(s), routeOf(s)?.key) }; },
   tryPath(character, key) {
     const s = state.treeState(character), nodes = s && routeNodes(s.graph.id, key, state.thirdState(character).level);
     return nodes && { ...character, thirdJob: { ...character.thirdJob, tree: { v: 1, on: true, nodes: [...[...s.owned].filter(id => id.startsWith("core.")), ...nodes] } } };
   },
+  /** 天賦星盤的職業：招式在場內選，run 是目前學到的 [[技能, 終點]…]。傳回只帶這些招的角色副本。 */
+  tryRun: (character, run) => ({ ...character, thirdJob: { ...character.thirdJob, tree: { ...character.thirdJob.tree, v: 1, on: true, run } } }),
   hasTab: tab => tab === THIRD_TAB,
   tabs: (character, active, html) => state.treeOn(character) ? "" : panel ? panel.tabs(character, active, html) : html,
   /** 用職業星盤時整個天賦頁只有這一張圖。 */

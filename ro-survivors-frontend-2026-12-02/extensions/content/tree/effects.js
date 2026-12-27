@@ -3,6 +3,8 @@ import { describeRule, skillsInRule } from "../jobs/rules.js";
 import { battleSkills, endOf } from "./chart.js";
 import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
+import { give, linesOf } from "./styles.js";
+import { wheelGains } from "./wheel.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
 /** 小星：[技能欄位, 數值, 中文, 英文] */
@@ -20,6 +22,7 @@ export const powerOf = (state, skill) => { const end = endOf(state, skill), job 
 export function describeNode(state, node, text, name) {
   if (node.type === "start") { const t = TRAITS[state.graph.id]; return t ? [`${text(t.en, t.zh)}${text(": ", "：")}${text(t.line[1], t.line[0])}`] : [text("Your journey starts here.", "從這裡出發。")]; }
   if (node.type === "core") { const c = CORES[node.core]; return [text(c.gain[1], c.gain[0]), text(`Price: ${c.loss[1]}`, `代價：${c.loss[0]}`)]; }
+  if (node.gain) return linesOf(node.gain, text);
   if (node.type === "path") return [Object.entries(node.stats).map(([k, v]) => text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、")), text("Leads further down the chart.", "往下走的路。")];
   if (node.type === "end") return node.rules.map(rule => describeRule(rule, text, name));
   const power = starPower(node.skill, endOf(state, node.skill), state.graph.id), final = power > 1.005 ? text(`, final damage ×${power.toFixed(2)}`, `、最終傷害 ×${power.toFixed(2)}`) : "";
@@ -46,6 +49,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
+  if (state.wheel) stats.push(s => { for (const gain of wheelGains(state.wheel)) give(s, gain); });
   live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }

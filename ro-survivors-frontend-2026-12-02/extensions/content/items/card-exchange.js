@@ -28,9 +28,9 @@ const PAGE = 40;
 
 /** 商店的「卡片兌換」分頁。ui 由主程式提供存檔、卡片資料與對話框。 */
 export function createCardExchange(root, ui) {
-  const { S, escape, readStash, writeStash, info, name, image, effects, targets, usable, confirm, ready, done } = ui;
+  const { S, escape, readStash, writeStash, info, name, image, effects, targets, usable, confirm, ready, done, tagsOf = () => [], tags = [] } = ui;
   const allowed = new Set(targets), T = (en, zh) => S(en, en, zh, en, en);
-  let picked = [], note = "", query = "", socketed = new Set();
+  let picked = [], note = "", query = "", tag = "", socketed = new Set();
   const face = id => `<img src="${image(id)}" alt="">`;
   const label = id => `${escape(name(id))} <small>${{ mvp: "MVP", mini: "Mini" }[info(id).boss] ?? ""} T${info(id).tier}</small>`;
 
@@ -38,7 +38,7 @@ export function createCardExchange(root, ui) {
     if (picked.length < COST) return `<p class="muted">${T(`Pick ${COST} spare cards first.`, `先選 ${COST} 張重複的卡。每種卡會替你留一張。`)}</p>`;
     const limit = exchangeLimit(picked, info), words = query.trim().toLowerCase();
     const have = id => (stash.cards[id] ?? 0) + (socketed.has(id) ? 1 : 0);
-    const list = targets.filter(id => !picked.includes(id) && withinLimit(info(id), limit) && (!words || name(id).toLowerCase().includes(words) || effects(id).replace(/<[^>]*>/g, "").toLowerCase().includes(words)))
+    const list = targets.filter(id => !picked.includes(id) && withinLimit(info(id), limit) && (!tag || tagsOf(id).includes(tag)) && (!words || name(id).toLowerCase().includes(words) || effects(id).replace(/<[^>]*>/g, "").toLowerCase().includes(words)))
       .sort((a, b) => !!have(a) - !!have(b) || info(b).tier - info(a).tier || a - b);
     const more = list.length - PAGE;
     return list.slice(0, PAGE).map(id => `<div class="ore-row cx-row">${face(id)}<div class="cand-info"><b>${label(id)}</b><small>${effects(id)}</small></div>
@@ -75,6 +75,7 @@ export function createCardExchange(root, ui) {
         || `<p class="muted">${T("No spare cards yet. One copy of each card is always kept.", "目前沒有重複的卡。每種卡都會留一張，多的才能換。")}</p>`}</div>
       <div class="info-panel" role="status">${note || `<span class="muted">${T("The new card cannot be a higher monster class or tier than the lowest card you trade.", "換到的卡，種類（小怪、Mini、MVP）與階級都不能高過素材裡最低的那張。")}</span>`}</div>
       <div class="btn-row cx-tools"><input type="search" class="ro-input" placeholder="${T("Search name or effect", "搜尋名稱或效果")}" aria-label="${T("Search", "搜尋")}" value="${escape(query)}"><button class="ro-btn small" data-clear${picked.length ? "" : " disabled"}>${T("Clear", "重選")}</button></div>
+      ${tags.length ? `<div class="btn-row cx-tags" role="group" aria-label="${T("Card tag", "卡片標籤")}">${[["", T("All", "全部")], ...tags].map(([key, label]) => `<button class="inv-chip${key === tag ? " active" : ""}" data-tag="${key}" aria-pressed="${key === tag}">${label}</button>`).join("")}</div>` : ""}
       <div class="cx-targets"></div>`;
     for (const cell of root.querySelectorAll("[data-card]")) cell.onclick = () => {
       const id = Number(cell.dataset.card), limit = spare.find(row => row[0] === id)[1];
@@ -85,8 +86,13 @@ export function createCardExchange(root, ui) {
       root.querySelector(".cx-spare").scrollTop = at;
     };
     root.querySelector("input").oninput = event => { query = event.target.value; renderTargets(); };
+    for (const button of root.querySelectorAll("[data-tag]")) button.onclick = () => {
+      tag = button.dataset.tag;
+      for (const other of root.querySelectorAll("[data-tag]")) { const on = other === button; other.classList.toggle("active", on); other.setAttribute("aria-pressed", String(on)); }
+      renderTargets();
+    };
     root.querySelector("[data-clear]").onclick = () => { picked = []; note = ""; render(); };
     renderTargets(stash);
   }
-  return { open() { picked = []; note = ""; render(); } };
+  return { open() { picked = []; note = tag = ""; render(); } };
 }

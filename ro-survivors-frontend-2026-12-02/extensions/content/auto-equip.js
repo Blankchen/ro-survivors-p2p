@@ -10,6 +10,7 @@
 //   cardFits(card, def)      卡片能不能插進這類裝備
 //   cardScore(card)          卡片分數
 //   unique(card)             同一角色只有一張有效
+//   group(card)              一起算「只有一張」的群組（MVP 卡全部共用一組）；沒給就是同名卡自己一組
 
 /** 回傳 { equipped: { 部位: uid }, cards: { uid: [卡片或 null] } }。 */
 export function planEquipment(character, kit) {
@@ -21,7 +22,7 @@ export function planEquipment(character, kit) {
   const add = (cards, step) => { for (const id of cards) if (id) pool.set(id, (pool.get(id) ?? 0) + step); };
   for (const uid of worn) add(items.get(uid).cards, 1);
 
-  const used = new Set(), unique = new Set(), plan = { equipped: {}, cards: {} };
+  const used = new Set(), unique = new Set(), key = id => kit.group?.(id) ?? id, plan = { equipped: {}, cards: {} };
 
   function bestCards(item, def) {
     const own = worn.has(item.uid) ? [] : item.cards.filter(Boolean);
@@ -31,10 +32,10 @@ export function planEquipment(character, kit) {
       .map(id => ({ id, score: kit.cardScore(id), kept: item.cards.includes(id) }))
       .filter(card => card.score > 0 || card.kept)
       .sort((a, b) => b.score - a.score || b.kept - a.kept || a.id - b.id);
-    for (const { id } of ranked) while (chosen.length < item.cards.length && left.get(id) > 0 && !once.has(id)) {
+    for (const { id } of ranked) while (chosen.length < item.cards.length && left.get(id) > 0 && !once.has(key(id))) {
       chosen.push(id);
       left.set(id, left.get(id) - 1);
-      if (kit.unique(id)) once.add(id);
+      if (kit.unique(id)) once.add(key(id));
     }
     return item.cards.map((_, i) => chosen[i] ?? null);
   }
@@ -50,7 +51,7 @@ export function planEquipment(character, kit) {
     if (!best) return null;
     if (!worn.has(best.item.uid)) add(best.item.cards, 1);
     add(best.cards, -1);
-    for (const id of best.cards) if (id && kit.unique(id)) unique.add(id);
+    for (const id of best.cards) if (id && kit.unique(id)) unique.add(key(id));
     used.add(best.item.uid);
     plan.equipped[slot] = best.item.uid;
     plan.cards[best.item.uid] = best.cards;
@@ -90,4 +91,25 @@ export function applyPlan(character, plan) {
     if (!--album[id]) delete album[id];
     return id;
   });
+}
+
+/** 套卡一鍵裝上：裝備不換，只重排身上的卡。tags 依序是主流派（湊 6 張）與副流派（湊 4 張），剩下的洞放分數最高的卡。kit 另外要 tagsOf(card)。 */
+export function planTagCards(character, tags, kit) {
+  const items = new Map(character.inventory.map(item => [item.uid, item])), pool = new Map(Object.entries(character.cards ?? {}).map(([id, n]) => [Number(id), n]));
+  const worn = kit.slots.map(slot => items.get(character.equipped[slot])).filter((item, i, all) => item && all.indexOf(item) === i), holes = [], once = new Set(), key = id => kit.group?.(id) ?? id;
+  for (const item of worn) item.cards.forEach((id, i) => { holes.push({ uid: item.uid, i, def: kit.define(item.itemId), card: null }); if (id) pool.set(id, (pool.get(id) ?? 0) + 1); });
+  const put = id => {
+    if (!(pool.get(id) > 0) || kit.unique(id) && once.has(key(id))) return false;
+    const hole = holes.find(h => !h.card && kit.cardFits(id, h.def));
+    if (!hole) return false;
+    hole.card = id; pool.set(id, pool.get(id) - 1);
+    if (kit.unique(id)) once.add(key(id));
+    return true;
+  };
+  const ranked = [...pool.keys()].sort((a, b) => kit.cardScore(b) - kit.cardScore(a) || a - b), count = tag => new Set(holes.map(h => h.card).filter(id => id && kit.tagsOf(id).includes(tag))).size;
+  [[tags[0], 6], [tags[1], 4]].forEach(([tag, goal]) => { if (tag) for (const id of ranked) if (count(tag) < goal && kit.tagsOf(id).includes(tag) && !holes.some(h => h.card === id)) put(id); });
+  for (const id of ranked) if (kit.cardScore(id) > 0) while (put(id));
+  const cards = Object.fromEntries(worn.map(item => [item.uid, item.cards.map(() => null)]));
+  for (const h of holes) cards[h.uid][h.i] = h.card;
+  return { equipped: { ...character.equipped }, cards };
 }
