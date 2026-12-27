@@ -1,0 +1,52 @@
+// 魅影追蹤者的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・盜賊", "1st · Thief"], ["二轉・流氓", "2nd · Rogue"], ["三轉・魅影追蹤者", "3rd · Shadow Chaser"]],
+  base: { damageMult: .2, maxHpPct: .3, damageReduction: .1, critChance: .12, critMult: .4, haste: .2, areaMult: .1, flee: .1, speedMult: .06 },
+  lanes: [
+    ["menace", "威脅", "Menace", "#ff7a9c", [{ critChance: .05 }, { flee: .04 }, { maxHpPct: .08 }, { critMult: .2 }]],
+    ["trick", "詭計", "Tricks", "#ffb35c", [{ areaMult: .08 }, { speedMult: .05 }, { maxHpPct: .08 }, { haste: .06 }]],
+    ["copy", "竊術", "Stolen Arts", "#a98cff", [{ haste: .06 }, { bossEliteMult: .12 }, { critMult: .2 }, { maxHpPct: .08 }]]],
+  skills: [
+    ["menace", 1, "envenom", "dcn", ["毒刃連刺", "Venom Flurry", ["echo", "envenom", .3, .7]], ["毒發身亡", "Lethal Dose", ["burst", "envenom", .15], ["cull", "envenom", .4, .6]]],
+    ["menace", 1, "shadowstep", "ccc", ["影步連殺", "Shadow Spree", ["refresh", "shadowstep"], ["after", "shadowstep", "back_stab", 1]], ["落地旋斬", "Landing Spin", ["after", "shadowstep", "raid", 1.2]]],
+    ["menace", 2, "back_stab", "dcd", ["背後連刺", "Backstab Chain", ["refresh", "back_stab"], ["echo", "back_stab", .3, .6]], ["致命弱點", "Fatal Weakness", ["expose", "back_stab", .18, 5], ["cull", "back_stab", .5, .6]]],
+    ["menace", 2, "raid", "dac", ["突襲再突襲", "Raid Again", ["echo", "raid", .5, .7]], ["暗影聚斂", "Gathering Dark", ["pull", "raid", 280], ["leech", "raid", .04]]],
+    ["menace", 2, "intimidate", "dcd", ["抓來就打", "Grab and Stab", ["after", "intimidate", T + "fatal_menace", .5]], ["殺雞儆猴", "Make an Example", ["spread", "intimidate", 4, .6]]],
+    ["menace", 2, A + "close_confine", "dac", ["綁住再砍", "Bind and Cut", ["after", A + "close_confine", T + "fatal_menace", .6]], ["收緊", "Tighten", ["pull", A + "close_confine", 280], ["expose", A + "close_confine", .12, 4]]],
+    ["menace", 3, T + "fatal_menace", "dac", ["魅影連殺", "Phantom Spree", ["form", T + "fatal_menace", "a", "在敵群中連續瞬移五次，每次都砍傷周圍的敵人。", "blinks you through the crowd five times, slashing at each stop."]],
+      ["亂刃", "Whirling Blades", ["form", T + "fatal_menace", "b", "刀光跟著你走 1.7 秒，砍到的敵人會流血。", "keeps slashing around you for 1.7 s as you walk, causing bleeding."]]],
+    ["menace", 3, T + "masquerade", "ccc", ["假面處刑", "Masked Execution", ["after", T + "masquerade", T + "fatal_menace", 1]], ["詛咒蔓延", "Spreading Curse", ["expose", T + "masquerade", .2, 6], ["buffs", T + "masquerade", { damage: .15, crit: .1 }, 6]]],
+
+    ["trick", 1, "sand_attack", "dac", ["流沙", "Quicksand", ["pull", "sand_attack", 240], ["field", "sand_attack", .2]], ["揚沙反擊", "Dust Counter", ["hurt", 2, "sand_attack", 1]]],
+    ["trick", 1, "caltrops", "dat", ["一路撒釘", "Trail of Spikes", ["walk", 170, "caltrops", .7]], ["連環釘陣", "Spike Field", ["multi", "caltrops", 2, .6]]],
+    ["trick", 1, "poison_bomb", "dan", ["毒彈連鎖", "Chain Reaction", ["burst", "poison_bomb", .15]], ["毒霧", "Toxic Cloud", ["field", "poison_bomb", .25]]],
+    ["trick", 2, "graffiti", "dat", ["塗滿整條街", "Tag the Street", ["walk", 200, "graffiti", .6]], ["塗鴉爆破", "Explosive Art", ["after", "graffiti", T + "feint_bomb", .6], ["pull", "graffiti", 260]]],
+    ["trick", 2, "steal_coin", "dcn", ["順手牽羊", "Sticky Fingers", ["spread", "steal_coin", 3, .6]], ["偷完就跑", "Take the Money", ["buffs", "steal_coin", { speed: .15, damage: .12 }, 4], ["blink", "steal_coin"]]],
+    ["trick", 2, A + "strip_armor", "dac", ["卸甲追擊", "Strip and Strike", ["after", A + "strip_armor", "raid", 1]], ["全數卸甲", "Strip Them All", ["multi", A + "strip_armor", 2, .7], ["expose", A + "strip_armor", .1, 5]]],
+    ["trick", 2, A + "chase_walk", "tct", ["暗影爆彈", "Shadow Bombs", ["walk", 130, T + "feint_bomb", .5, A + "chase_walk"]], ["伺機而動", "Biding Time", ["buffs", A + "chase_walk", { damage: .25, crit: .15 }, 6]]],
+    ["trick", 3, T + "feint_bomb", "dan", ["分身地雷陣", "Decoy Minefield", ["form", T + "feint_bomb", "a", "在四周放五具分身，一起引爆。", "plants five decoys around you that go off together."]],
+      ["誘餌", "The Bait", ["form", T + "feint_bomb", "b", "分身把敵人全吸過來，再一次大爆炸。", "makes the decoy draw everyone in before one huge blast."]]],
+    ["trick", 3, T + "triangle_shot", "dan", ["六芒射擊", "Hexagram Shot", ["form", T + "triangle_shot", "a", "往六個方向同時放箭。", "looses arrows in six directions."]],
+      ["追魂箭", "Hunting Arrows", ["form", T + "triangle_shot", "b", "箭矢接連射向不同的敵人。", "sends arrow after arrow at different enemies."]]],
+
+    ["copy", 1, "throw_stone", "dnc", ["彈跳石", "Skipping Stone", ["spread", "throw_stone", 3, .6]], ["隕石？", "A Meteor?", ["nth", "throw_stone", 4, T + "reproduce", .5]]],
+    ["copy", 1, "hiding", "tct", ["現身突襲", "Ambush", ["after", "hiding", "raid", 1.2], ["buffs", "hiding", { crit: .2 }, 5]], ["藏匿施法", "Hidden Casting", ["after", "hiding", T + "reproduce", .6]]],
+    ["copy", 1, "fan_of_knives", "dac", ["步步飛刀", "Strolling Knives", ["walk", 170, "fan_of_knives", .5]], ["飛刀風暴", "Knife Storm", ["still", "fan_of_knives", .3, 1.5]]],
+    ["copy", 2, "divest_weapon", "ccc", ["繳械奪術", "Disarm and Steal", ["after", "divest_weapon", T + "reproduce", .7]], ["無力反擊", "Defenseless", ["expose", "divest_weapon", .2, 6], ["buffs", "divest_weapon", { reduction: .12 }, 6]]],
+    ["copy", 2, A + "preserve", "dcd", ["一招多用", "Used Twice", ["echo", A + "preserve", .5, .8]], ["融會貫通", "Mastery", ["buffs", A + "preserve", { damage: .15 }, 5], ["nth", A + "preserve", 2, T + "reproduce", .6]]],
+    ["copy", 2, A + "full_strip", "dac", ["剝光再打", "Bare and Beaten", ["expose", A + "full_strip", .12, 5], ["echo", A + "full_strip", .5, .6]], ["卸除風暴", "Stripping Storm", ["multi", A + "full_strip", 2, .7]]],
+    ["copy", 2, A + "reject_sword", "tct", ["以彼之道", "Your Own Medicine", ["hurt", 2.5, T + "reproduce", .4]], ["霸王之氣", "Overlord's Aura", ["sustain", A + "reject_sword", 1.5], ["buffs", A + "reject_sword", { damage: .18 }, 6]]],
+    ["copy", 3, T + "reproduce", "dan", ["隕石竊術", "Stolen Meteors", ["form", T + "reproduce", "a", "偷來的隕石追著附近的敵人落下，有機率暈眩。", "drops stolen meteors on enemies all around, with a chance to stun."]],
+      ["暴風雪竊術", "Stolen Blizzard", ["form", T + "reproduce", "b", "偷來的暴風雪留在原地，持續傷害並凍結敵人。", "leaves a stolen blizzard in place, hurting and freezing enemies."]]],
+    ["copy", 3, T + "auto_shadow_spell", "tct", ["咒語狂潮", "Spell Surge", ["every", 6, T + "reproduce", .2], ["sustain", T + "auto_shadow_spell", 1.5]], ["魅影魔典", "Phantom Grimoire", ["basic", .2, T + "reproduce", .3], ["buffs", T + "auto_shadow_spell", { crit: .15 }, 8]]],
+  ],
+  routes: [
+    { key: "menace", zh: "魅影", en: "Phantom", use: ["打王", "Bosses"], play: ["戴上假面詛咒，瞬移過去連砍。", "Curse them with masks, then blink in slashing."],
+      targets: [T + "fatal_menace.a", T + "masquerade.a", "back_stab.b", "raid.b"] },
+    { key: "trick", zh: "爆彈", en: "Decoy Bombs", use: ["清怪", "Crowds"], play: ["到處放分身，讓敵人自己撞上來。", "Leave decoys everywhere and let them walk in."],
+      targets: [T + "feint_bomb.b", T + "triangle_shot.a", "graffiti.b", A + "chase_walk.b"] },
+    { key: "copy", zh: "竊術", en: "Stolen Arts", use: ["魔法", "Magic"], play: ["偷來的大魔法一招接一招。", "One stolen great spell after another."],
+      targets: [T + "reproduce.a", T + "auto_shadow_spell.a", A + "preserve.a", A + "full_strip.a"] },
+  ],
+};

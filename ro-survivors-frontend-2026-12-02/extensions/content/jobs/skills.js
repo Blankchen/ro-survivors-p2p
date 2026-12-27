@@ -2,6 +2,7 @@
 // 特效與傷害。cast() 收到的工具列在 README.md。
 import { sharePartyHealingZone, skillHealing, hasInjuredPartyMate } from "../../../standalone-party-healing.js";
 import { leap } from "./rules.js";
+import { FORMS } from "./forms.js";
 
 // 與進階二轉相同的起點（1.5 倍），再由每招的 power 微調；升一級卡 +16%。
 export const DAMAGE_SCALE = 1.5, LEVEL_GROWTH = 0.16, MAX_LEVEL = 8;
@@ -180,7 +181,8 @@ export function createThirdSkills(kit) {
         },
         status(target, effects) { if (!visualOnly) game.applyStatus(target, { src: weapon.id, fromX: origin.x, fromY: origin.y, ...mod.hit, ...effects }); },
       };
-      skill.cast(ctx);
+      // 職業星盤的終點可以把整招換成另一種打法。
+      (FORMS[this.id]?.[ctx.form] ?? skill.cast)(ctx);
       return true;
     }
   }

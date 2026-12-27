@@ -1,0 +1,52 @@
+// 皇家禁衛隊的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・劍士", "1st · Swordman"], ["二轉・十字軍", "2nd · Crusader"], ["三轉・皇家禁衛隊", "3rd · Royal Guard"]],
+  base: { damageMult: .2, maxHpPct: .4, damageReduction: .15, critChance: .1, critMult: .4, haste: .2, areaMult: .1 },
+  lanes: [
+    ["lance", "砲矛", "Cannon Lance", "#ffd36b", [{ critMult: .2 }, { bossEliteMult: .12 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["shield", "聖盾", "Shield", "#9fb8ff", [{ maxHpPct: .1 }, { damageReduction: .05 }, { critMult: .2 }, { haste: .06 }]],
+    ["holy", "聖光", "Holy Light", "#fff2a8", [{ areaMult: .08 }, { maxHpPct: .08 }, { haste: .06 }, { critChance: .05 }]]],
+  skills: [
+    ["lance", 1, "bash", "dcn", ["破甲重擊", "Armor Breaker", ["expose", "bash", .15, 5], ["nth", "bash", 3, "holy_cross", 1]], ["震地衝擊", "Shockwave", ["spread", "bash", 3, .6]]],
+    ["lance", 1, "provoke", "cac", ["挑戰", "Challenge", ["pull", "provoke", 320], ["after", "provoke", "holy_cross", 1]], ["戰場號令", "Battle Order", ["buffs", "provoke", { damage: .15 }, 5], ["expose", "provoke", .1, 5]]],
+    ["lance", 2, "spear_quicken", "tct", ["疾矛", "Rushing Lance", ["walk", 180, T + "cannon_spear", .4, "spear_quicken"]], ["戰意加速", "Quickened Spirit", ["sustain", "spear_quicken", 1.5], ["buffs", "spear_quicken", { crit: .15 }, 6]]],
+    ["lance", 2, "holy_cross", "dcd", ["十字擴散", "Spreading Cross", ["multi", "holy_cross", 2, .6]], ["聖痕", "Stigma", ["echo", "holy_cross", .5, .6], ["expose", "holy_cross", .12, 5]]],
+    ["lance", 2, A + "martyr", "dac", ["殉道", "Martyrdom", ["leech", A + "martyr", .06], ["cull", A + "martyr", .4, .6]], ["捨身連擊", "Reckless Chain", ["echo", A + "martyr", .5, .6], ["blink", A + "martyr"]]],
+    ["lance", 2, A + "pressure", "dac", ["連續施壓", "Mounting Pressure", ["echo", A + "pressure", .6, .7]], ["威壓全場", "Crushing Presence", ["multi", A + "pressure", 2, .6]]],
+    ["lance", 3, T + "cannon_spear", "dac", ["六方砲擊", "Six-Way Volley", ["form", T + "cannon_spear", "a", "往六個方向同時開砲。", "fires in six directions at once."]],
+      ["聚能砲", "Charged Beam", ["form", T + "cannon_spear", "b", "蓄力 0.45 秒，轟出又寬又長的一砲。", "charges for 0.45 s, then fires one long, wide beam."]]],
+    ["lance", 3, T + "inspiration", "tct", ["軍旗齊射", "Banner Volley", ["after", T + "inspiration", T + "cannon_spear", 1], ["sustain", T + "inspiration", 1.5]], ["旗下衝鋒", "Charge Under the Banner", ["walk", 170, A + "pressure", .5, T + "inspiration"], ["buffs", T + "inspiration", { speed: .15 }, 8]]],
+
+    ["shield", 1, "shield_bash", "dca", ["彈跳盾", "Bouncing Shield", ["spread", "shield_bash", 3, .6]], ["盾擊反震", "Shield Rebuke", ["hurt", 2, "shield_bash", 1]]],
+    ["shield", 1, "endure", "tct", ["霸體衝撞", "Unstoppable", ["walk", 180, "shield_charge", .6, "endure"]], ["以牙還牙", "Eye for an Eye", ["hurt", 2, A + "shield_chain", .6]]],
+    ["shield", 1, "demoralizing_shout", "aca", ["怒吼餘波", "Rolling Shout", ["after", "demoralizing_shout", "shield_charge", 1]], ["震懾反擊", "Cowing Rebuke", ["hurt", 3, "demoralizing_shout", 1], ["buffs", "demoralizing_shout", { reduction: .15 }, 4]]],
+    ["shield", 2, "shield_charge", "dac", ["連環衝撞", "Chain Charge", ["refresh", "shield_charge"], ["blink", "shield_charge"]], ["撞擊餘波", "Impact Wave", ["burst", "shield_charge", .14], ["echo", "shield_charge", .4, .6]]],
+    ["shield", 2, "shield_boomerang", "dna", ["雙盾迴旋", "Twin Boomerang", ["multi", "shield_boomerang", 2, .6]], ["裂盾", "Splitting Shield", ["spread", "shield_boomerang", 2, .5], ["leech", "shield_boomerang", .03]]],
+    ["shield", 2, A + "shield_chain", "dcd", ["盾擊連段", "Shield Combo", ["after", A + "shield_chain", T + "shield_press", .2]], ["五連彈盾", "Ricochet Chain", ["spread", A + "shield_chain", 3, .5]]],
+    ["shield", 2, A + "reflect_shield", "tct", ["反射聖光", "Reflected Light", ["hurt", 1.5, "holy_cross", .9]], ["鏡面護盾", "Mirror Shield", ["sustain", A + "reflect_shield", 1.5], ["buffs", A + "reflect_shield", { reduction: .15, damage: .1 }, 6]]],
+    ["shield", 3, T + "shield_press", "dcn", ["連環重壓", "Rolling Press", ["form", T + "shield_press", "a", "撲向三名敵人，一個一個壓下去並使其暈眩。", "leaps at three enemies in turn, crushing and stunning each."]],
+      ["震地盾壓", "Quaking Press", ["form", T + "shield_press", "b", "重壓的震波擴散開來，周圍的敵人也會受傷暈眩。", "sends out a shock wave that hurts and stuns everyone nearby."]]],
+    ["shield", 3, T + "prestige", "tct", ["威望反擊", "Prestigious Rebuke", ["hurt", 3, T + "shield_press", .25], ["sustain", T + "prestige", 1.5]], ["移動城牆", "Walking Wall", ["walk", 160, T + "earth_drive", .4, T + "prestige"], ["buffs", T + "prestige", { reduction: .1 }, 8]]],
+
+    ["holy", 1, "magnum", "dac", ["火焰足跡", "Burning Steps", ["walk", 200, "magnum", .6]], ["連環爆裂", "Chain Blast", ["pull", "magnum", 220], ["burst", "magnum", .12]]],
+    ["holy", 1, "sword_dance", "dan", ["殺戮之舞", "Dance of Slaughter", ["kill", 2, null, "sword_dance", .7]], ["劍氣四射", "Flying Edges", ["spread", "sword_dance", 2, .4]]],
+    ["holy", 1, "hp_recovery", "ctc", ["絕處逢生", "Second Wind", ["buffs", "hp_recovery", { reduction: .2, damage: .15 }, 8]], ["聖光湧現", "Surging Light", ["after", "hp_recovery", "grand_cross", 1.5]]],
+    ["holy", 2, "grand_cross", "dac", ["二重審判", "Double Judgement", ["echo", "grand_cross", .6, .7]], ["聖域吸引", "Drawn to Light", ["pull", "grand_cross", 300], ["leech", "grand_cross", .04]]],
+    ["holy", 2, A + "gospel", "tct", ["福音降臨", "Gospel Descends", ["after", A + "gospel", T + "genesis_ray", .8]], ["聖歌護體", "Hymn of Protection", ["buffs", A + "gospel", { reduction: .12, damage: .15 }, 7], ["sustain", A + "gospel", 1]]],
+    ["holy", 2, "auto_guard", "tct", ["格擋聖擊", "Guarded Smite", ["hurt", 2, "grand_cross", .5]], ["穩固陣線", "Firm Line", ["sustain", "auto_guard", 1.5], ["buffs", "auto_guard", { damage: .12 }, 8]]],
+    ["holy", 2, A + "defender", "tct", ["守中帶攻", "Guard and Strike", ["after", A + "defender", T + "earth_drive", .8]], ["光盾", "Shield of Light", ["hurt", 2.5, A + "pressure", .7], ["buffs", A + "defender", { reduction: .1 }, 6]]],
+    ["holy", 3, T + "genesis_ray", "dan", ["聖光雨", "Rain of Light", ["form", T + "genesis_ray", "a", "光柱散開來，追著附近的敵人一道一道落下。", "scatters, chasing down enemies all around."]],
+      ["聖光陣", "Field of Light", ["form", T + "genesis_ray", "b", "聖光留在原地 3.6 秒，持續灼燒圈內的敵人。", "stays for 3.6 s, burning everyone in the circle."]]],
+    ["holy", 3, T + "earth_drive", "dan", ["裂地", "Splitting Earth", ["form", T + "earth_drive", "a", "地震往前方一路推進並緩速敵人。", "rolls forward in a line, slowing enemies."]],
+      ["地動山搖", "Walking Quake", ["form", T + "earth_drive", "b", "地震跟著你走，每一步都震傷身邊的敵人。", "follows you, shaking everyone near with each step."]]],
+  ],
+  routes: [
+    { key: "lance", zh: "砲矛", en: "Cannon Lance", use: ["打王", "Bosses"], play: ["高舉戰旗，蓄力轟出貫穿全場的一砲。", "Raise the banner and fire a beam through everything."],
+      targets: [T + "cannon_spear.b", T + "inspiration.a", "holy_cross.b", A + "pressure.a"] },
+    { key: "shield", zh: "聖盾", en: "Shield", use: ["耐打", "Sturdy"], play: ["要裝備盾牌。站著給敵人打，被打就壓回去。", "Needs a shield. Let them come and press back when hit."],
+      targets: [T + "shield_press.a", T + "prestige.a", A + "shield_chain.a", "shield_boomerang.a"] },
+    { key: "holy", zh: "聖光", en: "Holy Light", use: ["清怪", "Crowds"], play: ["聖光追著敵人落下，地震跟著你走。", "Light rains on the crowd while quakes follow you."],
+      targets: [T + "genesis_ray.a", T + "earth_drive.b", "grand_cross.b", A + "gospel.a"] },
+  ],
+};

@@ -7,8 +7,20 @@
 //   routes 推薦路線，targets 依序走到點數用完
 // 每招點滿的威力倍率在 power.js，由 tests/tree-balance.mjs 量出來。
 import arch_bishop from "./jobs/arch_bishop.js";
+import genetic from "./jobs/genetic.js";
+import kagerou from "./jobs/kagerou.js";
+import mechanic from "./jobs/mechanic.js";
+import minstrel from "./jobs/minstrel.js";
 import ranger from "./jobs/ranger.js";
+import rebellion from "./jobs/rebellion.js";
+import royal_guard from "./jobs/royal_guard.js";
 import rune_knight from "./jobs/rune_knight.js";
+import shadow_chaser from "./jobs/shadow_chaser.js";
+import sorcerer from "./jobs/sorcerer.js";
+import soul_reaper from "./jobs/soul_reaper.js";
+import star_emperor from "./jobs/star_emperor.js";
+import super_novice from "./jobs/super_novice.js";
+import sura from "./jobs/sura.js";
 export const SKILL_LIMIT = 6, BASE_POINTS = 13, LEVELS_PER_POINT = 6;
 export const pointsAt = level => BASE_POINTS + Math.floor(level / LEVELS_PER_POINT);
 
@@ -119,5 +131,7 @@ export const TREES = Object.freeze({
     ],
   },
   rune_knight, ranger, arch_bishop,
+  sura, royal_guard, mechanic, genetic, sorcerer, shadow_chaser, minstrel,
+  kagerou, rebellion, star_emperor, soul_reaper, super_novice,
 });
 export const hasTree = id => Object.hasOwn(TREES, id);

@@ -9,18 +9,18 @@ export const SMALL = Object.freeze({ d: ["dmg", .4, "傷害", "damage"], c: ["cd
 const STAT = { damageMult: ["所有傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
   areaMult: ["所有範圍", "area"], bossEliteMult: ["對首領與菁英傷害", "damage to bosses and elites"], speedMult: ["移動速度", "movement speed"], flee: ["閃避", "flee"], dotDmg: ["持續傷害", "damage over time"], haste: ["冷卻加速", "haste"] };
 
-/** 點滿時的最終傷害倍率；沒有傷害的招式是 1。 */
-export const fullPower = (skill, end) => POWER[skill]?.[end === "b" ? 1 : 0] ?? 1;
+/** 點滿時的最終傷害倍率；沒有傷害的招式是 1。好幾個職業共用的招式終點不同，各職業的倍率另外存成「職業:招式」。 */
+export const fullPower = (skill, end, job) => (POWER[`${job}:${skill}`] ?? POWER[skill])?.[end === "b" ? 1 : 0] ?? 1;
 /** 每顆小星與終點各乘一次同樣的倍率，點滿剛好是 fullPower。還沒選終點時用 a 的倍率算。本來就太強的招式（倍率小於 1）一點亮就打折，不會越點越弱。 */
-export const starPower = (skill, end) => Math.max(1, fullPower(skill, end)) ** .25;
-export const powerOf = (state, skill) => { const end = endOf(state, skill); return Math.min(1, fullPower(skill, end)) * starPower(skill, end) ** ["1", "2", "3", end].filter(k => k && state.owned.has(`${skill}.${k}`)).length; };
+export const starPower = (skill, end, job) => Math.max(1, fullPower(skill, end, job)) ** .25;
+export const powerOf = (state, skill) => { const end = endOf(state, skill), job = state.graph.id; return Math.min(1, fullPower(skill, end, job)) * starPower(skill, end, job) ** ["1", "2", "3", end].filter(k => k && state.owned.has(`${skill}.${k}`)).length; };
 
 /** 星星的說明，一行一句。 */
 export function describeNode(state, node, text, name) {
   if (node.type === "start") return [text("Your journey starts here.", "從這裡出發。")];
   if (node.type === "path") return [Object.entries(node.stats).map(([k, v]) => text(`${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${pct(v)}`)).join(text(", ", "、")), text("Leads further down the chart.", "往下走的路。")];
   if (node.type === "end") return node.rules.map(rule => describeRule(rule, text, name));
-  const power = starPower(node.skill, endOf(state, node.skill)), final = power > 1.005 ? text(`, final damage ×${power.toFixed(2)}`, `、最終傷害 ×${power.toFixed(2)}`) : "";
+  const power = starPower(node.skill, endOf(state, node.skill), state.graph.id), final = power > 1.005 ? text(`, final damage ×${power.toFixed(2)}`, `、最終傷害 ×${power.toFixed(2)}`) : "";
   if (node.type === "small") { const [, v, zh, en] = SMALL[node.kind], amount = node.kind === "n" ? `+${v}` : pct(v); return [text(`${name(node.skill)}: ${amount} ${en}${final}`, `「${name(node.skill)}」${zh} ${amount}${final}`)]; }
   return [];
 }

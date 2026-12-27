@@ -8,14 +8,16 @@ import { readFile, writeFile } from "node:fs/promises";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const args = process.argv.slice(2), jobs = args.filter(a => !a.startsWith("--")), level = Number(args.find(a => a.startsWith("--level="))?.slice(8) ?? 70), ends = args.includes("--ends"), write = args.includes("--write"), only = args.find(a => a.startsWith("--only="))?.slice(7).split(",") ?? null;
 const file = new URL("../ro-survivors-frontend-2026-12-02/extensions/content/tree/power.js", import.meta.url);
-const list = jobs.length ? jobs : Object.keys((await import(new URL("data.js", file))).TREES), lab = await openLab(), parts = ends ? 5 : 1, power = { ...(await import(file)).POWER };
+const { TREES } = await import(new URL("data.js", file)), list = jobs.length ? jobs : Object.keys(TREES), lab = await openLab(), parts = ends ? 5 : 1, power = { ...(await import(file)).POWER };
+/** 好幾個職業共用的招式：第一個職業用招式名，其他職業存成「職業:招式」。 */
+const keyOf = (job, skill) => Object.keys(TREES).find(id => TREES[id].skills.some(r => r[2] === skill)) === job ? skill : `${job}:${skill}`;
 /** 一招點滿的目標：單體、八隻的每秒傷害。三招加起來就是一套完整的配點。 */
 const GOAL = [3.2e5, 13e5];
 
 async function inPage([job, level, ends, part, parts, only, relics]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
   const { recommendedBuilds, applyRecommended } = await at("star/recommended.js"), { TREES, treeGraph, route, makeState, routeNodes } = await at("tree/chart.js"), { fullPower } = await at("tree/effects.js");
-  const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop"].includes(job), bow = job === "ranger", out = [];
+  const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop", "sorcerer", "soul_reaper"].includes(job), bow = ["ranger", "minstrel", "rebellion"].includes(job), out = [];
   const dress = (c, main) => {
     const base = c.inventory.find(i => i.uid === c.equipped.weapon), type = items[base.itemId].wtype, two = twoHanded(items[base.itemId]);
     const all = Object.values(items).filter(d => !d.starter && !d.season && usable(c, d)), power = d => (magic ? (d.base?.matk ?? 0) * 2 + (d.base?.atk ?? 0) * .1 : d.base?.atk ?? 0) + (d.base?.def ?? 0);
@@ -50,7 +52,7 @@ async function inPage([job, level, ends, part, parts, only, relics]) {
       for (const end of ["a", "b"]) {
         const c = fresh(reach(`${skill}.${end}`)); dress(c, skill);
         const got = []; for (const n of [1, 8]) got.push((await fight(c, n, skill.includes("comet") ? 40 : 22)).total - bare[key][n === 1 ? 0 : 1]);
-        out.push({ skill, end, got, power: fullPower(skill, end) });
+        out.push({ skill, end, got, power: fullPower(skill, end, job) });
       }
     }
     return out;
@@ -68,7 +70,15 @@ async function inPage([job, level, ends, part, parts, only, relics]) {
   return out;
 }
 try {
-  const done = await Promise.all(list.flatMap(job => Array.from({ length: parts }, async (_, part) => [job, await (await lab.person(job + part)).evaluate(inPage, [job, level, ends, part, parts, only, args.includes("--relic")])])));
+  // 同時最多開 18 頁，做完一份再接下一份。
+  const queue = list.flatMap(job => Array.from({ length: parts }, (_, part) => [job, part])), done = [];
+  await Promise.all(Array.from({ length: 18 }, async () => {
+    for (let next; next = queue.shift();) {
+      const [job, part] = next, page = await lab.person(job + part);
+      done.push([job, await page.evaluate(inPage, [job, level, ends, part, parts, only, args.includes("--relic")])]);
+      await page.close();
+    }
+  }));
   for (const job of list) {
     const rows = done.filter(d => d[0] === job).flatMap(d => d[1]);
     if (!ends) { console.log([job, ...rows].join("\n")); continue; }
@@ -77,12 +87,13 @@ try {
       // 只打一隻或只會清怪的招式，看比較拿手的那一邊多一點。
       const [a, b] = got.map((v, i) => Math.max(0, v) / GOAL[i]), score = .65 * Math.max(a, b) + .35 * Math.min(a, b), next = score < .008 ? 1 : Math.min(12, Math.max(.35, old / score));
       console.log(`${skill}.${end}`.padEnd(34), got.map(v => (v / 1e6).toFixed(3)).join(" / "), "score", score.toFixed(2), "power", old, "→", next.toFixed(2));
-      if (write) (power[skill] = [...power[skill] ?? [1, 1]])[end === "a" ? 0 : 1] = Math.round(next * 100) / 100;
+      const key = keyOf(job, skill);
+      if (write) (power[key] = [...power[key] ?? [1, 1]])[end === "a" ? 0 : 1] = Math.round(next * 100) / 100;
     }
   }
   if (write) {
     const head = (await readFile(file, "utf8")).split("\n").slice(0, 1).join("\n");
-    await writeFile(file, `${head}\nexport const POWER = Object.freeze({\n${Object.entries(power).filter(([, v]) => v.some(x => x !== 1)).map(([k, v]) => `  ${k}: [${v.join(", ")}],`).join("\n")}\n});\n`);
+    await writeFile(file, `${head}\nexport const POWER = Object.freeze({\n${Object.entries(power).filter(([k, v]) => k.includes(":") || v.some(x => x !== 1)).map(([k, v]) => `  ${k.includes(":") ? JSON.stringify(k) : k}: [${v.join(", ")}],`).join("\n")}\n});\n`);
   }
   if (lab.errors.length) { console.log("errors", lab.errors); process.exitCode = 1; }
 } finally { await lab.close(); }

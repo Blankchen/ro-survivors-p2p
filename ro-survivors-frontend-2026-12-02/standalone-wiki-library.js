@@ -272,9 +272,9 @@ export function createWikiLibrary(data) {
         "Epic or better gear has a 5% chance to drop with one bonus at 1.5 times its normal value, marked ✦ after the name. Only drops have it; orbs can’t make one. Chaos, Divine, Essence and Annulment Orbs leave it alone, so you can reroll the rest. These drops are always shown in full, protected, and never auto-sold.",
           "Equipamentos épicos ou melhores têm 5% de chance de cair com um bônus de 1,5 vez o valor normal, marcado com ✦ após o nome. Só vem de drops; os orbes não criam um. Orbes do Caos, Divino, da Essência e da Anulação não o alteram, então você pode sortear o resto. Esses drops são sempre mostrados, protegidos e nunca vendidos automaticamente.")) +
     article(t("職業星盤與流派","Job star charts and builds","Mapas estelares de classe e builds"),
-      t(`三轉後，有職業星盤的職業把一轉到三轉的所有招式放在同一張圖上，從起點往喜歡的方向點。點亮的招式就是進場帶的招式，最多 ${SKILL_LIMIT} 招；每招走到底有兩個終點，選一個決定打法。起始 ${BASE_POINTS} 點，三轉每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。`,
-        `After the third job, these jobs have every skill from first to third job on one chart. Light a path from the start in the direction you like. Lit skills are the ones you bring, up to ${SKILL_LIMIT}, and each ends in one of two play styles. You start with ${BASE_POINTS} points and gain 1 every ${LEVELS_PER_POINT} third job levels. Changing is always free.`,
-          `Após a terceira classe, estas classes têm todas as habilidades num só mapa. Acenda um caminho a partir do início. As habilidades acesas são as que você leva, até ${SKILL_LIMIT}, e cada uma termina em um de dois estilos. São ${BASE_POINTS} pontos iniciais e mais 1 a cada ${LEVELS_PER_POINT} níveis da terceira classe. Mudar é sempre grátis.`),
+      t(`三轉後，一轉到三轉的所有招式都放在同一張圖上，每個職業一張，從起點往喜歡的方向點。點亮的招式就是進場帶的招式，最多 ${SKILL_LIMIT} 招；每招走到底有兩個終點，選一個決定打法。起始 ${BASE_POINTS} 點，三轉每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。`,
+        `After the third job, every skill from first to third job is on one chart, and each job has its own. Light a path from the start in the direction you like. Lit skills are the ones you bring, up to ${SKILL_LIMIT}, and each ends in one of two play styles. You start with ${BASE_POINTS} points and gain 1 every ${LEVELS_PER_POINT} third job levels. Changing is always free.`,
+          `Após a terceira classe, todas as habilidades ficam num só mapa, um para cada classe. Acenda um caminho a partir do início. As habilidades acesas são as que você leva, até ${SKILL_LIMIT}, e cada uma termina em um de dois estilos. São ${BASE_POINTS} pontos iniciais e mais 1 a cada ${LEVELS_PER_POINT} níveis da terceira classe. Mudar é sempre grátis.`),
       t("「推薦路線」可以一鍵點好。流派卡會寫核心聖物有沒有、去哪一關打、詞條和卡片找什麼；最下面可以存下或切換整套流派。想用回以前的天賦，按「換回舊的天賦」就好，兩邊的配點都會留著。",
         "Suggested routes set the chart in one tap. Each build card shows its core relic, where to get it and which bonuses and cards to look for; save or switch whole builds at the bottom. You can go back to the old talents at any time and both setups are kept.",
           "As rotas sugeridas montam o mapa com um toque. Cada build mostra a relíquia principal, onde consegui-la e quais bônus e cartas procurar; no fim dá para salvar ou trocar builds inteiras. Você pode voltar aos talentos antigos quando quiser."),
@@ -282,9 +282,9 @@ export function createWikiLibrary(data) {
       t("括號裡是核心聖物：點亮那一招又穿上聖物時，那一招會多一個搭配效果，聖物原本的特效照樣有。",
         "Core relics are in brackets: wear one with its skill lit and that skill gains an extra effect on top of the relic’s own power.",
           "As relíquias principais estão entre parênteses: com a habilidade acesa e a relíquia equipada, a habilidade ganha um efeito extra além do poder da relíquia.")) +
-    p(t("以下的技能星圖、能力星盤、珠寶、輔助寶石與昇華，給還沒有職業星盤的職業使用；用職業星盤時這些不生效，也不會被刪掉。",
-      "The Skill sky, Powers chart, star jewels, support gems and ascendancy below are for jobs without their own star chart. They are switched off, not deleted, while a job star chart is in use.",
-        "O Céu de habilidades, o mapa de poderes, as joias, as gemas de suporte e a ascensão abaixo são para classes sem mapa próprio. Ficam desligados, sem serem apagados, enquanto um mapa de classe está em uso.")) +
+    p(t("以下的技能星圖、能力星盤、珠寶、輔助寶石與昇華，是「換回舊的天賦」之後用的；用職業星盤時這些不生效，也不會被刪掉。",
+      "The Skill sky, Powers chart, star jewels, support gems and ascendancy below belong to the old talents. They are switched off, not deleted, while a job star chart is in use.",
+        "O Céu de habilidades, o mapa de poderes, as joias, as gemas de suporte e a ascensão abaixo fazem parte dos talentos antigos. Ficam desligados, sem serem apagados, enquanto um mapa de classe está em uso.")) +
     article(t("技能星圖","Skill sky","Céu de habilidades"),
       t("「天賦」頁的「星盤」裡有「技能星圖」：全部職業的主動技能都排成星座，點亮就會帶進場，不限自己的職業，一開場就能用。外職技能不需要對應的武器或盾牌，傷害用你最高的一種攻擊力計算。能帶幾招和「開場技能」的格數相同，兩邊是同一份設定。帶著的任何一招都能設為主修，再用「能力星盤」加強。",
         "The Star chart tab includes the Skill sky: every active skill of every class. Light one to bring it from the start of a run, whatever your class. Skills of other classes need no matching weapon or shield and use your highest attack. You can carry as many as your starting skill slots; both screens share the same list. Any carried skill can be your main skill and be improved in the Powers chart.",
@@ -457,10 +457,10 @@ export function createWikiLibrary(data) {
         `Advanced jobs can choose two specializations and reach Job Lv ${data.jobCap}. Gain 25% base HP after VIT and 15% more attribute-derived ATK and MATK.`,
           `Classes avançadas podem escolher duas especializações e chegar ao nível de classe ${data.jobCap}. Ganhe 25% de HP base após a VIT e 15% a mais de ATQ e ATQM dos atributos.`)) +
     article(t("三轉職業","Third jobs", "Terceiras classes"),
-      t("進階二轉後可以三轉，三轉有自己的等級（最高 70）與招式。✦ 是已經有職業星盤的職業，其他職業使用三轉天賦與昇華。",
-        "After the advanced job you can take a third job, with its own levels (up to 70) and skills. ✦ marks jobs with their own star chart; the others use third job talents and ascendancy.",
-          "Após a classe avançada vem a terceira, com níveis próprios (até 70) e habilidades. ✦ marca as que têm mapa estelar próprio; as demais usam talentos e ascensão."),
-      thirds.map(def=>`${TREES[def.id] ? "✦ " : ""}${t(def.zh,def.en)}`).join(t("、",", "))) + links("gear","progress"));
+      t("進階二轉後可以三轉，三轉有自己的等級（最高 70）、招式與職業星盤。",
+        "After the advanced job you can take a third job, with its own levels (up to 70), skills and star chart.",
+          "Após a classe avançada vem a terceira, com níveis próprios (até 70), habilidades e mapa estelar."),
+      thirds.map(def=>t(def.zh,def.en)).join(t("、",", "))) + links("gear","progress"));
   jobPanes("jobs",job=>{
     const next = routes.filter(r=>r.baseId===job.id).map(r=>r.name);
     const name = routeName(job);

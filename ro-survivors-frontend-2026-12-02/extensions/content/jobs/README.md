@@ -10,9 +10,10 @@
 | `state.js` | 資料定義、轉職條件、配點規則、經驗、外觀（純資料，可在 Node 測試） |
 | `effects.js` | 天賦種類 → 實際作用與說明 |
 | `skills.js` / `fx.js` | 技能元件與特效元件 |
+| `forms.js` | 職業星盤的「換一種打法」終點：招式代號 → `{ a, b }` 兩種施放方式 |
 | `panel.js` / `panel.css` | 天賦頁籤的三轉分頁 |
 | `rules.js` | 改變打法的規則（追加施放、反擊、分身…），昇華、職業星盤與聖物搭配共用 |
-| `ascend.js` | 昇華：每職業 4 個大點選 2 個，給沒有職業星盤的職業用 |
+| `ascend.js` | 昇華：每職業 4 個大點選 2 個，換回舊天賦時使用 |
 | `balance.js` | 各職業輸出的校正倍率 |
 | `index.js` | 主程式掛勾的唯一入口 |
 
@@ -89,8 +90,8 @@ export default {
 
 ## 職業星盤與流派
 
-有職業星盤的職業，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤、輔助寶石與珠寶。
-目前有 `guillotine_cross`、`warlock`、`rune_knight`、`ranger`、`arch_bishop`。檔案在 `../tree/`：
+每個三轉職業與超級初心者都有一張星盤，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤、輔助寶石與珠寶。
+檔案在 `../tree/`：
 
 | 檔案 | 內容 |
 |---|---|
@@ -98,7 +99,7 @@ export default {
 | `jobs/<job>.js` | 其他職業的星盤，一職業一檔 |
 | `chart.js` | 圖與配點規則；存在 `thirdJob.tree = { v, on, nodes }`，讀取時重新檢查 |
 | `effects.js` | 點亮的星星 → 實際作用與說明 |
-| `power.js` | 每個終點的威力倍率，由量測產生，不要手改 |
+| `power.js` | 每個終點的威力倍率，由量測產生，不要手改；好幾個職業共用的招式另存成 `職業:招式` |
 | `bonds.js` | 聖物搭配：每條推薦路線一件核心聖物，以及該找的詞條與卡片 |
 | `panel.js` / `panel.css` | 星盤畫面與流派卡 |
 
@@ -106,7 +107,7 @@ export default {
 
 新增一張星盤：
 
-1. 照 `data.js` 開頭的格式寫 `tree/jobs/<job>.js`，在 `data.js` 匯入並加進 `TREES`。
+1. 照 `data.js` 開頭的格式寫 `tree/jobs/<job>.js`，在 `data.js` 匯入並加進 `TREES`。用到 `["form", …]` 的招式在 `forms.js` 寫兩種施放方式。
 2. 在 `index.html` 依字母順序補上 `modulepreload`。
 3. 跑 `node tests/tree-balance.mjs <job> --ends --write`，量出每個終點的威力。
 4. 在 `bonds.js` 為每條路線選一件核心聖物，用 `node tests/tree-balance.mjs <job> --relic` 確認沒有過強。

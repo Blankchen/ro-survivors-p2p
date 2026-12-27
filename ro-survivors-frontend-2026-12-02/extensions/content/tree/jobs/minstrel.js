@@ -1,0 +1,52 @@
+// 宮廷樂師／浪姬舞者的職業星盤，男女共用同一張。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・弓箭手", "1st · Archer"], ["二轉・詩人／舞孃", "2nd · Bard / Dancer"], ["三轉・宮廷樂師／浪姬舞者", "3rd · Minstrel / Wanderer"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .1, critChance: .12, critMult: .4, haste: .25, areaMult: .1, speedMult: .06 },
+  lanes: [
+    ["rain", "暴雨", "Rainstorm", "#8fc8ff", [{ critChance: .05 }, { areaMult: .08 }, { maxHpPct: .08 }, { critMult: .2 }]],
+    ["echo", "聲波", "Echoes", "#ffd36b", [{ areaMult: .08 }, { haste: .06 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["song", "歌舞", "Songs", "#ff9fd0", [{ haste: .06 }, { damageReduction: .04 }, { bossEliteMult: .12 }, { critMult: .2 }]]],
+  skills: [
+    ["rain", 1, "arrow_shower", "dac", ["扇形回射", "Return Volley", ["echo", "arrow_shower", .5, .7]], ["四面箭雨", "Arrows All Around", ["multi", "arrow_shower", 2, .6]]],
+    ["rain", 1, "arrow_rain", "dan", ["箭雨連綿", "Endless Rain", ["echo", "arrow_rain", .8, .7]], ["追身箭雨", "Following Rain", ["walk", 220, "arrow_rain", .6]]],
+    ["rain", 1, "fire_arrow", "dan", ["燎原", "Wildfire", ["field", "fire_arrow", .25]], ["火雨", "Rain of Fire", ["spread", "fire_arrow", 3, .5]]],
+    ["rain", 2, "arrow_vulcan", "dnc", ["亂舞連射", "Vulcan Barrage", ["spread", "arrow_vulcan", 2, .5]], ["箭舞", "Arrow Dance", ["multi", "arrow_vulcan", 1, .7], ["refresh", "arrow_vulcan"]]],
+    ["rain", 2, A + "tarot", "dac", ["再抽一張", "Draw Again", ["echo", A + "tarot", .6, .8]], ["命運牽引", "Pull of Fate", ["pull", A + "tarot", 280], ["expose", A + "tarot", .15, 5]]],
+    ["rain", 2, "drum_battlefield", "tct", ["戰鼓齊射", "Drums and Arrows", ["after", "drum_battlefield", T + "severe_rainstorm", .8]], ["鼓聲不絕", "Unending Drums", ["sustain", "drum_battlefield", 1.5], ["buffs", "drum_battlefield", { crit: .15 }, 8]]],
+    ["rain", 2, A + "moonlit", "dac", ["月下獨舞", "Moonlit Solo", ["walk", 230, A + "moonlit", .7]], ["月光漣漪", "Moonlit Ripples", ["pull", A + "moonlit", 280], ["field", A + "moonlit", .2]]],
+    ["rain", 3, T + "severe_rainstorm", "dan", ["雨中漫步", "Singing in the Rain", ["form", T + "severe_rainstorm", "a", "雨雲跟著你走，箭矢一直落在你身邊。", "follows you, raining arrows all around."]],
+      ["追獵暴雨", "Hunting Storm", ["form", T + "severe_rainstorm", "b", "箭雨分散開來，追著附近的敵人落下。", "scatters, chasing down enemies nearby."]]],
+    ["rain", 3, T + "windmill_rush", "tct", ["風車箭陣", "Windmill Volley", ["walk", 170, "arrow_vulcan", .8, T + "windmill_rush"], ["sustain", T + "windmill_rush", 1]], ["高潮樂章", "Crescendo", ["after", T + "windmill_rush", T + "severe_rainstorm", 1], ["buffs", T + "windmill_rush", { crit: .12 }, 8]]],
+
+    ["echo", 1, "arcane_shot", "dcn", ["祕法漩渦", "Arcane Vortex", ["pull", "arcane_shot", 300], ["burst", "arcane_shot", .12]], ["共鳴箭", "Resonant Arrow", ["after", "arcane_shot", "dissonance", .8]]],
+    ["echo", 1, "arrow_repel", "dna", ["震退反彈", "Rebound", ["echo", "arrow_repel", .5, .7]], ["四方衝鋒", "Charge All Ways", ["multi", "arrow_repel", 2, .6]]],
+    ["echo", 2, "dissonance", "dan", ["噪音擴散", "Spreading Noise", ["spread", "dissonance", 2, .4]], ["刺耳繞樑", "Lingering Discord", ["walk", 200, "dissonance", .6]]],
+    ["echo", 2, A + "marionette", "dac", ["操線", "Pulling Strings", ["pull", A + "marionette", 320], ["expose", A + "marionette", .15, 4]], ["雙偶戲", "Double Act", ["multi", A + "marionette", 2, .6]]],
+    ["echo", 2, A + "frost_joke", "dac", ["冷場", "Tough Crowd", ["after", A + "frost_joke", T + "great_echo", .4]], ["冷到裂開", "Cracking Up", ["burst", A + "frost_joke", .15], ["expose", A + "frost_joke", .1, 4]]],
+    ["echo", 2, A + "scream", "dac", ["高八度", "An Octave Higher", ["echo", A + "scream", .5, .7]], ["尖叫共鳴", "Resonant Scream", ["after", A + "scream", T + "reverberation", .5]]],
+    ["echo", 3, T + "great_echo", "dan", ["定向聲波", "Focused Echo", ["form", T + "great_echo", "a", "聲波集中往前方扇形轟出去，射程更遠。", "concentrates forward in a long cone."]],
+      ["隨身音響", "Walking Speaker", ["form", T + "great_echo", "b", "聲波跟著你走，每隔一下就震一次身邊的敵人。", "moves with you, pulsing at everyone nearby."]]],
+    ["echo", 3, T + "reverberation", "dan", ["四方音陣", "Surround Sound", ["form", T + "reverberation", "a", "在四周放下四件樂器，一起共鳴爆開。", "sets four instruments around you that burst together."]],
+      ["重低音", "Heavy Bass", ["form", T + "reverberation", "b", "先把敵人拉過來，再持續震動 3.5 秒。", "pulls enemies in, then keeps pounding them for 3.5 s."]]],
+
+    ["song", 1, "double_strafe", "dcd", ["二連再二連", "Double Double", ["echo", "double_strafe", .25, .7]], ["要害", "Vital Spot", ["cull", "double_strafe", .4, .8], ["expose", "double_strafe", .1, 4]]],
+    ["song", 1, "retreat", "dcd", ["退後一步", "Step Back", ["after", "retreat", "arrow_vulcan", 1]], ["華麗轉身", "Graceful Turn", ["buffs", "retreat", { damage: .2, speed: .15 }, 5], ["hurt", 3, "retreat", 1]]],
+    ["song", 1, "concentration", "tct", ["全神貫注", "Fully Focused", ["buffs", "concentration", { damage: .12, crit: .12 }, 8]], ["專注音符", "Focused Notes", ["sustain", "concentration", 1.5], ["basic", .2, "arrow_vulcan", .5]]],
+    ["song", 2, "lullaby", "aca", ["睡夢中", "In Their Sleep", ["expose", "lullaby", .25, 4]], ["安眠曲終", "Rude Awakening", ["after", "lullaby", T + "metallic_sound", 1.5]]],
+    ["song", 2, "lokis_veil", "aca", ["帷幕聚攏", "Closing Veil", ["pull", "lokis_veil", 320], ["buffs", "lokis_veil", { damage: .15 }, 6]], ["謝幕", "Curtain Call", ["after", "lokis_veil", "dissonance", 1.5], ["buffs", "lokis_veil", { reduction: .15 }, 6]]],
+    ["song", 2, A + "hermode", "tct", ["神杖回擊", "Hermode's Answer", ["hurt", 2, T + "metallic_sound", .6]], ["長幕", "Long Curtain", ["sustain", A + "hermode", 1.5], ["buffs", A + "hermode", { damage: .15 }, 7]]],
+    ["song", 2, A + "special_singer", "tct", ["安可", "Encore", ["after", A + "special_singer", T + "metallic_sound", .7], ["sustain", A + "special_singer", 1]], ["即興演出", "Improvised", ["walk", 180, "dissonance", .7, A + "special_singer"]]],
+    ["song", 2, "siegfried", "tct", ["不死戰歌", "Undying Song", ["buffs", "siegfried", { damage: .15, reduction: .08 }, 8]], ["英雄反擊", "Hero's Reply", ["hurt", 2.5, "arrow_vulcan", 1]]],
+    ["song", 3, T + "metallic_sound", "dcn", ["音叉連鎖", "Chained Tones", ["spread", T + "metallic_sound", 4, .5], ["echo", T + "metallic_sound", .4, .6]], ["絕對音感", "Perfect Pitch", ["expose", T + "metallic_sound", .2, 6], ["still", T + "metallic_sound", .3, 1.5]]],
+    ["song", 3, T + "frigg_song", "tct", ["戰場戀歌", "Battlefield Ballad", ["every", 5, T + "metallic_sound", .3], ["buffs", T + "frigg_song", { damage: .15 }, 12]], ["守護之歌", "Guardian Song", ["hurt", 2, T + "great_echo", .4], ["buffs", T + "frigg_song", { reduction: .12 }, 12]]],
+  ],
+  routes: [
+    { key: "rain", zh: "暴雨", en: "Rainstorm", use: ["清怪", "Crowds"], play: ["奏起進行曲，帶著雨雲走。", "Strike up the march and walk with the storm."],
+      targets: [T + "severe_rainstorm.a", T + "windmill_rush.a", "arrow_vulcan.a", "drum_battlefield.a"] },
+    { key: "echo", zh: "聲波", en: "Echoes", use: ["控場", "Control"], play: ["先把敵人拉過來，再用聲波轟。", "Pull them in, then blast them with sound."],
+      targets: [T + "reverberation.b", T + "great_echo.a", A + "marionette.a", "dissonance.b"] },
+    { key: "song", zh: "金屬樂", en: "Metal", use: ["打王", "Bosses"], play: ["對著王彈，歌聲讓你越打越痛。", "Play straight at the boss while your song feeds the damage."],
+      targets: [T + "metallic_sound.a", T + "frigg_song.a", A + "special_singer.a", "lullaby.a"] },
+  ],
+};

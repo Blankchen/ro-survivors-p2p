@@ -86,6 +86,8 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   g.hurtPlayer = function (n, from, ...rest) {
     const before = this.hp; this.hp = before + 1e7;
     hurt.call(this, n, from, ...rest);
+    // 挨打當下的反擊會吸血，補血把墊高的血量壓回上限；這一下量不到，用受傷前的血量繼續。
+    if (this.hp < 5e6) { out.unread = (out.unread ?? 0) + 1; this.hp = Math.min(before, this.hp); return; }
     const loss = before + 1e7 - this.hp; this.hp = before - loss;
     if (loss > 0) { out.lost += loss; const key = from?.def?.boss ? from.def.id : "mobs"; out.byBoss[key] = (out.byBoss[key] ?? 0) + loss; }
     if (loss > 0) { const kind = !from ? "ground" : from.def.boss ? "boss" : this.hitKind ?? (from.def.ranged && from.attackCd !== 1.4 ? "ranged" : from.attackCd === 1.4 ? "touch" : "heavy"); const share = loss / this.stats.maxHp, k = out.kinds[kind] ??= { lives: 0, hits: 0, max: 0 }; k.lives += share; k.hits++; k.max = Math.max(k.max, share); if (kind === "boss" || kind === "ground") { const at = new Error().stack.split(String.fromCharCode(10)).slice(2, 5).map(s => s.replace(/^.*?at /, "").replace(/http[^ ]*[/]/, "")).join(" < "); const w = (out.where ??= {})[at] ??= [0, 0]; w[0]++; w[1] = +(w[1] + share).toFixed(2); } }
@@ -165,7 +167,7 @@ try {
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
     if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
     const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), built: args.includes("--built"), use: option("use", "boss"), route: option("route"), abyss: Number(option("abyss", 0)) || undefined, arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
-    if (args.includes("--short")) console.log([option("abyss") ? `深淵 ${option("abyss")}` : "", r.stage, r.job, r.built ? "配好" : "沒配", `T${r.tier}+${r.refine}`, `分數 ${r.score}/${r.gsMin}`, `頭目 ${Object.values(r.bosses).map(b => b.took ?? "✗").join(",")}`, `死 ${r.died}`, `掉血 ${r.lostPct}%`, r.left.length ? `剩 ${JSON.stringify(r.left)}` : "過關", `時間 ${r.time}`, r.built ? JSON.stringify(r.built) : ""].join(" | "));
+    if (r.unread) console.log("量不到的挨打次數", r.unread); if (args.includes("--short")) console.log([option("abyss") ? `深淵 ${option("abyss")}` : "", r.stage, r.job, r.built ? "配好" : "沒配", `T${r.tier}+${r.refine}`, `分數 ${r.score}/${r.gsMin}`, `頭目 ${Object.values(r.bosses).map(b => b.took ?? "✗").join(",")}`, `死 ${r.died}`, `掉血 ${r.lostPct}%`, r.left.length ? `剩 ${JSON.stringify(r.left)}` : "過關", `時間 ${r.time}`, r.built ? JSON.stringify(r.built) : ""].join(" | "));
     else console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());
   }

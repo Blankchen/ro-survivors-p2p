@@ -1,0 +1,53 @@
+// 元素使的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・魔法師", "1st · Mage"], ["二轉・賢者", "2nd · Sage"], ["三轉・元素使", "3rd · Sorcerer"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .12, critChance: .1, critMult: .4, haste: .2, castHaste: .25, areaMult: .1 },
+  lanes: [
+    ["spirit", "精靈", "Spirits", "#8fe0c0", [{ haste: .06 }, { bossEliteMult: .12 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["storm", "雷念", "Storm", "#a9b0ff", [{ critMult: .2 }, { areaMult: .08 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["field", "領域", "Fields", "#ff9f7a", [{ areaMult: .08 }, { maxHpPct: .1 }, { damageReduction: .05 }, { haste: .06 }]]],
+  skills: [
+    ["spirit", 1, "firebolt", "dcn", ["火箭齊發", "Fire Volley", ["multi", "firebolt", 2, .5]], ["點燃", "Ignite", ["field", "firebolt", .2]]],
+    ["spirit", 1, "coldbolt", "dcn", ["冰箭彈射", "Skipping Ice", ["spread", "coldbolt", 2, .5]], ["寒冰刺骨", "Bitter Cold", ["expose", "coldbolt", .12, 5], ["cull", "coldbolt", .4, .5]]],
+    ["spirit", 1, "sight", "dan", ["火環", "Ring of Fire", ["sustain", "sight", 1.5], ["burst", "sight", .1]], ["引火", "Kindling", ["nth", "sight", 1, "firebolt", 1.5]]],
+    ["spirit", 2, "hindsight", "tct", ["咒語連發", "Spell Barrage", ["basic", .2, "earth_spike", .6]], ["魔力流轉", "Mana Cycle", ["sustain", "hindsight", 1.5], ["buffs", "hindsight", { damage: .15 }, 8]]],
+    ["spirit", 2, "earth_spike", "dcn", ["岩刺連環", "Rolling Spikes", ["echo", "earth_spike", .4, .7]], ["地脈爆發", "Ley Burst", ["spread", "earth_spike", 3, .5]]],
+    ["spirit", 2, A + "double_casting", "tct", ["三重施法", "Triple Cast", ["after", A + "double_casting", T + "varetyr_spear", 1], ["buffs", A + "double_casting", { crit: .15 }, 8]], ["無盡詠唱", "Endless Chant", ["sustain", A + "double_casting", 1.5], ["walk", 200, "earth_spike", .6, A + "double_casting"]]],
+    ["spirit", 2, "abracadabra", "dcd", ["再來一次", "Once More", ["echo", "abracadabra", .8, .8]], ["好運連連", "Lucky Streak", ["buffs", "abracadabra", { damage: .15, crit: .1 }, 6], ["after", "abracadabra", "earth_spike", 1]]],
+    ["spirit", 3, T + "elemental_spirit", "dtn", ["精靈共鳴", "Spirit Resonance", ["spread", T + "elemental_spirit", 2, .5], ["sustain", T + "elemental_spirit", 1.5]], ["精靈合擊", "Spirit Assault", ["nth", T + "elemental_spirit", 1, T + "diamond_dust", 1], ["expose", T + "elemental_spirit", .15, 3], ["echo", T + "elemental_spirit", 1, .5]]],
+    ["spirit", 3, T + "diamond_dust", "dan", ["鑽石雨", "Diamond Rain", ["form", T + "diamond_dust", "a", "冰晶散開來，追著附近的敵人落下並凍結他們。", "scatters over nearby enemies, freezing them."]],
+      ["極凍領域", "Frozen Field", ["form", T + "diamond_dust", "b", "冰晶在原地持續落下 3.5 秒，圈內的敵人一直緩速。", "keeps falling on one spot for 3.5 s, slowing everyone inside."]]],
+
+    ["storm", 1, "lightning", "dcn", ["雷電跳躍", "Leaping Bolts", ["spread", "lightning", 2, .5]], ["雷暴前兆", "Storm Warning", ["nth", "lightning", 3, "thunderstorm", 1]]],
+    ["storm", 1, "thunderstorm", "dan", ["雷雲追身", "Following Cloud", ["walk", 220, "thunderstorm", .6]], ["雷霆萬鈞", "Heavy Thunder", ["echo", "thunderstorm", .8, .7]]],
+    ["storm", 1, "soul_strike", "dcn", ["靈魂分裂", "Split Souls", ["multi", "soul_strike", 2, .5]], ["靈魂回收", "Reclaimed Souls", ["leech", "soul_strike", .04], ["cull", "soul_strike", .4, .6]]],
+    ["storm", 1, "napalm", "dan", ["心靈連爆", "Chain Napalm", ["echo", "napalm", .5, .7]], ["精神崩潰", "Breakdown", ["pull", "napalm", 240], ["burst", "napalm", .12]]],
+    ["storm", 2, A + "soul_burn", "dac", ["燃魂", "Burning Soul", ["field", A + "soul_burn", .25]], ["靈魂共振", "Soul Resonance", ["multi", A + "soul_burn", 2, .6]]],
+    ["storm", 2, A + "mind_breaker", "dac", ["心防瓦解", "Shattered Will", ["expose", A + "mind_breaker", .12, 5], ["echo", A + "mind_breaker", .5, .5]], ["意念衝擊", "Mind Blast", ["after", A + "mind_breaker", T + "psychic_wave", .4]]],
+    ["storm", 2, A + "memorize", "tct", ["預備咒語", "Prepared Spell", ["after", A + "memorize", T + "psychic_wave", .8]], ["過目不忘", "Total Recall", ["sustain", A + "memorize", 1.5], ["buffs", A + "memorize", { damage: .18 }, 7]]],
+    ["storm", 3, T + "varetyr_spear", "dan", ["雷矛齊落", "Falling Spears", ["form", T + "varetyr_spear", "a", "雷矛分成好幾支，各自刺向不同的敵人。", "splits into several spears, each finding its own enemy."]],
+      ["貫雷", "Piercing Thunder", ["form", T + "varetyr_spear", "b", "雷矛水平射出，貫穿一整排敵人。", "flies level, running through a whole line of enemies."]]],
+    ["storm", 3, T + "psychic_wave", "dan", ["念力護身", "Mind Field", ["form", T + "psychic_wave", "a", "念力波以你為中心，跟著你走。", "centres on you and moves with you."]],
+      ["念力推進", "Mind Surge", ["form", T + "psychic_wave", "b", "念力波往前方一波一波推過去。", "surges forward wave after wave."]]],
+
+    ["field", 1, "fire_wall", "dat", ["雙重火牆", "Twin Walls", ["echo", "fire_wall", 1, .7]], ["火牆吸引", "Drawn to Fire", ["pull", "fire_wall", 260], ["burst", "fire_wall", .1]]],
+    ["field", 1, "frost_diver", "ccn", ["冰封擴散", "Spreading Frost", ["multi", "frost_diver", 2, 1], ["expose", "frost_diver", .15, 5]], ["凍結碎裂", "Shatter", ["after", "frost_diver", "heavens_drive", 1]]],
+    ["field", 2, "volcano", "dat", ["火山爆發", "Eruption", ["nth", "volcano", 1, "heavens_drive", 1.2]], ["行走火山", "Walking Volcano", ["walk", 260, "volcano", .6], ["buffs", "volcano", { damage: .1 }, 6]]],
+    ["field", 2, "deluge", "dat", ["漩渦", "Whirlpool", ["pull", "deluge", 320], ["expose", "deluge", .12, 5]], ["生命之泉", "Spring of Life", ["buffs", "deluge", { reduction: .15 }, 8], ["leech", "deluge", .1]]],
+    ["field", 2, "heavens_drive", "dan", ["大地裂痕", "Fissure", ["multi", "heavens_drive", 2, .6]], ["餘震", "Aftershock", ["echo", "heavens_drive", .7, .7]]],
+    ["field", 2, A + "fog", "dac", ["迷霧追身", "Trailing Fog", ["walk", 220, A + "fog", .7]], ["濃霧", "Thick Fog", ["pull", A + "fog", 260], ["field", A + "fog", .2]]],
+    ["field", 2, A + "spider_web", "dac", ["蛛網起火", "Burning Web", ["after", A + "spider_web", T + "fire_walk", .7]], ["天羅蛛網", "Great Web", ["pull", A + "spider_web", 320], ["expose", A + "spider_web", .18, 4]]],
+    ["field", 3, T + "fire_walk", "dat", ["環身火焰", "Orbiting Flames", ["form", T + "fire_walk", "a", "三團火焰繞著你轉，靠近的敵人都會燒到。", "sets three flames circling around you."]],
+      ["爆炎足跡", "Exploding Steps", ["form", T + "fire_walk", "b", "走過的地方留下火種，片刻後爆炸。", "leaves embers behind you that explode a moment later."]]],
+    ["field", 3, T + "vacuum_extreme", "aca", ["真空雷爆", "Vacuum Burst", ["after", T + "vacuum_extreme", T + "varetyr_spear", 1.2]], ["元素坍縮", "Elemental Collapse", ["after", T + "vacuum_extreme", "heavens_drive", 1.2], ["expose", T + "vacuum_extreme", .18, 5], ["buffs", T + "vacuum_extreme", { damage: .15 }, 5]]],
+  ],
+  routes: [
+    { key: "spirit", zh: "精靈", en: "Spirits", use: ["打王", "Bosses"], play: ["精靈替你打，你一邊閃一邊落冰晶。", "Your spirits fight while you dodge and drop ice."],
+      targets: [T + "elemental_spirit.a", T + "diamond_dust.b", A + "double_casting.a", "earth_spike.b"] },
+    { key: "storm", zh: "雷念", en: "Storm", use: ["清怪", "Crowds"], play: ["念力波跟著你走，雷矛追著敵人落下。", "Waves of force follow you while spears of lightning fall."],
+      targets: [T + "psychic_wave.a", T + "varetyr_spear.a", A + "mind_breaker.a", A + "memorize.a"] },
+    { key: "field", zh: "領域", en: "Fields", use: ["邊跑邊打", "On the move"], play: ["火焰繞身，用真空把敵人吸過來燒。", "Circle yourself with fire and pull enemies into it."],
+      targets: [T + "fire_walk.a", T + "vacuum_extreme.b", "heavens_drive.b", "volcano.a"] },
+  ],
+};

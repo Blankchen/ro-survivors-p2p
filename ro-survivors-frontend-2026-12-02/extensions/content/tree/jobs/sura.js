@@ -1,0 +1,52 @@
+// 修羅的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・服事", "1st · Acolyte"], ["二轉・武道家", "2nd · Monk"], ["三轉・修羅", "3rd · Sura"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .12, critChance: .1, critMult: .4, haste: .2, areaMult: .1, flee: .05 },
+  lanes: [
+    ["web", "天羅", "Sky Net", "#ffc46b", [{ areaMult: .08 }, { maxHpPct: .08 }, { critChance: .05 }, { haste: .06 }]],
+    ["tiger", "虎砲", "Tiger", "#ff7a5c", [{ critMult: .2 }, { bossEliteMult: .12 }, { maxHpPct: .08 }, { critChance: .05 }]],
+    ["ki", "氣功", "Ki", "#7fd4ff", [{ haste: .06 }, { damageReduction: .04 }, { areaMult: .08 }, { critMult: .2 }]]],
+  skills: [
+    ["web", 1, "ruwach", "dan", ["護身光球", "Guardian Lights", ["sustain", "ruwach", 1.5], ["nth", "ruwach", 2, "holy_light", 1]], ["光球迸裂", "Bursting Lights", ["burst", "ruwach", .12], ["spread", "ruwach", 2, .4]]],
+    ["web", 1, "signum_crucis", "dat", ["行走聖環", "Walking Halo", ["walk", 220, "signum_crucis", .6]], ["降伏陣", "Subduing Circle", ["pull", "signum_crucis", 280], ["expose", "signum_crucis", .15, 4]]],
+    ["web", 2, "combo_finish", "dac", ["追擊終結", "Chasing Finish", ["blink", "combo_finish"], ["refresh", "combo_finish"]], ["猛龍餘勁", "Lingering Force", ["echo", "combo_finish", .5, .7]]],
+    ["web", 2, A + "palm_strike", "dac", ["雙掌齊出", "Twin Palms", ["multi", A + "palm_strike", 2, .6]], ["崩山勁", "Mountain Breaker", ["burst", A + "palm_strike", .14], ["echo", A + "palm_strike", .6, .5]]],
+    ["web", 2, A + "glacier_fist", "dac", ["虎躍", "Tiger Leap", ["blink", A + "glacier_fist"], ["after", A + "glacier_fist", "combo_finish", .7]], ["伏虎震", "Quelling Quake", ["pull", A + "glacier_fist", 240], ["expose", A + "glacier_fist", .12, 4]]],
+    ["web", 2, A + "zen", "tct", ["心如止水", "Still Mind", ["buffs", A + "zen", { damage: .18 }, 6], ["after", A + "zen", T + "skynet_blow", .8]], ["氣流不息", "Endless Flow", ["sustain", A + "zen", 1.5], ["buffs", A + "zen", { crit: .18 }, 6]]],
+    ["web", 3, T + "skynet_blow", "dac", ["行走天羅", "Walking Net", ["form", T + "skynet_blow", "a", "變成邊走邊打，拳風跟著你走，還會把敵人吸過來。", "follows you as you walk, drawing enemies in."]],
+      ["瞬身亂打", "Blinking Blows", ["form", T + "skynet_blow", "b", "改成在敵群中連續瞬移，每到一處就打一拳。", "blinks you through the crowd, striking at every stop."]]],
+    ["web", 3, T + "raising_dragon", "tct", ["龍捲天羅", "Dragon Net", ["walk", 170, T + "skynet_blow", .45, T + "raising_dragon"], ["sustain", T + "raising_dragon", 1]], ["升龍霸", "Rising Dragon", ["after", T + "raising_dragon", T + "tiger_cannon", 1], ["buffs", T + "raising_dragon", { crit: .15 }, 8]]],
+
+    ["tiger", 1, "holy_smite", "dcn", ["聖拳連打", "Holy Flurry", ["echo", "holy_smite", .3, .7]], ["破邪一擊", "Evil Breaker", ["cull", "holy_smite", .4, .8], ["leech", "holy_smite", .04]]],
+    ["tiger", 1, "decrease_agi", "aca", ["束縛", "Shackle", ["pull", "decrease_agi", 280], ["expose", "decrease_agi", .15, 5]], ["趁虛而入", "Opening", ["after", "decrease_agi", "chain_combo", 1.2]]],
+    ["tiger", 1, "blessing", "tct", ["戰意祝福", "Battle Blessing", ["buffs", "blessing", { damage: .12, crit: .1 }, 8]], ["祝福之拳", "Blessed Fists", ["basic", .2, "holy_smite", .7], ["sustain", "blessing", 1]]],
+    ["tiger", 2, "chain_combo", "dcd", ["連環三段", "Triple Combo", ["after", "chain_combo", "combo_finish", .8]], ["一人接一人", "One After Another", ["blink", "chain_combo"], ["refresh", "chain_combo"]]],
+    ["tiger", 2, A + "investigate", "dcd", ["透勁", "Penetrating Force", ["expose", A + "investigate", .18, 5], ["nth", A + "investigate", 3, "asura_strike", .6]], ["內傷", "Inner Wound", ["field", A + "investigate", .2], ["cull", A + "investigate", .4, .6]]],
+    ["tiger", 2, A + "chain_crush", "dcd", ["崩擊連段", "Crushing Chain", ["after", A + "chain_crush", T + "tiger_cannon", .5]], ["亂舞", "Wild Dance", ["spread", A + "chain_crush", 3, .5]]],
+    ["tiger", 2, "asura_strike", "dcd", ["一拳入魂", "Soul in One Fist", ["still", "asura_strike", .35, 1.8], ["blink", "asura_strike"]], ["霸凰餘波", "Asura's Wake", ["spread", "asura_strike", 5, .5], ["leech", "asura_strike", .03]]],
+    ["tiger", 3, T + "tiger_cannon", "dcn", ["猛虎連撲", "Pouncing Tiger", ["form", T + "tiger_cannon", "a", "連續撲向三名敵人，各轟一拳。", "pounces on three enemies in a row."]],
+      ["蓄力虎砲", "Charged Cannon", ["form", T + "tiger_cannon", "b", "蓄力 0.6 秒後轟出一大圈，周圍的敵人幾乎都吃滿傷害。", "charges for 0.6 s, then blasts a wide circle at nearly full force."]]],
+    ["tiger", 3, T + "howling_of_lion", "aca", ["吼完就打", "Roar and Strike", ["after", T + "howling_of_lion", T + "tiger_cannon", .8]], ["獅王之威", "Lion's Majesty", ["hurt", 3.5, T + "howling_of_lion", 1], ["pull", T + "howling_of_lion", 330], ["buffs", T + "howling_of_lion", { damage: .15 }, 5]]],
+
+    ["ki", 1, "holy_light", "dcn", ["聖光連鎖", "Chained Light", ["spread", "holy_light", 3, .5]], ["聖光氣彈", "Light and Ki", ["after", "holy_light", "finger_offensive", .7]]],
+    ["ki", 1, "heal", "dca", ["氣息爆發", "Burst of Breath", ["after", "heal", "combo_finish", 1]], ["調息", "Steady Breath", ["buffs", "heal", { reduction: .12, damage: .1 }, 5]]],
+    ["ki", 1, "aqua_benedicta", "dat", ["聖水爆散", "Holy Splash", ["echo", "aqua_benedicta", 1, .7], ["burst", "aqua_benedicta", .1]], ["清淨之地", "Pure Ground", ["pull", "aqua_benedicta", 260], ["buffs", "aqua_benedicta", { reduction: .1 }, 5]]],
+    ["ki", 2, "call_spirits", "dat", ["氣彈離手", "Loosed Spheres", ["nth", "call_spirits", 1, "finger_offensive", 1.2]], ["環身氣牆", "Wall of Ki", ["hurt", 2.5, "call_spirits", .8], ["sustain", "call_spirits", 1]]],
+    ["ki", 2, "finger_offensive", "dnc", ["散彈指", "Scatter Shot", ["multi", "finger_offensive", 2, .6]], ["爆裂氣彈", "Exploding Ki", ["burst", "finger_offensive", .14], ["spread", "finger_offensive", 2, .4]]],
+    ["ki", 2, "fury", "tct", ["怒氣爆發", "Fury Unleashed", ["after", "fury", T + "rampage_blaster", 1], ["buffs", "fury", { crit: .15 }, 6]], ["越戰越怒", "Growing Fury", ["sustain", "fury", 1.5], ["walk", 200, "finger_offensive", .6, "fury"]]],
+    ["ki", 2, A + "steel_body", "tct", ["金剛反震", "Diamond Rebuke", ["hurt", 1.5, "combo_finish", .9]], ["鐵身衝拳", "Iron Charge", ["walk", 160, T + "knuckle_arrow", .5, A + "steel_body"], ["sustain", A + "steel_body", 1]]],
+    ["ki", 3, T + "rampage_blaster", "dac", ["一路爆破", "Rolling Blasts", ["form", T + "rampage_blaster", "a", "氣彈往前方一路炸過去，連爆四次。", "rolls forward in four blasts."]],
+      ["氣旋爆縮", "Implosion", ["form", T + "rampage_blaster", "b", "先把敵人吸成一團，再一次引爆。", "drags enemies into one spot, then detonates."]]],
+    ["ki", 3, T + "knuckle_arrow", "dac", ["五方氣拳", "Fivefold Fists", ["form", T + "knuckle_arrow", "a", "同時往五個方向打出氣拳。", "fires in five directions at once."]],
+      ["回馬氣拳", "Returning Fist", ["form", T + "knuckle_arrow", "b", "氣拳飛出去後會再捲回來。", "sweeps out and comes back."]]],
+  ],
+  routes: [
+    { key: "web", zh: "天羅", en: "Sky Net", use: ["清怪", "Crowds"], play: ["開著升龍走進怪群，拳風跟著你打。", "Walk into the crowd with the dragon up; the blows follow you."],
+      targets: [T + "skynet_blow.a", T + "raising_dragon.a", A + "palm_strike.a", "combo_finish.b"] },
+    { key: "tiger", zh: "虎砲", en: "Tiger Cannon", use: ["打王", "Bosses"], play: ["先吼住敵人，再撲上去連轟。", "Roar to stop them, then pounce."],
+      targets: [T + "tiger_cannon.a", T + "howling_of_lion.a", A + "investigate.a", A + "chain_crush.a"] },
+    { key: "ki", zh: "氣功", en: "Ki Blaster", use: ["遠攻", "Ranged"], play: ["保持距離丟氣彈，吸成一團再炸。", "Keep your distance, pull them together and blow them up."],
+      targets: [T + "rampage_blaster.b", T + "knuckle_arrow.a", "fury.a", "finger_offensive.a"] },
+  ],
+};

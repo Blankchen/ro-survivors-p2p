@@ -19,6 +19,6 @@ try {
   }
   assert.deepEqual(stale, []);
   const broken = [...new Set(links.filter(([, to, key]) => !keys.has(to) || key && !keys.get(to).has(key)).map(l => l.join(" ")))]; assert.equal(broken.join("\n"), "");
-  for (const [id, words] of Object.entries({ gear: ["十字斬首者", "風刃步", "起始 13 點", "大主教"], jobs: ["✦ 咒術士", "修羅"], stages: ["分成 7 章", "深淵"], online: ["房號", "世界頻道", "交易"], saves: ["Google"], run: ["重抽全部 3 次"], plaza: ["傭兵團長"], start: ["流派"] })) for (const word of words) assert.ok(text[id].includes(word), `${id} 少了 ${word}`);
+  for (const [id, words] of Object.entries({ gear: ["十字斬首者", "風刃步", "起始 13 點", "大主教", "破軍虎砲"], jobs: ["咒術士", "修羅"], stages: ["分成 7 章", "深淵"], online: ["房號", "世界頻道", "交易"], saves: ["Google"], run: ["重抽全部 3 次"], plaza: ["傭兵團長"], start: ["流派"] })) for (const word of words) assert.ok(text[id].includes(word), `${id} 少了 ${word}`);
   assert.deepEqual(lab.errors, []); console.log(`PASS wiki ${ids.length} 頁 ${links.length} 個連結`);
 } finally { await lab.close(); }

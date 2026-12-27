@@ -1,0 +1,51 @@
+// 機械工匠的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・商人", "1st · Merchant"], ["二轉・鐵匠", "2nd · Blacksmith"], ["三轉・機械工匠", "3rd · Mechanic"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .12, critChance: .1, critMult: .4, haste: .2, areaMult: .1, speedMult: .05 },
+  lanes: [
+    ["cannon", "砲擊", "Artillery", "#ffc04a", [{ areaMult: .08 }, { critChance: .05 }, { maxHpPct: .08 }, { haste: .06 }]],
+    ["turret", "砲台", "Turrets", "#bcd0ff", [{ critMult: .2 }, { bossEliteMult: .12 }, { haste: .06 }, { critChance: .05 }]],
+    ["armor", "裝甲", "Armor", "#7fe3ff", [{ maxHpPct: .1 }, { damageReduction: .05 }, { areaMult: .08 }, { critMult: .2 }]]],
+  skills: [
+    ["cannon", 1, "zeny_rain", "dan", ["金幣風暴", "Coin Storm", ["echo", "zeny_rain", .8, .7]], ["見錢眼開", "Money Magnet", ["pull", "zeny_rain", 280], ["burst", "zeny_rain", .12]]],
+    ["cannon", 1, "crazy_uproar", "ccc", ["戰吼齊射", "Shout and Fire", ["after", "crazy_uproar", "ore_discovery", 1.2]], ["激昂", "Roused", ["buffs", "crazy_uproar", { damage: .18, crit: .1 }, 6]]],
+    ["cannon", 2, "ore_discovery", "dan", ["礦石雨", "Ore Shower", ["multi", "ore_discovery", 2, .6]], ["爆裂礦石", "Volatile Ore", ["burst", "ore_discovery", .14], ["field", "ore_discovery", .15]]],
+    ["cannon", 2, "rush_quake", "dac", ["連環震擊", "Aftershocks", ["echo", "rush_quake", .5, .7]], ["走到哪震到哪", "Rolling Quake", ["walk", 200, "rush_quake", .6]]],
+    ["cannon", 2, A + "hammer_fall", "dac", ["震暈再轟", "Stun and Shell", ["after", A + "hammer_fall", T + "arms_cannon", .7]], ["巨槌", "Giant Hammer", ["pull", A + "hammer_fall", 260], ["expose", A + "hammer_fall", .15, 4]]],
+    ["cannon", 2, A + "overthrust_max", "tct", ["超載連射", "Overload", ["after", A + "overthrust_max", T + "arms_cannon", 1], ["sustain", A + "overthrust_max", 1]], ["引擎全開", "Full Throttle", ["buffs", A + "overthrust_max", { crit: .18, speed: .12 }, 7]]],
+    ["cannon", 3, T + "arms_cannon", "dan", ["地毯轟炸", "Carpet Bombing", ["form", T + "arms_cannon", "a", "砲彈往前方一路炸過去，連炸五發。", "walks five shells forward in a line."]],
+      ["集束彈", "Cluster Shell", ["form", T + "arms_cannon", "b", "爆炸後再分裂成五顆小砲彈。", "splits into five smaller blasts after landing."]]],
+    ["cannon", 3, T + "flame_launcher", "dac", ["火焰旋風", "Fire Whirl", ["form", T + "flame_launcher", "a", "邊轉邊噴，火舌掃過四周一整圈。", "sweeps the flames in a full circle."]],
+      ["燒夷彈", "Napalm", ["form", T + "flame_launcher", "b", "噴過的地面繼續燒 4 秒。", "leaves the ground burning for 4 s."]]],
+
+    ["turret", 1, "vending", "dac", ["連鎖店", "Franchise", ["multi", "vending", 1, .7]], ["清倉大拍賣", "Clearance Sale", ["after", "vending", "zeny_rain", 1.2], ["burst", "vending", .12]]],
+    ["turret", 1, "enlarge_weight", "ctc", ["絕地反擊", "Last Stand", ["buffs", "enlarge_weight", { damage: .3 }, 8], ["after", "enlarge_weight", "cart_revolution", 2]], ["厚重裝載", "Heavy Load", ["hurt", 3, "cart_revolution", .8]]],
+    ["turret", 2, "greed", "dac", ["貪得無厭", "Insatiable", ["pull", "greed", 340], ["leech", "greed", .05]], ["回收再利用", "Recycle", ["kill", 2.5, null, "greed", .7]]],
+    ["turret", 2, "weapon_perfection", "tct", ["精準校正", "Calibrated", ["buffs", "weapon_perfection", { crit: .18 }, 8], ["sustain", "weapon_perfection", 1]], ["完美出擊", "Perfect Strike", ["after", "weapon_perfection", T + "vulcan_arm", 1.2], ["basic", .15, T + "vulcan_arm", .4]]],
+    ["turret", 2, A + "weapon_refine", "tct", ["邊修邊打", "Field Repairs", ["every", 9, T + "silver_sniper", .5]], ["鋒利改造", "Honed Edge", ["sustain", A + "weapon_refine", 1.5], ["buffs", A + "weapon_refine", { damage: .15 }, 7]]],
+    ["turret", 2, "axe_boomerang", "dna", ["雙斧迴旋", "Twin Axes", ["multi", "axe_boomerang", 2, .6]], ["追獵飛斧", "Hunting Axe", ["spread", "axe_boomerang", 2, .5], ["refresh", "axe_boomerang"]]],
+    ["turret", 3, T + "silver_sniper", "dtn", ["散彈砲台", "Scatter Turret", ["form", T + "silver_sniper", "a", "砲台每次同時打四名敵人。", "shoots four enemies at a time."]],
+      ["榴彈砲台", "Grenade Turret", ["form", T + "silver_sniper", "b", "砲台改打榴彈，命中後爆炸波及周圍。", "fires grenades that blast everyone around the target."]]],
+    ["turret", 3, T + "vulcan_arm", "dcn", ["環場掃射", "Full Sweep", ["form", T + "vulcan_arm", "a", "邊轉邊掃射，四周的敵人都會中彈。", "sprays bullets in a full circle."]],
+      ["穿甲彈", "Armor Piercing", ["form", T + "vulcan_arm", "b", "子彈打穿一整排敵人。", "punches through the whole line of enemies."]]],
+
+    ["armor", 1, "mammonite", "dcd", ["砸錢連打", "Cash Combo", ["echo", "mammonite", .3, .7]], ["金幣四濺", "Coin Spray", ["spread", "mammonite", 4, .5]]],
+    ["armor", 1, "cart_revolution", "dac", ["推車旋風", "Cart Whirl", ["nth", "cart_revolution", 2, "axe_tornado", .8]], ["橫衝直撞", "Run Them Down", ["blink", "cart_revolution"], ["burst", "cart_revolution", .12]]],
+    ["armor", 1, "cart_rush", "dcd", ["停不下來", "No Brakes", ["refresh", "cart_rush"], ["buffs", "cart_rush", { speed: .2 }, 4]], ["衝撞卸貨", "Crash Delivery", ["after", "cart_rush", A + "cart_termination", .8]]],
+    ["armor", 2, "axe_tornado", "dan", ["行走颶風", "Walking Tornado", ["walk", 190, "axe_tornado", .6]], ["颶風之眼", "Eye of the Storm", ["pull", "axe_tornado", 280], ["leech", "axe_tornado", .03]]],
+    ["armor", 2, A + "shatter", "dac", ["破甲橫掃", "Sundering Sweep", ["expose", A + "shatter", .15, 5], ["echo", A + "shatter", .5, .5]], ["反擊凶砍", "Answering Cleave", ["hurt", 2, A + "shatter", .8]]],
+    ["armor", 2, A + "cart_termination", "dac", ["連環終結", "Chain Termination", ["refresh", A + "cart_termination"], ["cull", A + "cart_termination", .4, .7]], ["推車爆炸", "Exploding Cart", ["burst", A + "cart_termination", .15], ["spread", A + "cart_termination", 2, .4]]],
+    ["armor", 2, A + "cart_boost", "tct", ["疾馳碾壓", "Speeding Cart", ["walk", 180, "cart_revolution", .7, A + "cart_boost"]], ["氮氣加速", "Nitro", ["sustain", A + "cart_boost", 1.5], ["buffs", A + "cart_boost", { damage: .15 }, 7]]],
+    ["armor", 3, T + "neutral_barrier", "tct", ["屏障衝擊", "Barrier Shock", ["walk", 160, "axe_tornado", .8, T + "neutral_barrier"], ["sustain", T + "neutral_barrier", 1]], ["反應裝甲", "Reactive Armor", ["hurt", 1.5, "rush_quake", 1], ["buffs", T + "neutral_barrier", { reduction: .08 }, 10]]],
+    ["armor", 3, T + "cold_slower", "aca", ["冰凍連彈", "Frost Volley", ["multi", T + "cold_slower", 2, .7], ["after", T + "cold_slower", "axe_tornado", 1]], ["極寒陷阱", "Deep Freeze", ["pull", T + "cold_slower", 320], ["expose", T + "cold_slower", .18, 5]]],
+  ],
+  routes: [
+    { key: "cannon", zh: "砲擊", en: "Artillery", use: ["清怪", "Crowds"], play: ["一路往前轟，近身的用火焰掃掉。", "Shell your way forward and burn whatever gets close."],
+      targets: [T + "arms_cannon.a", T + "flame_launcher.a", A + "hammer_fall.a", "ore_discovery.a"] },
+    { key: "turret", zh: "砲台", en: "Turrets", use: ["打王", "Bosses"], play: ["放好砲台讓它自己打，你負責閃招。", "Set up turrets and let them shoot while you dodge."],
+      targets: [T + "silver_sniper.b", T + "vulcan_arm.b", A + "weapon_refine.a", "weapon_perfection.a"] },
+    { key: "armor", zh: "裝甲", en: "Armor", use: ["耐打", "Sturdy"], play: ["開著屏障走進怪群，斧頭跟著你轉。", "Walk in behind your barrier with axes whirling."],
+      targets: [T + "neutral_barrier.a", T + "cold_slower.a", "axe_tornado.b", A + "cart_boost.a"] },
+  ],
+};

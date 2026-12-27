@@ -1,4 +1,4 @@
-// 手機上真的用職業星盤：舊角色改用、點推薦路線、點星星換終點、退點、復原、重新整理後還在、進場生效、換得回舊天賦。加 desktop 用電腦版寬度。
+// 手機上真的用職業星盤：舊角色改用、點推薦路線、點星星換終點、退點、復原、重新整理後還在、進場生效、換得回舊天賦。加 desktop 用電腦版寬度，加職業代號只測那幾個。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const phone = !process.argv.includes("desktop"), tag = phone ? "phone" : "desktop", lab = await openLab({ viewport: phone ? { width: 390, height: 844 } : { width: 1180, height: 800 } });
@@ -46,12 +46,13 @@ const run = async (job, routes, big) => {
   await page.waitForTimeout(800); now = await saved(); await page.reload(); await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled, null, { timeout: 120000 }); assert.deepEqual(await saved(), now);
   const fight = await page.evaluate(async () => { const c = jobsLab.read(), g = await jobsLab.battle(c, 6), start = g.slots.slice(); const deck = g.rollChoices(), cards = { n: deck.length, basic: deck.some(x => x.id === g.basicAttack), max: g.maxSkills, slots: g.slots.length, perks: { ...g.perksLeft } }; jobsLab.reset(g, jobsLab.tree.lit(c)); jobsLab.run(g, 12);
     const fresh = g.freshChoices().map(x => x.id).filter(id => jobsLab.skills[id].kind === "weapon"), top = [...g.dmgLog].map(([k, p]) => [k, [...p.values()].reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1])[0][0]; return { cards, lit: jobsLab.tree.lit(c), start, fresh, top, rules: g.stats.ext.rules.length, form: g.stats.ext.form, star: !!g.stats.ext.star, gems: !!g.stats.ext.gems }; });
-  console.log(job, JSON.stringify(fight)); assert.deepEqual([fight.cards.n, fight.cards.basic, fight.cards.max], [3, false, fight.lit.length]); assert.deepEqual([...fight.start].sort(), [...fight.lit].sort()); assert.deepEqual(fight.fresh, []); assert.ok(fight.lit.includes(fight.top) && !fight.star && !fight.gems && Object.keys(fight.form).length);
+  console.log(job, JSON.stringify(fight)); assert.deepEqual([fight.cards.n, fight.cards.basic, fight.cards.max], [3, false, fight.lit.length]); assert.deepEqual([...fight.start].sort(), [...fight.lit].sort()); assert.deepEqual(fight.fresh, []); assert.ok(fight.lit.includes(fight.top) && !fight.star && !fight.gems && (fight.rules || Object.keys(fight.form).length));
   await page.reload(); await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled, null, { timeout: 120000 }); await open();
   await page.locator('[data-do="old"]').click(); const back = await saved(); assert.equal(back.tree.on, false); assert.deepEqual({ ...back, tree: null }, { ...before, tree: null }); assert.ok(await page.locator(".tree-job").count() >= 2);
 };
 try {
-  await Promise.all([run("guillotine_cross", ["blade", "execute", "venom"], "third_poison_smoke"), run("warlock", ["comet", "sphere", "frost"], "third_jack_frost"),
-    run("rune_knight", ["spear", "rune", "dragon"], "third_dragon_breath"), run("ranger", ["rain", "trap", "warg"], "third_warg_strike"), run("arch_bishop", ["light", "judge", "grove"], "third_epiclesis")]);
+  // 每張星盤都跑：三條推薦路線、第三條的主招。一次開六頁。
+  const { TREES } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/data.js"), chosen = process.argv.slice(2).filter(a => a !== "desktop"), queue = chosen.length ? chosen : Object.keys(TREES);
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let job; job = queue.shift();) { const { routes } = TREES[job]; await run(job, routes.map(r => r.key), routes[2].targets[0].slice(0, -2)).catch(error => { error.message = `${job}: ${error.message}`; throw error; }); } }));
   assert.deepEqual(lab.errors, []); console.log("PASS tree");
 } finally { await lab.close(); }

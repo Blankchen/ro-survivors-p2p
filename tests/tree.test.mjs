@@ -13,10 +13,11 @@ const from = { guillotine_cross: "assassin", warlock: "wizard" };
 const hero = (more = {}, third = {}) => ({ job: "assassin", level: 99, jobLevel: 100, talents: { x: 1 }, runSkills: ["bash"], starChart: { v: 1, nodes: [], main: "bash", skills: ["heal"] }, thirdJob: { id: "guillotine_cross", level: 70, exp: 5, talents: {}, ascend: ["cross"], ...third }, ...more });
 const load = c => { const parts = { mods: {}, texts: {}, stats: [], learned: [], emptyMod, text: zh }, out = new Proxy({ ext: {} }, { get: (o, k) => o[k] ?? 0 }); F.applyTree(S.treeState(c), parts, name); parts.stats.forEach(f => f(out)); return { ...parts, out }; };
 
+const COUNT = { warlock: 27, sorcerer: 27, minstrel: 27, mechanic: 25, genetic: 25, star_emperor: 15, soul_reaper: 15, kagerou: 12, rebellion: 12, super_novice: 20 };
 test("整條職業路線的主動技能都在圖上，每招三顆小星、兩個終點", () => {
   for (const [id, tree] of Object.entries(TREES)) {
     const graph = G.treeGraph(id), lanes = new Set(tree.lanes.map(l => l[0])), skills = tree.skills.map(r => r[2]);
-    assert.equal(new Set(skills).size, skills.length); assert.equal(skills.length, id === "warlock" ? 27 : 26);
+    assert.equal(new Set(skills).size, skills.length); assert.equal(skills.length, COUNT[id] ?? 26);
     for (const key of Object.keys(data.jobs[id].skills)) assert.ok(skills.includes(`third_${key}`), key);
     for (const [lane, tier, skill, small, ...ends] of tree.skills) {
       assert.ok(lanes.has(lane) && tier >= 1 && tier <= 3 && small.length === 3 && [...small].every(k => F.SMALL[k]) && ends.length === 2 && ends[0][0] !== ends[1][0], skill);
@@ -27,14 +28,15 @@ test("整條職業路線的主動技能都在圖上，每招三顆小星、兩�
       assert.deepEqual(G.route(G.makeState(id, 1e3, []), `${skill}.a`).slice(-5), [skill, `${skill}.1`, `${skill}.2`, `${skill}.3`, `${skill}.a`]);
     }
     for (const node of graph.nodes.values()) for (const text of [zh, english]) for (const line of F.describeNode(G.makeState(id, 70, []), node, text, name)) assert.ok(line && !/undefined|NaN/.test(line), `${node.id}: ${line}`);
-    for (const key of Object.keys(POWER)) assert.ok(Object.values(TREES).some(t => t.skills.some(r => r[2] === key)), key);
+    for (const key of Object.keys(POWER)) assert.ok(Object.values(TREES).some(t => t.skills.some(r => r[2] === key.split(":").pop())), key);
   }
 });
 
 test("三轉的每個終點都真的換一種打法", async () => {
-  for (const [id, tree] of Object.entries(TREES)) for (const [, tier, skill, , ...ends] of tree.skills) if (tier === 3) {
+  const { FORMS } = await at("jobs/forms.js");
+  for (const [id, tree] of Object.entries(TREES)) for (const [, , skill, , ...ends] of tree.skills) if (skill.startsWith("third_")) {
     const cast = (await at(`jobs/${id}.js`)).default.skills[skill.slice(6)].cast.toString();
-    ends.forEach(([, , ...rules], i) => { for (const r of rules) if (r[0] === "form") { assert.equal(r[1], skill); assert.equal(r[2], "ab"[i]); assert.ok(cast.includes(`form === "${r[2]}"`), `${skill}.${r[2]}`); } });
+    ends.forEach(([, , ...rules], i) => { for (const r of rules) if (r[0] === "form") { assert.equal(r[1], skill); assert.equal(r[2], "ab"[i]); assert.ok(FORMS[skill]?.[r[2]] || cast.includes(`form === "${r[2]}"`), `${skill}.${r[2]}`); } });
   }
 });
 
@@ -68,7 +70,7 @@ test("推薦路線：剛三轉主招就走完、很快就有三招可用，滿�
     assert.ok(done(1)[0] === 1, r.key); const early = G.makeState(id, 1, G.routeNodes(id, r.key, 1)), soon = G.makeState(id, 7, G.routeNodes(id, r.key, 7)); assert.ok(G.litSkills(early).length >= 2 && G.litSkills(soon).length >= 3, `${r.key} 剛三轉只有 ${G.litSkills(early)}`); assert.equal(G.litSkills(early)[0], r.targets[0].slice(0, -2)); const [ends, left] = done(70); assert.ok(ends >= 3 && left === 0, `${r.key} ${ends} ${left}`);
     assert.equal(G.routeOf(G.makeState(id, 70, G.routeNodes(id, r.key, 70))).key, r.key);
   }
-  assert.equal(G.routeNodes("guillotine_cross", "nope", 70), null); assert.equal(G.routeNodes("sura", "blade", 70), null);
+  assert.equal(G.routeNodes("guillotine_cross", "nope", 70), null); assert.equal(G.routeNodes("nope", "blade", 70), null);
 });
 
 test("用星盤時舊的天賦、昇華、星盤都不生效；換回去全部還在，星盤也記得", () => {
@@ -158,6 +160,7 @@ test("沒點亮的追加招式，威力跟著出招的那一招", () => {
 // ───── 聖物搭配 ─────
 test("聖物搭配：每條路線的核心聖物都存在、規則合法，穿上又點亮才生效", async () => {
   const B2 = await at("tree/bonds.js"), { LEGENDS } = await at("items/legends.js"), { sourcesOf } = await at("items/relic-codex.js");
+  assert.deepEqual(Object.keys(B2.BONDS).sort(), Object.keys(TREES).sort());
   for (const [job, routes] of Object.entries(B2.BONDS)) {
     assert.deepEqual(Object.keys(routes), TREES[job].routes.map(r => r.key));
     for (const [key, b] of Object.entries(routes)) {
@@ -169,7 +172,7 @@ test("聖物搭配：每條路線的核心聖物都存在、規則合法，穿�
       assert.ok(B2.bondsOf(b.item).some(([j, k]) => j === job && k === key));
     }
   }
-  assert.deepEqual(B2.activeBonds(null, [1291]), []); assert.equal(B2.bondOf("ranger", "rain"), undefined);
+  assert.deepEqual(B2.activeBonds(null, [1291]), []); assert.equal(B2.bondOf("nope", "rain"), undefined);
 });
 test("星盤的場內升級：基本次數、普攻不佔卡、至少留兩招、招式少也湊滿三張", async () => {
   const U = await at("run-skills.js"), none = { reroll: 0, reroll_card: 0, banish: 0, banish_up: 0, focus: 0, revive: 0 };

@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["全部三轉職業都有自己的星盤", "Every third job has its own star chart", "Todas as terceiras classes têm mapa estelar"], lines: [
+    ["新增修羅、皇家禁衛隊、機械工匠、基因學者、元素使、魅影追蹤者、宮廷樂師與浪姬舞者、影狼與朧、叛亂者、拳皇、獵靈士和超級初心者。每招有兩種終點，三轉攻擊招多半會換一種打法。",
+      "Added Sura, Royal Guard, Mechanic, Genetic, Sorcerer, Shadow Chaser, Minstrel and Wanderer, Kagerou and Oboro, Rebellion, Star Emperor, Soul Reaper and Super Novice. Each skill ends in one of two play styles, and most third job attacks change how they work.",
+      "Novos mapas: Sura, Royal Guard, Mechanic, Genetic, Sorcerer, Shadow Chaser, Minstrel e Wanderer, Kagerou e Oboro, Rebellion, Star Emperor, Soul Reaper e Super Novice. Cada habilidade termina em um de dois estilos."],
+    ["每個職業三條推薦路線，各有一件核心聖物。原本的角色到「天賦」頁按一下就能改用星盤，隨時可以換回舊的天賦，配點都會留著。",
+      "Each job has three suggested routes with a core relic. Existing characters can switch on the Talents page and go back at any time; both setups are kept.",
+      "Cada classe tem três rotas sugeridas com uma relíquia principal. Personagens existentes podem trocar na página de Talentos e voltar quando quiserem."] ] },
   { date: "2026-12-26", title: ["流派搭配：聖物改變招式", "Builds: relics that change your skills", "Builds: relíquias que mudam habilidades"], lines: [
     ["刺客與巫師的六條路線各有一件核心聖物：點亮那一招又穿上聖物時，多一個搭配效果。流派卡會寫去哪一關打、詞條和卡片找什麼，也能存下或切換整套流派。",
       "Each of the six Guillotine Cross and Warlock routes has a core relic that adds an effect to its lit skill. Build cards show where to get it and what to look for, and can save or switch whole builds.",
@@ -8,9 +15,9 @@ export const EDITION_NEWS = [
       "Level-ups now follow the star chart: one slot per lit skill, no basic attack cards, and some rerolls and banishes even without deeds.",
       "As melhorias seguem o mapa estelar: um espaço por habilidade acesa, sem cartas de ataque básico, e alguns sorteios e banimentos mesmo sem feitos."] ] },
   { date: "2026-12-26", title: ["五個職業有自己的星盤", "Five jobs have their own star chart", "Cinco classes com mapa estelar próprio"], lines: [
-    ["十字斬首者、咒術士、盧恩騎士、遊俠與大主教的一轉到三轉招式合成一張星盤，每招有兩種打法可選，隨時免費重點。其他職業會分批加上。",
-      "Guillotine Cross, Warlock, Rune Knight, Ranger and Arch Bishop have all their skills on one chart, with two play styles per skill and free changes. Other jobs will follow.",
-      "Guillotine Cross, Warlock, Rune Knight, Ranger e Arch Bishop têm todas as habilidades num só mapa, com dois estilos por habilidade. As demais classes virão depois."] ] },
+    ["十字斬首者、咒術士、盧恩騎士、遊俠與大主教的一轉到三轉招式合成一張星盤，每招有兩種打法可選，隨時免費重點。",
+      "Guillotine Cross, Warlock, Rune Knight, Ranger and Arch Bishop have all their skills on one chart, with two play styles per skill and free changes.",
+      "Guillotine Cross, Warlock, Rune Knight, Ranger e Arch Bishop têm todas as habilidades num só mapa, com dois estilos por habilidade."] ] },
 ];
 
 // Balance notes shown in the wiki. Figures are a record of the day they shipped,

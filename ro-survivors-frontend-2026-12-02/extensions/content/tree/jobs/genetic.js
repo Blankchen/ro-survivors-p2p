@@ -1,0 +1,51 @@
+// 基因學者的職業星盤。格式說明在 ../data.js；["form", …] 的打法在 ../../jobs/forms.js。
+const T = "third_", A = "advanced_";
+export default {
+  tiers: [["一轉・商人", "1st · Merchant"], ["二轉・鍊金術士", "2nd · Alchemist"], ["三轉・基因學者", "3rd · Genetic"]],
+  base: { damageMult: .2, maxHpPct: .35, damageReduction: .1, critChance: .1, critMult: .4, haste: .2, areaMult: .1, dotDmg: .2 },
+  lanes: [
+    ["cart", "推車", "Carts", "#ffb35c", [{ areaMult: .08 }, { maxHpPct: .08 }, { critChance: .05 }, { speedMult: .05 }]],
+    ["acid", "強酸", "Acid", "#c8f04a", [{ critMult: .2 }, { bossEliteMult: .12 }, { haste: .06 }, { critChance: .05 }]],
+    ["plant", "植物", "Plants", "#7fe08a", [{ dotDmg: .2 }, { maxHpPct: .1 }, { damageReduction: .04 }, { areaMult: .08 }]]],
+  skills: [
+    ["cart", 1, "cart_revolution", "dan", ["推車連撞", "Repeated Ramming", ["echo", "cart_revolution", .4, .7]], ["橫衝直撞", "Run Them Down", ["blink", "cart_revolution"], ["burst", "cart_revolution", .12]]],
+    ["cart", 1, "cart_rush", "dcd", ["停不下來", "No Brakes", ["refresh", "cart_rush"], ["buffs", "cart_rush", { speed: .2 }, 4]], ["甩尾", "Drift", ["after", "cart_rush", T + "cart_tornado", .6]]],
+    ["cart", 1, "mammonite", "dcd", ["砸錢連打", "Cash Combo", ["echo", "mammonite", .3, .7]], ["金幣四濺", "Coin Spray", ["spread", "mammonite", 4, .5]]],
+    ["cart", 2, A + "berserk_pitcher", "tct", ["狂飲暴衝", "Berserk Rush", ["walk", 170, "cart_revolution", .8, A + "berserk_pitcher"]], ["藥效延長", "Lasting Brew", ["sustain", A + "berserk_pitcher", 1.5], ["buffs", A + "berserk_pitcher", { crit: .15 }, 7]]],
+    ["cart", 2, "call_homunculus", "dtn", ["生命體狂襲", "Homunculus Frenzy", ["spread", "call_homunculus", 3, .6]], ["主僕同心", "Of One Mind", ["leech", "call_homunculus", .06], ["basic", .2, "cart_revolution", .6]]],
+    ["cart", 2, "potion_pitcher", "ctc", ["補給衝刺", "Refuel", ["after", "potion_pitcher", T + "cart_cannon", 1.5], ["buffs", "potion_pitcher", { speed: .2 }, 5]], ["提神藥水", "Pick-Me-Up", ["buffs", "potion_pitcher", { damage: .25 }, 8]]],
+    ["cart", 3, T + "cart_cannon", "dac", ["三連重砲", "Triple Salvo", ["form", T + "cart_cannon", "a", "連轟三名不同的敵人，每一砲都波及周圍。", "shells three different enemies, each blast hitting those nearby."]],
+      ["裂片砲彈", "Fragment Shell", ["form", T + "cart_cannon", "b", "大爆炸後再噴出六塊碎片。", "bursts into six fragments after the main blast."]]],
+    ["cart", 3, T + "cart_tornado", "dac", ["脫韁推車", "Runaway Cart", ["form", T + "cart_tornado", "a", "推車飛出去橫掃一圈再回到手上。", "flies out through the crowd and comes back."]],
+      ["推車風暴", "Cart Storm", ["form", T + "cart_tornado", "b", "甩著推車邊走邊轉，把敵人吸過來。", "keeps spinning while you walk, dragging enemies in."]]],
+
+    ["acid", 1, "zeny_rain", "dan", ["金幣風暴", "Coin Storm", ["echo", "zeny_rain", .8, .7]], ["見錢眼開", "Money Magnet", ["pull", "zeny_rain", 280], ["expose", "zeny_rain", .1, 5]]],
+    ["acid", 1, "crazy_uproar", "ccc", ["叫賣投擲", "Hawk and Throw", ["after", "crazy_uproar", "acid_terror", 1.3]], ["激昂", "Roused", ["buffs", "crazy_uproar", { damage: .18, crit: .1 }, 6]]],
+    ["acid", 2, "acid_terror", "dnc", ["強酸四濺", "Acid Splash", ["spread", "acid_terror", 3, .5]], ["腐蝕入骨", "Bone Deep", ["field", "acid_terror", .2], ["cull", "acid_terror", .4, .6]]],
+    ["acid", 2, "demonstration", "dat", ["火海蔓延", "Spreading Fire", ["multi", "demonstration", 2, .6]], ["火上加油", "Fuel to the Fire", ["after", "demonstration", T + "acid_demonstration", .5], ["burst", "demonstration", .1]]],
+    ["acid", 2, A + "acid_bomb", "dac", ["雙瓶齊發", "Two at Once", ["echo", A + "acid_bomb", .5, .7]], ["酸爆連鎖", "Acid Chain", ["burst", A + "acid_bomb", .15], ["expose", A + "acid_bomb", .12, 5]]],
+    ["acid", 2, A + "sphere_mine", "dac", ["氣泡雷區", "Bubble Minefield", ["multi", A + "sphere_mine", 3, .6]], ["走路養雷", "Trailing Mines", ["walk", 180, A + "sphere_mine", .7]]],
+    ["acid", 3, T + "acid_demonstration", "dcn", ["連環投擲", "Rapid Throws", ["form", T + "acid_demonstration", "a", "對多名敵人連續丟瓶，命中的敵人受到的傷害提高。", "pelts several enemies in a row and leaves them vulnerable."]],
+      ["酸蝕之池", "Acid Pool", ["form", T + "acid_demonstration", "b", "在最強的敵人腳下留下強酸池，首領受到的傷害更高。", "leaves an acid pool under the toughest enemy; bosses take more."]]],
+    ["acid", 3, T + "spore_explosion", "dan", ["孢子散播", "Scattered Spores", ["form", T + "spore_explosion", "a", "孢子飄向附近的敵人，一個接一個爆開。", "drifts from enemy to enemy, bursting on each."]],
+      ["孢子巨囊", "Giant Spore", ["form", T + "spore_explosion", "b", "養出一顆巨大孢子，先吸住敵人再爆開。", "grows one huge spore that draws enemies in and bursts."]]],
+
+    ["plant", 1, "vending", "dac", ["連鎖店", "Franchise", ["multi", "vending", 1, .7]], ["賣花的", "Flower Stand", ["after", "vending", T + "hells_plant", 1], ["burst", "vending", .1]]],
+    ["plant", 1, "enlarge_weight", "ctc", ["絕地反擊", "Last Stand", ["buffs", "enlarge_weight", { damage: .3 }, 8]], ["厚重裝載", "Heavy Load", ["hurt", 3, A + "cultivation", .8]]],
+    ["plant", 2, "summon_flora", "dtn", ["花園", "Garden", ["multi", "summon_flora", 2, .7]], ["吸血魔花", "Vampire Flora", ["leech", "summon_flora", .08], ["pull", "summon_flora", 280]]],
+    ["plant", 2, A + "cultivation", "dac", ["快速生長", "Rapid Growth", ["echo", A + "cultivation", 1, .7]], ["劇毒花粉", "Toxic Pollen", ["field", A + "cultivation", .25], ["expose", A + "cultivation", .1, 4]]],
+    ["plant", 2, A + "slim_pitcher", "dca", ["澆水", "Watering", ["after", A + "slim_pitcher", "summon_flora", .8]], ["強身藥水", "Fortifying Brew", ["buffs", A + "slim_pitcher", { damage: .15, reduction: .1 }, 7]]],
+    ["plant", 2, A + "full_protection", "tct", ["化學反應", "Chemical Reaction", ["hurt", 2, A + "cultivation", .8]], ["藥膜", "Coated", ["sustain", A + "full_protection", 1.5], ["buffs", A + "full_protection", { damage: .15 }, 7]]],
+    ["plant", 2, "chemical_protection", "tct", ["酸液外洩", "Leaking Acid", ["walk", 200, "demonstration", .5, "chemical_protection"]], ["防護加固", "Reinforced", ["buffs", "chemical_protection", { reduction: .1, damage: .08 }, 12]]],
+    ["plant", 3, T + "hells_plant", "dtn", ["食人花叢", "Carnivorous Grove", ["multi", T + "hells_plant", 1, .7], ["kill", 3, T + "hells_plant", T + "hells_plant", .5]], ["嗜血根系", "Bloodthirsty Roots", ["leech", T + "hells_plant", .05], ["pull", T + "hells_plant", 320], ["spread", T + "hells_plant", 1, .4]]],
+    ["plant", 3, T + "mandragora_howl", "aca", ["驚醒花園", "Waking the Garden", ["after", T + "mandragora_howl", T + "hells_plant", .8]], ["絕望之嚎", "Howl of Despair", ["hurt", 4, T + "mandragora_howl", 1], ["expose", T + "mandragora_howl", .18, 5], ["after", T + "mandragora_howl", T + "spore_explosion", .7]]],
+  ],
+  routes: [
+    { key: "cart", zh: "推車", en: "Carts", use: ["清怪", "Crowds"], play: ["甩著推車衝進怪群，遠的用砲轟。", "Whirl your cart through the crowd and shell the rest."],
+      targets: [T + "cart_tornado.b", T + "cart_cannon.a", A + "berserk_pitcher.a", "call_homunculus.a"] },
+    { key: "acid", zh: "強酸", en: "Acid", use: ["打王", "Bosses"], play: ["在王腳下鋪強酸，再補上孢子。", "Flood the boss with acid, then finish with spores."],
+      targets: [T + "acid_demonstration.b", T + "spore_explosion.b", A + "acid_bomb.b", "acid_terror.b"] },
+    { key: "plant", zh: "植物", en: "Plants", use: ["輕鬆", "Relaxed"], play: ["種滿食人花，自己在旁邊繞圈就好。", "Fill the ground with plants and just keep moving."],
+      targets: [T + "hells_plant.b", T + "mandragora_howl.a", A + "cultivation.a", "summon_flora.a"] },
+  ],
+};
