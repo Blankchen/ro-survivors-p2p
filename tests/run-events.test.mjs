@@ -62,6 +62,13 @@ test("異象的好處與代價；契約有得有失、只立一次；貪婪讓�
   C.takeRunCard(g, { id: "battle:pact/greed" }); V.startEvent(g, "shards"); for (let i = 0; i < 4; i++) { stand(g); g.run(.1); } g.run(2); assert.equal(g.boxes, 3);
   g.stillTime = 2; C.takeRunCard(g, { id: "battle:pact/rush" }); near(D.damageMult[0](g, { hp: 1, maxHp: 2, x: 0, y: 0, def: {} }, { src: "a" }), .65);
 });
+test("事蹟選項：開場多挑卡與寶箱、契約多一張、事件等更久、魔氣上限降低；續玩不重複給", () => {
+  const g = make({ perksMax: { opener: 2, supply: 2, altar: 1, linger: 3, calm: 2 } }); g.run(6); const first = V.eventState(g).omen === "insight" ? 3 : 2; assert.deepEqual([g.pendingLevelUps, g.boxes], [first, 2]); g.run(6); assert.equal(g.pendingLevelUps, first);
+  const next = make({ perksMax: g.perksMax }); V.restoreRunEvents(next, V.captureRunEvents(g).runEvents); next.run(6); assert.deepEqual([next.pendingLevelUps, next.boxes], [0, 0]);
+  const e = ready({ perksMax: g.perksMax }); C.offerPact(e); assert.equal(C.rollRunCards(e).length, 4);
+  V.startEvent(e, "altar"); near(V.eventState(e).now.until, 26 * 1.6); V.eventState(e).now = null; V.startEvent(e, "storm"); near(V.eventState(e).now.until, 10); V.eventState(e).now = null;
+  for (let i = 0; i < 6; i++) { V.startEvent(e, "shards"); e.run(40); V.eventState(e).next = 1e9; } assert.equal(V.eventState(e).rage, 4);
+});
 test("存讀檔：異象、魔氣、契約都接著；壞資料與別的模式不受影響；MVP 出場時不冒事件", () => {
   const g = ready(undefined, "blood"); V.startEvent(g, "shards"); g.run(25); C.takeRunCard(g, { id: "battle:pact/giant" }); C.offerPact(g);
   const saved = JSON.parse(JSON.stringify({ ...V.captureRunEvents(g), ...C.captureRunCards(g) })), next = make({ pendingLevelUps: 1 }); C.restoreRunCards(next, saved.battleCards); V.restoreRunEvents(next, saved.runEvents);

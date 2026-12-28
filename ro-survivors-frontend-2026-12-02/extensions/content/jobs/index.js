@@ -9,6 +9,7 @@ import { pathKit } from "../tree/wheel.js";
 import { installStyles } from "../tree/styles.js";
 import { installCores } from "../tree/cores.js";
 import { applyTree } from "../tree/effects.js";
+import { wornJewels } from "../tree/wheel-jewels.js";
 import { createTreePanel } from "../tree/panel.js";
 import { activeBonds, bondsOf } from "../tree/bonds.js";
 import { describeRule } from "./rules.js";
@@ -58,7 +59,7 @@ export const thirdJobs = Object.freeze({
   /** 職業名稱；沒有三轉時回傳 undefined，讓原本的名稱照舊。 */
   name(character) { return title(state.thirdState(character)?.def, character?.look); },
   lookName(look) { return title(state.thirdOfLook(look), look); },
-  loadout(character, parts) { applyThird(character, { ...parts, text }); applyTree(state.treeState(character), { ...parts, text }, id => kit?.skills[id]?.name ?? id); applyAscend(character, { ...parts, text }, fullyOpen(character)); applyBalance(character, parts); },
+  loadout(character, parts) { applyThird(character, { ...parts, text }); applyTree(state.treeState(character), { ...parts, text }, id => kit?.skills[id]?.name ?? id, wornJewels(character)); applyAscend(character, { ...parts, text }, fullyOpen(character)); applyBalance(character, parts); },
   /** 身上的聖物和點亮的招式搭配時多出來的打法；items 是聖物的底材代號。 */
   bond(character, items, stats) { const rules = activeBonds(state.treeState(character), items).flatMap(b => b.rules); if (rules.length) stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...rules]; }); },
   /** 聖物說明用：每個搭配一句。 */

@@ -5,6 +5,7 @@ import { NODES, blocked, plans, route, setMain, starState, take } from "./star/c
 import { activeSupports, slotsOf, toggleSupport } from "./star/supports.js";
 import { recommendedBuilds } from "./star/recommended.js";
 import { wheelNodes } from "./tree/wheel.js";
+import { fitJewels } from "./tree/wheel-jewels.js";
 
 export const newAuto = () => ({ stats: true, talents: true, stars: true });
 export const autoOn = (hero, part) => hero?.autoBuild?.[part] === true;
@@ -18,6 +19,7 @@ function fillStars(hero) {
   if (treeOn(hero)) {
     const { path } = chartState(hero);
     if (path) for (const id of wheelNodes(thirdState(hero).def.id, path, 1e3)) takeStar(hero, id);
+    fitJewels(hero);
     return;
   }
   const stage = kit.stage(hero);

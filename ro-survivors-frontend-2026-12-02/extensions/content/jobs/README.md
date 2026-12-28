@@ -90,7 +90,7 @@ export default {
 
 ## 職業星盤與流派
 
-每個三轉職業與超級初心者都有一張星盤，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤、輔助寶石與珠寶。
+每個三轉職業與超級初心者都有一張星盤，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤與輔助寶石。
 檔案在 `../tree/`：
 
 | 檔案 | 內容 |
@@ -106,6 +106,7 @@ export default {
 | `panel.js` / `panel.css` | 星盤畫面與流派卡 |
 | `wheel.js` | 天賦星盤（`WHEELS` 列出的職業才用）：六條風格分支、各流派推薦點法。存在 `thirdJob.tree.style = { nodes, path }`，舊的 `tree.nodes` 不動，`tree.classic` 為真時換回舊星盤 |
 | `styles.js` | 九種風格的數值與機制 `FX`，星星、套卡、MVP 核心共用。附帶傷害都以「你每秒對一隻敵人的傷害」為準，單發大小不影響；用 `node tests/style-balance.mjs <job> [流派]` 量 |
+| `wheel-jewels.js` | 星盤珠寶在天賦星盤的效果 `USES`、嵌的規則與自動嵌；存在 `tree.jewels = { 分支: 珠寶 }`。用 `tests/content-balance.mjs --jewels=all` 量 |
 | `card-panel.js` | 卡片頁的流派套卡 |
 
 卡片標籤在 `../data/card-tags.js`（每張最多兩個，另列 MVP 卡與小王卡，其餘是小怪卡）。副官 `AIDE` 與群聚 `SWARM` 的數值在 `styles.js`；新增卡片時小王卡要加進 `MINI`。全由 MVP 卡組成的套裝在 `../sets/resolve.js` 改看卡冊。

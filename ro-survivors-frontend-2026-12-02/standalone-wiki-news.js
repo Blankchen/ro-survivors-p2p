@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["珠寶能嵌進天賦星盤，事蹟點數有新東西可買", "Jewels fit the style chart, new Chronicler perks", "Joias no mapa de estilos e novas vantagens do Cronista"], lines: [
+    ["打王掉的星盤珠寶，現在三轉也能用：在「天賦」頁按「嵌珠寶」，一條風格分支嵌一顆，最多 3 顆，也可以「自動嵌好」。",
+      "Star jewels from bosses now work on the third job star chart: choose Set jewels on the Talents page, one per style branch, 3 at most, or let Best fit pick.",
+      "As joias estelares agora funcionam no mapa da terceira classe: uma por ramo de estilo, no máximo 3."],
+    ["事蹟記錄者新增五種場內選項：開場戰場卡、舌燦蓮花、行前補給、從容不迫、淨化護符。只在單人遠征與深淵生效。",
+      "The Chronicler sells five new perks: Opening hand, Silver tongue, Supply drop, Patience and Purity charm. They work in solo expeditions and the Abyss.",
+      "O Cronista vende cinco novas vantagens para expedições solo e o Abismo."],
+    ["「排除這種強化」已經沒有用途，拿掉了；花掉的點數自動退還。",
+      "Banish card improvement no longer did anything and is gone; its points are refunded.",
+      "Banir melhoria de carta não fazia mais nada e foi removida; os pontos foram devolvidos."],
+  ] },
   { date: "2026-12-28", title: ["小王卡當副官，小怪卡會群聚", "Mini-boss aides and monster card swarms", "Minichefes ajudantes e enxames de cartas"], lines: [
     ["小王卡讓身上同風格的 MVP 核心每張 +25%，最多 3 張。MVP 卡配小王卡，通常比全身 MVP 更強。",
       "Each mini-boss card makes the MVP core of its style 25% stronger, up to 3 cards. MVP cards with aides usually beat MVP cards alone.",

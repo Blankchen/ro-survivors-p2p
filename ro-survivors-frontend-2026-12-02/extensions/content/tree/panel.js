@@ -7,6 +7,9 @@ import { bondOf } from "./bonds.js";
 import { routeTags } from "./card-panel.js";
 import { STYLES } from "./styles.js";
 import { hasWheel, KIT_SIZE, pathKit, wheelArms, wheelNodes } from "./wheel.js";
+import { fitJewels, JEWEL_SLOTS, jewelLine, openArms, setWheelJewel, wornJewels } from "./wheel-jewels.js";
+import { ownedJewels } from "../star/chart.js";
+import { jewelIcon, jewelOf, jewelRank, nextRank } from "../star/jewels.js";
 import { autoLabel, autoOn, followRoute, toggleAuto } from "../auto-build.js";
 import { describeRule } from "../jobs/rules.js";
 
@@ -17,9 +20,21 @@ const ZOOM = .82, MAX = 1.5;
 
 export function createTreePanel(ui) {
   const { text } = ui, name = row => text(row.en, row.zh), skillName = id => ui.skills[id]?.name ?? id;
-  const view = { hero: null, node: null, zoom: ZOOM, at: null, routes: false, kit: false, undo: null };
+  const view = { hero: null, node: null, zoom: ZOOM, at: null, routes: false, kit: false, jewels: false, undo: null };
 
-  function map(state) {
+  /** 嵌著的珠寶與更換的按鈕。 */
+  function jewelRow(worn) {
+    return `<div class="tm-lit tm-jewel-row"><small>${text("Star jewels", "星盤珠寶")} ${worn.length}/${JEWEL_SLOTS}</small>${worn.map(row => `<button data-do="jewels" class="full" style="border-color:${STYLES[row.tag].color}" aria-label="${escape(name(jewelOf(row.id)))}"><img src="${jewelIcon(jewelOf(row.id))}" alt=""></button>`).join("")}<button class="ro-btn small${view.jewels ? " active" : ""}" data-do="jewels">${view.jewels ? text("Done", "嵌好了") : text("Set jewels", "嵌珠寶")}</button></div>`;
+  }
+  function jewelList(state, worn) {
+    const arms = openArms(state), rows = ownedJewels().sort((a, b) => !!b.count - !!a.count), own = rows.filter(row => row.count);
+    return `<div class="tm-sheet tm-jewels"><header><span><b>${text("Star jewels", "星盤珠寶")}</b><small>${text(`One per branch, ${JEWEL_SLOTS} at most. A branch opens at its first major star.`, `一條分支嵌一顆，最多 ${JEWEL_SLOTS} 顆。分支點到第一顆大星就能嵌。`)}</small></span><div class="tm-act"><button class="ro-btn small primary" data-do="fit"${own.length && arms.length ? "" : " disabled"}>${text("Best fit", "自動嵌好")}</button></div></header>
+      ${own.length ? "" : `<p class="tm-tip">${text("Beat stage bosses to find jewels. Your first win always drops one.", "打贏關卡頭目會掉珠寶，第一次打贏一定掉一顆。")}</p>`}
+      ${rows.map(({ jewel, count }) => { const rank = jewelRank(count), next = nextRank(count), at = worn.find(row => row.id === jewel.id)?.tag;
+        return `<article class="${at ? "on" : ""}${count ? "" : " none"}"><img src="${jewelIcon(jewel)}" alt=""><div><b>${escape(name(jewel))} <small>${count ? text(`rank ${rank}`, `${rank} 階`) + (next ? text(` · ${count}/${next} to the next`, `・${count}/${next} 顆升階`) : "") : text("not found yet", "還沒拿到")}</small></b><p>${escape(jewelLine(jewel.id, rank, text))}</p>${count ? `<span>${arms.map(tag => `<button data-jewel="${jewel.id}" data-arm="${tag}" class="${at === tag ? "on" : ""}" aria-pressed="${at === tag}" style="--tag:${STYLES[tag].color}"${at !== tag && !at && worn.length >= JEWEL_SLOTS && !worn.some(row => row.tag === tag) ? " disabled" : ""}>${escape(name(STYLES[tag]))}</button>`).join("")}</span>` : ""}</div></article>`; }).join("")}</div>`;
+  }
+
+  function map(state, worn = []) {
     const { graph, owned } = state, plan = view.node && !owned.has(view.node) ? new Set(route(state, view.node)) : new Set(), gone = twin(graph.nodes.get(view.node) ?? {});
     const seen = (a, b) => owned.has(a) && owned.has(b) ? "on" : (plan.has(a) || owned.has(a)) && (plan.has(b) || owned.has(b)) && (plan.has(a) || plan.has(b)) ? "plan" : "";
     const dust = Array.from({ length: 150 }, (_, i) => `<circle cx="${(i * 397.3) % graph.width | 0}" cy="${(i * 611.7) % graph.height | 0}" r="${i % 9 ? .9 : 1.8}"/>`).join("");
@@ -36,11 +51,11 @@ export function createTreePanel(ui) {
       const tall = label && n.type === "end" ? r + 16 : r + 17;
       return `<g class="${cls}" data-star="${n.id}" style="--lane:${n.color ?? "#ffd76a"}" transform="translate(${n.x} ${n.y})"><circle class="tm-hit" r="${Math.max(r + 4, 21)}"/><circle class="tm-ring" r="${r}"/>${inside}${label ? `<text class="tm-name" y="${tall}">${escape(label)}</text>` : ""}</g>`;
     }).join("");
-    return `<svg class="tm-svg" viewBox="0 0 ${graph.width} ${graph.height}" width="${graph.width * view.zoom}" height="${graph.height * view.zoom}"><g class="tm-dust">${dust}</g>${bands}${graph.wheel ? arms(graph) : ""}<g class="tm-lines">${lines}</g>${stars}</svg>`;
+    return `<svg class="tm-svg" viewBox="0 0 ${graph.width} ${graph.height}" width="${graph.width * view.zoom}" height="${graph.height * view.zoom}"><g class="tm-dust">${dust}</g>${bands}${graph.wheel ? arms(graph, worn) : ""}<g class="tm-lines">${lines}</g>${stars}</svg>`;
   }
 
   /** 天賦星盤每條分支外圍的名稱。 */
-  const arms = graph => graph.arms.map(tag => { const n = graph.nodes.get(`${tag}.k`); return `<text class="tm-arm" style="--lane:${STYLES[tag].color}" x="${Math.max(60, Math.min(graph.width - 60, n.x))}" y="${n.y > graph.height / 2 ? n.y + 82 : n.y - 44}">${escape(name(STYLES[tag]))}</text>`; }).join("");
+  const arms = (graph, worn) => graph.arms.map(tag => { const n = graph.nodes.get(`${tag}.k`), gem = worn.find(row => row.tag === tag); return `${gem ? `<image class="tm-gem" href="${jewelIcon(jewelOf(gem.id))}" x="${n.x + 22}" y="${n.y - 46}" width="34" height="34"/>` : ""}<text class="tm-arm" style="--lane:${STYLES[tag].color}" x="${Math.max(60, Math.min(graph.width - 60, n.x))}" y="${n.y > graph.height / 2 ? n.y + 82 : n.y - 44}">${escape(name(STYLES[tag]))}</text>`; }).join("");
 
   const leaning = state => { const on = wheelArms(state); return on.length ? `<span>${on.map(([tag, n]) => `<i style="--tag:${STYLES[tag].color}">${name(STYLES[tag])} ${n}</i>`).join("")}</span>` : ""; };
   const why = (reason, need, left) => ({ points: text(`Needs ${need} points; ${left} left.`, `要 ${need} 點，還剩 ${left} 點。`), skills: text(`At most ${SKILL_LIMIT} skills. Turn one off first.`, `最多點亮 ${SKILL_LIMIT} 招，先熄掉一招。`),
@@ -108,9 +123,9 @@ export function createTreePanel(ui) {
   function render({ board, hero: read, reset, specReset, onChange, close, locked }) {
     const hero = read(), whole = treeState(hero), state = chartState(hero), { def, level, exp } = thirdState(hero);
     ensureStyle();
-    if (view.hero !== hero.id) Object.assign(view, { hero: hero.id, node: null, zoom: ZOOM, at: null, undo: null, kit: false, routes: !state.spent });
+    if (view.hero !== hero.id) Object.assign(view, { hero: hero.id, node: null, zoom: ZOOM, at: null, undo: null, kit: false, jewels: false, routes: !state.spent });
     if (view.node && !state.graph.nodes.has(view.node)) view.node = null;
-    const { wheel } = state.graph, lit = battleSkills(whole), picked = coresIn(state.owned), need = level < LEVEL_CAP ? ui.expNeeded(level + 30) : 0, now = wheel ? state.graph.data.routes.find(r => r.key === state.path) : routeOf(state);
+    const { wheel } = state.graph, lit = battleSkills(whole), picked = coresIn(state.owned), worn = wornJewels(hero), need = level < LEVEL_CAP ? ui.expNeeded(level + 30) : 0, now = wheel ? state.graph.data.routes.find(r => r.key === state.path) : routeOf(state);
     board.innerHTML = `<div class="tm">
       <div class="tm-head"><b>${name(jobTitle(def, hero.look?.gender))} Lv ${level}</b><span class="third-exp"><i style="width:${need ? Math.min(100, exp / need * 100) : 100}%"></i></span>${now ? `<em>${name(now)}</em>` : ""}</div>
       <div class="tm-bar"><strong>${text("Points", "剩餘")} <b class="${state.left ? "has" : ""}">${state.left}</b>/${state.points}${nextStar(hero) ? `<small class="tm-next">${text(`+1 in ${nextStar(hero)} level${nextStar(hero) > 1 ? "s" : ""}`, `再升 ${nextStar(hero)} 級 +1`)}</small>` : ""}</strong>${wheel ? `<button class="ro-btn small${autoOn(hero, "stars") ? " active" : ""}" data-do="auto">${autoLabel(hero, "stars")}</button>` : ""}
@@ -119,7 +134,8 @@ export function createTreePanel(ui) {
       ${view.routes ? routes(state, hero) : ""}
       ${wheel ? `${kitRow(whole)}${view.kit ? kitList(whole) : ""}<p class="tm-how">${text("This chart decides how you cast your skills. Battle cards that match your main branches rank up twice as fast.", "這張星盤決定施法風格。場內抽到同風格的戰場卡，一次升 2 階。")}${leaning(state)}</p>` : `<div class="tm-lit"><small>${text("In battle", "帶進場")} ${lit.length}/${SKILL_LIMIT}</small>${lit.map(id => `<button data-go="${id}" class="${endOf(state, id) ? "full" : ""}" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>`).join("") || `<span>${text("Nothing lit yet", "還沒點亮任何技能")}</span>`}</div>`}
       <div class="tm-lit tm-core-row"><small>${text("Core stars", "核心星")} ${picked.length}/${CORE_LIMIT}</small>${picked.map(key => `<button data-core-go="${key}" class="full" aria-label="${escape(name(CORES[key]))}"><img src="${ui.icon(ui.skills[CORES[key].icon].icon)}" alt=""></button>`).join("")}<button class="ro-btn small${picked.length ? "" : " primary"}" data-core-go="">${picked.length ? text("Change", "更換") : text("Pick a core star", "挑核心星")}</button></div>
-      <div class="tm-frame"><div class="tm-map${wheel ? " wheel" : ""}">${map(state)}</div><div class="tm-zoom"><button data-zoom="1.3" aria-label="${text("Zoom in", "放大")}">＋</button><button data-zoom=".77" aria-label="${text("Zoom out", "縮小")}">－</button><button data-zoom="0">${text("All", "全圖")}</button></div></div>
+      ${wheel ? `${jewelRow(worn)}${view.jewels ? jewelList(state, worn) : ""}` : ""}
+      <div class="tm-frame"><div class="tm-map${wheel ? " wheel" : ""}">${map(state, worn)}</div><div class="tm-zoom"><button data-zoom="1.3" aria-label="${text("Zoom in", "放大")}">＋</button><button data-zoom=".77" aria-label="${text("Zoom out", "縮小")}">－</button><button data-zoom="0">${text("All", "全圖")}</button></div></div>
       ${sheet(state)}
       <div class="tm-foot"><small>${text("Resetting is free.", "隨時免費重置。")}</small>${hasWheel(def.id) ? `<button class="ro-btn small" data-do="classic">${wheel ? text("Back to the old star chart", "換回舊星盤") : text("Use the style chart", "改用天賦星盤")}</button>` : ""}<button class="ro-btn small" data-do="old">${text("Back to the old talents", "換回舊的天賦")}</button></div></div>`;
     reset.closest(".cp-reset-row").classList.add("hidden");
@@ -143,11 +159,13 @@ export function createTreePanel(ui) {
     const changeKit = kit => { if (locked) return; keep(); if (setKit(read(), kit)) { ui.chime(); onChange(); } };
     for (const b of all("[data-kit-go]")) b.onclick = () => { view.kit = true; again(); board.querySelector(`[data-kit-row="${b.dataset.kitGo}"]`)?.scrollIntoView({ block: "center" }); };
     for (const b of all("[data-kit]")) b.onclick = () => { const [id, end] = b.dataset.kit.split("."), old = whole.kit.find(row => row[0] === id); changeKit(!old ? [...whole.kit, [id, end]] : old[1] === end ? whole.kit.filter(row => row !== old) : whole.kit.map(row => row === old ? [id, end] : row)); };
+    const changeJewels = run => { if (locked) return; keep(); if (run(read())) { ui.chime(); onChange(); } };
+    for (const b of all("[data-jewel]")) b.onclick = () => changeJewels(hero => setWheelJewel(hero, b.dataset.arm, b.classList.contains("on") ? null : b.dataset.jewel));
     for (const b of all("[data-core-go]")) b.onclick = () => { view.node = b.dataset.coreGo ? `core.${b.dataset.coreGo}` : "start"; view.zoom = Math.max(view.zoom, ZOOM); focus(view.node); render({ board, hero: read, reset, specReset, onChange, close, locked }); board.querySelector(".tm-sheet").scrollIntoView({ block: "nearest" }); };
-    for (const b of all("[data-route]")) b.onclick = () => save(() => { followRoute(read()); if (wheel) { view.routes = false; view.kit = false; view.node = null; view.at = null; return setStars(read(), [...wheelNodes(def.id, b.dataset.route, level), ...picked.map(key => `core.${key}`)], b.dataset.route); } const nodes = routeNodes(def.id, b.dataset.route, level), main = nodes.find(id => ui.skills[id]); view.routes = false; view.node = null; view.zoom = ZOOM; setStars(read(), [...nodes, ...picked.map(key => `core.${key}`)]); focus(litSkills(treeState(read()))[0] ?? main ?? "start"); });
+    for (const b of all("[data-route]")) b.onclick = () => save(() => { followRoute(read()); if (wheel) { view.routes = false; view.kit = false; view.node = null; view.at = null; const done = setStars(read(), [...wheelNodes(def.id, b.dataset.route, level), ...picked.map(key => `core.${key}`)], b.dataset.route); fitJewels(read()); return done; } const nodes = routeNodes(def.id, b.dataset.route, level), main = nodes.find(id => ui.skills[id]); view.routes = false; view.node = null; view.zoom = ZOOM; setStars(read(), [...nodes, ...picked.map(key => `core.${key}`)]); focus(litSkills(treeState(read()))[0] ?? main ?? "start"); });
     for (const b of all("[data-cards]")) b.onclick = () => { if (!locked) ui.socketCards(read(), b.dataset.cards.split(" "), onChange); };
     for (const b of all("[data-zoom]")) b.onclick = () => zoom(Number(b.dataset.zoom) * view.zoom);
-    const act = { auto: () => { if (locked) return; keep(); toggleAuto(read(), "stars"); ui.chime(); onChange(); }, routes: () => { view.routes = !view.routes; again(); }, kit: () => { view.kit = !view.kit; again(); }, kitback: () => changeKit(pathKit(def.id, whole.wheel.path)), reset: () => save(() => setStars(read(), [])), builds: () => !locked && ui.openBuilds(read(), () => { view.hero = null; onChange(); }), undo: () => { const nodes = view.undo; save(() => setStars(read(), nodes)); },
+    const act = { auto: () => { if (locked) return; keep(); toggleAuto(read(), "stars"); ui.chime(); onChange(); }, routes: () => { view.routes = !view.routes; again(); }, kit: () => { view.kit = !view.kit; again(); }, jewels: () => { view.jewels = !view.jewels; again(); }, fit: () => changeJewels(hero => fitJewels(hero, true)), kitback: () => changeKit(pathKit(def.id, whole.wheel.path)), reset: () => save(() => setStars(read(), [])), builds: () => !locked && ui.openBuilds(read(), () => { view.hero = null; onChange(); }), undo: () => { const nodes = view.undo; save(() => setStars(read(), nodes)); },
       classic: () => { if (!locked && setClassic(read(), !!wheel)) { ui.chime(); view.hero = null; onChange(); } },
       old: () => { if (!locked && switchTree(read(), false)) { ui.chime(); view.hero = null; onChange(); } } };
     for (const b of all("[data-do]")) b.onclick = act[b.dataset.do];

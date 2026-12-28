@@ -3,6 +3,7 @@
 // 和自己的配裝對得上（星盤主要分支、套卡、MVP 卡、最高的素質、招式屬性）的卡一次升 2 階，也比較常出現。純邏輯與掛鉤，不匯入主程式。
 import { pickLevelCard } from "./run-skills.js";
 import { keyChoices, ownSkills } from "./run-jobs.js";
+import { runPerk } from "./run-perks.js";
 import { give, linesOf, STYLES, TAGS } from "./tree/styles.js";
 
 export const MAX_RANK = 3;
@@ -53,7 +54,7 @@ const PACT = "pact/", pactOf = key => key.startsWith(PACT) ? key.slice(PACT.leng
 const PACTS = {
   glass: { icon: "sonic_blow", zh: "玻璃之刃", en: "Glass Blade", give: { stats: { maxHpPct: -.35 }, fx: { power: .4 } } },
   blood: { icon: "heal", zh: "嗜血", en: "Bloodthirst", give: { stats: {}, fx: { taken: .2 } }, line: ["每擊倒 10 隻回復 4% HP。", "Every 10 kills heal 4% HP."] },
-  greed: { icon: "cart_boost", zh: "貪婪", en: "Greed", give: { stats: {}, fx: { taken: .15 } }, line: ["之後每完成一個事件，多拿一個寶箱。", "Every finished event gives one more chest."] },
+  greed: { icon: "zeny_rain", zh: "貪婪", en: "Greed", give: { stats: {}, fx: { taken: .15 } }, line: ["之後每完成一個事件，多拿一個寶箱。", "Every finished event gives one more chest."] },
   rush: { icon: "mirror_image", zh: "停不下來", en: "Restless", give: { stats: { haste: .2 }, fx: {} }, line: ["移動中傷害 +25%，站定 1 秒以上傷害 −35%。", "+25% damage while moving, −35% after standing still for 1 s."] },
   giant: { icon: "magnum", zh: "巨人", en: "Giant", give: { stats: { areaMult: .25, maxHpPct: .25 }, fx: { slow: .12 } } },
   gamble: { icon: "fury", zh: "賭徒", en: "Gambler", give: { stats: {}, fx: {} }, line: ["每一下的傷害在 40%～220% 之間亂跳。", "Every hit deals anywhere from 40% to 220% damage."] },
@@ -126,16 +127,16 @@ const available = (game, skip = []) => {
 /** 對得上配裝的機率是其他卡的三倍。 */
 const draw = (game, list) => game.takeChoice(list.flatMap(card => card.rarity === 3 ? [card, card, card] : [card]));
 /** 場內事件送的：多挑一張戰場卡，或跳出契約。等這一步算完才停下來。 */
-export function offerCard(game) {
-  game.pendingLevelUps++;
+export function offerCard(game, n = 1) {
+  game.pendingLevelUps += n;
   game.schedule(.05, () => game.openLevelUp());
 }
 export function offerPact(game) { stateOf(game).pact = true; offerCard(game); }
 /** 三張各給一種方向：風格、條件、保命，至少一張對得上自己的配裝。 */
 export function rollRunCards(game, n = 3) {
-  if (stateOf(game).pact) { // 兩張契約加上不立約
+  if (stateOf(game).pact) { // 兩張契約（事蹟可多一張）加上不立約
     const left = Object.keys(PACTS).filter(key => key !== "leave" && !hasPact(game, key)).map(key => ({ id: PREFIX + PACT + key, rank: 1, isNew: false, rarity: 2 })), out = [];
-    while (left.length && out.length < 2) { const card = game.takeChoice([...left]); left.splice(left.findIndex(row => row.id === card.id), 1); out.push(card); }
+    while (left.length && out.length < 2 + runPerk(game, "altar")) { const card = game.takeChoice([...left]); left.splice(left.findIndex(row => row.id === card.id), 1); out.push(card); }
     return [...out, { id: `${PREFIX}${PACT}leave`, rank: 1, isNew: false, rarity: 0 }];
   }
   const all = available(game), out = [], take = list => { const card = draw(game, list); all.splice(all.indexOf(card), 1); out.push(card); };

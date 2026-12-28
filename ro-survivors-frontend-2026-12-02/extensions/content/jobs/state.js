@@ -217,7 +217,7 @@ export function changeToThird(character, def, adapter) {
   return true;
 }
 
-const edit = (character, change) => {
+export const edit = (character, change) => {
   const { def, level, exp, talents, tree: on } = thirdState(character);
   const { ascend, tree, style, kept, talents: old } = character.thirdJob;
   // 用職業星盤時原本的配點原封不動留著，換回去才接得上。

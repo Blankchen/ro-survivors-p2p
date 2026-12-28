@@ -2,6 +2,7 @@
 // 只在單人的一般遠征與深淵出現；組隊、對戰、公會戰、世界王、討伐與無盡維持原樣。純邏輯與掛鉤，不匯入主程式。
 import { keyChoices } from "./run-jobs.js";
 import { offerCard, offerPact, hasPact } from "./run-cards.js";
+import { LINGER, runPerk } from "./run-perks.js";
 
 export const FIRST = [45, 60], GAP = [38, 55];
 /** 魔氣：每層怪物傷害加成、自己傷害減成、最多幾層。 */
@@ -55,7 +56,7 @@ function clear(game, point) {
 }
 /** 開始一件事；地圖太窄找不到地點時傳回 false。 */
 export function startEvent(game, kind) {
-  const state = stateOf(game), def = EVENTS[kind], now = { kind, until: game.time + def.life, points: [], stood: 0, hits: 0, met: false, next: 0 };
+  const state = stateOf(game), def = EVENTS[kind], now = { kind, until: game.time + def.life * (kind === "storm" ? 1 : 1 + LINGER * runPerk(game, "linger")), points: [], stood: 0, hits: 0, met: false, next: 0 };
   for (let i = 0; i < def.points; i++) { const at = spot(game, kind === "hunt" ? [360, 480] : kind === "shards" ? [170, 380] : undefined, game.player, now.points); if (!at) return false; now.points.push(at); }
   if (kind === "hunt") {
     const ids = mobIds(game), [at] = now.points, foe = ids.length && game.spawnElite(ids[Math.floor(rnd() * ids.length)], at.x, at.y);
@@ -82,7 +83,7 @@ function finish(game, won) {
     if (now.kind === "storm") game.healPlayer(game.stats.maxHp * .2);
     kit?.sound?.("won");
   } else if (now.kind !== "storm") {
-    state.rage = Math.min(RAGE.max, state.rage + (omen === "restless" ? 2 : 1));
+    state.rage = Math.min(RAGE.max - runPerk(game, "calm"), state.rage + (omen === "restless" ? 2 : 1));
     game.events?.onAnnounce?.(say([`錯過了${EVENTS[now.kind].zh}，魔氣 ${state.rage} 層：怪物傷害 +${Math.round(state.rage * RAGE.hurt * 100)}%`, `Missed: miasma ${state.rage}, monsters deal +${Math.round(state.rage * RAGE.hurt * 100)}% damage`]));
   }
   game.events?.onLoot?.(won ? say([`${EVENTS[now.kind].zh}完成！`, `${EVENTS[now.kind].en} complete!`]) : now.kind === "storm" ? say(["流星雨結束，被砸到太多次", "The shower ends: too many hits"]) : "", 3);
@@ -149,7 +150,7 @@ export function installRunEvents(listeners, parts) {
     if (!hasEvents(game) || game.state !== "playing" || game.player.dead) return;
     const state = stateOf(game);
     if (!state.omen) { state.omen = Object.keys(OMENS)[Math.floor(rnd() * Object.keys(OMENS).length)]; state.next ??= game.time + between(FIRST); if (OMENS[state.omen].stats) game.recomputeStats(); }
-    if (!state.met && game.time >= 4) { state.met = true; const omen = OMENS[state.omen]; game.events?.onAnnounce?.(`${say(["本場異象", "Omen"])}${say(["：", ": "])}${nameOf(omen)}${say(["，", ", "])}${say(omen.line)}`); if (state.omen === "insight") offerCard(game); }
+    if (!state.met && game.time >= 4) { state.met = true; const omen = OMENS[state.omen]; game.events?.onAnnounce?.(`${say(["本場異象", "Omen"])}${say(["：", ": "])}${nameOf(omen)}${say(["，", ", "])}${say(omen.line)}`); const first = runPerk(game, "opener") + (state.omen === "insight" ? 1 : 0); if (first) offerCard(game, first); chests(game, runPerk(game, "supply")); }
     if (state.now) return run(game, state, dt);
     if (game.time >= state.next) mvpTime(game) ? state.next = game.time + 10 : choose(game, state);
   });

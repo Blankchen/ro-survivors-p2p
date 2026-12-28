@@ -60,7 +60,7 @@ export const FX = Object.freeze({
 const STAT = { damageMult: ["招式傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
   areaMult: ["範圍", "area"], doubleChance: ["雙重施放", "double cast"], castHaste: ["詠唱速度", "casting speed"], haste: ["冷卻加速", "haste"], stunChance: ["命中暈眩", "stun on hit"], dotDmg: ["持續傷害", "damage over time"] };
 
-const part = (stats, fx = {}) => Object.freeze({ stats, fx });
+export const part = (stats, fx = {}) => Object.freeze({ stats, fx });
 const big = (zh, en, stats, fx) => Object.freeze({ zh, en, stats, fx });
 export const STYLES = Object.freeze({
   double: { zh: "雙重施放", en: "Double cast", short: "雙重", color: "#c9a2ff", icon: "mirror_image", small: [{ doubleChance: .04 }, { damageMult: .06 }],
@@ -146,11 +146,13 @@ export const swarmBonus = cards => Math.min(SWARM.max, Math.max(0, new Set(cards
 export const AIDE = Object.freeze({ each: .25, max: 3 });
 export const aidesOf = (cards, tag) => Math.min(AIDE.max, new Set(cards.filter(id => id && isMiniCard(id) && tagsOf(id).includes(tag))).size);
 const WHOLE = new Set(["spirit"]), FLAG = new Set(["stunWave", "critFourth"]), PRICE = new Set(["slow", "taken", "lone"]), LIMIT = { castFree: .5, coldCull: .3 };
-/** 有 n 張副官時的核心：代價不變，有或沒有的那種也不變。 */
-export function aidedCore(tag, n) {
-  const core = STYLES[tag].core, x = 1 + AIDE.each * n, up = (k, v) => v < 0 || FLAG.has(k) || PRICE.has(k) ? v : WHOLE.has(k) ? Math.round(v * x) : Math.min(LIMIT[k] ?? Infinity, v * x);
-  return n ? part(...[core.stats, core.fx].map(side => Object.fromEntries(Object.entries(side).map(([k, v]) => [k, up(k, v)])))) : core;
+/** 一格的好處放大成 x 倍：代價不變，有或沒有的那種也不變。 */
+export function boosted(gain, x) {
+  const up = (k, v) => v < 0 || FLAG.has(k) || PRICE.has(k) ? v : WHOLE.has(k) ? Math.round(v * x) : Math.min(LIMIT[k] ?? Infinity, v * x);
+  return part(...[gain.stats, gain.fx].map(side => Object.fromEntries(Object.entries(side).map(([k, v]) => [k, up(k, v)]))));
 }
+/** 有 n 張副官時的核心。 */
+export const aidedCore = (tag, n) => n ? boosted(STYLES[tag].core, 1 + AIDE.each * n) : STYLES[tag].core;
 /** 加進 loadout 的函式；沒有任何效果時是 null。 */
 export function cardStyles(cards, chosen) {
   const { on, mvps } = cardSets(cards, chosen), { cores, pairs, steps: kings } = mvpSet(mvps), sets = Object.fromEntries(Object.entries(on).filter(([, steps]) => steps.length).map(([tag, steps]) => [tag, steps.at(-1)]));

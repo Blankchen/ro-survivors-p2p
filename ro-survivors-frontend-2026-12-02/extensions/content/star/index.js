@@ -5,6 +5,7 @@ import { applyStar, installStar, starCards, hasEffect, cooldownFactor, buffSecon
 import { configureSky, freePower, starSkills } from "./sky.js";
 import { activeSupports, applySupports, configureSupports, installSupports, slotsOf, supportCooldown } from "./supports.js";
 import { litSkills } from "../tree/chart.js";
+import { jewelLine, jewelSpare } from "../tree/wheel-jewels.js";
 import { createPanel, STAR_TAB } from "./panel.js";
 import { addJewel, describeJewel, jewelCount, jewelIcon, jewelOf, jewelRank, rollJewel } from "./jewels.js";
 
@@ -31,12 +32,12 @@ export const starChart = Object.freeze({
   },
   loadout: (character, parts) => { applyStar(character, { ...parts, text }); applySupports(character, { ...parts, text }); },
   /** 結算：打贏關卡可能掉一顆珠寶，直接放進 stash；回傳結算畫面要的資料，沒掉是 null。 */
-  dropJewel(stash, run) {
+  dropJewel(stash, run, character) {
     const id = rollJewel(stash.materials, run);
     if (!id) return null;
     addJewel(stash, id);
     const jewel = jewelOf(id), count = jewelCount(stash.materials, id), rank = jewelRank(count);
-    return { icon: jewelIcon(jewel), name: text(jewel.en, jewel.zh), count, rank, up: rank > jewelRank(count - 1), line: describeJewel(jewel, rank, text).line };
+    return { icon: jewelIcon(jewel), name: text(jewel.en, jewel.zh), count, rank, up: rank > jewelRank(count - 1), line: treeOn(character) ? jewelLine(id, rank, text).replace(/[。.]$/, "") : describeJewel(jewel, rank, text).line };
   },
   cards: starCards,
   skills: character => { const tree = treeState(character); return tree ? litSkills(tree) : starSkills(character); },
@@ -48,7 +49,7 @@ export const starChart = Object.freeze({
   /** 出發前還缺什麼：沒點完的星盤、沒選主修、空的輔助寶石格。都配好就是空陣列。 */
   missing(character) {
     const state = chart.starState(character), tree = treeState(character);
-    if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`)].filter(Boolean);
+    if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`), jewelSpare(character) && text("a star jewel is not set", "有星盤珠寶還沒嵌")].filter(Boolean);
     if (!state || stage(character) < 2) return [];
     const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
     const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;

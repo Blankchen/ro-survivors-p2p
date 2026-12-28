@@ -4,6 +4,7 @@
 import { chartState, setClassic, setKit, setStars, switchTree, thirdState, treeOn, treeState } from "./jobs/state.js";
 import { hasWheel, unpackKit, wheelArms, wheelGraph } from "./tree/wheel.js";
 import { STYLES } from "./tree/styles.js";
+import { putJewels, wornJewels } from "./tree/wheel-jewels.js";
 import { ASCENDANCIES } from "./jobs/ascend.js";
 import { TREES, routeOf, routeNodes, makeState, litSkills } from "./tree/chart.js";
 import { NODES, starState } from "./star/chart.js";
@@ -16,7 +17,7 @@ const sum = ranks => Object.values(ranks ?? {}).reduce((a, b) => a + b, 0);
 /** 天賦星盤另外記愛用的流派（path）；一般職業星盤只記星星。 */
 function stars(character) {
   const chart = chartState(character);
-  return chart ? { tree: [...chart.owned].filter(id => id !== "start"), ...chart.path ? { path: chart.path } : {}, ...character.thirdJob.tree?.style?.kit ? { kit: [...character.thirdJob.tree.style.kit] } : {}, ...hasWheel(character.thirdJob.id) && character.thirdJob.tree?.classic ? { classic: true } : {} } : {};
+  return chart ? { tree: [...chart.owned].filter(id => id !== "start"), ...chart.path ? { path: chart.path } : {}, ...character.thirdJob.tree?.style?.kit ? { kit: [...character.thirdJob.tree.style.kit] } : {}, ...hasWheel(character.thirdJob.id) && character.thirdJob.tree?.classic ? { classic: true } : {}, ...chart.graph.wheel ? { jewels: Object.fromEntries(wornJewels(character).map(row => [row.tag, row.id])) } : {} } : {};
 }
 /** 目前的流派；沒有的部分不寫，還原時會清掉。 */
 export function snapshotBuild(character) {
@@ -43,7 +44,7 @@ export function restoreBuild(character, build, text) {
         const { routes } = TREES[build.third.id], old = !build.third.path && routeOf(makeState(build.third.id, now.level, stars));
         setClassic(character, !!build.third.classic);
         if (build.third.classic) setStars(character, [...stars]);
-        else if (build.third.path) { setStars(character, [...stars], routes.some(r => r.key === build.third.path) ? build.third.path : undefined); const kit = unpackKit(build.third.id, build.third.kit); if (kit.length) setKit(character, kit); }
+        else if (build.third.path) { setStars(character, [...stars], routes.some(r => r.key === build.third.path) ? build.third.path : undefined); const kit = unpackKit(build.third.id, build.third.kit); if (kit.length) setKit(character, kit); if (build.third.jewels) putJewels(character, build.third.jewels); }
         else if (old) setStars(character, [...chartState(character).owned].filter(id => id !== "start"), old.key);
       } else if (stars) setStars(character, [...stars]);
       const lost = treeOn(character) ? 0 : sum(build.third.talents) - thirdState(character).spent;
@@ -119,7 +120,7 @@ const rank = v => Number.isInteger(v) && v > 0 && v <= 100, item = v => Number.i
 export function cleanBuild(raw) {
   if (!plain(raw) || raw.v !== 1 || !isId(raw.j) || !Array.isArray(raw.s) || raw.s.length !== 6 || !raw.s.every(n => Number.isInteger(n) && n > 0 && n < 1000)) return null;
   const k = plain(raw.k) ? raw.k : {}, build = {};
-  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(Array.isArray(k.third.tree) ? { tree: ids(k.third.tree, 60) } : {}), ...(isId(k.third.path) ? { path: k.third.path } : {}), ...(Array.isArray(k.third.kit) ? { kit: ids(k.third.kit, 6) } : {}), ...(k.third.classic === true ? { classic: true } : {}), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
+  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(Array.isArray(k.third.tree) ? { tree: ids(k.third.tree, 60) } : {}), ...(isId(k.third.path) ? { path: k.third.path } : {}), ...(Array.isArray(k.third.kit) ? { kit: ids(k.third.kit, 6) } : {}), ...(k.third.classic === true ? { classic: true } : {}), ...(plain(k.third.jewels) ? { jewels: table(k.third.jewels, isId, 3) } : {}), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
   if (plain(k.star)) {
     const star = k.star;
     build.star = { v: 1, nodes: ids(star.nodes, 60), cards: table(star.cards, item, 6), jewels: table(star.jewels, isId, 6), supports: ids(star.supports, 6) };
