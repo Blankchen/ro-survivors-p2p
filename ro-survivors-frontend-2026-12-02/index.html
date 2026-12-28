@@ -211,6 +211,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/state.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/mercs/hooks.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/pets/index.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/practice.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/progress.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-cards.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-jobs.js" />
@@ -723,7 +724,7 @@
           <div id="cp-gs" class="gs-total"></div>
           </div>
           <div id="cp-tab-equip" class="tab">
-            <div class="btn-row" style="margin-bottom:8px"><button class="ro-btn small primary" id="cp-auto-equip" type="button"></button></div>
+            <div class="btn-row" style="margin-bottom:8px"><button class="ro-btn small primary" id="cp-auto-equip" type="button"></button><button class="ro-btn small" id="cp-sets" type="button"></button></div>
             <div class="equip-layout">
               <div class="equip-col" id="cp-slots-left"></div>
               <div class="equip-center">
@@ -845,6 +846,17 @@
           <button class="ro-btn" id="sd-close"></button>
           <span class="spacer"></span>
           <button class="ro-btn primary stg-go" id="sd-go"></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="set-overview" class="overlay hidden">
+      <div class="ro-window stages-window">
+        <div class="ro-title" id="so-title"></div>
+        <div class="ro-body" id="so-body" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:auto"></div>
+        <div class="btn-row pad">
+          <span class="spacer"></span>
+          <button class="ro-btn primary" id="so-close" type="button"></button>
         </div>
       </div>
     </div>

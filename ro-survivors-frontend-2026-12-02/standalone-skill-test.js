@@ -9,10 +9,10 @@ const number = value => Math.round(value).toLocaleString(uiText("zh-TW"));
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 const targetLabel = count => count === 1 ? uiText("單體 · 1 隻") : uiText("群體 · 40 隻");
 
-export function practiceStage({map, bgm}, count) {
-  if (count !== 1 && count !== 40) throw Error("Invalid target count");
-  return {map, bgm, runLength:duration, bosses:[], jobExp:0, charExp:0, mobExp:0,
-    waves:[{from:0, to:duration, pool:["poring"], perSecond:0, maxAlive:count}]};
+export function practiceStage({map, bgm}, count, length = duration) {
+  if (![1, 12, 40].includes(count)) throw Error("Invalid target count");
+  return {map, bgm, runLength:length, bosses:[], jobExp:0, charExp:0, mobExp:0,
+    waves:[{from:0, to:length, pool:["poring"], perSecond:0, maxAlive:count}]};
 }
 
 function chestValues(item) {
@@ -22,8 +22,7 @@ function chestValues(item) {
 
 // Limit each roll to one candidate. This uses the same prerequisites, caps,
 // composite upgrades and values as the normal skill without random retries.
-export function practiceChoices(game) {
-  const weapon = game.weapons[0];
+export function practiceChoices(game, weapon = game.weapons[0]) {
   const candidates = new Set([...weapon.upgradeAspects(), ...weapon.effects.map(e => "effect:" + e.key)]);
   const old = game.upBanned.get(weapon.id);
   const choices = [];
@@ -47,6 +46,7 @@ export function practiceChoices(game) {
 export function practiceBattle(Game, killEffects) {
   return class PracticeBattle extends Game {
     get isSkillTest() { return true; }
+    get limit() { return duration; }
     snapshot() { throw Error("Practice battles cannot be saved"); }
     // Skills can request pickups outside the normal enemy death path.
     gainExp() {}
@@ -126,7 +126,7 @@ export function practiceBattle(Game, killEffects) {
       super.step(dt);
       if (this.state !== "playing") return;
       this.hp = this.stats.maxHp;
-      if (this.time >= duration - 1e-7) {
+      if (this.time >= this.limit - 1e-7) {
         this.state = "levelup";
         this.releaseKeys();
         this.showResults();
@@ -138,19 +138,19 @@ export function practiceBattle(Game, killEffects) {
   };
 }
 
-function element(tag, cls, text) {
+export function element(tag, cls, text) {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (text != null) el.textContent = text;
   return el;
 }
-function button(text, click, cls = "ro-btn") {
+export function button(text, click, cls = "ro-btn") {
   const el = element("button", cls, text);
   el.type = "button";
   el.onclick = click;
   return el;
 }
-function panel(title, onEscape) {
+export function panel(title, onEscape) {
   const root = element("div","overlay skill-test");
   const box = element("section","ro-window practice-window");
   box.setAttribute("role", "dialog");
@@ -265,6 +265,9 @@ export function openPractice(catalog, launch) {
   }
   right.append(element("p","practice-note",uiText("沿用角色裝備與天賦。選擇 15 張普通升級卡後，對不攻擊的波利測試 5 分鐘。有專屬神祇的技能自動獲得神祇 +2。")));
   columns.append(left,right);
+  // 自由練習的入口放在最上面（extensions/content/practice.js）。
+  const extra = catalog.extra?.(close);
+  if (extra) body.append(extra, element("h3", null, uiText("單一技能測試")));
   body.append(columns);
   footer.append(element("span","practice-note",uiText("不存檔、不同步、無經驗與掉寶")),button(uiText("取消"), close),go);
   return close;

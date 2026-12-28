@@ -1,6 +1,6 @@
 // 由身上的裝備與卡片，算出哪些套裝階段與特殊能力生效。純函式，不碰遊戲物件。
 import { isMvpCard } from "../data/card-tags.js";
-function countSet(set, owned) {
+export function countSet(set, owned) {
   if (set.pairs) return { count: set.pairs.filter(pair => pair.every(id => owned.has(id))).length, total: set.pairs.length };
   if (set.groups) {
     const has = list => list.some(id => owned.has(id));

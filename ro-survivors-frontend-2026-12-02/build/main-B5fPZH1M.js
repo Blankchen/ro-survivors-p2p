@@ -39,7 +39,7 @@ import { PRISON_ID, PRISON_NAME, PRISON_TRAITS, PRISON_HINT, KNIGHTS_ID, KNIGHTS
 import { createBiolabStory } from "../standalone-biolab-story.js";
 import { CLOCK_TOWER_ID, CLOCK_TOWER_NAME, CLOCK_TOWER_TRAITS } from "../standalone-clock-tower.js";
 import { TIMEHOLDER, triggerTimeholder, triggerPunk, clockGuardDamage, applyRidewordBonus, captureClockCardTimers, restoreClockCardTimers } from "../standalone-clock-tower-cards.js";
-import { installContentSets, contentActive, contentStats, contentDodge, contentCrit, contentCapture, contentRestore, contentCardHtml, contentItemHtml, contentReady } from "../extensions/content/sets/bridge.js";
+import { contentOverview, installContentSets, contentActive, contentStats, contentDodge, contentCrit, contentCapture, contentRestore, contentCardHtml, contentItemHtml, contentReady } from "../extensions/content/sets/bridge.js";
 import { installXmasCardHooks, xmasCardOnCrit, xmasCardResistance, xmasIceTitanGuard, captureXmasCardState, restoreXmasCardState, XMAS_BALL_CARD_RATES } from "../standalone-xmas-cards.js";
 import { GEFFEN_DUNGEON_ID, updateBossMelee } from "../standalone-geffen-dungeon.js";
 import { scoreStatChanges } from "../standalone-gear-score.js";
@@ -84,6 +84,7 @@ import { applyCores, coreHp, coreCooldown, coreNoLeech } from "../extensions/con
 import { applyRunCards, captureRunCards, growLevels, installRunCards, isRunCard, restoreRunCards, rollRunCards, RUN_CARD_SLOT, runCardSig, runCardSlot, runCardTip, runCardView, spareRunCard, takeRunCard, usesRunCards } from "../extensions/content/run-cards.js";
 import { beginRun, fixedHand, isPathCard, isSkillCard, pathCardView, restorePath, takePath, learnSkill, resumeRun, runSlots, treeTiers, skillNote, skillPickHead } from "../extensions/content/run-jobs.js";
 import { chartPerks, canBanishSkill, fillCards, skipsCard, extraSlots, savedSkills, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
+import { freeBattle, freeSetup, mountFree } from "../extensions/content/practice.js";
 import { createStandaloneTowerStore, StandaloneTowerError } from "../standalone-tower.js";
 import { createStandaloneTowerRuntime } from "../standalone-tower-runtime.js";
 import { battlePace } from "../standalone-battle-pace.js";
@@ -4481,6 +4482,7 @@ function LG(a,e){document.getElementById("cp-pvp-build").onclick=()=>openStandal
   // 一鍵裝備：先列出變化，確認後才換。
   autoEquipButton = () => {
     const button = Se("cp-auto-equip");
+    setsButton(Se("cp-sets"), t);
     button.textContent = glastText("Equip best gear & cards", "一鍵裝備＋卡片", "Equipar melhores itens e cartas");
     button.onclick = () => {
       const title = glastText("Equip best", "一鍵裝備", "Equipar melhores");
@@ -5767,6 +5769,47 @@ function nativeTowerSkills(character,manual){
   // 職業星盤點亮的技能一定全部帶進場。
   if (loadout.lit) return {...towerSkillSelection(available,loadout.lit,[],max),lit:loadout.lit.length>0};
   return towerSkillSelection(available,starts,manual,max);
+}
+// 套裝總覽：裝備頁打開。件數照身上的裝備與插著的卡片算；「背包有」包含倉庫裝備、插在別件上的卡片與卡冊。
+function setsOverview(character){
+  const equipped=contentEquipped(character),ids=list=>new Set(list.filter(Boolean).map(Number));
+  const album=cards=>Object.entries(cards??{}).filter(([,n])=>n>0).map(([id])=>id);
+  return contentOverview({gear:ids(equipped.map(e=>e.item)),cards:ids(equipped.flatMap(e=>e.cards))},
+    {gear:ids(character.inventory.map(item=>item.itemId)),album:ids(album(character.cards)),cards:ids([...album(character.cards),...character.inventory.flatMap(item=>(item.cards??[]).filter(Boolean))])},
+    (kind,id)=>!!(kind==="gear"?Ae:Zt)[id]);
+}
+// 缺的那一件去哪裡打：掉落機率最高的兩個來源。
+function setSource(kind,id){
+  const rows=((kind==="gear"?eK():sK()).get(id)??[]).filter(row=>row.mob&&Xe[row.mob]).map(row=>{
+    const stage=We[row.stage];
+    return {place:wikiGearStage(row.stage).name,mob:row.mob,rate:stage?mobDropRates(row.mob,pt[stage.id])[kind==="gear"?"gear":"cards"].get(id)??0:0};
+  }).sort((x,y)=>y.rate-x.rate);
+  return rows.length?rows.slice(0,2).map(row=>`${Pa(row.place)} · ${Pa(uu(row.mob))} ${dropRateTag(row.rate)}`).join("<br>")
+    :S("Ningún stage lo suelta todavía","No stage drops it yet","目前沒有關卡會掉","Nenhum stage solta ainda","まだドロップするステージなし");
+}
+function openSetsOverview(id,done){
+  const box=document.getElementById("set-overview"),part=name=>document.getElementById(`so-${name}`),open=new Set();
+  let tab="mine";
+  const view={t:glastText,esc:Pa,name:(kind,id)=>kind==="gear"?kt(id):jt(id),icon:(kind,id)=>kind==="gear"?Ee(id):menuCard(id),where:setSource};
+  const data=setsOverview(st(id));
+  const draw=()=>{
+    const body=part("body");
+    body.innerHTML=data?data.html(tab,view,open):`<div class="empty-note">${glastText("Set rules are still loading. Close this window and try again.","套裝資料還在載入，請關閉後再開一次。","As regras ainda estão carregando. Feche e tente de novo.")}</div>`;
+    body.querySelectorAll("[data-so-tab]").forEach(button=>{button.onclick=()=>{tab=button.dataset.soTab;body.scrollTop=0;draw()}});
+    body.querySelectorAll("[data-so-set]").forEach(set=>{set.ontoggle=()=>{set.open?open.add(set.dataset.soSet):open.delete(set.dataset.soSet)}});
+  };
+  part("title").textContent=glastText("Sets","套裝總覽","Conjuntos");
+  part("close").textContent=glastText("Done","完成","Pronto");
+  part("close").onclick=()=>{box.classList.add("hidden");done?.()};
+  draw();
+  part("body").scrollTop=0;
+  box.classList.remove("hidden");
+}
+function setsButton(button,character){
+  const live=setsOverview(character)?.live??0;
+  button.textContent=glastText("Sets","套裝","Conjuntos")+(live?` ${live}`:"");
+  button.title=live?glastText(`${live} sets active`,`${live} 套有效果生效中`,`${live} conjuntos ativos`):"";
+  button.onclick=()=>void contentReady().then(()=>openSetsOverview(character.id));
 }
 // 裝備強化視窗：強化、詞條各一頁。每次強化後與關閉時都呼叫 done，讓底下的畫面重讀存檔。
 const ENHANCE_TABS=["up","lines"];
@@ -10991,7 +11034,9 @@ const loadAbyssBattle = async () => AbyssBattle ??= (await import("../standalone
   cell: dt/2,
   arrive(player){ Kn(game,player,120,0x8ecbff,500); H.play("ef_teleportation",.5); },
 }));
-const SkillTestBattle = practiceBattle(Is, ns.kill);
+const SkillTestBattle = practiceBattle(Is, ns.kill), FreePracticeBattle = freeBattle(SkillTestBattle);
+// 自由練習帶的招式：用星盤的職業照選的流派帶齊，其他職業帶技能星圖點亮的或臨時選的。picked 只在這次練習有效。
+const practicePlan = (hero, picked) => nativeTowerSkills(hero, picked ?? savedSkills(hero));
 const practiceCatalog = {
   skills: we, items: Rs, translate: d,
   icon: id => re.icons.get(we[id].icon) ?? "",
@@ -11002,6 +11047,11 @@ let closePracticeSetup;
 let loadingPractice = false;
 const practicing = () => loadingPractice || !!W?.isSkillTest;
 
+/** 可以練的流派：[代號, 名稱]，第一個是現在用的。 */
+const practicePaths = ({own, list, free}) => {
+  const row = r => [r.key, glastText(r.en, r.zh, r.en)], mine = free && list.find(r => r.key === own?.key);
+  return mine ? [row(mine), ...list.filter(r => r !== mine).map(row)] : [["", glastText("My chart", "我的星盤", "Meu mapa")], ...list.map(row)];
+};
 function offerPractice(characterId) {
   if (W || X0 || !ce || cloudPlayBlocked) return;
   if (ce.inParty() || standalonePartyLaunch) {
@@ -11010,9 +11060,17 @@ function offerPractice(characterId) {
   }
   closePracticeSetup?.();
   const plaza = ce;
-  closePracticeSetup = openPractice(practiceCatalog, config => {
+  const launch = config => {
     if (ce === plaza && !plaza.inParty() && !cloudPlayBlocked) void startPractice(characterId, config);
-  });
+  };
+  const hero = st(characterId), paths = thirdJobs.paths(hero), skills = {name: id => d(we[id].name), icon: practiceCatalog.icon};
+  const extra = close => freeSetup({
+    t: glastText, launch, ...skills, paths: paths && practicePaths(paths),
+    skills: (path, picked) => practicePlan(thirdJobs.onPath(structuredClone(hero), path), picked).equipped,
+    // 沒有流派可選的角色，直接在這裡挑招式。
+    pick: paths ? null : (root, picked, change) => renderTowerSkills(root, practicePlan(hero, picked), change, {title: glastText("Skills to test", "要測的招式", "Habilidades para testar"), hint: ""}),
+  }, close);
+  closePracticeSetup = openPractice({...practiceCatalog, extra}, launch);
 }
 
 // The tower defense mini-game is its own scene: no expedition, no rewards, and
@@ -11187,9 +11245,13 @@ async function startTowerDefense(module, squad, back) {
 // settlement paths out of practice, including retries and failed asset loads.
 async function startPractice(characterId, config) {
   if (!isStandaloneGame() || W || X0 || towerDefense || standalonePartyLaunch) return;
-  const hero = structuredClone(st(characterId));
+  let hero = structuredClone(st(characterId));
   if (!hero) return;
-  const stage = practiceStage(pt.prontera, config.count);
+  if (config.free) {
+    hero = thirdJobs.onPath(hero, config.path);
+    config.skills = practicePlan(hero, config.skills).equipped;
+  }
+  const stage = practiceStage(pt.prontera, config.count, config.free ? 1e7 : undefined);
   X0 = loadingPractice = true;
   let game;
   const exit = async (again = false) => {
@@ -11221,7 +11283,7 @@ async function startPractice(characterId, config) {
     const events = {onLevelUp:ignore, onChest:ignore, onLoot:ignore, onDrop:ignore,
       onBosses:ignore, onBanhammer:ignore, onAnnounce:ignore, onGameOver:() => queueMicrotask(exit)};
     sw(Gk());
-    game = W = new SkillTestBattle(Es, Oc(hero), parts, loadout, events, SKILL_TEST, stage);
+    game = W = new (config.free ? FreePracticeBattle : SkillTestBattle)(Es, Oc(hero), parts, loadout, events, SKILL_TEST, stage);
     game.exitPractice = exit;
     game.state = "levelup";
     Ht = hero;
@@ -11235,7 +11297,8 @@ async function startPractice(characterId, config) {
     await game.world3d.whenReady();
     if (W !== game) return;
     ve("loading");
-    mountPractice(game, practiceCatalog, exit);
+    if (config.free) mountFree(game, {t: glastText, short: Ha, shares: fC, paths: thirdJobs.paths(st(characterId)) && practicePaths(thirdJobs.paths(st(characterId)))}, exit);
+    else mountPractice(game, practiceCatalog, exit);
   } catch (error) {
     console.error("Skill test failed", error);
     if (game && W === game) cl();
@@ -11585,7 +11648,7 @@ function expeditionSpace(event) {
     button.click();
   }
 }
-function RV(a){if(towerDefense)return towerDefense.escape();if(gi("npc-dialog"))return a.stopImmediatePropagation(),ve("npc-dialog");if(gi("shop")||gi("charcreate"))return;if(gi("stages"))return ve("stages");if(gi("special-dungeons"))return document.getElementById("sd-close").click();if(gi("friends"))return ve("friends");if(gi("cp-sock"))return ve("cp-sock");if(gi("charpanel"))return document.getElementById("cp-back").click();if(W&&(yt!=null&&yt.runStats.isOpen))return yt.runStats.close();if(W)return _c();[...document.querySelectorAll(".overlay:not(.hidden)")].filter(t=>t.id!=="charselect").length||jV()}function A3(a){
+function RV(a){if(towerDefense)return towerDefense.escape();if(gi("set-overview"))return Te("so-close").click();if(gi("npc-dialog"))return a.stopImmediatePropagation(),ve("npc-dialog");if(gi("shop")||gi("charcreate"))return;if(gi("stages"))return ve("stages");if(gi("special-dungeons"))return document.getElementById("sd-close").click();if(gi("friends"))return ve("friends");if(gi("cp-sock"))return ve("cp-sock");if(gi("charpanel"))return document.getElementById("cp-back").click();if(W&&(yt!=null&&yt.runStats.isOpen))return yt.runStats.close();if(W)return _c();[...document.querySelectorAll(".overlay:not(.hidden)")].filter(t=>t.id!=="charselect").length||jV()}function A3(a){
   const inSouthGate = document.body.classList.contains("in-south-gate-town");
   if (inSouthGate && ce) {
     ce.keys.clear();

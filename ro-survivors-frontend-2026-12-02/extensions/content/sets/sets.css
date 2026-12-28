@@ -32,3 +32,28 @@
 .cs-detail .cs-where li { grid-template-columns: 1fr 1fr; color: #cbd5f5; }
 @media (max-width: 700px) { .cs-now { grid-template-columns: 1fr 1fr; } .cs-now > div:last-child { grid-column: 1 / -1; } .cs-tags button { min-height: 40px; } }
 #shop-swap .cx-tags { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0 0 8px; }
+
+/* 套裝總覽 */
+.so-tabs { flex-wrap: wrap; }
+.so-set { border: 1px solid rgba(90, 120, 190, .35); border-radius: 6px; padding: 0 8px; flex: none; }
+.so-set.live { border-color: #1f7a34; }
+.so-set summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.so-set summary::before { content: "▸"; }
+.so-set[open] summary::before { content: "▾"; }
+.so-set summary small { margin-left: auto; opacity: .75; text-align: right; }
+.so-count { font-weight: 700; }
+.so-set.live .so-count { color: #1f7a34; }
+.so-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; margin: 6px 0 8px; }
+.so-slot { border-radius: 5px; padding: 4px 6px; background: rgba(90, 120, 190, .08); min-width: 0; }
+.so-slot em { display: block; font-style: normal; font-size: 12px; opacity: .75; }
+.so-item { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.so-item img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.so-item div { flex: 1; min-width: 0; }
+.so-item small { display: block; line-height: 1.35; }
+.so-item i { font-style: normal; font-size: 12px; white-space: nowrap; }
+.so-item.worn i { color: #1f7a34; font-weight: 700; }
+.so-item.bag i { color: #b5651d; font-weight: 700; }
+.so-item.missing i { opacity: .7; }
+.so-item.missing img { opacity: .5; }
+.so-item small small { display: inline; font-weight: 700; }
+.so-item.album i { color: #1f7a34; }

@@ -2,6 +2,7 @@
 // 組隊時和其他傷害一樣只送出一次；隊友打死的怪（enemy.netKill）不會觸發這邊的擊殺效果。
 import { resolve, applyStats, fromAlbum, tiersOf } from "./resolve.js";
 import { partsText, partText } from "./describe.js";
+import { liveSets, overview, overviewHtml } from "./overview.js";
 
 const DAMAGE_CAP = .6, TAKEN_CAP = .5, FATAL_LOCK = 30, FLUSH = .5, REFRESH_MAX = 15, SPLASH_RADIUS = 90;
 const EVENT = new Set(["hit", "basic", "crit", "cast", "kill", "hurt", "dodge", "quake"]);
@@ -513,6 +514,8 @@ export function createEngine(data, { random = () => Math.random() } = {}) {
       return html.join("");
     },
     partText,
+    overview: (worn, bag, known) => overview(data.sets, worn, bag, known),
+    overviewHtml, liveSets,
   };
 
   function flush(game, s) {

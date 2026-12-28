@@ -123,3 +123,26 @@ body:has(.practice-readout) :is(#hud #timer-box, #pause #pause-pvp-build) { disp
   padding: 4px 7px;
   font-size: 12px;
 }
+
+/* 自由練習 */
+.free-setup { border: 1px solid var(--ro-border); border-radius: 10px; padding: 4px 12px 12px; margin-bottom: 14px; background: linear-gradient(white, #eef6ff); }
+.free-setup h3 { margin: 8px 0 0; }
+.free-setup .practice-note { margin: 4px 0 0; }
+.free-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.free-skills img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+.free-settings { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 12px; }
+.free-row { display: flex; align-items: center; gap: 8px; }
+.free-row b { font-size: 13px; color: var(--ro-blue-3); }
+.free-options { display: flex; gap: 4px; }
+.free-setup .free-start { width: 100%; }
+.practice-readout.free-bar { pointer-events: auto; width: min(420px, 95vw); }
+.free-bar > span { display: block; }
+.free-buttons { display: flex; justify-content: center; gap: 6px; margin-top: 5px; }
+.free-shares { margin-top: 6px; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; text-align: left; color: var(--ro-text); background: white; border-radius: 6px; font-weight: 400; }
+.free-shares[hidden] { display: none; }
+.phone-ui .practice-readout.free-bar { width: calc(100vw - var(--ph-left) - var(--ph-right) - var(--ph-map) - 6px); }
+.phone-ui .free-shares { max-height: 22vh; }
+.free-picker { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0; }
+.free-picker[hidden] { display: none; }
+.free-row[data-free="path"] { flex-basis: 100%; }
+.free-options { flex-wrap: wrap; }

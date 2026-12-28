@@ -32,6 +32,12 @@ export const contentRestore = (game, saved) => guarded("restore", undefined, e =
 export const contentCardHtml = id => guarded("card text", "", e => e.cardHtml(id));
 export const contentItemHtml = (item, character, equipped) => guarded("set text", "", e => e.itemHtml(item, character, equipped));
 
+// 套裝總覽。規則還沒載入時傳回 null。
+export const contentOverview = (worn, bag, known) => guarded("overview", null, e => {
+  const rows = e.overview(worn, bag, known);
+  return { live: e.liveSets(rows), html: (tab, view, open) => e.overviewHtml(rows, tab, view, open) };
+});
+
 // 主程式會檢查掛鉤數量有沒有在開機後變多，所以掛鉤必須在載入時就全部掛上。
 export function installContentSets(hooks, fx) {
   hooks.damageMult.push((game, enemy, hit) => guarded("damageMult", 1, e => e.damageMult(game, enemy, hit)));

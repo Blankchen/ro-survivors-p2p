@@ -5,6 +5,7 @@ import { applyAscend, ascendRows, ascendState, toggleAscend } from "./ascend.js"
 import { installRules } from "./rules.js";
 import { TREES } from "../tree/data.js";
 import { battleSkills, routeNodes, routeOf } from "../tree/chart.js";
+import { pathKit } from "../tree/wheel.js";
 import { otherPaths } from "../run-jobs.js";
 import { installStyles } from "../tree/styles.js";
 import { installCores } from "../tree/cores.js";
@@ -72,6 +73,12 @@ export const thirdJobs = Object.freeze({
   tryPath(character, key) {
     const s = state.treeState(character), nodes = s && routeNodes(s.graph.id, key, state.thirdState(character).level);
     return nodes && { ...character, thirdJob: { ...character.thirdJob, tree: { v: 1, on: true, nodes: [...[...s.owned].filter(id => id.startsWith("core.")), ...nodes] } } };
+  },
+  /** 自由練習：把整條流派帶齊的角色副本；沒有這條流派就照原樣。 */
+  onPath(character, key) {
+    const paths = key ? this.paths(character) : null;
+    if (!paths?.list.some(r => r.key === key)) return character;
+    return paths.free ? this.tryRun(character, pathKit(state.thirdState(character).def.id, key)) : this.tryPath(character, key) || character;
   },
   /** 天賦星盤的職業：招式在場內選，run 是目前學到的 [[技能, 終點]…]。傳回只帶這些招的角色副本。 */
   tryRun: (character, run) => ({ ...character, thirdJob: { ...character.thirdJob, tree: { ...character.thirdJob.tree, v: 1, on: true, run } } }),

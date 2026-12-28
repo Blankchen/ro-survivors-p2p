@@ -103,6 +103,9 @@ export function createWikiLibrary(data) {
       t("在噴泉廣場找遠征隊長右側的圖書館員。選一招技能、單隻或一群波利及寶箱道具，再選 15 張普通升級卡。測試沿用角色的裝備和天賦。",
         "Visit the librarian to the right of the Expedition Captain in the fountain plaza. Choose one skill, a single Poring or a group, chest items and 15 common upgrades. Your gear and talents carry over.",
           "Procure o bibliotecário à direita do Capitão da Expedição na Praça da Fonte. Escolha uma habilidade, um Poring ou um grupo, itens de baú e 15 melhorias comuns. Seus equipamentos e talentos continuam valendo."),
+      t("視窗最上面的「自由練習」可以選一條流派，招式一次帶齊；沒有星盤的角色自己挑招式。目標打不死、不限時間，隨時看每秒傷害與各技能占比，戰鬥中也能換流派、目標數量與升級卡張數。",
+        "Free practice, at the top of the window, brings every skill of the build you pick; characters without a chart choose their own. Targets never die and there is no time limit. Watch damage per second and each skill's share, and change the build, targets or upgrade cards at any time.",
+          "O treino livre, no topo da janela, leva todas as habilidades da build escolhida; personagens sem mapa escolhem as suas. Os alvos não morrem e não há limite de tempo. Veja o DPS e a participação de cada habilidade e troque a build, os alvos ou as cartas quando quiser."),
       t("測試持續 5 分鐘。可複製總傷害、每秒傷害與每 30 秒的統計。測試沒有經驗或掉寶，也不會覆蓋未完成的遠征。",
         "After five minutes, copy your total damage, DPS and 30-second breakdown. Practice gives no EXP or loot and keeps your saved expedition intact.",
           "Após 5 minutos, copie o dano total, o DPS e o dano a cada 30 segundos. O teste não dá EXP nem saque e preserva a expedição salva.")) +

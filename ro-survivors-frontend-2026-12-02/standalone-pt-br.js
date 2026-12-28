@@ -778,6 +778,7 @@ const labels = {
   "持續時間": "Duração",
   "單體 · 1 隻": "1 Poring",
   "群體 · 40 隻": "40 Porings",
+  "單一技能測試": "Teste de uma habilidade",
   "技能測試場": "Teste de habilidades",
   "搜尋技能名稱": "Buscar habilidade",
   "請選擇一個技能": "Escolha uma habilidade",

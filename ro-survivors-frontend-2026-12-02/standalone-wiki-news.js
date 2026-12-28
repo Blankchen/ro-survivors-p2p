@@ -1,5 +1,12 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["自由練習與套裝總覽", "Free practice and set overview", "Treino livre e visão dos conjuntos"], lines: [
+    ["廣場的技能測試場多了「自由練習」：選一條流派，招式一次帶齊，目標打不死、不限時間，隨時看每秒傷害與各技能占比。",
+      "The skill test NPC in the plaza now offers free practice: pick a build, bring all its skills, and watch damage per second and each skill's share. Targets never die and there is no time limit.",
+      "O NPC de teste de habilidades agora oferece treino livre: escolha uma build, leve todas as habilidades e veja o DPS e a participação de cada uma. Os alvos não morrem e não há limite de tempo."],
+    ["裝備頁多了「套裝」按鈕：每套湊了幾件、哪些效果生效、缺哪幾件與去哪裡打。",
+      "The equipment page has a new Sets button: pieces owned, active bonuses, what is missing and where to find it.",
+      "A página de equipamento tem o novo botão Conjuntos: peças que você tem, bônus ativos, o que falta e onde encontrar."] ] },
   { date: "2026-12-27", title: ["倍速只留 1× 與 3×", "Battle speed is now 1× or 3×", "A velocidade agora é 1× ou 3×"], lines: [
     ["難度視窗、戰鬥中的按鈕、組隊與塔都一樣，按一下就在 1× 和 3× 之間切換。原本選 2× 的會改成 3×；打 MVP 時照舊先降回 1×，可以在設定關掉。",
       "The difficulty window, the battle button, parties and the tower all switch between 1× and 3×. Anyone on 2× moves to 3×. MVP fights still drop to 1× unless you turn that off in the options.",
