@@ -112,7 +112,7 @@ export function regionNodes(region) {
 
 // ───── 角色狀態 ─────
 
-/** 主程式提供的規則：chain(job) 是一轉到目前職業；bosses 是給點數的主王；advanced(character) 是能不能走進階二轉；openAll() 是測試期間全開。 */
+/** 主程式提供的規則：chain(job) 是一轉到目前職業；bosses 是給點數的主王；advanced(character) 是能不能走進階二轉；openAll(character) 是不看等級、點數全開。 */
 const rules = { chain: job => [job], rank: () => 1, bosses: [], advanced: () => false, awakens: () => false, openAll: () => false, materials: () => ({}), styled: () => false };
 export const configure = own => Object.assign(rules, own);
 
@@ -134,7 +134,7 @@ export function earnedPoints(character) {
     + Math.min(second || !standard ? top : 50, level(character.jobLevel)) + Math.min(THIRD_CAP, level(character.thirdJob?.level));
   const fromLevel = Math.min(LEVEL_POINTS, Math.floor(LEVEL_POINTS * done / (before + top + THIRD_CAP) + 1e-9));
   const beaten = new Set(character.mvpsDefeated ?? []), fromBoss = Math.min(BOSS_POINTS, rules.bosses.filter(id => beaten.has(id)).length);
-  return { fromLevel, fromBoss, total: rules.openAll() ? MAX_POINTS : fromLevel + fromBoss };
+  return { fromLevel, fromBoss, total: rules.openAll(character) ? MAX_POINTS : fromLevel + fromBoss };
 }
 
 const isType = (id, type) => NODES.get(id).type === type;

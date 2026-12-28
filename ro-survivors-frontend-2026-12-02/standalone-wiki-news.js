@@ -1,5 +1,15 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["一轉、二轉、三轉各打各的章節", "First, second and third jobs now have their own chapters", "Cada classe agora tem seus capítulos"], lines: [
+    ["新角色從一轉開始：第一章練到 Job Lv 50 轉二轉，第二、三章練到 Job Lv 50 進階二轉、Job Lv 100 轉三轉，第四章起靠裝備、卡片與套裝往上打。",
+      "New heroes start as a first job: reach Job Lv 50 in chapter 1 for the second job, then Job Lv 50 and 100 in chapters 2 and 3 for the advanced second job and the third job. From chapter 4 on, gear, cards and sets carry you.",
+      "Novos heróis começam na primeira classe: nível de classe 50 no capítulo 1 para a segunda, depois 50 e 100 nos capítulos 2 e 3 para a avançada e a terceira. Do capítulo 4 em diante, equipamentos, cartas e conjuntos fazem a diferença."],
+    ["星盤與昇華照等級開放。以前建立的角色不受影響，轉過的職業和點好的星盤都留著。",
+      "Charts and ascension open with your level. Heroes made before this keep their jobs and every point they had.",
+      "Mapas e ascensão abrem conforme o nível. Heróis criados antes mantêm as classes e todos os pontos."],
+    ["第一、二章的頭目血量和傷害調低，剛開始只穿自己打到的裝備也過得去。",
+      "Bosses in chapters 1 and 2 have less HP and hit softer, so the gear you find along the way is enough.",
+      "Os chefes dos capítulos 1 e 2 têm menos HP e batem mais leve; os itens encontrados no caminho bastam."] ] },
   { date: "2026-12-28", title: ["女王巢穴與時之迴廊補上掉落", "Ant Queen's Nest and Corridor of Time drops", "Drops de Ant Queen's Nest e Corridor of Time"], lines: [
     ["螞蟻地獄・女王巢穴、幽冥幻境・時之迴廊的怪物現在會掉原本那隻的卡片與裝備，每套套裝的成員都有地方打了。首領多了幾種裝備可以掉，原本那幾種的機率會低一些。",
       "Monsters in these two stages now drop the cards and gear of the originals, so every set piece can be found. Bosses have more items to drop, so their old ones are a little rarer.",

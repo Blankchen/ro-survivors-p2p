@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { CHAPTERS } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/chapters.js";
 
 function arena() {
   const game = { time: 10, player: { x: 0, y: 0, dead: false }, hiddenUntil: 0, hits: [], jobs: [],
@@ -63,9 +64,22 @@ test("only later stages are eased", () => {
   assert.deepEqual([0, 460, 490, 970, 1000, 1540].map(damageEase), [1, 1, .65, .65, .55, .55]);
 });
 
+test("the starter stretch softens every boss of chapters 1 and 2, less and less, and leaves small monsters alone", () => {
+  assert.deepEqual(Object.keys(STARTER).sort(), CHAPTERS.slice(0, 2).flatMap(c => c.stages).filter(id => id !== "prt_castle").sort()); // 城堡是劇情關
+  for (const [stage, { hp, dmg }] of Object.entries(STARTER)) {
+    assert.ok(hp > 0 && hp < 1 && dmg > 0 && dmg < 1, stage);
+    assert.deepEqual([bossHpEase(0, stage), bossHpEase(0, stage, true), damageEase(0, stage, true), damageEase(0, stage)], [hp, hp, dmg, 1], stage);
+  }
+  const average = c => { const list = c.stages.filter(id => STARTER[id]).map(id => STARTER[id].dmg); return list.reduce((a, b) => a + b) / list.length; };
+  assert.ok(average(CHAPTERS[0]) < average(CHAPTERS[1]));
+});
+
 test("bosses past the first maps have less HP, and every last boss allows two more minutes", () => {
   assert.deepEqual([0, 135, 165, 280, 760, 1540].map(gs => bossHpEase(gs)), [1, 1, .6, .6, .6, .6]);
   for (const [stage, gs] of [["sunken", 40], ["byalan", 110], ["payon_cave", 165]]) assert.ok(bossHpEase(gs, stage) < bossHpEase(gs), stage);
-  assert.equal(bossHpEase(135, "payon"), 1);
   assert.deepEqual([120, 180].map(bossTime), [240, 300]);
+});
+
+test("only chapter 3 teaches the job faster, so the third job opens for chapter 4", () => {
+  assert.deepEqual(CHAPTERS.map(c => [...new Set(c.stages.map(jobPace))]).slice(0, 5), [[1], [1], [3.5], [1], [1]]);
 });

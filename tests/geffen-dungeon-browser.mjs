@@ -106,7 +106,7 @@ try {
   });
   const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
-    contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false;\n"+`
+    contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false; progress.gates = true;\n"+`
       window.geffenTest = { We, EG, Ff, PARTY_STAGES, d, OI, II, io, st, Zi, An, cl, hide:()=>Gt.hide(),
         world:()=>W, Ym, qi, Xe, Ae, YG, eq, wL, kn, H, fxTextures:re.fxTextures };
     `,

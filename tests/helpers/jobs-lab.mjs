@@ -192,7 +192,7 @@ function lab() {
     }, play() { Es.ticker.start(); } } });
 }
 
-/** rules：覆寫 extensions/content/progress.js，例如 { openAll: false } 測正式的等級條件。 */
+/** rules：覆寫 extensions/content/progress.js。這裡預設不看等級，只測功能本身；要測線上的轉職條件就傳 { openAll: false }。 */
 export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW" } = {}) {
   await mkdir(out, { recursive: true });
   const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo), stdio: ["ignore", "pipe", "ignore"] });
@@ -212,9 +212,9 @@ export async function openLab({ rules, route, viewport = { width: 1180, height: 
       page.on("pageerror", e => { errors.push(`${name}: ${e.message}`); console.error(name, e.stack); });
       page.on("console", m => { if (/\[(jobs|lab|extensions)\]/.test(m.text())) { console.warn(name, m.text().slice(0, 300)); if (/\[jobs\]/.test(m.text())) errors.push(m.text()); } });
       await page.route("https://**", r => r.abort());
-      if (rules) {
+      {
         const source = await readFile(new URL(GAME + "extensions/content/progress.js", repo), "utf8");
-        await page.route("**/extensions/content/progress.js", r => r.fulfill({ contentType: "text/javascript", body: `${source}\nObject.assign(progress, ${JSON.stringify(rules)});\n` }));
+        await page.route("**/extensions/content/progress.js", r => r.fulfill({ contentType: "text/javascript", body: `${source}\nObject.assign(progress, ${JSON.stringify({ openAll: true, ...rules })});\n` }));
       }
       if (route) await route(page);
       await page.route("**/build/main-B5fPZH1M.js", r => r.fulfill({ contentType: "text/javascript", body: `${main}\n;(${lab})();\n` }));

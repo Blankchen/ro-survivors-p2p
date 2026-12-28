@@ -13,13 +13,13 @@ import { contentTables } from "./soul_linker-JI7_ZzFw.js";
 import { itemData, installItems, installItemArt, linkMonsterDrops, contentItems, rollExtraGear, rollExtraCards } from "../extensions/content/items/index.js";
 import { createItemsWikiSection } from "../extensions/content/items/wiki.js";
 import { thirdJobs } from "../extensions/content/jobs/index.js";
-import { progress, canChangeJob, shareClears, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
+import { progress, fullyOpen, canChangeJob, shareClears, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
 import { planEquipment, planTagCards, planChanges, applyPlan } from "../extensions/content/auto-equip.js";
 import { cardSets, cardStyles, cardTagHtml, STYLES } from "../extensions/content/tree/styles.js";
 import { createCardPanel } from "../extensions/content/tree/card-panel.js";
 import { isMvpCard, tagsOf as cardTagsOf } from "../extensions/content/data/card-tags.js";
 import { CHAPTERS as stageChapters, chapterIndex, chapterProgress, lockedBy, recommendedScore, ORDER as stageOrder } from "../extensions/content/stages/chapters.js";import { RETIRED, isRetired, guestsOf, buildEdition, pickEdition, creditedMvps, guestsBeaten } from "../extensions/content/stages/editions.js";
-import { swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime } from "../extensions/content/fairness.js";
+import { swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime, jobPace } from "../extensions/content/fairness.js";
 import { thirdJobFx } from "./soul_linker-JI7_ZzFw.js";
 import { createContentPets, tintPortrait } from "../extensions/content/pets/index.js";
 import {mountDuelBattle} from "../standalone-duel.js";
@@ -547,7 +547,7 @@ const stageMenu = We.filter(stage => !stage.after);
 for (const stage of We) if (stage.after && !isRaidStage(stage.id)) {
   stageMenu.splice(stageMenu.findIndex(entry => entry.id === stage.after) + 1, 0, stage);
 }
-// 章節解鎖：回傳要先打贏的關卡，已經能進就是 null。沒有章節的關卡（祭典）照舊只看 openAll。
+// 章節解鎖：回傳要先打贏的關卡，已經能進就是 null。沒有章節的關卡（祭典）照舊只看 gates。
 const chapterSkips = id => progress.skipStory && !!We.find(stage => stage.id === id)?.storyOnly;
 const chapterCleared = beaten => id => { const stage = We.find(entry => entry.id === id); return !!stage && Xm(beaten, stage.mvp.id); };
 // 輪替班底：併掉的關卡改成在這一關隨機出場。
@@ -562,7 +562,7 @@ const scriptWith = (id, mob) => { const guest = pt[id].bosses.some(boss => boss.
 function chapterGate(beaten, stage) {
   if (progress.openStages) return null;
   if (chapterIndex(stage.id) < 0) {
-    const before = progress.openAll ? null : stagePrerequisite(stage);
+    const before = progress.gates ? stagePrerequisite(stage) : null;
     return before && !Xm(beaten, before.mvp.id) ? before : null;
   }
   const before = lockedBy(stage.id, chapterCleared(beaten), chapterSkips);
@@ -577,7 +577,7 @@ function stagePrerequisite(stage) {
   while (index >= 0 && (We[index].season || progress.skipStory && We[index].storyOnly)) index--;
   return We[index] ?? null;
 }
-for(const a of We)Yv(a,["name","place"]);function ox(a){if(isStandaloneGame())return;if(!(_e(a).tier!=="extended"||dC(a)))return We.find(e=>{var t;return((t=e.secret)==null?void 0:t.job)===a})??null}function hl(a){return zo(a).reduce((e,t)=>e+Xo(t.inst,a.job,a),0)+aI(a,a.job)}const mI={mastering:["golden_thief_bug"],kraken:["eddga","moonlight"],lab_hunter:["ygnizem"],goblin_king_t:["goblin_king"]};function Xm(a,e){return a.includes(e)||(mI[e]??[]).some(t=>a.includes(t))}function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];const i=chapterGate(n,s),r=!i,l=progress.openAll||t>=s.gsMin,c=progress.openAll||!s.jobLvMin||a.jobLevel>=s.jobLvMin,u=progress.skipStory||!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!a.promotion||(a.stagesCleared??[]).includes(s.id));return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,unlocked:r&&l&&c,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}
+for(const a of We)Yv(a,["name","place"]);function ox(a){if(isStandaloneGame())return;if(!(_e(a).tier!=="extended"||dC(a)))return We.find(e=>{var t;return((t=e.secret)==null?void 0:t.job)===a})??null}function hl(a){return zo(a).reduce((e,t)=>e+Xo(t.inst,a.job,a),0)+aI(a,a.job)}const mI={mastering:["golden_thief_bug"],kraken:["eddga","moonlight"],lab_hunter:["ygnizem"],goblin_king_t:["goblin_king"]};function Xm(a,e){return a.includes(e)||(mI[e]??[]).some(t=>a.includes(t))}function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];const i=chapterGate(n,s),r=!i,l=!progress.gates||t>=s.gsMin,c=!progress.gates||!s.jobLvMin||a.jobLevel>=s.jobLvMin,u=progress.skipStory||!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!a.promotion||(a.stagesCleared??[]).includes(s.id));return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,unlocked:r&&l&&c,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}
 const GLAST_STORY_JOB_MIN = 50;
 function isGlastStoryRun(character, stageId) {
   return !progress.skipStory && isStandaloneGame() && stageId === "glast_heim" && !glastStoryCleared(character);
@@ -585,7 +585,7 @@ function isGlastStoryRun(character, stageId) {
 function expeditionStageRequirements(character, index, gearscore = hl(character), solo = true) {
   const stage = We[index];
   const status = Ym(character, index, gearscore);
-  const normal = { ...status, gsMin: progress.openAll ? 0 : stage.gsMin, jobLvMin: progress.openAll ? 0 : stage.jobLvMin };
+  const normal = { ...status, gsMin: progress.gates ? stage.gsMin : 0, jobLvMin: progress.gates ? stage.jobLvMin : 0 };
   if (stage.id === BIOLAB_ID && !status.storyOk) {
     return { ...status, gsMin: 0, gsOk: true, unlocked: solo && status.mvpOk };
   }
@@ -1287,7 +1287,7 @@ function stageBossEase(script, stageId, mini) {
 function stageEnemyDamage(game, enemy) {
   const {boss, id} = enemy.def;
   const multiplier = boss ? game.script.bossDmg?.[id] ?? 1 : 1;
-  const ease = damageEase(We.find(stage => stage.id === game.stageId)?.gsMin ?? 0, game.endless ? undefined : game.stageId);
+  const ease = damageEase(We.find(stage => stage.id === game.stageId)?.gsMin ?? 0, game.endless ? undefined : game.stageId, !!boss);
   const damage = Math.round(enemy.damage * game.mobDmg * (game.script.mobDmg ?? 1) * multiplier * ease);
   return boss && game.t3Boss ? Math.round(damage * Ep.dmg) : damage;
 }
@@ -4101,7 +4101,7 @@ function EG(a,e,t){
   // 全部開放時，最後一關不等於打得動的那一關，所以改停在等級搆得到的最高關卡。
   const floor = index => Number.parseInt(We[index].levels) || 1;
   const furthest = available.filter(index => stageOrder.includes(We[index].id)).sort((x, y) => stageOrder.indexOf(We[x].id) - stageOrder.indexOf(We[y].id)).at(-1);
-  const reachable = !progress.openStages ? furthest : progress.openAll ? available.filter(index => floor(index) <= a.level).sort((x, y) => floor(x) - floor(y)).at(-1) ?? available[0] : undefined;
+  const reachable = !progress.openStages ? furthest : !progress.gates ? available.filter(index => floor(index) <= a.level).sort((x, y) => floor(x) - floor(y)).at(-1) ?? available[0] : undefined;
   const initial = last ?? reachable ?? (available.length ? Math.max(...available) : pages[0]?.[0]);
   const selections = pages.map(page => page[0]);
   let o, currentPage = -1;
@@ -11517,8 +11517,8 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
     skills: we, listeners: ns, basic: bn, text: glastText, ring: Kn, decal: battleDecal, icon: id => re.icons.get(id),
     chime: () => H.ui("ef_blessing", .3), jobName: hero => La(_e(hero.job), hero.look.gender),
     hasThird: hero => !!thirdJobs.thirdState(hero), pool: hero => nativeTowerSkills(hero, []).pool, plan: hero => nativeTowerSkills(hero, savedSkills(hero)), foreign: hero => yg(hero).starSkills, sky: skillSky,
-    skyRules: { tier: skillTier, openAll: () => progress.openAll, reached: hero => thirdJobs.thirdState(hero) ? 4 : hasGlastAdvancement(hero) ? 3 : (_e(hero.job).rank ?? 1) > 1 || awakened$(hero) ? 2 : 1 }, sources: hero => starSources(hero), wornCards, cardName: id => Zt[id] ? jt(id) : "", cardInfo: id => rd(id),
-    rules: { chain: ao, rank: job => _e(job).rank ?? 1, materials: ownMaterials, bosses: We.map(stage => stage.mvp.id), advanced: hasGlastAdvancement, awakens: hero => awakeningJob$(hero.job), openAll: () => progress.openAll },
+    skyRules: { tier: skillTier, openAll: fullyOpen, reached: hero => thirdJobs.thirdState(hero) ? 4 : hasGlastAdvancement(hero) ? 3 : (_e(hero.job).rank ?? 1) > 1 || awakened$(hero) ? 2 : 1 }, sources: hero => starSources(hero), wornCards, cardName: id => Zt[id] ? jt(id) : "", cardInfo: id => rd(id),
+    rules: { chain: ao, rank: job => _e(job).rank ?? 1, materials: ownMaterials, bosses: We.map(stage => stage.mvp.id), advanced: hasGlastAdvancement, awakens: hero => awakeningJob$(hero.job), openAll: fullyOpen },
   });
   const thirdReady = !isStandaloneGame() ? null : thirdJobs.load({
     skills: we, Weapon: ActiveWeapon, fx: thirdJobFx, listeners: ns, basic: bn, random: ge,
@@ -11997,7 +11997,7 @@ function openSpecialDungeons(a,go=specialDungeonGo,getParty=null){
     <li>${d("Sin límite de tiempo, sin dificultad y a velocidad normal. Se puede jugar en grupo.")}</li>
     <li>${d("Sin botín ni EXP de personaje.")}</li>
     <li><b>${d("Premio")}:</b> ${isStandaloneGame()?S("si caen todos los jefes, una Baphomet Card [Premio] directa a tus cartas (una por partida guardada).","if every boss falls, a Baphomet Card [Prize] goes straight to your cards (one per save).","擊敗所有頭目後，Baphomet Card [獎品] 直接放入你的卡片（每個存檔一次）。","se todos os chefes caírem, uma Carta Bafomé [Prêmio] vai direto para as suas cartas (uma por save).","全てのボスを倒すと、Baphomet Card [賞品] がカードに直接届く(セーブごとに1回)。"):d("si caen todos los jefes, una Baphomet Card [Premio] por el Cartero a cada jugador (una por cuenta).")}</li>
-  </ul></div></div>`;let o=Nr().bank===1?1:0;const i=!!(ce!=null&&ce.inParty()),r=()=>o?i?d("Los niveles y los cofres se guardan y el líder los abre para todo el grupo con el botón Subidas."):tt?d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas."):d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas (B)."):d("La partida se para en cada nivel y cada cofre, como siempre."),l=`<div class="diff"><div class="diff-bank"><span>${d("Subidas")}</span><div class="seg">${[0,1].map(u=>`<button type="button" class="ro-btn small${o===u?" active":""}" data-bank="${u}">${u?d("Acumular"):d("Al momento")}</button>`).join("")}</div></div><small class="diff-note" data-out="bank">${r()}</small></div>`;qe(d("Desafío de Ms008"),n+l,[{label:d("Cerrar")},{label:d("Entrar"),primary:!0,run:()=>{OT({...Nr(),bank:o}),HV(a)}}]);for(const u of document.querySelectorAll("#npc-text [data-bank]"))u.onclick=()=>{o=u.dataset.bank==="1"?1:0;for(const h of document.querySelectorAll("#npc-text [data-bank]"))h.classList.toggle("active",h===u);document.querySelector('#npc-text [data-out="bank"]').textContent=r()}}function HV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}const zg=a=>We.find(e=>e.id===a||e.story===a);function U1(a,e){if(!(ce!=null&&ce.isPartyLeader()))return qe(d("Grupo"),d("En grupo, el stage lo elige el líder."),[{label:d("Vale"),primary:!0}]);const t=zg(e),s=ce.partyMembers().flatMap(n=>{const o=[];return !progress.openAll&&t&&n.gs<t.gsMin&&o.push(d("gearscore {gs} de {min}",{gs:n.gs,min:t.gsMin})),!progress.openAll&&t!=null&&t.jobLvMin&&n.jobLevel<t.jobLvMin&&o.push(d("Job Lv {lv} de {min}",{lv:n.jobLevel,min:t.jobLvMin})),o.length?[`<li><b>${n.name.replace(/[&<>"]/g,"")}</b>: ${o.join(", ")}</li>`]:[]});if(s.length)return qe(d("Grupo"),`${d("No todo el grupo puede entrar en este stage:")}<ul class="party-short">${s.join("")}</ul>`,[{label:d("Vale"),primary:!0}]);Hg(a,e,n=>ce==null?void 0:ce.proposeTrip({stage:e,diff:{...n}}))}function GV(a,e,plain){var p;const t=zg(e.stage),s=(t==null?void 0:t.story)===e.stage?` (${d("historia")})`:"",n=Sn(e.diff),o=!((p=pt[e.stage])!=null&&p.season)&&Dr(n)>1.001?` · ${d("Botín")} ×${Qe(Dr(n),2)}`:"",i=(n.pick??1)>1.001?` · ${d("{n} s para elegir carta",{n:Math.round(cc*n.pick)})}`:"",r=n.bank===1?` · ${d("Subidas acumuladas")}`:"",l=n.easy===1?` · ${d("Modo fácil")}`:"",c=t&&xn(t.id)>=Oi?Br.filter(b=>n[b.key]===1):[],u=c.length?`<br><small>${d("Checks: {list} (Gearscore {need})",{list:c.map(b=>b.name).join(", "),need:Eu(t.gsMin,c.length)})}</small>`:"",h=!plain&&Ah(a)?`<br><small>${d("Tienes una partida a medias: al salir se cobra lo que llevabas y se descarta.")}</small>`:"",m=st(a),g=!!m&&!!(t!=null&&t.storyOnly)&&(!!m.promotion||(m.stagesCleared??[]).includes(t.id))?`<br><small>${d("Ya has superado esta historia: vas como ayuda (cobras la partida, pero no la recompensa del final).")}</small>`:"",y=plain?"":S9(e.stage,isStandaloneGame()?localFestivalControls:ws()?{info:cT,lit:dT,light:uT}:null);return`<b>${(t==null?void 0:t.name)??Th(e.stage)}${s}</b>${l}${plain||(n.pace??1)>1?` · ${d("Velocidad")} x${n.pace??1}`:""}${o}${i}${r}${u}${h}${g}${y}`}function L3(a,e){var l;const t=st(a),s=zg(e.stage);if(!t||!s)return null;const r=hl(t),n=expeditionStageRequirements(t,We.indexOf(s),r,false),o=[];!progress.openAll&&!n.mvpOk&&n.needMvp&&o.push(d("vencer a {mvp}",{mvp:((l=Xe[n.needMvp.mvp.id])==null?void 0:l.name)??n.needMvp.mvp.id}));const i=xn(s.id)>=Oi?Eu(s.gsMin,Cu(e.diff)):s.gsMin;return!progress.openAll&&(!n.gsOk||r<i)&&o.push(d("gearscore {gs} de {min}",{gs:Math.floor(r),min:i})),n.jobOk||o.push(d("Job Lv {lv} de {min}",{lv:t.jobLevel,min:s.jobLvMin??0})),e.stage===s.id&&!n.storyOk&&o.push(d("superar antes su historia")),o.length?o.join(", "):null}function UV(a,e){const t=L3(a,e);if(t){qe(d("Grupo"),`${d("No puedes ir a ese stage con el grupo:")} ${t}`,[{label:d("Vale"),primary:!0}]);return}ve("stages"),ve("npc-dialog");const s=Ah(a);if(s){const i=st(a);i?V1(i,s):td(a)}const n=st(a);if(!n)return;const o=((ce==null?void 0:ce.partyMembers())??[]).map(i=>({mid:i.mid,name:i.name}));Xf=e.gk??null,MV(a,e),Ws(),Zi(n,void 0,Sn(e.diff),e.stage,o)}let Fv=!1;function KV(a,e){if(Fv||!e)return;const t=x3(a);if(!t)return;const s=e.members.find(n=>n.mid===e.me);if(!(!s||s.inRun)){if(!e.members.some(n=>n.mid!==e.me&&n.inRun))return Wf();Fv=!0,qe(d("Partida del grupo"),d("Tu grupo sigue jugando en <b>{stage}</b>. ¿Vuelves a la partida?",{stage:Th(t.trip.stage)}),[{label:d("Quedarme en la plaza"),run:()=>Wf()},{label:d("Volver a la partida"),primary:!0,run:()=>VV(a,t)}])}}function VV(a,e){const t=st(a);if(!t)return Wf();if(!x3(a))return void qe(d("Partida del grupo"),d("Ha pasado demasiado tiempo: ya no puedes volver a esa partida."),[{label:d("Vale"),primary:!0}]);ve("stages"),ve("npc-dialog");const s=e.snap;s!=null&&s.rk&&t1(s.rk,s.run,e.trip.stage),Xf=e.trip.gk??null,Ws(),Zi(t,s,Sn((s==null?void 0:s.difficulty)??e.trip.diff),e.trip.stage,[])}const BiolabStory = createBiolabStory(kA, {
+  </ul></div></div>`;let o=Nr().bank===1?1:0;const i=!!(ce!=null&&ce.inParty()),r=()=>o?i?d("Los niveles y los cofres se guardan y el líder los abre para todo el grupo con el botón Subidas."):tt?d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas."):d("Los niveles y los cofres se guardan y los eliges todos de una vez con el botón Subidas (B)."):d("La partida se para en cada nivel y cada cofre, como siempre."),l=`<div class="diff"><div class="diff-bank"><span>${d("Subidas")}</span><div class="seg">${[0,1].map(u=>`<button type="button" class="ro-btn small${o===u?" active":""}" data-bank="${u}">${u?d("Acumular"):d("Al momento")}</button>`).join("")}</div></div><small class="diff-note" data-out="bank">${r()}</small></div>`;qe(d("Desafío de Ms008"),n+l,[{label:d("Cerrar")},{label:d("Entrar"),primary:!0,run:()=>{OT({...Nr(),bank:o}),HV(a)}}]);for(const u of document.querySelectorAll("#npc-text [data-bank]"))u.onclick=()=>{o=u.dataset.bank==="1"?1:0;for(const h of document.querySelectorAll("#npc-text [data-bank]"))h.classList.toggle("active",h===u);document.querySelector('#npc-text [data-out="bank"]').textContent=r()}}function HV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}const zg=a=>We.find(e=>e.id===a||e.story===a);function U1(a,e){if(!(ce!=null&&ce.isPartyLeader()))return qe(d("Grupo"),d("En grupo, el stage lo elige el líder."),[{label:d("Vale"),primary:!0}]);const t=zg(e),s=ce.partyMembers().flatMap(n=>{const o=[];return progress.gates&&t&&n.gs<t.gsMin&&o.push(d("gearscore {gs} de {min}",{gs:n.gs,min:t.gsMin})),progress.gates&&t!=null&&t.jobLvMin&&n.jobLevel<t.jobLvMin&&o.push(d("Job Lv {lv} de {min}",{lv:n.jobLevel,min:t.jobLvMin})),o.length?[`<li><b>${n.name.replace(/[&<>"]/g,"")}</b>: ${o.join(", ")}</li>`]:[]});if(s.length)return qe(d("Grupo"),`${d("No todo el grupo puede entrar en este stage:")}<ul class="party-short">${s.join("")}</ul>`,[{label:d("Vale"),primary:!0}]);Hg(a,e,n=>ce==null?void 0:ce.proposeTrip({stage:e,diff:{...n}}))}function GV(a,e,plain){var p;const t=zg(e.stage),s=(t==null?void 0:t.story)===e.stage?` (${d("historia")})`:"",n=Sn(e.diff),o=!((p=pt[e.stage])!=null&&p.season)&&Dr(n)>1.001?` · ${d("Botín")} ×${Qe(Dr(n),2)}`:"",i=(n.pick??1)>1.001?` · ${d("{n} s para elegir carta",{n:Math.round(cc*n.pick)})}`:"",r=n.bank===1?` · ${d("Subidas acumuladas")}`:"",l=n.easy===1?` · ${d("Modo fácil")}`:"",c=t&&xn(t.id)>=Oi?Br.filter(b=>n[b.key]===1):[],u=c.length?`<br><small>${d("Checks: {list} (Gearscore {need})",{list:c.map(b=>b.name).join(", "),need:Eu(t.gsMin,c.length)})}</small>`:"",h=!plain&&Ah(a)?`<br><small>${d("Tienes una partida a medias: al salir se cobra lo que llevabas y se descarta.")}</small>`:"",m=st(a),g=!!m&&!!(t!=null&&t.storyOnly)&&(!!m.promotion||(m.stagesCleared??[]).includes(t.id))?`<br><small>${d("Ya has superado esta historia: vas como ayuda (cobras la partida, pero no la recompensa del final).")}</small>`:"",y=plain?"":S9(e.stage,isStandaloneGame()?localFestivalControls:ws()?{info:cT,lit:dT,light:uT}:null);return`<b>${(t==null?void 0:t.name)??Th(e.stage)}${s}</b>${l}${plain||(n.pace??1)>1?` · ${d("Velocidad")} x${n.pace??1}`:""}${o}${i}${r}${u}${h}${g}${y}`}function L3(a,e){var l;const t=st(a),s=zg(e.stage);if(!t||!s)return null;const r=hl(t),n=expeditionStageRequirements(t,We.indexOf(s),r,false),o=[];progress.gates&&!n.mvpOk&&n.needMvp&&o.push(d("vencer a {mvp}",{mvp:((l=Xe[n.needMvp.mvp.id])==null?void 0:l.name)??n.needMvp.mvp.id}));const i=xn(s.id)>=Oi?Eu(s.gsMin,Cu(e.diff)):s.gsMin;return progress.gates&&(!n.gsOk||r<i)&&o.push(d("gearscore {gs} de {min}",{gs:Math.floor(r),min:i})),n.jobOk||o.push(d("Job Lv {lv} de {min}",{lv:t.jobLevel,min:s.jobLvMin??0})),e.stage===s.id&&!n.storyOk&&o.push(d("superar antes su historia")),o.length?o.join(", "):null}function UV(a,e){const t=L3(a,e);if(t){qe(d("Grupo"),`${d("No puedes ir a ese stage con el grupo:")} ${t}`,[{label:d("Vale"),primary:!0}]);return}ve("stages"),ve("npc-dialog");const s=Ah(a);if(s){const i=st(a);i?V1(i,s):td(a)}const n=st(a);if(!n)return;const o=((ce==null?void 0:ce.partyMembers())??[]).map(i=>({mid:i.mid,name:i.name}));Xf=e.gk??null,MV(a,e),Ws(),Zi(n,void 0,Sn(e.diff),e.stage,o)}let Fv=!1;function KV(a,e){if(Fv||!e)return;const t=x3(a);if(!t)return;const s=e.members.find(n=>n.mid===e.me);if(!(!s||s.inRun)){if(!e.members.some(n=>n.mid!==e.me&&n.inRun))return Wf();Fv=!0,qe(d("Partida del grupo"),d("Tu grupo sigue jugando en <b>{stage}</b>. ¿Vuelves a la partida?",{stage:Th(t.trip.stage)}),[{label:d("Quedarme en la plaza"),run:()=>Wf()},{label:d("Volver a la partida"),primary:!0,run:()=>VV(a,t)}])}}function VV(a,e){const t=st(a);if(!t)return Wf();if(!x3(a))return void qe(d("Partida del grupo"),d("Ha pasado demasiado tiempo: ya no puedes volver a esa partida."),[{label:d("Vale"),primary:!0}]);ve("stages"),ve("npc-dialog");const s=e.snap;s!=null&&s.rk&&t1(s.rk,s.run,e.trip.stage),Xf=e.trip.gk??null,Ws(),Zi(t,s,Sn((s==null?void 0:s.difficulty)??e.trip.diff),e.trip.stage,[])}const BiolabStory = createBiolabStory(kA, {
   text: glastText, cell: me, shot: qt, gasp: lt.gasp,
   actor: (...args) => new Cc(...args),
   music: track => H.music(track),
@@ -12050,7 +12050,7 @@ function K1(a,e,flow){
   // Both festival hosts skip the picker. Check before offering to discard a saved run.
   if(e==="louyang"){
     const stage=zg(e),gs=hl(a);
-    if(!progress.openAll&&gs<stage.gsMin)return qe(stage.name,d("Gearscore {min} (tienes {gs})",{min:stage.gsMin,gs:Math.floor(gs)}),[{label:d("Vale"),primary:true}]);
+    if(progress.gates&&gs<stage.gsMin)return qe(stage.name,d("Gearscore {min} (tienes {gs})",{min:stage.gsMin,gs:Math.floor(gs)}),[{label:d("Vale"),primary:true}]);
   }
   if(Ah(a.id))return j3(a,e,flow);
   Hg(a,e,void 0,flow)
@@ -12272,7 +12272,7 @@ async function Zi(...a){if(!X0){X0=!0;try{await YV(...a)}finally{X0=!1}}}let X0=
       bossDmg: { ...m.bossDmg, dark_lord: (m.bossDmg?.dark_lord ?? 1) * GLAST_STORY_DUEL_SCALE },
     };
   }
-  W.charExp=new Iw(a,{jobCap:m.jobCap,jobRank:stageJobRank(s),jobExp:m.jobExp,count:m.story?1:t.count,charExp:m.charExp}),W.look={look:characterSpriteLook(a),equip:Qs(a),promotion:a.promotion,awakened:awakened$(a)},W.recomputeStats();
+  W.charExp=new Iw(a,{jobCap:m.jobCap,jobRank:stageJobRank(s),jobExp:(m.jobExp??1)*jobPace(s),count:m.story?1:t.count,charExp:m.charExp}),W.look={look:characterSpriteLook(a),equip:Qs(a),promotion:a.promotion,awakened:awakened$(a)},W.recomputeStats();
     if (raid) W.prepareRaid(a.promotion??a.job,raidTanks);
     if (glastExpedition && hasGlastAdvancement(a)) W.charExp.jobCap = Wi(a);}if(OR(s,a.job),W.perksLeft=c?{reroll:0,reroll_card:0,banish:0,banish_up:0,focus:0,revive:0}:chartPerks(_I(),W.loadout.lit,id=>xb(wa(),id)),W.perksMax={...W.perksLeft},W.jobLabel=Ju(a),yt=new J6(W,a.name,M),n?Ot=createStandaloneCoop(W,a,n):!c&&!a.dev&&a.id!=="dev"&&Uc()&&(mu=new HG(Ac(),()=>({name:a.name,look:Yf(a),stage:s,secs:(W==null?void 0:W.time)??0}))),c||W.setDifficulty(showBiolabStory?{...An,easy:1}:m.story?An:t),!c&&!m.story?oW(e?.difficulty?.pace??W.difficulty.pace??1):W1(),wardrobe(W,a),W.storyRewards=()=>R3(a,s),e?W.restore(e):W.openingDue=!c&&!m.story&&!W.script.arena,showGlastStory && (W.glastStory = new GlastHeimStory(W, { snapshot: e, character: a, assets: glastActors })),
     showBiolabStory && (W.story = new BiolabStory(W, { ...labActors, palace })),
@@ -12334,8 +12334,10 @@ async function aW(a,e,onUpdated,direct=false){const t=st(a),s=pt[e];if(!t||!s||(
     const next = glastAdvancement(t);
     if (next && !hasGlastAdvancement(t)) t.advancedJob = await pickGlastAdvancement(t,next);
     t.glastRescued = true;
+    // 在天賦頁直接轉職不算打過古城，下一章還是要自己打過去。
+    if (direct && !(t.stagesCleared ??= []).includes(e)) t.stagesCleared.push(e);
   }
-  for(const l of r)Tw(t,l.id);Rw(t,{time:0,level:1,kills:0,mvps:[s.bosses[s.bosses.length-1].id],stage:e,win:!0,loot:r,cards:[],eggs:[],baseExp:0,jobExp:0,killsBy:{},skipped:!0});if (onUpdated) await onUpdated();
+  for(const l of r)Tw(t,l.id);Rw(t,{time:0,level:1,kills:0,mvps:direct&&glast?[]:[s.bosses[s.bosses.length-1].id],stage:e,win:!0,loot:r,cards:[],eggs:[],baseExp:0,jobExp:0,killsBy:{},skipped:!0});if (onUpdated) await onUpdated();
   else if (i || glast) os(t.id);
   else if (e === BIOLAB_STORY_ID) OV(t.id);
 }

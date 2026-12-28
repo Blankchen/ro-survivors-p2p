@@ -206,7 +206,7 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
       if (r[0] === "kill" && killed && (!r[2] || hit.src === r[2]) && ready(game, r, r[1])) free(game, r, r[3], r[4]);
       if (r[0] === "sustain" && killed) for (const b of game.buffs.values()) if (b.skill === r[1] && Number.isFinite(b.until)) b.until = Math.min(b.until + r[2], game.time + b.total);
       if (hit.part) continue;
-      if (r[0] === "basic" && basic(hit.src) && random() < r[1] && ready(game, r, .4)) free(game, r, r[2], r[3]);
+      if (r[0] === "basic" && hit.src && basic(hit.src) && random() < r[1] && ready(game, r, .4)) free(game, r, r[2], r[3]);
       if (hit.src !== r[1]) continue;
       if (r[0] === "leech") game.stealLife(dealt * r[2]);
       if (r[0] === "refresh" && killed && ready(game, r, 1)) {

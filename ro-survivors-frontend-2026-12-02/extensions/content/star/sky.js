@@ -6,7 +6,7 @@ export const configureSky = own => Object.assign(rules, own);
 
 const list = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string"))] : [];
 /** 技能階級：1 一轉、2 二轉、3 進階、4 三轉；0 表示不是可以點亮的技能。正式玩時要自己也轉到那一階。 */
-export const allowed = (character, id) => { const tier = rules.tier(id); return tier > 0 && (rules.openAll() || tier <= rules.reached(character)); };
+export const allowed = (character, id) => { const tier = rules.tier(id); return tier > 0 && (rules.openAll(character) || tier <= rules.reached(character)); };
 export function starSkills(character) {
   if (!character || character.pvpWeapon || character.warTalentIds) return [];
   return list(character.starChart?.skills).filter(id => allowed(character, id)).slice(0, SKILL_LIMIT);

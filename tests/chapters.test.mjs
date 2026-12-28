@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CHAPTERS, ORDER, chapterIndex, stageOpen, lockedBy, chapterProgress, recommendedScore, powerOf } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/chapters.js";
 import { RETIRED, guestsOf } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/editions.js";
-import { bossHpEase, damageEase } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { bossHpEase, damageEase, STARTER } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { progress } from "../ro-survivors-frontend-2026-12-02/extensions/content/progress.js";
 const maps = JSON.parse(readFileSync(new URL("../ro-survivors-frontend-2026-12-02/extensions/content/data/stages-maps.json", import.meta.url), "utf8")).stages;
 const beat = (...ids) => id => ids.includes(id), side = CHAPTERS.flatMap(c => c.side ?? []), skip = id => id === "prt_castle";
@@ -35,11 +35,11 @@ test("支線要打完那一章，但不擋下一章；祭典不受章節限制",
   assert.ok(stageOpen("louyang", beat())); assert.equal(recommendedScore("louyang"), 0);
   assert.deepEqual(chapterProgress(0, beat("prontera", "sewer"), skip), { done: 2, total: 6 });
 });
-test("難度逐章提高：建議分數與傷害只升不降，前三章維持原本的規則", () => {
+test("難度逐章提高：建議分數與傷害只升不降，前兩章另有新手段、第三章維持原本的規則", () => {
   const scores = ORDER.map(recommendedScore); assert.deepEqual(scores, [...scores].sort((a, b) => a - b));
   const dmg = CHAPTERS.slice(3).map(c => c.power.dmg); assert.deepEqual(dmg, [...dmg].sort((a, b) => a - b));
   for (const c of CHAPTERS.slice(0, 3)) for (const id of c.stages) assert.equal(powerOf(id), null);
-  assert.equal(bossHpEase(165, "payon_cave"), .2); assert.equal(bossHpEase(700, "c2_nif"), .6); assert.equal(damageEase(640, "c2_nif"), .65);
+  assert.equal(bossHpEase(165, "payon_cave"), STARTER.payon_cave.hp); assert.equal(bossHpEase(700, "c2_nif"), .6); assert.equal(damageEase(640, "c2_nif"), .65);
   for (const c of CHAPTERS.slice(3)) for (const id of [...c.stages, ...c.side ?? []]) { const power = powerOf(id); assert.equal(bossHpEase(700, id), power.mvp); assert.equal(bossHpEase(700, id, true), power.mini); assert.equal(damageEase(700, id), power.dmg); assert.ok(power.mini < power.mvp && power.dmg >= c.power.dmg); }
 });
 test("舊存檔打過併掉的關卡，進度不會倒退", () => {

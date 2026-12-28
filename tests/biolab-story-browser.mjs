@@ -59,7 +59,7 @@ try {
     .replace("ge() < bossChance", "(window.labTest?.gearCheck?.() ?? ge()) < bossChance")
     .replace("bP(ge(), weights)", "bP(window.labTest?.gearPick ?? ge(), weights)");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({
-    contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false;\n"+`
+    contentType: "text/javascript", body:source+"\nprogress.skipStory=progress.openAll=false; progress.gates = true;\n"+`
       window.labTest = {
         game: () => W, st, P3, Ff, An, We, cl, Ao, Ae, W5, qi, Xe, ry, bossCooldownRate, me, Ec, d,
         make(id, slot, unlocked) {

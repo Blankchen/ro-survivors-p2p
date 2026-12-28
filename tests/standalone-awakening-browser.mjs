@@ -37,7 +37,7 @@ try{
   browser=await chromium.launch({...(existsSync(chrome)?{executablePath:chrome}:{}),headless:true,args:["--enable-unsafe-swiftshader","--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
   const page=await (await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:"block"})).newPage();
   page.on("pageerror",error=>{report.errors.push(error.message);console.error(error.stack);});
-  await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+"\nprogress.skipStory=progress.openAll=false;\n"+hook}));
+  await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+"\nprogress.skipStory=progress.openAll=false; progress.gates = true;\n"+hook}));
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.__awakeTest&&!document.querySelector("#sp-play").disabled,null,{timeout:120000});
   await page.evaluate(()=>localStorage.setItem("ro-survivors.lang","zh"));

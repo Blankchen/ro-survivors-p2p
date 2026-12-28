@@ -188,7 +188,7 @@ try {
       },
     };
   `;
-  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body:instrumented+"\nprogress.skipStory=progress.openAll=false;\n"+hook }));
+  await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body:instrumented+"\nprogress.skipStory=progress.openAll=false; progress.gates = true;\n"+hook }));
   await page.route("**/extensions/local.js", route => route.fulfill({ contentType: "text/javascript", body: `
     import { fieldStudy } from "./examples/field-study.js";
     export const localExtensions = [{ ...fieldStudy, soloWaves: [{ stage: "glast_heim", wave: 0, monster: "study_blob" }] }];

@@ -37,7 +37,7 @@ try {
     const path = new URL(response.url()).pathname;
     if (response.status() >= 400 && path.includes("/assets/")) errors.push(path);
   });
-  const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8") + "\nprogress.skipStory = progress.openAll = false;\n";
+  const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8") + "\nprogress.skipStory = progress.openAll = false; progress.gates = true;\n";
   const cardRoll = "o&&ge()<u&&";
   assert.equal(source.split(cardRoll).length,2);
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({

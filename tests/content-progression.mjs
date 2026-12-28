@@ -1,0 +1,137 @@
+// 新帳號連續打關：建立 Lv 1 新角色，照主線一關一關打，只穿自己打到的裝備，條件到了才轉職。用來看新手、中期、後期的節奏。
+//   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
+// 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
+// 腳本不喝水、不精煉、不花點數，走位也比真人差，所以結果是「最慢也不過如此」的下限，不是斷言測試。
+import { readFile, writeFile } from "node:fs/promises";
+import { openStageLab } from "./helpers/stage-lab.mjs";
+
+const args = process.argv.slice(2), option = (name, fallback) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const job = option("job", "swordsman"), file = option("save"), until = option("until"), minutes = Number(option("minutes", 9));
+
+const hook = `
+const RANGE = ${Number(option("range", 150))};
+import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
+Object.assign(progress, { skipStory: true, gates: false, openAll: false });
+const MELEE = ["swordsman", "merchant", "thief"], CASTER = ["mage", "acolyte"];
+const pick = (list, prefer) => list.find(row => prefer.includes(row.id)) ?? list[0];
+import { STAGED_SINCE } from "../extensions/content/progress.js";
+window.prog = {
+  create(job) {
+    const c = { ...OI(job, false), id: "prog", slot: 0, name: "Prog", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Math.max(Date.now(), STAGED_SINCE) };
+    io(c); js(); return this.info();
+  },
+  // 角色存在 IndexedDB，接續時直接帶整個角色與共用背包。
+  dump() { return { hero: st("prog"), stash: Pt() }; },
+  load({ hero, stash }) { Yo(stash); js(); io({ ...hero, inventory: stash.inventory, cards: stash.cards }); js(); },
+  info() { const c = st("prog"); return { level: c.level, job: c.jobLevel, name: thirdJobs.name(c) ?? c.advancedJob ?? c.job, third: c.thirdJob?.level, score: Math.round(hl(c)), worn: Object.keys(c.equipped).length, bag: c.inventory.length, stars: 0 }; },
+  /** 能轉就轉、配點、換上最好的裝備。 */
+  prepare() {
+    js(); let c = st("prog"); const did = [];
+    if (directJobChange(c) && canChangeJob(c)) {
+      const step = directJobChange(c);
+      if (step.stage === "prt_castle") Aw(c, pick(sr(c.job), ["knight", "wizard", "assassin", "hunter", "priest", "blacksmith"]).id);
+      else { c.advancedJob = glastAdvancement(c).id; c.glastRescued = true; io(c); }
+      did.push(step.label); c = st("prog");
+    }
+    const def = thirdJobs.thirdOptions(c)[0];
+    if (def && !c.thirdJob && thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) { did.push(def.zh); io(c); c = st("prog"); }
+    const main = CASTER.includes(ao(c.job)[0]) ? ["int", "dex", "vit"] : MELEE.includes(ao(c.job)[0]) ? ["str", "vit", "agi"] : ["dex", "agi", "vit"];
+    for (let moved = true; moved;) { moved = false; for (const k of main) { const next = { ...c.stats, [k]: c.stats[k] + 1 }; if (next[k] <= 99 && _r(c.level, next) >= 0) { c.stats = next; moved = true; } } }
+    if ((_e(c.job).rank ?? 1) > 1) { c.spec ??= 0; if (c.advancedJob) c.secondarySpec ??= 1; }
+    const open = activeAdvancedTalents(c);
+    c.talents = PE(Object.values(It).filter(x => ao(c.job).includes(x.job) && (!x.advanced || open.has(x))).map(x => [x.id, x.maxRank]), c.job, c.jobLevel, Mv(c));
+    io(c); c = st("prog");
+    if (c.thirdJob && thirdJobs.treeOn(c)) thirdJobs.setStars(c, PROG_ROUTE(c));
+    const wornBy = nu(c), plan = planEquipment(c, { slots: ua.map(s => s.id), define: id => Ae[id], usable: item => Lo(c, item) && Ao(c, Ae[item.itemId]) && !wornBy.has(item.uid),
+      fits: (slot, d) => W5(c.job, d, slot), twoHanded: Vo, score: item => Xo(item, c.job, { ...c, equipped: {} }),
+      cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, c.job), unique: id => cardLimit(id) !== null, group: cardLimit });
+    applyPlan(c, plan); io(c);
+    return did;
+  },
+  next() { const c = st("prog"), beaten = c.mvpsDefeated ?? []; return stageOrder.filter(id => !chapterSkips(id)).find(id => !chapterCleared(beaten)(id)) ?? null; },
+  async run(stageId) {
+    await Zi(st("prog"), undefined, { ...Nr(), easy: 0, bank: 0, pace: 1 }, stageId);
+    const g = W; await g.world3d.whenReady(); Es.ticker.stop();
+    const range = RANGE, melee = MELEE.includes(ao(g.jobId ?? st("prog").job)[0]), dodge = true, before = this.info(), out = { stage: stageId, hits: {} };
+    let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; };
+    const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
+    g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
+    const hurt = g.hurtPlayer; g.hurtPlayer = function (n, from, ...rest) { const hp = this.hp; hurt.call(this, n, from, ...rest); const key = from?.def?.id ?? "ground"; if (hp > this.hp) out.hits[key] = (out.hits[key] ?? 0) + Math.round((hp - this.hp) / this.stats.maxHp * 100); };
+    // 危險區：記下每個預警貼花，結束就移除。
+    const zones = new Set(), native = g.zoneDecal;
+    g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); if (inside(item, this.player.x, this.player.y)) item.caught = true; const end = z.dispose; z.dispose = function () { zones.delete(item); if (z.w > 0) { const w = out.warned ??= {}; const k = w[kind] ??= [0, 0, 0]; k[0]++; if (inside(item, g.player.x, g.player.y)) k[1]++; k[2] += g.time - item.born; } return end.call(this); }; return z; };
+    const inside = ({ z, kind, arg }, x, y) => {
+      const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy), pad = 22;
+      if (kind === "circle") return d < z.w / 2 + pad;
+      if (kind === "ring") return d < z.w / 2 + pad && d > z.w / 2 * arg - pad;
+      if (kind === "cone") { let a = Math.atan2(dy, dx) - z.rotation; a = Math.atan2(Math.sin(a), Math.cos(a)); return d < z.w / 2 + pad && Math.abs(a) < arg + pad / Math.max(40, d); }
+      if (kind === "rect") { const cos = Math.cos(z.rotation), sin = Math.sin(z.rotation); return Math.abs(dx * cos + dy * sin) < z.w / 2 + pad && Math.abs(-dx * sin + dy * cos) < z.h / 2 + pad; }
+      return false;
+    };
+    // 月夜貓的鐘：數到零以前要站進鐘下，否則直接倒下。
+    const bells = new Set(), place = g.fx3d;
+    g.fx3d = function (x, y, item, ...rest) { if (typeof item?.toll === "function") { const bell = { x, y }, toll = item.toll; bells.add(bell); item.toll = function (...a) { bells.delete(bell); return toll.apply(this, a); }; } return place.call(this, x, y, item, ...rest); };
+    const want = melee || ao(g.jobId ?? st("prog").job)[0] === "acolyte" ? 70 : range, /* 服事拿鈍器近戰 */ origin = { x: g.player.x, y: g.player.y };
+    let think = 0;
+    const steer = () => {
+      const p = g.player, boss = g.bosses.filter(b => !b.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), live = [...zones].filter(q => g.time - q.born > .25);
+      let best = 1e9, move = [0, 0];
+      for (let i = 0; i <= 16; i++) {
+        const a = i / 16 * Math.PI * 2, r = i === 16 ? 0 : 1; let cost = r * .1;
+        for (const reach of [55, 120]) {
+          const x = p.x + Math.cos(a) * reach * r, y = p.y + Math.sin(a) * reach * r;
+          if (g.walk && !g.walk.walkable(x, y)) cost += 30;
+          for (const b of bells) cost += Math.max(0, Math.hypot(b.x - x, b.y - y) - 60) / 12;
+          for (const q of live) if (inside(q, x, y)) cost += reach === 55 ? 9 : 5;
+          for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee && !dodge ? .5 : 1.6); }
+          if (boss) cost += Math.abs(Math.hypot(boss.x - x, boss.y - y) - want) / 130;
+          else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
+        }
+        if (cost < best) { best = cost; move = [Math.cos(a) * r, Math.sin(a) * r]; }
+      }
+      g.touchMove.x = move[0]; g.touchMove.y = move[1];
+    };
+    const started = performance.now();
+    for (let i = 0; i < 60 * 960 && ended === null; i++) {
+      if (g.state === "levelup") {
+        const cards = offer ?? g.rollChoices(); offer = null;
+        if (g.pendingLevelUps > 0) g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); else g.state = "playing";
+      } else if (g.state !== "playing" && g.state !== "over") g.state = "playing";
+      if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
+      if ((think -= 1) <= 0) { think = 6; steer(); }
+      g.step(1 / 60);
+      if (i % 240 === 0) await new Promise(r => setTimeout(r));
+      if (performance.now() - started > 90000) { out.slow = true; break; }
+    }
+    const c = st("prog");
+    out.win = ended === true; out.time = Math.round(g.time); out.runLevel = g.level; out.gear = g.runLoot.length; out.cards = g.runCards.length;
+    out.boss = g.bosses.filter(b => !b.dead).map(b => b.def.id + " " + Math.round(b.hp / b.maxHp * 100) + "%");
+    g.perksLeft.revive = 0; await Pc(out.win);
+    out.after = this.info(); out.before = before;
+    out.hits = Object.entries(out.hits).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + " " + v + "%").join("、");
+    return out;
+  },
+};
+const PROG_ROUTE = c => { const id = c.thirdJob.id, level = thirdJobs.thirdState(c).level, key = TREES[id].routes[0].key; return hasWheel(id) ? wheelNodes(id, key, level) : routeNodes(id, key, level); };
+`;
+const saved = file && await readFile(file, "utf8").then(JSON.parse, () => null);
+const lab = await openStageLab({ hook }), end = Date.now() + minutes * 60000;
+let log = saved?.log ?? [];
+const open = async () => { await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide()); };
+try {
+  if (saved) await lab.page.evaluate(hero => prog.load(hero), saved.hero);
+  else await lab.page.evaluate(job => prog.create(job), job);
+  while (Date.now() < end) {
+    const changed = await lab.page.evaluate(() => prog.prepare()), next = await lab.page.evaluate(() => prog.next());
+    if (!next || next === until) { console.log("DONE"); break; }
+    const last = log.at(-1), won = [...log].reverse().find(r => r.win)?.stage;
+    const stage = last && !last.win && last.stage === next && won ? won : next;
+    const r = await lab.page.evaluate(id => prog.run(id), stage);
+    log.push({ ...r, changed });
+    console.log([log.length, changed.length ? `【${changed.join("、")}】` : "", stage, r.win ? "過" : "敗", `${r.time}秒`, `${r.before.name}${r.before.third ? "三轉" + r.before.third : ""} Lv${r.before.level}/J${r.before.job}→${r.after.level}/${r.after.job}`, `分${r.before.score} 穿${r.before.worn}`, `場內${r.runLevel}`, `掉${r.gear}件${r.cards}卡`, r.win ? "" : `剩 ${r.boss.join(",")}｜${r.hits}`, r.slow ? "逾時" : ""].filter(Boolean).join(" | "));
+    if (file) await writeFile(file, JSON.stringify({ log, hero: await lab.page.evaluate(() => prog.dump()) }));
+    await open();
+  }
+  if (lab.errors.length) console.log(lab.errors.join("\n").slice(0, 1500));
+} finally { await lab.close(); }

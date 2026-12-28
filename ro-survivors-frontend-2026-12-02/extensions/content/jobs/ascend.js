@@ -103,7 +103,7 @@ export function ascendRows(def, text) {
 }
 const skillsIn = rules => rules.flatMap(rule => skillsInRule(full(rule)));
 
-/** 依三轉等級給 0～2 格；測試期間由 openAll 直接全開。 */
+/** 依三轉等級給 0～2 格；openAll 是直接全開（分段以前的角色）。 */
 export const ascendSlots = (level, openAll) => openAll ? ASCEND_LIMIT : ASCEND_LEVELS.filter(need => level >= need).length;
 export function ascendState(character, openAll) {
   const state = thirdState(character);

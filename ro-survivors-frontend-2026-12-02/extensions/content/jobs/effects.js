@@ -121,7 +121,8 @@ export function installEffects(listeners, isThird, { decal, basic }) {
   });
   listeners.hit.push((game, enemy, dealt, hit) => {
     const id = hit.src;
-    if (basic(id) && !hit.part) {
+    // 還沒學到攻擊技能時，附帶效果的傷害沒有來源招式。
+    if (id && basic(id) && !hit.part) {
       for (const weapon of game.weapons) {
         if (!isThird(weapon.id) || !has(game, "auto", weapon.id) || Math.random() >= 0.12 || !ready(game, `auto.${weapon.id}`, 0.4)) continue;
         const aim = weapon.aim(game);

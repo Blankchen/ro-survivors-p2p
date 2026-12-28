@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { progress, canChangeJob } from "../ro-survivors-frontend-2026-12-02/extensions/content/progress.js";
+import { progress, canChangeJob, fullyOpen, STAGED_SINCE } from "../ro-survivors-frontend-2026-12-02/extensions/content/progress.js";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import * as jobs from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/state.js";
@@ -65,6 +65,13 @@ test("no story or stage is needed for the third job, and test mode also ignores 
     assert.equal(jobs.changeToThird(fresh({ jobLevel: 100 }), rune, adapter), true);
     assert.deepEqual([canChangeJob({ jobLevel: 49 }), canChangeJob({ jobLevel: 50 })], [false, true]);
   } finally { progress.openAll = openAll; }
+});
+
+test("live rules stage the jobs by level; heroes from before that keep everything open", () => {
+  assert.deepEqual([progress.openAll, progress.gates, progress.openStages, progress.skipStory], [false, false, false, true]);
+  assert.deepEqual([canChangeJob({ jobLevel: 49 }), canChangeJob({ jobLevel: 50 })], [false, true]);
+  const born = createdAt => fullyOpen({ createdAt });
+  assert.deepEqual([born(STAGED_SINCE), born(STAGED_SINCE - 1), born(0), born(undefined)], [false, true, true, true]);
 });
 
 test("changing job needs the capped second job and the stage when stories are played", t => {

@@ -14,7 +14,7 @@ import { createTreePanel } from "../tree/panel.js";
 import { activeBonds, bondsOf } from "../tree/bonds.js";
 import { describeRule } from "./rules.js";
 import { applyBalance } from "./balance.js";
-import { progress } from "../progress.js";
+import { fullyOpen } from "../progress.js";
 import { createThirdSkills, cardMultiplier } from "./skills.js";
 import { separateBuffs } from "../../../standalone-stealth.js";
 import { createFx } from "./fx.js";
@@ -50,7 +50,7 @@ async function load(native) {
   installStyles(native.listeners, native);
   native.listeners.damageMult.push((game, enemy, hit) => cardMultiplier(game, hit, state.isThirdSkill));
   tree = createTreePanel({ ...native, text });
-  panel = createPanel({ ...native, text, ascend: { state: hero => ascendState(hero, progress.openAll), rows: def => ascendRows(def, text), toggle: (hero, key) => toggleAscend(hero, key, progress.openAll) },
+  panel = createPanel({ ...native, text, ascend: { state: hero => ascendState(hero, fullyOpen(hero)), rows: def => ascendRows(def, text), toggle: (hero, key) => toggleAscend(hero, key, fullyOpen(hero)) },
     offer: tree.offer });
 }
 
@@ -59,7 +59,7 @@ export const thirdJobs = Object.freeze({
   /** 職業名稱；沒有三轉時回傳 undefined，讓原本的名稱照舊。 */
   name(character) { return title(state.thirdState(character)?.def, character?.look); },
   lookName(look) { return title(state.thirdOfLook(look), look); },
-  loadout(character, parts) { applyThird(character, { ...parts, text }); applyTree(state.treeState(character), { ...parts, text }, id => kit?.skills[id]?.name ?? id); applyAscend(character, { ...parts, text }, progress.openAll); applyBalance(character, parts); },
+  loadout(character, parts) { applyThird(character, { ...parts, text }); applyTree(state.treeState(character), { ...parts, text }, id => kit?.skills[id]?.name ?? id); applyAscend(character, { ...parts, text }, fullyOpen(character)); applyBalance(character, parts); },
   /** 身上的聖物和點亮的招式搭配時多出來的打法；items 是聖物的底材代號。 */
   bond(character, items, stats) { const rules = activeBonds(state.treeState(character), items).flatMap(b => b.rules); if (rules.length) stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...rules]; }); },
   /** 聖物說明用：每個搭配一句。 */

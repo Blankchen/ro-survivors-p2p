@@ -212,7 +212,7 @@ export function createPanel(ui) {
     const start = NODES.get(state.start), region = regionOf(view.region ?? start.region ?? start.from);
     view.region = region.id;
     const pool = ui.pool(hero), sources = ui.sources(hero), { points } = state, count = id => [...state.owned].filter(n => NODES.get(n).region === id).length;
-    const where = ui.rules.openAll() ? text(`All ${MAX_POINTS} points are open while testing.`, `測試期間直接開放 ${MAX_POINTS} 點。`)
+    const where = ui.rules.openAll(hero) ? text(`This hero keeps all ${MAX_POINTS} points.`, `這個角色保留全部 ${MAX_POINTS} 點。`)
       : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
     resetButton.closest(".cp-reset-row").classList.add("hidden");
     const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button><button data-mode="gems" class="${view.mode === "gems" ? "on" : ""}">${text("Supports", "輔助寶石")}</button><button data-mode="builds" class="${view.mode === "builds" ? "on" : ""}">${text("Builds", "推薦流派")}</button></div>`;
