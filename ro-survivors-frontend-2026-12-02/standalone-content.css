@@ -1058,6 +1058,7 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .ps-state.dirty { background: #b85c12; }
 #stg-build { min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #stg-build.dirty { color: #b85c12; }
+.stg-follow { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #e4f3dc; color: #2f6b1c; white-space: nowrap; }
 @media (max-width: 720px) { #stages .btn-row .spacer { display: none; } #stages .btn-row #stg-build { flex: 1 1 0; max-width: none; } #stages .btn-row #stg-go { flex: 1 1 100%; } }
 .ps-code { box-sizing: border-box; width: 100%; font: 16px/1.3 monospace; word-break: break-all; resize: vertical; }
 .prime-tag { color: #b8761a; font-weight: 700; }

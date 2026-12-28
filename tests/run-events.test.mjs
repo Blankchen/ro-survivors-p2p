@@ -60,6 +60,7 @@ test("異象的好處與代價；契約有得有失、只立一次；貪婪讓�
   C.takeRunCard(g, { id: "battle:pact/glass" }); near(g.stats.maxHpPct, -.35); near(g.stats.ext.style.power, .4); assert.ok(!C.rollRunCards(g, 99).some(C.isPactCard), "平常升級不會抽到契約");
   C.offerPact(g); hand = C.rollRunCards(g); assert.ok(!hand.some(c => c.id.endsWith("glass"))); C.takeRunCard(g, hand.at(-1)); assert.equal(g.healed, 30); assert.equal(C.runCardRanks(g).size, 1);
   C.takeRunCard(g, { id: "battle:pact/greed" }); V.startEvent(g, "shards"); for (let i = 0; i < 4; i++) { stand(g); g.run(.1); } g.run(2); assert.equal(g.boxes, 3);
+  { const z = ready(); C.takeRunCard(z, { id: "battle:pact/gamble" }); let sum = 0, low = 9, high = 0; for (let i = 0; i < 4000; i++) { const x = D.damageMult[0](z, { hp: 1, maxHp: 2, x: 0, y: 0, def: {} }, { src: "a" }); sum += x; low = Math.min(low, x); high = Math.max(high, x); } assert.ok(low >= .3 && high <= 2 && Math.abs(sum / 4000 - 1.15) < .05, `${low} ${sum / 4000} ${high}`); }
   g.stillTime = 2; C.takeRunCard(g, { id: "battle:pact/rush" }); near(D.damageMult[0](g, { hp: 1, maxHp: 2, x: 0, y: 0, def: {} }, { src: "a" }), .65);
 });
 test("事蹟選項：開場多挑卡與寶箱、契約多一張、事件等更久、魔氣上限降低；續玩不重複給", () => {

@@ -57,7 +57,7 @@ const PACTS = {
   greed: { icon: "zeny_rain", zh: "貪婪", en: "Greed", give: { stats: {}, fx: { taken: .15 } }, line: ["之後每完成一個事件，多拿一個寶箱。", "Every finished event gives one more chest."] },
   rush: { icon: "mirror_image", zh: "停不下來", en: "Restless", give: { stats: { haste: .2 }, fx: {} }, line: ["移動中傷害 +25%，站定 1 秒以上傷害 −35%。", "+25% damage while moving, −35% after standing still for 1 s."] },
   giant: { icon: "magnum", zh: "巨人", en: "Giant", give: { stats: { areaMult: .25, maxHpPct: .25 }, fx: { slow: .12 } } },
-  gamble: { icon: "fury", zh: "賭徒", en: "Gambler", give: { stats: {}, fx: {} }, line: ["每一下的傷害在 40%～220% 之間亂跳。", "Every hit deals anywhere from 40% to 220% damage."] },
+  gamble: { icon: "fury", zh: "賭徒", en: "Gambler", give: { stats: {}, fx: {} }, line: ["每一下的傷害在 30%～200% 之間亂跳。", "Every hit deals anywhere from 30% to 200% damage."] },
   leave: { icon: "blessing", zh: "離開祭壇", en: "Walk away", give: { stats: {}, fx: {} }, line: ["不立契約，回復 30% HP。", "No pact. Heal 30% HP."] },
 };
 const KEYS = [...TAGS.map(tag => STYLE + tag), ...Object.keys(CARDS)];
@@ -257,7 +257,7 @@ export function installRunCards(listeners, parts) {
     if (state.ranks.has("brittle") && AILING.some(key => enemy[key] > game.time)) x += value(state, "brittle");
     if (state.ranks.has("pact/rush")) x += state.moved > 0 ? .25 : game.stillTime >= 1 ? -.35 : 0;
     if (state.ranks.has("element")) { const edge = game.hitElementMult(hit.src, enemy.def.id); x += edge > 1 ? value(state, "element") : edge < 1 ? value(state, "element") / 2 : 0; }
-    if (state.ranks.has("pact/gamble")) x *= .4 + 1.8 * (kit.random ?? Math.random)();
+    if (state.ranks.has("pact/gamble")) x *= .3 + 1.7 * (kit.random ?? Math.random)();
     return Math.max(.2, x);
   });
   listeners.hit.push((game, enemy, dealt, hit) => {

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime, runPace, levelPace, jobRate, FULL_LEVELS, EARLY_LEVELS, TOUGH, stageRank, installToughness } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime, runPace, levelPace, jobRate, followPace, FOLLOW_PACE, FULL_LEVELS, EARLY_LEVELS, TOUGH, stageRank, installToughness } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { CHAPTERS } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/chapters.js";
 
 function arena() {
@@ -89,6 +89,13 @@ test("levels come fast early and slow late, and one run can only pay so many in 
   assert.ok(jobRate(10) > jobRate(60)); assert.deepEqual([FULL_LEVELS, EARLY_LEVELS], [6, 10]); assert.deepEqual([runPace(9, 1), runPace(9, 60) < 1], [1, true]);
   assert.deepEqual([0, 5].map(runPace), [1, 1]);
   assert.ok(runPace(6) < 1 && runPace(7) < runPace(6) && runPace(30) < .001);
+});
+
+test("a third job hero speeds up the others until they get theirs", () => {
+  const first = { id: "a", thirdJob: { id: "rune_knight" } }, second = { id: "b" };
+  assert.equal(followPace(second, [first, second]), FOLLOW_PACE); assert.equal(followPace(first, [first, second]), 1);
+  assert.equal(followPace(second, [second, { id: "c" }]), 1); assert.equal(followPace(second, [{ ...first, id: "dev" }, second]), 1);
+  assert.equal(followPace({ ...second, thirdJob: { id: "warlock" } }, [first]), 1);
 });
 
 test("bosses harden while they are losing HP too fast, and only expedition bosses do", () => {

@@ -1,4 +1,6 @@
 // 新帳號連續打關：建立 Lv 1 新角色，照主線一關一關打，只穿自己打到的裝備，條件到了才轉職。用來看新手、中期、後期的節奏。
+//   --second 帳號裡已經有一隻三轉角色，量第二隻的升級速度
+//   --jump=N 不照主線，每場打建議等級不超過自己 N 級的最高關卡（第二隻角色共用過關紀錄時的打法）
 //   --auto 改用遊戲的自動配點（素質、天賦、星盤都照新角色的預設）
 //   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
 // 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
@@ -22,6 +24,7 @@ window.progressSaved = progressSaved;
 window.prog = {
   create(job) {
     const c = { ...OI(job, false), id: "prog", slot: 0, name: "Prog", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Math.max(Date.now(), STAGED_SINCE), ...AUTO ? { autoBuild: newAuto() } : {} };
+    if (${args.includes("--second")}) { const first = { ...structuredClone(c), id: "first", slot: 1, name: "First", level: 90, jobLevel: 100 }; first.advancedJob = "rune_knight"; first.thirdJob = { id: "rune_knight", level: 1, exp: 0, stars: [] }; io(first); }
     io(c); js(); return this.info();
   },
   // 角色存在 IndexedDB，接續時直接帶整個角色與共用背包。
@@ -54,7 +57,8 @@ window.prog = {
     applyPlan(c, plan); io(c);
     return did;
   },
-  next() { const c = st("prog"), beaten = c.mvpsDefeated ?? []; return stageOrder.filter(id => !chapterSkips(id)).find(id => !chapterCleared(beaten)(id)) ?? null; },
+  next() { const c = st("prog"), beaten = c.mvpsDefeated ?? []; if (${Number(option("jump", -1))} >= 0) return stageOrder.filter(id => (Number.parseInt(We.find(s => s.id === id)?.levels) || 1) <= c.level + ${Number(option("jump", 0))}).at(-1);
+    return stageOrder.filter(id => !chapterSkips(id)).find(id => !chapterCleared(beaten)(id)) ?? null; },
   async run(stageId) {
     await Zi(st("prog"), undefined, { ...Nr(), easy: 0, bank: 0, pace: 1 }, stageId);
     const g = W; await g.world3d.whenReady(); Es.ticker.stop();

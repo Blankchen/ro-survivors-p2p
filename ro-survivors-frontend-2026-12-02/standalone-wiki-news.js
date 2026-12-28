@@ -1,5 +1,13 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["第二隻角色練得更快，賭徒契約降低傷害", "Faster second heroes, a riskier Gambler pact", "Segundos heróis mais rápidos e pacto do Apostador ajustado"], lines: [
+    ["只要有一隻角色到三轉，其他還沒三轉的角色基本與職業經驗都變 2.5 倍，一場能升的級數也放寬到 2.5 倍。到三轉後恢復正常速度，遠征視窗會顯示有沒有加成。",
+      "Once one hero has a third job, every hero still below it earns 2.5 times the Base and Job EXP, and can gain 2.5 times as many levels in one run at full EXP. It ends at the third job; the expedition window shows when it is active.",
+      "Com um herói na terceira classe, os outros ganham 2,5 vezes a EXP de Base e Classe até chegarem lá. A janela de expedição mostra quando o bônus está ativo."],
+    ["賭徒契約改成每一下 30%～200%。平均還是賺，但沒有以前那麼多。",
+      "The Gambler pact now deals 30% to 200% per hit: still a gain on average, but a smaller one.",
+      "O pacto do Apostador agora causa de 30% a 200% por golpe: ainda compensa em média, mas menos."],
+  ] },
   { date: "2026-12-28", title: ["出發前就能換配裝，祭壇契約可以自動選", "Swap builds before you leave, automatic altar pacts", "Troque de build antes de partir e pactos automáticos"], lines: [
     ["遠征視窗多了「配裝」按鈕，不用先去找卡普拉。預設組合會標出「使用中」和「有改過，還沒存」。",
       "The expedition window has a Build button, so you can swap without visiting the Kafra. Presets now show which one is in use and whether it has unsaved changes.",

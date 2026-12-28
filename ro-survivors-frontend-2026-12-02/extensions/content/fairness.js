@@ -60,6 +60,9 @@ export const jobRate = level => level < 30 ? 1 : level < 60 ? .5 : .8;
 /** 一場已經升了幾級：前 6 級照給（Base 50 級以前、以及一轉二轉的 Job 是 10 級），之後每多一級經驗打六折，剛轉職也不會一場跳二、三十級。 */
 export const FULL_LEVELS = 6, EARLY_LEVELS = 10;
 export const runPace = (gained, start = 99) => .6 ** Math.max(0, gained - (start < 50 ? EARLY_LEVELS : FULL_LEVELS) + 1);
+/** 已經有別的角色練到三轉：還沒三轉的角色 Base 與 Job 經驗乘上這個倍率，一場能升的級數也放寬同樣倍數。自己三轉後就恢復正常。 */
+export const FOLLOW_PACE = 2.5;
+export const followPace = (hero, heroes) => !hero.thirdJob && heroes.some(other => other.id !== hero.id && other.id !== "dev" && !other.dev && other.thirdJob) ? FOLLOW_PACE : 1;
 
 /** 裝備分數剛達到門檻的角色也要撐得住：後段關卡的怪物傷害打折。第四章起改看章節的難度表。 */
 export const damageEase = (gsMin, stage, boss = false) => powerOf(stage)?.dmg ?? STARTER[stage]?.[boss ? "dmg" : "mob"] ?? (gsMin >= 1000 ? .55 : gsMin >= 490 ? .65 : 1);
