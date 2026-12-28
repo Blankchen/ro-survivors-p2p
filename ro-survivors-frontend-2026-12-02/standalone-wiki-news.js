@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["難度改成普通、困難、惡夢、地獄", "Four difficulty levels", "Quatro níveis de dificuldade"], lines: [
+    ["出發前不用再拉五條拉桿、勾四項挑戰，直接選一級。普通和以前的最低設定一樣；困難怪物更痛、頭目強化；惡夢再加復仇和圖騰；地獄再加薩滿，頭目更硬更痛。",
+      "The five sliders and four challenge boxes are gone: pick one level. Normal matches the old minimum. Hard hits harder and strengthens bosses, Nightmare adds Revenge and totems, and Hell adds shamans and much tougher bosses.",
+      "Os cinco controles e quatro desafios deram lugar a um nível. Normal equivale ao antigo mínimo. Difícil bate mais e fortalece chefes, Pesadelo soma Vingança e totens, e Inferno traz xamãs e chefes muito mais duros."],
+    ["戰利品是 ×1、×1.3、×1.6、×2，MVP 卡片最高 25%。怪物數量固定，不再靠把怪拉多來刷寶。視窗會直接寫出這一關實際的機率。",
+      "Loot is ×1, ×1.3, ×1.6 and ×2, and MVP cards cap at 25%. The number of monsters is fixed, so raising it no longer farms loot. The window shows the actual rates for that stage.",
+      "O saque é ×1, ×1,3, ×1,6 e ×2, e cartas de MVP vão até 25%. O número de monstros é fixo. A janela mostra as chances reais da fase."],
+    ["第 1、2 階關卡也能選四級。已經拿到的裝備和卡片不受影響，以前存的難度會從普通開始；打到一半的舊對局照原本的難度打完。",
+      "Tier 1 and 2 stages have all four levels too. Gear and cards you own do not change, saved settings start from Normal, and unfinished runs keep their old difficulty.",
+      "Fases de tier 1 e 2 também têm os quatro níveis. Seus itens não mudam, a configuração salva começa no Normal e partidas em andamento mantêm a dificuldade antiga."],
+  ] },
   { date: "2026-12-28", title: ["第二隻角色練得更快，賭徒契約降低傷害", "Faster second heroes, a riskier Gambler pact", "Segundos heróis mais rápidos e pacto do Apostador ajustado"], lines: [
     ["只要有一隻角色到三轉，其他還沒三轉的角色基本與職業經驗都變 2.5 倍，一場能升的級數也放寬到 2.5 倍。到三轉後恢復正常速度，遠征視窗會顯示有沒有加成。",
       "Once one hero has a third job, every hero still below it earns 2.5 times the Base and Job EXP, and can gain 2.5 times as many levels in one run at full EXP. It ends at the third job; the expedition window shows when it is active.",

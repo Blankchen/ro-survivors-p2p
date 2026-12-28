@@ -415,7 +415,7 @@ try {
     await page.evaluate(id => window.__battleTest.difficulty(id), stage);
     assert.deepEqual(await page.locator("#npc-text .diff [data-speed]").allTextContents(), ["x1", "x3"], stage);
     assert.equal(await activeSpeed.getAttribute("data-speed"), String(expected), stage);
-    assert.equal(await page.locator("#npc-text .diff-t3").isVisible(), true, stage);
+    assert.deepEqual(await page.locator("#npc-text .diff-levels [data-level]").allTextContents(), ["簡單", "普通", "困難", "惡夢", "地獄"], stage);
   }
   await openDifficulty(firstStage, 3); // Set with the keyboard above.
   await page.locator('#npc-text [data-speed="1"]').click();

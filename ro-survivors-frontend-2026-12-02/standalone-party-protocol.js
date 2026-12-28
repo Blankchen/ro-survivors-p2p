@@ -156,6 +156,14 @@ export function validatePartyTrip(value) {
   if (record(value) && value.stage === PARTY_SHARED_BOSS_STAGE) return sharedBossTrip(value);
   if (!record(value) || !partyStageAllowed(value.stage) || !record(value.diff)) return null;
   const diff = {};
+  // 有難度級 0～3（普通、困難、惡夢、地獄）時只傳等級，怪物倍率由每台遊戲自己展開。
+  const level = value.diff.level;
+  if (level !== undefined) {
+    if (![0,1,2,3].includes(level)) return null;
+    const {count,damage,hp,speed,events} = STANDARD_DIFF;
+    value = {...value, diff:{...value.diff,count,damage,hp,speed,events}};
+    for (const key of challengeKeys) delete value.diff[key];
+  }
   for (const [key,max] of Object.entries(PARTY_DIFF_LIMITS)) {
     const number = value.diff[key];
     if (!finite(number) || number < 1 || number > max + 1e-9) return null;
@@ -173,6 +181,7 @@ export function validatePartyTrip(value) {
     if (!finite(value.diff.pick) || value.diff.pick < 0.1 || value.diff.pick > 10) return null;
     diff.pick = value.diff.pick;
   }
+  if (level !== undefined) diff.level = diff.easy === 1 ? 0 : level;
   // The leader picks the battle speed for the whole party (same steps as solo).
   const pace = partyPace(value.diff.pace ?? 1);
   if (value.diff.pace === null || !PARTY_PACES.includes(pace)) return null;

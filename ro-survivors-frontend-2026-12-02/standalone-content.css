@@ -1127,3 +1127,11 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .cs-pair { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255, 207, 90, .16); }
 .cs-pair ul { margin: 6px 0 0; padding-left: 18px; }
 .cs-pair .off { opacity: .55; }
+
+/* 進場難度：四級按鈕與這一級的怪物說明 */
+.diff-levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.diff-levels .ro-btn { flex: 1 1 56px; margin: 0; white-space: nowrap; }
+.diff-foe { margin: 0; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.45; }
+.diff-foe[hidden], .diff-note[hidden] { display: none; }
+.diff-gs { font-size: var(--fs-sm); }
+.diff-gs:empty { display: none; }

@@ -16,7 +16,7 @@ try {
     const w = lab.world(); await w.world3d.whenReady(); w.god = true;
     const odds = (id, difficulty) => { w.difficulty = { ...lab.An, ...difficulty }; return w.cardOdds({ def: lab.Xe[id] }); };
     const stage = lab.We.find(s => s.id === "labyrinth"), mini = stage.minis[0].id;
-    const result = { normal: odds("baphomet"), hard: odds("baphomet", hard), max: odds("baphomet", { ...hard, ...all }), easy: odds("baphomet", { easy: 1 }), mini: odds(mini), mob: odds("poring"),
+    const result = { normal: odds("baphomet"), hard: odds("baphomet", hard), max: odds("baphomet", { ...hard, ...all }), levels: [0, 1, 2, 3].map(level => odds("baphomet", { level })), mobLevels: [0, 1, 2, 3].map(level => odds("poring", { level })), easy: odds("baphomet", { easy: 1 }), mini: odds(mini), mob: odds("poring"),
       shown: [...lab.mobDropRates("baphomet", lab.pt.labyrinth).cards.values()][0] };
     w.difficulty = { ...lab.An };
     const e = { def: lab.Xe.baphomet, x: 0, y: 0 };
@@ -26,6 +26,8 @@ try {
     return result;
   });
   near(run.normal, .07, "一般"); near(run.hard, .14, "拉滿組隊上限"); near(run.max, .28, "再加四項挑戰");
+  // 四級難度：×1、×1.3、×1.6、×2，不再另外乘挑戰。
+  [.07, .091, .112, .14].forEach((rate, i) => near(run.levels[i], rate, `MVP 第 ${i} 級`)); [.001, .0013, .0016, .002].forEach((rate, i) => near(run.mobLevels[i], rate, `小怪第 ${i} 級`));
   near(run.shown, run.normal, "怪物說明"); near(run.mini, .01, "小頭目"); near(run.mob, .001, "小怪");
   assert.equal(run.easy, 0); near(run.pity, 1, "保底");
 
@@ -34,17 +36,20 @@ try {
   await page.evaluate(() => { lab.hide(); lab.Hg(lab.st("mvprate"), "labyrinth"); });
   const shown = page.locator('#npc-text [data-out="mvpcard"]');
   assert.equal(await shown.innerText(), "7%");
-  await page.locator('#npc-text input[data-key="hp"]').evaluate(e => { e.value = 2; e.dispatchEvent(new Event("input", { bubbles: true })); });
-  assert.equal(await shown.innerText(), "8.4%");
-  // 裝備分數不夠時挑戰不能勾；直接放行來看數字。
-  await page.locator('#npc-text input[data-t3="totem"]').evaluate(e => { e.disabled = false; e.checked = true; e.dispatchEvent(new Event("change", { bubbles: true })); });
-  assert.match(await shown.innerText(), /^1[01]%$/); // 7% × 1.2 × 1.25 = 10.5%
+  assert.deepEqual(await page.locator("#npc-text [data-level]").allTextContents(), ["簡單", "普通", "困難", "惡夢", "地獄"]);
+  assert.equal(await page.locator('#npc-text input[data-key], #npc-text input[data-t3]').count(), 0, "拉桿與挑戰勾選已拿掉");
+  for (const [level, card, loot] of [[1, "9.1%", "×1.3"], [2, "11%", "×1.6"], [3, "14%", "×2"]]) {
+    await page.locator(`#npc-text [data-level="${level}"]`).click();
+    assert.equal(await shown.innerText(), card, `第 ${level} 級`);
+    assert.equal((await page.locator('#npc-text [data-out="drop"]').innerText()).replace(/([.]\d)0$|[.]00$/, "$1"), loot);
+  }
+  assert.equal(await page.locator('#npc-text [data-out="foe"] li').count(), 5, "地獄列出倍率與四項規則");
   await page.waitForTimeout(300);
   await page.screenshot({ path: fileURLToPath(new URL("mvp-rate.png", out)) });
   await page.locator('#npc-text [data-easy="1"]').click();
   assert.equal(await shown.innerText(), "不掉落");
   await page.locator('#npc-text [data-easy="0"]').click();
-  assert.equal(await shown.innerText(), "8.4%");
+  assert.equal(await shown.innerText(), "7%");;
   assert.deepEqual(lab.errors, []);
   console.log("PASS content-mvp-rate", JSON.stringify(run));
 } catch (error) { await page.screenshot({ path: fileURLToPath(new URL("mvp-rate-failed.png", out)) }).catch(() => {}); throw error; } finally { await lab.close(); }

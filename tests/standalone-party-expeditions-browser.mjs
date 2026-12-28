@@ -197,7 +197,7 @@ async function expedition(players,stage,map,mvp){
   await (await card(leader,stage)).click();
   assert.equal(await leader.locator("#stg-story").isVisible(),false);
   await leader.locator("#stg-go").click();
-  await leader.locator('#npc-dialog [data-t3="bossUp"]').check();
+  await leader.locator('#npc-dialog [data-level="1"]').click();
   const pace=stage==="glast_heim"?1:3;
   await leader.locator(`#npc-dialog [data-speed="${pace}"]`).click();
   // Inspect the same task as the click, before the socket can confirm the new trip.
