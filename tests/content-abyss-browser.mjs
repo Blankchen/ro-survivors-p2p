@@ -30,6 +30,8 @@ const win = left => page.evaluate(async left => {
 }, left);
 try {
   // 1. 還沒打完最後一章：說明看得到，不能開始
+  // 場內事件會送戰場卡，沒人選就會停住：進場前先設成自動。
+  await page.evaluate(() => { localStorage.setItem("ro-survivors:battle-prefs", JSON.stringify({ keyAuto: 1, autoPick: true, autoChest: true, autoDeity: true })); });
   await page.evaluate(() => { lab.hero("deep", []); lab.OV("deep"); });
   await entry.click();
   await shot("menu"); await fits();

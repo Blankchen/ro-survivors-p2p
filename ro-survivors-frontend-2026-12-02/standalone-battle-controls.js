@@ -101,6 +101,8 @@ export function readBattlePrefs(storage = deviceStorage(), qualities = 6) {
     bossSlow: saved.bossSlow !== false,
     // 2026-12-28 起小強化一律自動，這三項改管關鍵選擇；改版前記住的「自動」不沿用。
     ...Object.fromEntries(AUTO_KEYS.map(key => [key, saved.keyAuto === 1 && saved[key] === true])),
+    // 祭壇契約：1 一律離開、2 挑代價小的；沒設定就每次停下來問。
+    ...saved.autoPact === 1 || saved.autoPact === 2 ? { autoPact: saved.autoPact } : {},
     autoSell: readAutoSell(storage, qualities),
   };
 }
@@ -116,7 +118,7 @@ export function writeBattlePrefs(patch, storage = deviceStorage(), qualities = 6
 }
 
 export const resetBattlePrefs = storage => writeBattlePrefs(
-  { revealFrom: 0, revealOther: true, bossSlow: true, autoPick: false, autoChest: false, autoDeity: false, autoSell: null }, storage);
+  { revealFrom: 0, revealOther: true, bossSlow: true, autoPick: false, autoChest: false, autoDeity: false, autoPact: 0, autoSell: null }, storage);
 
 /** 依設定判斷這件掉落要不要暫停戰鬥、跳出畫面。擲骰分配與結果一律照常顯示。 */
 export function hidesBattleDrop(prefs, drop) {
@@ -132,7 +134,7 @@ export function battlePrefsHtml(text, qualities, storage) {
     `<option value="${id}"${id === value ? " selected" : ""}>${name}</option>`).join("")}</select>`;
   const check = (key, title, hint) => row(title, hint, `<input type="checkbox" data-battle-pref="${key}"${prefs[key] ? " checked" : ""}><i class="opt-switch"></i>`, "label");
   const andUp = name => text(`${name} o mejor`, `${name} or better`, `${name}以上`, `${name} ou melhor`, `${name}以上`);
-  const last = qualities.length - 1;
+  const last = qualities.length - 1, pact = text("Pactos del altar", "Altar pacts", "祭壇契約", "Pactos do altar", "祭壇の契約");
   const steps = qualities.map((quality, index) => [index, index === last ? quality.name : andUp(quality.name)]).slice(1);
   const reveal = text("Mostrar equipo en pantalla", "Show gear pop-up", "裝備跳出畫面", "Mostrar equipamento na tela", "装備の獲得画面");
   const keep = text("Equipo que conservar", "Gear to keep", "保留的裝備", "Equipamento a manter", "残す装備");
@@ -145,6 +147,8 @@ export function battlePrefsHtml(text, qualities, storage) {
     + check("autoPick", text("Cartas de habilidad", "Battle cards and new skills", "戰場卡與新招式", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "升級不停下來，先選「更常出現」的與你流派的招式", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
     + check("autoChest", text("Cofres", "Big chests", "大寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
     + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"))
+    + row(pact, text("Qué hacer al terminar el evento del altar", "What to do when an altar offers a pact", "站上祭壇後怎麼選，設定後不會停下來", "O que fazer quando um altar oferece um pacto", "祭壇で契約を選ぶときの動作"),
+      select("autoPact", pact, [[0, text("Preguntar", "Ask me", "每次問我", "Perguntar", "毎回選ぶ")], [1, text("Irse siempre", "Always walk away", "一律離開（回血）", "Sempre sair", "常に立ち去る")], [2, text("El de menor coste", "Mildest price", "挑代價小的", "O de menor custo", "代償が軽いもの")]], prefs.autoPact ?? 0))
     + `<div class="opt-section-title">${text("Velocidad", "Battle speed", "戰鬥速度", "Velocidade", "戦闘速度")}</div>`
     + check("bossSlow", text("1× contra MVP", "1× while an MVP is up", "MVP 出現時改成 1 倍速", "1× contra MVPs", "MVP出現中は1倍速"), text("Vuelve a tu velocidad al derrotarlo; toca el botón de velocidad para volver antes", "Your speed returns when it falls; tap the speed button to return sooner", "打倒後自動恢復原本的倍速；戰鬥中點倍速按鈕可提早恢復", "Sua velocidade volta ao derrotá-lo; toque no botão de velocidade para voltar antes", "倒すと元の速度に戻ります。速度ボタンで先に戻せます"));
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStandalonePresets, standalonePresetHelp } from "../ro-survivors-frontend-2026-12-02/standalone-presets.js";
+import { createStandalonePresets, presetStatus, sameBuild, standalonePresetHelp } from "../ro-survivors-frontend-2026-12-02/standalone-presets.js";
 
 const key = "ro-survivors.presets.v1";
 const data = { v: 1, j: "swordsman", s: [10, 1, 1, 1, 1, 1], t: {}, e: {}, d: 0, p: "" };
@@ -70,4 +70,17 @@ test("an unreadable store is never overwritten by a save or character deletion",
     assert.throws(() => store.forget("bob"));
     assert.equal(items.get(key), raw);
   }
+});
+
+test("使用中與有改過還沒存：星星先後不算不同，素質順序要算", () => {
+  const worn = { ...data, k: { third: { id: "warlock", tree: ["b", "a"] } } }, saved = { k: { third: { tree: ["a", "b"], id: "warlock" } }, ...data };
+  assert.ok(sameBuild(worn, saved)); assert.ok(!sameBuild({ ...data, s: [1, 10, 1, 1, 1, 1] }, data));
+  const list = [{ slot: 0, data: saved }, { slot: 2, data: { ...data, d: 3 } }];
+  assert.deepEqual(presetStatus(list, 0, worn), { slot: 0, dirty: false }); assert.deepEqual(presetStatus(list, 2, worn), { slot: 0, dirty: false });
+  assert.deepEqual(presetStatus(list, 2, { ...data, d: 9 }), { slot: 2, dirty: true }); assert.equal(presetStatus(list, null, { ...data, d: 9 }), null); assert.equal(presetStatus([], 1, worn), null);
+});
+test("記住每個角色最後用的格子，刪角色與清空時一起清掉", () => {
+  const items = new Map(), presets = createStandalonePresets({ getItem: k => items.get(k) ?? null, setItem: (k, v) => items.set(k, v), removeItem: k => items.delete(k) }, k => k);
+  presets.save("a", 1, data); presets.setCurrent("a", 1); presets.setCurrent("b", 4); presets.setCurrent("c", 9); assert.deepEqual([presets.current("a"), presets.current("b"), presets.current("c")], [1, 4, null]);
+  presets.forget("a"); assert.equal(presets.current("a"), null); presets.reset(); assert.equal(items.size, 0);
 });

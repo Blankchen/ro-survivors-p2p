@@ -66,7 +66,7 @@ export function startEvent(game, kind) {
   }
   for (const point of now.points) mark(game, point, def);
   state.now = now; state.last = kind;
-  game.events?.onAnnounce?.(`${nameOf(def)}${say(["：", ": "])}${say(def.hint)}`); kit?.sound?.("start");
+  game.events?.onAnnounce?.(nameOf(def)); kit?.sound?.("start");
   return true;
 }
 function finish(game, won) {

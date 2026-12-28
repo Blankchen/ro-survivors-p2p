@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["出發前就能換配裝，祭壇契約可以自動選", "Swap builds before you leave, automatic altar pacts", "Troque de build antes de partir e pactos automáticos"], lines: [
+    ["遠征視窗多了「配裝」按鈕，不用先去找卡普拉。預設組合會標出「使用中」和「有改過，還沒存」。",
+      "The expedition window has a Build button, so you can swap without visiting the Kafra. Presets now show which one is in use and whether it has unsaved changes.",
+      "A janela de expedição tem um botão Build, e os presets mostram qual está em uso e se há mudanças não salvas."],
+    ["設定的「掉落」分頁可以決定祭壇契約：每次問我、一律離開、挑代價小的。設定後開自動就不會停下來。",
+      "The loot tab in Options sets what to do with altar pacts: ask, always walk away, or take the mildest price.",
+      "A aba de itens nas Opções define o que fazer com pactos do altar: perguntar, sempre sair ou o de menor custo."],
+    ["事件開始時，畫面中間只顯示事件名稱，不再和提示框疊在一起。",
+      "When an event starts, the big text shows only its name and no longer overlaps the hint box.",
+      "Quando um evento começa, o texto grande mostra só o nome e não cobre mais a dica."],
+  ] },
   { date: "2026-12-28", title: ["法師的三導管與三箭齊發，守住陣地不用站著不動", "Triple Conduit and Frozen Trio, easier Hold the ground", "Condutor triplo, flecha tripla e eventos mais fáceis"], lines: [
     ["咒術士和元素使的天賦星盤多了兩顆核心星：「三導管」讓火箭、冰箭、雷擊共用強化與神祇，「三箭齊發」把三招都變成冰箭。兩顆只能選一顆，其他招式傷害減半。",
       "Warlocks and Sorcerers get two new core stars. Triple Conduit makes the three bolts share upgrades and deities; Frozen Trio turns all three into Cold Bolt. Pick one; other skills deal half damage.",

@@ -88,3 +88,8 @@ test("招式光圈：小圈照舊，大圈調暗且同時最多三圈", async ()
   for (let i = 0; i < 6; i++) ring(g, {}, 60, 0xffffff); assert.equal(seen.length, 6); assert.equal(seen[0][1], 0xffffff);
   for (let i = 0; i < 6; i++) ring(g, {}, 200, 0xffffff, 400); assert.equal(seen.length, 9); assert.equal(seen[8][1], S.dim(0xffffff)); g.time = 1; ring(g, {}, 200); assert.equal(seen.length, 10);
 });
+test("自動選契約：沒設定不動手；離開；挑代價最小的", () => {
+  const id = key => C.autoPact(hand, key)?.id.split("pact/")[1], g = ready(); V.startEvent(g, "altar"); stand(g); g.run(1.2); const rolled = C.rollRunCards(g), of = key => ({ ...rolled[0], id: rolled[0].id.replace(/pact\/.*/, `pact/${key}`) });
+  let hand = [of("glass"), of("greed"), of("leave")]; assert.deepEqual([C.autoPact(hand, undefined), C.autoPact(hand, 0), id(1), id(2)], [null, null, "leave", "greed"]);
+  hand = [of("leave")]; assert.equal(id(2), "leave"); assert.ok(C.autoPact(rolled, 2)); assert.equal(C.MILD_PACTS.length, 6);
+});

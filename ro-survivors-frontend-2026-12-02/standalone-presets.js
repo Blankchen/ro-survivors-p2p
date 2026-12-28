@@ -1,5 +1,6 @@
 // Keep the original per-character v1 arrays. The two new slots start empty.
 const KEY = "ro-survivors.presets.v1";
+const CURRENT = "ro-survivors.preset-current.v1"; // 每個角色最後存或載入的是哪一格
 export const STANDALONE_PRESET_SLOTS = 5;
 const validSlot = slot => Number.isInteger(slot) && slot >= 0 && slot < STANDALONE_PRESET_SLOTS;
 
@@ -19,6 +20,19 @@ export function standalonePresetHelp(tr, unreadable = false) {
     `Salve até ${n} presets por personagem neste navegador. Restaure atributos, talentos, mapa estelar, habilidades, equipamento com cartas, cosméticos, tintura e mascote com um clique.`,
     `このブラウザーにキャラクターごとに${n}つのプリセットを保存できます。ステータス、タレント、星図、スキル、カード付き装備、コスチューム、染料、ペットをワンクリックで戻せます。`
   );
+}
+
+// 比對用：欄位順序、星星點亮的先後都不算不同；素質（數字陣列）的順序要留著。
+const canonical = value => Array.isArray(value)
+  ? value.some(item => typeof item === "string") ? value.map(String).sort() : value.map(canonical)
+  : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+export const sameBuild = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+/** 身上這套和存檔的關係：{ slot, dirty }；沒有對應的存檔是 null。entries 是有存東西的格子。 */
+export function presetStatus(entries, current, worn) {
+  const last = entries.find(entry => entry.slot === current);
+  const same = last && sameBuild(last.data, worn) ? last : entries.find(entry => sameBuild(entry.data, worn));
+  return same ? { slot: same.slot, dirty: false } : last ? { slot: last.slot, dirty: true } : null;
 }
 
 export function createStandalonePresets(storage, keyFor) {
@@ -54,7 +68,22 @@ export function createStandalonePresets(storage, keyFor) {
     write(all);
   }
 
+  function currents() {
+    try { const all = JSON.parse(storage.getItem(keyFor(CURRENT)) ?? "{}"); return all && typeof all === "object" && !Array.isArray(all) ? all : {}; }
+    catch { return {}; }
+  }
+  // 只影響「使用中」的標示，存不進去也不擋存檔。
+  function setCurrent(id, slot) {
+    try {
+      const all = currents();
+      if (validSlot(slot)) all[id] = slot; else delete all[id];
+      if (Object.keys(all).length) storage.setItem(keyFor(CURRENT), JSON.stringify(all)); else storage.removeItem(keyFor(CURRENT));
+    } catch { /* Storage unavailable. */ }
+  }
+
   return {
+    current: id => currents()[id] ?? null,
+    setCurrent,
     list: id => entries(read(), id),
     save(id, slot, data) {
       update(id, slot, current => data && {
@@ -75,7 +104,8 @@ export function createStandalonePresets(storage, keyFor) {
       const all = read();
       delete all[id];
       write(all);
+      setCurrent(id, null);
     },
-    reset: () => storage.removeItem(keyFor(KEY))
+    reset: () => { storage.removeItem(keyFor(KEY)); storage.removeItem(keyFor(CURRENT)); }
   };
 }

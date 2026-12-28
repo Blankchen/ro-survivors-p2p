@@ -132,6 +132,13 @@ export function offerCard(game, n = 1) {
   game.schedule(.05, () => game.openLevelUp());
 }
 export function offerPact(game) { stateOf(game).pact = true; offerCard(game); }
+/** 代價由小到大，自動選契約時照這個順序。 */
+export const MILD_PACTS = Object.freeze(["giant", "gamble", "greed", "rush", "blood", "glass"]);
+/** 自動選契約：mode 1 一律離開、2 挑代價小的；其他傳回 null，由玩家自己選。 */
+export function autoPact(hand, mode) {
+  const find = key => hand.find(card => card.id === `${PREFIX}${PACT}${key}`);
+  return mode === 1 ? find("leave") ?? null : mode === 2 ? MILD_PACTS.map(find).find(Boolean) ?? find("leave") ?? null : null;
+}
 /** 三張各給一種方向：風格、條件、保命，至少一張對得上自己的配裝。 */
 export function rollRunCards(game, n = 3) {
   if (stateOf(game).pact) { // 兩張契約（事蹟可多一張）加上不立約

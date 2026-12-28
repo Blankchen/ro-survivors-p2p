@@ -86,6 +86,8 @@ window.testGame={plaza:()=>ce,world:()=>W,captain:()=>OV('mod-test'),hero:()=>st
     return page;
   }
   const depart = async (page, stage = 0) => {
+    // 場內事件會送戰場卡，沒人選就會停住：出發前先設成自動。
+    await page.evaluate(() => localStorage.setItem("ro-survivors:battle-prefs", JSON.stringify({ keyAuto: 1, autoPick: true, autoChest: true, autoDeity: true })));
     await page.evaluate(() => testGame.captain());
     await page.click(`.stg-card[data-i="${stage}"]`);
     await page.click("#stg-go");

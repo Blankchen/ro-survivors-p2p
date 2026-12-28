@@ -1054,6 +1054,11 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .legend-power span { color: #a03a3a; }
 .ps-build { display: block; color: #3a5bb4; }
 .ps-list .ps-btns { flex-wrap: wrap; }
+.ps-state { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #2f8f57; color: #fff; font-size: var(--fs-xs); font-weight: 700; }
+.ps-state.dirty { background: #b85c12; }
+#stg-build { min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stg-build.dirty { color: #b85c12; }
+@media (max-width: 720px) { #stages .btn-row .spacer { display: none; } #stages .btn-row #stg-build { flex: 1 1 0; max-width: none; } #stages .btn-row #stg-go { flex: 1 1 100%; } }
 .ps-code { box-sizing: border-box; width: 100%; font: 16px/1.3 monospace; word-break: break-all; resize: vertical; }
 .prime-tag { color: #b8761a; font-weight: 700; }
 .prime-tag small { display: block; color: #56617a; font-weight: 400; }
@@ -1099,6 +1104,12 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .phone-ui #hud #run-event { top: calc(var(--ph-top) + 150px); }
 #hud:has(#boss-bar:not(.hidden)) #run-event { top: 170px; }
 .phone-ui #hud:has(#boss-bar:not(.hidden)) #run-event { top: calc(var(--ph-top) + 205px); }
+/* 提示列顯示時，畫面中間的大字往下讓開，不要疊在一起。 */
+#hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(30%, 176px); }
+#hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(30%, 250px); }
+@media (max-width: 720px) { html:not(.phone-ui) #hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, 285px); } html:not(.phone-ui) #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, 350px); } }
+.phone-ui #hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, calc(var(--ph-top) + 235px)); }
+.phone-ui #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, calc(var(--ph-top) + 290px)); }
 #run-event.hidden { display: none; }
 #run-event > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; font-size: 20px; color: #ffd75a; }
 #run-event > i.hidden { display: none; }
