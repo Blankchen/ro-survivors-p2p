@@ -5,6 +5,7 @@ import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
 import { give, linesOf } from "./styles.js";
 import { wheelGains } from "./wheel.js";
+import { WHEEL_POWER } from "./wheel-power.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
 /** 小星：[技能欄位, 數值, 中文, 英文] */
@@ -36,7 +37,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   add(graph.data.base);
   const skills = battleSkills(state), cores = new Set(coresIn(owned));
   learned.push(...skills);
-  for (const id of skills) more.set(id, powerOf(state, id));
+  for (const id of skills) more.set(id, powerOf(state, id) * (state.wheel ? WHEEL_POWER[`${graph.id}:${id}`] ?? 1 : 1));
   for (const id of owned) {
     const node = graph.nodes.get(id);
     if (node.type === "path") add(node.stats);

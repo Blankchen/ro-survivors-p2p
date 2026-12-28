@@ -9,7 +9,7 @@ export const savedSkills = character => strings(character?.runSkills);
 /** 進場時要給的技能；沒有就傳回 null，從空格子開始。plan 是 towerSkillSelection 的結果。 */
 export const runStart = plan => plan.chosen.length || plan.lit ? plan.equipped : null;
 
-/** 組隊時一次補很多級，前面幾級由系統挑：先看玩家指定的，再補滿空格，其餘挑稀有度最高的；同分隨機。 */
+/** 自動選技能，以及組隊時一次補很多級的前面幾級：先看玩家指定的，再補滿空格，其餘挑稀有度最高的；同分隨機。 */
 export function pickLevelCard(cards, focused, random = Math.random) {
   const wanted = cards.find(card => focused.has(card.id));
   if (wanted) return wanted;

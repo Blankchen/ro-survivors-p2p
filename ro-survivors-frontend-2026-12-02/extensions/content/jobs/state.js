@@ -8,7 +8,7 @@ import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast
 import { progress } from "../progress.js";
 import { hasTree, makeState, routeNodes, routeOf, treeGraph, blocked, taken, dropped } from "../tree/chart.js";
 import { cleanKit, hasWheel, kitNodes, pathKit, wheelGraph, wheelNodes } from "../tree/wheel.js";
-import { TREES, pointsAt } from "../tree/data.js";
+import { LEVELS_PER_POINT, TREES, pointsAt } from "../tree/data.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
 // 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
@@ -101,14 +101,15 @@ export function treeState(character) {
   charts.set(character, { key, chart });
   return chart;
 }
-/** 天賦星盤（../tree/wheel.js）的存檔；這個職業沒有、或玩家換回舊星盤時是 null。第一次讀到時點數全部退回，核心星照舊，流派沿用舊星盤走的那一條。 */
+/** 天賦星盤（../tree/wheel.js）的存檔；這個職業沒有、或玩家換回舊星盤時是 null。還沒點過的先照舊星盤走的那條流派點好，核心星照舊。 */
 function wheelSave(saved, level) {
   const { id, tree } = saved;
   if (!hasWheel(id) || tree?.classic === true) return null;
   const own = tree?.style, routes = TREES[id].routes, path = routes.some(r => r.key === own?.path) ? own.path : null;
   if (Array.isArray(own?.nodes) && path) return { nodes: own.nodes, path };
   const old = makeState(id, level, savedTree(saved, level));
-  return { nodes: Array.isArray(own?.nodes) ? own.nodes : [...old.owned].filter(key => key.startsWith("core.")), path: path ?? routeOf(old)?.key ?? routes[0].key };
+  const key = path ?? routeOf(old)?.key ?? routes[0].key;
+  return { nodes: Array.isArray(own?.nodes) ? own.nodes : [...[...old.owned].filter(id => id.startsWith("core.")), ...wheelNodes(id, key, level)], path: key };
 }
 /** 外觀和一般星盤一樣的狀態：owned 是這一場（或愛用流派）的招式全部點滿，wheel 是玩家真正在點的那張。 */
 function wheelChart(id, level, { nodes, path }, run) {
@@ -139,6 +140,8 @@ export function setClassic(character, on) {
 const starter = (id, level) => routeNodes(id, TREES[id].routes[0].key, level);
 /** 升了 levels 級之後多了幾點星。 */
 export const gainedStars = (character, levels) => { const { level } = thirdState(character); return pointsAt(level) - pointsAt(level - levels); };
+/** 再升幾級多 1 點星；滿級是 0。 */
+export const nextStar = character => { const { level } = thirdState(character), next = LEVELS_PER_POINT - level % LEVELS_PER_POINT; return level + next <= LEVEL_CAP ? next : 0; };
 /** 開關職業星盤。原本的天賦、星盤、帶著的技能都不動，關掉就全部回來；星盤點過的也會記住。 */
 export function switchTree(character, on) {
   const state = thirdState(character);

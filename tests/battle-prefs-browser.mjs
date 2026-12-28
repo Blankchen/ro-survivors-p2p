@@ -50,7 +50,7 @@ try {
     const pref = key => page.locator(`[data-battle-pref="${key}"]`);
     await pref("revealFrom").selectOption("4");
     await pref("autoSell").selectOption("3");
-    for (const key of ["autoChest", "autoDeity"]) await page.locator(`label:has([data-battle-pref="${key}"])`).click();
+    for (const key of ["autoPick", "autoChest"]) await page.locator(`label:has([data-battle-pref="${key}"])`).click();
     const box = await page.locator(".options-window").evaluate(el => ({ right: el.getBoundingClientRect().right, over: el.scrollWidth - el.clientWidth }));
     assert.ok(box.right <= options.viewport.width && box.over <= 1, `${name}: options window overflows ${JSON.stringify(box)}`);
     await page.screenshot({ path: fileURLToPath(new URL(`${name}-options.png`, artifacts)) });
@@ -67,7 +67,7 @@ try {
       });
       assert.deepEqual(run.low, ["playing", "playing"], `${name} ${round}: low quality gear paused the fight`);
       assert.deepEqual(run.sold, [[0, true], [3, true]]);
-      assert.deepEqual(run.auto, [false, true, true]);
+      assert.deepEqual(run.auto, [true, true, false]);
       assert.ok(run.toasts > 0);
       assert.equal(await page.evaluate(() => { const w = window.__prefs.world(); w.collect({ kind: "loot", ref: 2311, quality: 4 }); return w.state; }), "reveal");
       await page.locator("#drop-reveal").waitFor({ state: "visible" });
@@ -92,7 +92,7 @@ try {
     assert.equal(await page.evaluate(() => { const w = window.__prefs.world(); w.state = "playing"; w.collect({ kind: "card", ref: 4003, quality: 4 }); return w.state; }), "playing");
     await page.locator("#opt-defaults").click();
     assert.equal(await pref("revealFrom").inputValue(), "0");
-    assert.deepEqual(await page.evaluate(() => { const w = window.__prefs.world(); return [w.autoSell, w.autoChest]; }), [null, false]);
+    assert.deepEqual(await page.evaluate(() => { const w = window.__prefs.world(); return [w.autoSell, w.autoPick]; }), [null, false]);
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`${name} passed`);

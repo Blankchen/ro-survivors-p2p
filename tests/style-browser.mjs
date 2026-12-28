@@ -15,9 +15,9 @@ await Promise.all([["guillotine_cross", "execute", "crit"], ["warlock", "frost",
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     const talents = () => page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click(); }), tree = () => page.evaluate(() => jobsLab.read().thirdJob.tree);
     await talents(); await lab.shot(page, `style-${job}-new`);
-    assert.equal(await page.locator(".tm-new").count(), 1); assert.match(await page.locator(".tm-bar strong").innerText(), /24\/24/);
+    assert.equal(await page.locator(".tm-new").count(), 1); assert.match(await page.locator(".tm-bar strong").innerText(), /0\/24/, "第一次打開就照原本的流派點好");
     assert.equal(await page.locator("[data-core-go='glass']").count(), 1, "核心星照舊");
-    assert.equal(await page.locator(".tm-tags").count(), 4);
+    await page.locator('[data-do="routes"]').click(); assert.equal(await page.locator(".tm-tags").count(), 4);
     await page.locator(`[data-route="${route}"]`).click();
     let now = await tree(); assert.deepEqual(now.nodes, old, "舊星盤原封不動"); assert.equal(now.style.path, route); assert.equal(now.style.nodes.length, 25);
     await page.waitForTimeout(300); await page.locator(".tm").evaluate(el => el.scrollIntoView()); await lab.shot(page, `style-${job}-chart`);

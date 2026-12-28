@@ -138,10 +138,10 @@ try {
   const autoTitle = page.locator("#battle-auto-title");
   assert.equal(await autoTitle.textContent(), "自動");
   assert.equal(await autoTitle.getAttribute("aria-expanded"), "true", "Desktop starts with the auto group open");
-  assert.equal(await control("autoChest").isVisible(), true);
+  assert.equal(await control("autoPick").isVisible(), true);
   await autoTitle.click();
   assert.equal(await autoTitle.getAttribute("aria-expanded"), "false");
-  assert.equal(await control("autoChest").isVisible(), false);
+  assert.equal(await control("autoPick").isVisible(), false);
   assert.equal(await page.evaluate(() => window.__battleTest.speed()), 1, "Collapsing does not touch battle state");
   await page.evaluate(() => window.__battleTest.start());
   assert.equal(await autoTitle.getAttribute("aria-expanded"), "false", "The collapsed group is remembered");
@@ -149,8 +149,8 @@ try {
   await minimapToggle.click();
   assert.equal(await mapCanvas.isVisible(), true, "A remounted minimap toggles just once");
   await autoTitle.click();
-  assert.equal(await control("autoChest").isVisible(), true);
-  assert.deepEqual(await page.locator(".battle-auto-controls .battle-control-label").allTextContents(), ["略過展示", "選取寶箱", "選取神祇", "賣出"]);
+  assert.equal(await control("autoPick").isVisible(), true);
+  assert.deepEqual(await page.locator(".battle-auto-controls .battle-control-label").allTextContents(), ["略過展示", "選技能", "選取寶箱", "選取神祇", "賣出"]);
   assert.equal(await page.evaluate(() => window.__battleTest.speed()), 1);
 
   async function checkSpeed(expected) {
@@ -180,9 +180,14 @@ try {
   assert.equal(await control("speed").getAttribute("aria-label"), "戰鬥加速 3×");
   assert.equal(await control("speed").locator(".battle-control-label").textContent(), "3×");
 
+  await control("autoPick").click();
   await control("autoChest").click();
   const auto = await page.evaluate(async () => {
     const t = window.__battleTest, w = t.world();
+    w.pendingLevelUps = 2;w.openLevelUp();
+    await new Promise(resolve => queueMicrotask(resolve));
+    await new Promise(resolve => queueMicrotask(resolve));
+    if (w.pendingLevelUps !== 0 || w.state !== "playing") throw Error("Auto cards stalled");
     // Exercise the real chest generator/payment path rather than fabricating an award.
     w.zeny = 100000;
     const before = w.zeny, cost = w.chestCost();
@@ -192,13 +197,15 @@ try {
     if (!(before - w.zeny === cost || before === w.zeny)) throw Error("Wrong chest payment");
     return { pick:w.autoPick, chest:w.autoChest, saved:w.snapshot() };
   });
-  assert.equal(auto.pick, false, "Level cards are always picked by hand");
-  assert.equal(await control("autoPick").count(), 0);
+  assert.equal(auto.pick, true);
   assert.equal(auto.chest, true);
+  assert.equal(auto.saved.autoPick, 1);
   assert.equal(auto.saved.autoChest, 1);
   await page.evaluate(saved => window.__battleTest.start(saved), auto.saved);
   assert.equal(await page.evaluate(() => window.__battleTest.speed()), 3);
+  assert.equal(await control("autoPick").getAttribute("aria-pressed"), "true");
   assert.equal(await control("autoChest").getAttribute("aria-pressed"), "true");
+  await control("autoPick").click();
   await control("autoChest").click();
   const manual = await page.evaluate(() => {
     const w = window.__battleTest.world();w.pendingLevelUps=1;w.openLevelUp();
@@ -345,6 +352,7 @@ try {
       picker:!document.querySelector("#picker").classList.contains("hidden")};});
   const deityAuto = page.locator("#pk-bar .pk-act", {hasText:"自動神祇"});
 
+  await control("autoPick").click();
   await control("autoChest").click();
   await topSkills();
   assert.equal(await page.evaluate(() => window.__battleTest.world().askSkillDeity()), true);
@@ -442,7 +450,7 @@ try {
     if(!document.querySelector("#battle-controls").hidden)throw Error("Controls remained after exit");
   });
   await page.evaluate(() => window.__battleTest.start());
-  assert.equal(await control("autoChest").getAttribute("aria-pressed"), "true", "Still on from the earlier run");
+  assert.equal(await control("autoPick").getAttribute("aria-pressed"), "true", "Still on from the earlier run");
   await control("speed").click();
   for (const [name,width,height] of [["desktop",1280,900],["large-desktop",3840,2160],["retina-desktop",1920,1000],["tablet",768,1024],["mobile",390,844],["small-mobile",320,568],["short-mobile",320,480],["landscape",844,390],["small-landscape",568,320]]) {
     if(name === "mobile" || name === "retina-desktop") {
@@ -458,7 +466,7 @@ try {
       assert.equal(await page.locator("#battle-auto-title").getAttribute("aria-expanded"), String(!touch), "Phones start collapsed, desktops open");
       if(touch) await page.locator("#battle-auto-title").tap();
       await control("speed")[touch?"tap":"click"]();
-      await control("autoChest")[touch?"tap":"click"]();
+      await control("autoPick")[touch?"tap":"click"]();
       assert.equal(await page.evaluate(()=>window.__battleTest.speed()),3);
       assert.deepEqual(await graphics(), original);
       if (touch) {
@@ -503,7 +511,7 @@ try {
     assert.equal(bounds.rows[0], bounds.rows[1], JSON.stringify({name,bounds,note:"Speed matches the 自動 header"}));
     assert.ok(bounds.rows[0]/bounds.zoom>=(bounds.touch?31.9:27.9), JSON.stringify({name,bounds}));
     assert.ok(bounds.heights.every(h=>h/bounds.zoom>=(bounds.touch?43.9:31.9)), JSON.stringify({name,bounds}));
-    const selected = await control("autoChest").evaluate(button => {
+    const selected = await control("autoPick").evaluate(button => {
       const style=getComputedStyle(button);
       const rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number);
       const luminance=value=>rgb(value).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4}).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);

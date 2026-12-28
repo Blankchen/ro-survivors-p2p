@@ -1,7 +1,9 @@
 // 新帳號連續打關：建立 Lv 1 新角色，照主線一關一關打，只穿自己打到的裝備，條件到了才轉職。用來看新手、中期、後期的節奏。
+//   --auto 改用遊戲的自動配點（素質、天賦、星盤都照新角色的預設）
 //   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
 // 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
 // 腳本不喝水、不精煉、不花點數，走位也比真人差，所以結果是「最慢也不過如此」的下限，不是斷言測試。
+import { strict as assert } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
@@ -9,15 +11,17 @@ const args = process.argv.slice(2), option = (name, fallback) => args.find(a => 
 const job = option("job", "swordsman"), file = option("save"), until = option("until"), minutes = Number(option("minutes", 9));
 
 const hook = `
+const AUTO = ${args.includes("--auto")};
 const RANGE = ${Number(option("range", 150))};
 import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
 Object.assign(progress, { skipStory: true, gates: false, openAll: false });
 const MELEE = ["swordsman", "merchant", "thief"], CASTER = ["mage", "acolyte"];
 const pick = (list, prefer) => list.find(row => prefer.includes(row.id)) ?? list[0];
 import { STAGED_SINCE } from "../extensions/content/progress.js";
+window.progressSaved = progressSaved;
 window.prog = {
   create(job) {
-    const c = { ...OI(job, false), id: "prog", slot: 0, name: "Prog", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Math.max(Date.now(), STAGED_SINCE) };
+    const c = { ...OI(job, false), id: "prog", slot: 0, name: "Prog", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Math.max(Date.now(), STAGED_SINCE), ...AUTO ? { autoBuild: newAuto() } : {} };
     io(c); js(); return this.info();
   },
   // 角色存在 IndexedDB，接續時直接帶整個角色與共用背包。
@@ -35,6 +39,7 @@ window.prog = {
     }
     const def = thirdJobs.thirdOptions(c)[0];
     if (def && !c.thirdJob && thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th })) { did.push(def.zh); io(c); c = st("prog"); }
+    if (AUTO) { fillBuild(c); io(c); c = st("prog"); } else {
     const main = CASTER.includes(ao(c.job)[0]) ? ["int", "dex", "vit"] : MELEE.includes(ao(c.job)[0]) ? ["str", "vit", "agi"] : ["dex", "agi", "vit"];
     for (let moved = true; moved;) { moved = false; for (const k of main) { const next = { ...c.stats, [k]: c.stats[k] + 1 }; if (next[k] <= 99 && _r(c.level, next) >= 0) { c.stats = next; moved = true; } } }
     if ((_e(c.job).rank ?? 1) > 1) { c.spec ??= 0; if (c.advancedJob) c.secondarySpec ??= 1; }
@@ -42,6 +47,7 @@ window.prog = {
     c.talents = PE(Object.values(It).filter(x => ao(c.job).includes(x.job) && (!x.advanced || open.has(x))).map(x => [x.id, x.maxRank]), c.job, c.jobLevel, Mv(c));
     io(c); c = st("prog");
     if (c.thirdJob && thirdJobs.treeOn(c)) thirdJobs.setStars(c, PROG_ROUTE(c));
+    }
     const wornBy = nu(c), plan = planEquipment(c, { slots: ua.map(s => s.id), define: id => Ae[id], usable: item => Lo(c, item) && Ao(c, Ae[item.itemId]) && !wornBy.has(item.uid),
       fits: (slot, d) => W5(c.job, d, slot), twoHanded: Vo, score: item => Xo(item, c.job, { ...c, equipped: {} }),
       cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, c.job), unique: id => cardLimit(id) !== null, group: cardLimit });
@@ -118,7 +124,8 @@ const PROG_ROUTE = c => { const id = c.thirdJob.id, level = thirdJobs.thirdState
 const saved = file && await readFile(file, "utf8").then(JSON.parse, () => null);
 const lab = await openStageLab({ hook }), end = Date.now() + minutes * 60000;
 let log = saved?.log ?? [];
-const open = async () => { await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide()); };
+// 存檔寫進 IndexedDB 要幾十毫秒，寫完才能重新整理，否則這一場的經驗會不見。
+const open = async () => { assert.equal(await lab.page.evaluate(() => progressSaved()), true); await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide()); };
 try {
   if (saved) await lab.page.evaluate(hero => prog.load(hero), saved.hero);
   else await lab.page.evaluate(job => prog.create(job), job);

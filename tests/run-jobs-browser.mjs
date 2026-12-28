@@ -3,12 +3,12 @@ import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const CARD = "#picker:not(.hidden) .pk-slot:not([aria-hidden]) .pk-card";
 await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], ["warlock", "comet", { width: 390, height: 844 }], ["kagerou", "kunai", { width: 1180, height: 800 }]].map(async ([job, route, viewport]) => {
-  const lab = await openLab({ viewport }), free = job !== "kagerou"; // 天賦星盤的職業：招式全部在場內挑
+  const lab = await openLab({ viewport }), free = job !== "kagerou"; // 影狼換回舊星盤，招式照點亮的學；另兩職用天賦星盤，全部在場內挑
   try {
     const page = await lab.person("jobs"); page.setDefaultTimeout(20000);
     await page.evaluate(async ([job, route]) => {
       const { routeNodes } = await import(new URL("extensions/content/tree/chart.js", document.baseURI)), c = jobsLab.hero(job, { third: 0 });
-      jobsLab.tree.switchTree(c, true); if (!jobsLab.tree.setStars(c, job === "kagerou" ? routeNodes(job, route, 70) : ["crit.1", "area.1"], route)) throw Error("route"); await jobsLab.enter(c);
+      jobsLab.tree.switchTree(c, true); if (job === "kagerou") jobsLab.tree.setClassic(c, true); if (!jobsLab.tree.setStars(c, job === "kagerou" ? routeNodes(job, route, 70) : ["crit.1", "area.1"], route)) throw Error("route"); await jobsLab.enter(c);
     }, [job, route]);
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.locator("#loading").waitFor({ state: "hidden" });

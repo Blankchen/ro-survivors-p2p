@@ -173,6 +173,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./cloud-save-sync.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./cloud-save.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/builtins.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-build.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-equip.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/build-code.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/challenge/abyss.js" />
@@ -192,7 +193,6 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/legends.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/medals.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/orbs.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/point-shop.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/prime.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/refine.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/relic-codex.js" />
@@ -256,6 +256,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/panel.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/power.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/styles.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/wheel-power.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/wheel.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/drive/redirect.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/gear.js" />
@@ -879,7 +880,7 @@
         <div class="ro-title">Vendedor de minerales</div>
         <div class="ro-body">
           <div class="shop-top">
-            <div class="tabs"><button class="tab-btn active" data-shop="sell">Vender</button><button class="tab-btn" data-shop="buy">Comprar</button><button class="tab-btn" data-shop="swap">Cambiar cartas</button><button class="tab-btn" data-shop="gamble"></button></div>
+            <div class="tabs"><button class="tab-btn active" data-shop="sell">Vender</button><button class="tab-btn" data-shop="buy">Comprar</button><button class="tab-btn" data-shop="swap">Cambiar cartas</button></div>
             <span id="shop-kafra" class="kafra"></span>
           </div>
           <div id="shop-sell">
@@ -892,7 +893,6 @@
           </div>
           <div id="shop-buy" class="hidden"></div>
           <div id="shop-swap" class="hidden"></div>
-          <div id="shop-gamble" class="hidden"></div>
         </div>
         <div class="btn-row pad">
           <span id="shop-total" class="shop-total"></span>

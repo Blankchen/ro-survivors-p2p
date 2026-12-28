@@ -41,7 +41,7 @@ test("天賦星盤：每顆星都走得到、不重疊，各流派推薦點法�
     for (const [i, a] of nodes.entries()) { assert.ok(a.x > 20 && a.y > 20 && a.x < graph.width - 20 && a.y < graph.height - 20); for (const b of nodes.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > size[a.type] + size[b.type], `${a.id} 疊到 ${b.id}`); }
     for (const { key } of TREES[id].routes) for (const level of [1, 35, 70]) { const s = G.makeState(id, level, W.wheelNodes(id, key, level), graph); assert.equal(s.spent, pointsAt(level), `${id} ${key} ${level}`); }
   }
-  assert.equal(W.wheelGraph("sorcerer"), null);
+  assert.equal(W.wheelGraph("no_such_job"), null);
 });
 
 test("改用天賦星盤不動舊配點，換回去原封不動，兩邊各記各的", () => {

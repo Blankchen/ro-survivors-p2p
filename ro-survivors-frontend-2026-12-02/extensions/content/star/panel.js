@@ -10,6 +10,8 @@ import { snapshotBuild, restoreBuild } from "../build-code.js";
 import { ASCENDANCIES } from "../jobs/ascend.js";
 import { jobPower } from "../jobs/balance.js";
 
+import { autoLabel, autoOn, followRoute, toggleAuto } from "../auto-build.js";
+
 export const STAR_TAB = "@star";
 const HEIGHT = 496;
 const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -21,7 +23,7 @@ export function createPanel(ui) {
   function tabs(hero, active, html) {
     const state = starState(hero);
     // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在場內選。
-    if (!state) return html;
+    if (!state || ui.stage(hero) < 2) return html;
     const on = active === STAR_TAB, own = on ? html.replaceAll("tree-job active", "tree-job") : html;
     const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b></button>`;
     return own ? own.replace(/<\/div>\s*$/, `${button}</div>`) : `<div class="tree-jobs"><button class="ro-btn small tree-job${on ? "" : " active"}" data-job="${hero.job}">${ui.jobName(hero)}</button>${button}</div>`;
@@ -215,10 +217,13 @@ export function createPanel(ui) {
     const where = ui.rules.openAll(hero) ? text(`This hero keeps all ${MAX_POINTS} points.`, `這個角色保留全部 ${MAX_POINTS} 點。`)
       : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
     resetButton.closest(".cp-reset-row").classList.add("hidden");
-    const modes = `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button><button data-mode="gems" class="${view.mode === "gems" ? "on" : ""}">${text("Supports", "輔助寶石")}</button><button data-mode="builds" class="${view.mode === "builds" ? "on" : ""}">${text("Builds", "推薦流派")}</button></div>`;
+    const stage = ui.stage(hero);
+    if (stage < 3) view.mode = "chart";
+    const modes = stage < 3 ? `<p class="muted">${text("Your advanced second job opens the skill sky, support gems and tested builds.", "進階二轉後會開放技能星圖、輔助寶石與推薦流派。")}</p>` : `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button><button data-mode="gems" class="${view.mode === "gems" ? "on" : ""}">${text("Supports", "輔助寶石")}</button><button data-mode="builds" class="${view.mode === "builds" ? "on" : ""}">${text("Builds", "推薦流派")}</button></div>`;
     root.innerHTML = view.mode === "builds" ? `${tabHtml}<div class="star-panel">${modes}${buildCards(hero)}</div>` : view.mode === "gems" ? `${tabHtml}<div class="star-panel">${modes}${supports(hero, pool)}</div>` : view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
       <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${points.total}</small></span>
         <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>
+        <button class="ro-btn small${autoOn(hero, "stars") ? " active" : ""}" data-act="auto">${autoLabel(hero, "stars")}</button>
         ${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
         <button class="ro-btn small" data-act="reset"${state.spent ? "" : " disabled"}>${text("Reset", "全部重置")}</button></div>
       <p class="muted">${where}${text(" Resetting is always free. Changes apply from the next run.", "隨時免費重置，下一場開始生效。")}</p>
@@ -244,7 +249,7 @@ export function createPanel(ui) {
     const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset, el); };
     on(".tree-job", data => { close(); onJob(data.job); });
     on("[data-mode]", data => { view.mode = data.mode; again(); });
-    on("[data-build]", data => { const target = read(), before = snapshotBuild(target); view.node = null; change(own => { const build = recommendedBuilds(own)[data.build]; return !!build && applyRecommended(own, build, hero => ui.plan(hero).pool); }, before); });
+    on("[data-build]", data => { const target = read(), before = snapshotBuild(target); view.node = null; change(own => { const build = recommendedBuilds(own)[data.build]; if (build) followRoute(own, build.plan); return !!build && applyRecommended(own, build, hero => ui.plan(hero).pool); }, before); });
     on("[data-act=unbuild]", () => { const { before } = view; change(target => { restoreBuild(target, before, text); }); });
     on("[data-gem]", data => change(target => { if (!starState(target).main && currentMain(target, pool)) setMain(target, currentMain(target, pool)); return toggleSupport(target, data.gem); }));
     on("[data-line]", data => { view.line = data.line; view.job = view.skill = null; again(); });
@@ -258,9 +263,10 @@ export function createPanel(ui) {
     on("[data-open]", data => { view.open = view.open === data.open ? null : data.open; again(); });
     on("[data-main]", data => { view.open = null; change(target => setMain(target, data.main)); });
     on("[data-start]", data => { view.region = data.start; view.node = null; change(target => setStart(target, data.start)); });
-    on("[data-plan]", data => { view.open = null; view.node = null; view.region = data.plan.split(".")[0]; change(target => applyPlan(target, data.plan)); });
+    on("[data-plan]", data => { view.open = null; view.node = null; view.region = data.plan.split(".")[0]; change(target => { followRoute(target, data.plan); return applyPlan(target, data.plan); }); });
     on("[data-act=take]", () => change(target => take(target, view.node)));
     on("[data-act=drop]", () => change(target => drop(target, view.node)));
+    on("[data-act=auto]", () => { view.node = null; change(target => toggleAuto(target, "stars")); });
     on("[data-act=reset]", () => { view.node = null; change(target => reset(target)); });
     on("[data-act=undo]", () => { const { nodes, jewels } = view.undo; change(target => restore(target, nodes, jewels)); });
     on("[data-jewel]", data => { view.open = null; change(target => setJewel(target, view.node, data.jewel || null)); });

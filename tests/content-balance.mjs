@@ -4,7 +4,7 @@
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
 //   --built --route=blade  改用職業星盤的推薦路線（tree/data.js）
-//   --classic  刺客與巫師改用舊的職業星盤
+//   --classic  改用舊的職業星盤
 //   --cores=blood,glass  加點核心星（要配 --route）
 //   --built  套用推薦流派（--use=boss|clear|alt）並升星 5；--short 只印一行重點
 //死亡會原地補滿並計次；這是比較各關難度的量尺，不是斷言測試，腳本不喝水、走位也比真人差。
@@ -69,7 +69,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     const h = st("bal"), { recommendedBuilds, applyRecommended } = await at("star/recommended.js"); thirdJobs.switchTree(h, false);
     const list = recommendedBuilds(h);
     applyRecommended(h, list.find(b => b.use === use) ?? list[0], c => nativeTowerSkills(c, []).pool);
-    if (route && wheel && ["warlock", "guillotine_cross"].includes(h.thirdJob.id)) { const { wheelNodes } = await at("tree/wheel.js"); thirdJobs.switchTree(h, true); thirdJobs.setStars(h, [...wheelNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])], route); }
+    if (route && wheel) { const { wheelNodes } = await at("tree/wheel.js"); thirdJobs.switchTree(h, true); thirdJobs.setStars(h, [...wheelNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])], route); }
     else if (route) { const { routeNodes } = await at("tree/chart.js"), nodes = [...routeNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])]; thirdJobs.switchTree(h, true); thirdJobs.setClassic(h, true); if (!nodes || !thirdJobs.setStars(h, nodes)) throw Error("沒有這條路線：" + route); }
     const main = route ? thirdJobs.lit(h)[0] : h.starChart.main;
     io(h); score = Math.round(hl(st("bal")));

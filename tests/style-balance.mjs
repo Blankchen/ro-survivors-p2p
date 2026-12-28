@@ -2,18 +2,19 @@
 //   node tests/style-balance.mjs [warlock|guillotine_cross] [流派]
 // 每一列是「多了這個效果」和沒有時的比例；擊倒、挨打才發動的效果這裡量不到（標靶不會死也不會還手），要看 content-balance。
 import { openLab } from "./helpers/jobs-lab.mjs";
-const args = process.argv.slice(2), { WHEELS } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/wheel.js"), { STYLES } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/styles.js"), { TREES } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/data.js");
+const only = process.argv.includes("--wheel"), args = process.argv.slice(2).filter(a => !a.startsWith("--")), { WHEELS } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/wheel.js"), { STYLES } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/styles.js"), { TREES } = await import("../ro-survivors-frontend-2026-12-02/extensions/content/tree/data.js");
 const lab = await openLab(), todo = [];
 for (const job of Object.keys(WHEELS).filter(id => !args.length || args.includes(id))) {
   const routes = TREES[job].routes.map(r => r.key).filter(key => args.length < 2 || args.includes(key));
-  for (const route of routes) todo.push([job, route, "classic"], [job, route, "none"], [job, route, "wheel"]);
+  for (const route of routes) todo.push(...["classic", "none", "wheel"].filter(kind => !only || kind === "wheel").map(kind => [job, route, kind]));
+  if (only) continue;
   const route = routes.at(-1); // 雷霆與靈魂毀滅打得密，量起來最穩
   for (const tag of WHEELS[job].arms) todo.push([job, route, "arm", tag]);
   if (args.length) for (const tag of Object.keys(STYLES)) for (const kind of ["2", "4", "6", "core"]) todo.push([job, route, kind, tag]);
 }
 async function inPage([job, route, kind, tag]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
-  const { TREES, routeNodes } = await at("tree/chart.js"), { STYLES, give } = await at("tree/styles.js"), { wheelNodes } = await at("tree/wheel.js"), level = 70;
+  const { TREES, routeNodes } = await at("tree/chart.js"), { STYLES, give } = await at("tree/styles.js"), { pathKit, wheelNodes } = await at("tree/wheel.js"), level = 70;
   const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop", "sorcerer", "soul_reaper"].includes(job), bow = ["ranger", "minstrel", "rebellion"].includes(job), out = [];
   const dress = (c, main) => {
     const base = c.inventory.find(i => i.uid === c.equipped.weapon), type = items[base.itemId].wtype, two = twoHanded(items[base.itemId]);
@@ -30,7 +31,10 @@ async function inPage([job, route, kind, tag]) {
     }
   };
   async function fight(c, count, seconds) {
-    const g = await L.battle(c, count), skills = L.tree.lit(c) ?? c.runSkills.filter(id => new Set([...g.loadout.learned, ...g.loadout.advancedCatalog ?? []]).has(id)).slice(0, g.maxSkills);
+    const g = await L.battle(c, count);
+    // 場內選招的職業進場時還沒有招式，直接帶齊這條流派。
+    if (g.paths?.build) { g.paths.build(pathKit(job, route)); g.recomputeStats(); }
+    const skills = L.tree.lit(c) ?? c.runSkills.filter(id => new Set([...g.loadout.learned, ...g.loadout.advancedCatalog ?? []]).has(id)).slice(0, g.maxSkills);
     L.reset(g, skills, 6);
     for (const r of g.stats.ext.rules ?? []) if (r[0] === "hurt") r.splice(0, 2, "every", Math.max(1.5, r[1]) * 1.3); else if (r[0] === "kill") { r.splice(0, 3, "every", r[1] * 1.5); }
     const sum = () => Object.fromEntries([...g.dmgLog].map(([src, rows]) => [src, [...rows.values()].reduce((a, b) => a + b, 0)])), before = sum(), x = g.origin.x;
@@ -56,6 +60,6 @@ try {
   const base = {}, rows = [];
   await Promise.all(Array.from({ length: 8 }, async (_, i) => { const page = await lab.person("p" + i); for (let next; next = todo.shift();) rows.push([next, await page.evaluate(inPage, next)]); }));
   for (const [[job, route, kind], got] of rows) if (kind === "none") base[job + route] = got;
-  for (const [[job, route, kind, tag], got] of rows.sort((a, b) => a[0].join().localeCompare(b[0].join()))) console.log(`${job} ${route} ${tag ?? ""} ${kind}`.padEnd(44), got.map(v => (v / 1e6).toFixed(2) + "M").join(" / "), got.map((v, i) => (v / base[job + route][i]).toFixed(2)).join(" / "));
+  for (const [[job, route, kind, tag], got] of rows.sort((a, b) => a[0].join().localeCompare(b[0].join()))) console.log(`${job} ${route} ${tag ?? ""} ${kind}`.padEnd(44), got.map(v => (v / 1e6).toFixed(2) + "M").join(" / "), got.map((v, i) => (v / (base[job + route]?.[i] ?? 1e6)).toFixed(2)).join(" / "));
   if (lab.errors.length) { console.log("errors", lab.errors); process.exitCode = 1; }
 } finally { await lab.close(); }

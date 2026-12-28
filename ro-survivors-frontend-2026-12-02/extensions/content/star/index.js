@@ -8,11 +8,12 @@ import { litSkills } from "../tree/chart.js";
 import { createPanel, STAR_TAB } from "./panel.js";
 import { addJewel, describeJewel, jewelCount, jewelIcon, jewelOf, jewelRank, rollJewel } from "./jewels.js";
 
-let panel, text = (en, zh) => zh;
+let panel, text = (en, zh) => zh, stage = () => 3;
 export const starChart = Object.freeze({
   /** native 與三轉用同一份，另外多 { rules, sources, pool, cardName, cardInfo, wornCards }。 */
   load(native) {
     text = native.text;
+    stage = native.stage;
     chart.configure({ ...native.rules, styled: treeOn });
     configureSky(native.skyRules);
     const known = new Map();
@@ -48,13 +49,13 @@ export const starChart = Object.freeze({
   missing(character) {
     const state = chart.starState(character), tree = treeState(character);
     if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`)].filter(Boolean);
-    if (!state) return [];
+    if (!state || stage(character) < 2) return [];
     const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
     const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;
     const main = mainSkill(character), free = main ? slotsOf(character) - activeSupports(character).length : 0;
     return [state.left > 0 && text(`${state.left} star points unspent`, `星盤還有 ${state.left} 點沒點`), !main && text("no main skill chosen (Star chart has one-tap builds)", "還沒選主修技能（星盤的「推薦流派」可以一鍵配好）"),
       spare && text("a star socket has no jewel", "星位還沒嵌珠寶"),
-      free > 0 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
+      free > 0 && stage(character) > 2 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
   },
   hasTab: tab => tab === STAR_TAB,
   tabs: (character, active, html) => panel ? panel.tabs(character, active, html) : html,

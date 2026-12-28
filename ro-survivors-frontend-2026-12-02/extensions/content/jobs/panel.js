@@ -2,9 +2,13 @@
 import { thirdOptions, thirdState, thirdRequirements, changeToThird, addTalent, canAdd, canRemove, pathClosed, rowOpen,
   resetTalents, recommend, thirdNode, jobTitle, LEVEL_CAP, ROW_POINTS } from "./state.js";
 import { describeNode } from "./effects.js";
+import { BASE_POINTS, LEVELS_PER_POINT } from "../tree/data.js";
 import { ASCEND_LEVELS } from "./ascend.js";
 
 export const THIRD_TAB = "@third";
+/** 轉職前就說清楚：星盤會換一張，之前點的不是白點。 */
+const CHANGE_NOTE = [`You get a new style chart, already filled with ${BASE_POINTS} points, plus 1 more every ${LEVELS_PER_POINT} third-job levels (up to Lv ${LEVEL_CAP}). Your current talents and star chart stop working but are kept; “Back to the old talents” restores them any time. Gear stays.`,
+  `會換成新的天賦星盤，先照推薦點好 ${BASE_POINTS} 點，之後三轉每升 ${LEVELS_PER_POINT} 級多 1 點（最高 ${LEVEL_CAP} 級）。之前點的天賦與星盤先停用，但都會留著，隨時可以按「換回舊的天賦」。裝備不變。`];
 const ROWS = 12, COLS = 5, HEIGHT = 58;
 
 /** ui：主程式傳入的 { text, icon, cap, stageName, expNeeded, confirm, dialog, chime, touch, scale, skills }。 */
@@ -33,8 +37,7 @@ export function createPanel(ui) {
         <ul class="third-needs">${needs.map(r => `<li class="${r.met ? "met" : ""}">${r.met ? "✓" : "✗"} ${name(r)}</li>`).join("")}</ul>
         <div class="third-paths">${def.branches.map(b => `<div><b>${name(b)}</b>${b.skills.map(s =>
           `<span title="${text(...s.text)}"><img src="${ui.icon(s.icon)}" alt="">${name(s)}</span>`).join("")}</div>`).join("")}</div>
-        <p class="muted">${text(`Current gear, talents and skills stay. After the change, Job EXP raises the third job up to Lv ${LEVEL_CAP}, one talent point a level.`,
-          `現有裝備、天賦與技能全部保留。轉職後 Job 經驗會提升三轉等級，最高 ${LEVEL_CAP} 級，每級 1 點天賦。`)}</p>
+        <p class="muted">${text(...CHANGE_NOTE)}</p>
         <button class="ro-btn primary third-change" data-third="${i}"${open ? "" : " disabled"}>${text("Become ", "轉職為")}${title(hero, def)}</button></section>`;
     });
     return `<div class="third-panel">${cards.join("")}</div>`;
@@ -97,7 +100,7 @@ export function createPanel(ui) {
       reset.closest(".cp-reset-row").classList.add("hidden");
       for (const button of board.querySelectorAll(".third-change")) button.onclick = () => {
         const def = options[button.dataset.third];
-        ui.confirm(text("Third job", "三轉"), text(`Become <b>${title(hero, def)}</b>?`, `要轉職為 <b>${title(hero, def)}</b> 嗎？`), text("Change job", "轉職"), () => {
+        ui.confirm(text("Third job", "三轉"), text(`Become <b>${title(hero, def)}</b>?`, `要轉職為 <b>${title(hero, def)}</b> 嗎？`) + `<br><br>${text(...CHANGE_NOTE)}`, text("Change job", "轉職"), () => {
           if (locked || !changeToThird(read(), def, adapter)) return;
           ui.chime();
           again();

@@ -1,4 +1,4 @@
-// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊天賦在技能星圖帶著的招式一開場就有，之前設定的放逐與自動選卡不再生效。
+// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊天賦在技能星圖帶著的招式一開場就有，之前在角色上設定的放逐與自動選卡不再生效。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
@@ -27,7 +27,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     let now = await state(); assert.deepEqual([[...now.slots].sort(), now.auto, now.banned], [[...own].sort(), false, 0]);
     await page.evaluate(() => { const g = jobsLab.world(); g.pendingLevelUps += 1; g.openLevelUp(); });
     await page.locator("#picker:not(.hidden) .pk-card").first().waitFor(); await page.waitForTimeout(700);
-    assert.equal(await page.locator("#picker").getByRole("button", { name: /自動/ }).count(), 0);
+    assert.equal(await page.locator("#picker").getByRole("button", { name: "自動選技能" }).count(), 1);
     await lab.shot(page, `run-skills-${size}-2-pick`);
 
     // 一轉看不到技能星圖，之前存的開場技能不會卡在身上。
