@@ -93,7 +93,7 @@ export function applyPlan(character, plan) {
   });
 }
 
-/** 套卡一鍵裝上：裝備不換，只重排身上的卡。tags 依序是主流派（湊 6 張）與副流派（湊 4 張），剩下的洞放分數最高的卡。kit 另外要 tagsOf(card)。 */
+/** 套卡一鍵裝上：裝備不換，只重排身上的卡。tags 依序是主流派（湊 6 張）與副流派（湊 4 張），剩下的洞放分數最高的卡。kit 另外要 tagsOf(card)；kit.first 是要先放的卡 [{ match, goal }]，各放到 goal 種為止（副官、群聚用）。 */
 export function planTagCards(character, tags, kit) {
   const items = new Map(character.inventory.map(item => [item.uid, item])), pool = new Map(Object.entries(character.cards ?? {}).map(([id, n]) => [Number(id), n]));
   const worn = kit.slots.map(slot => items.get(character.equipped[slot])).filter((item, i, all) => item && all.indexOf(item) === i), holes = [], once = new Set(), key = id => kit.group?.(id) ?? id;
@@ -107,6 +107,7 @@ export function planTagCards(character, tags, kit) {
     return true;
   };
   const ranked = [...pool.keys()].sort((a, b) => kit.cardScore(b) - kit.cardScore(a) || a - b), count = tag => new Set(holes.map(h => h.card).filter(id => id && kit.tagsOf(id).includes(tag))).size;
+  for (const { match, goal } of kit.first ?? []) { let n = 0; for (const id of ranked) if (n < goal && match(id) && !holes.some(h => h.card === id) && put(id)) n++; }
   [[tags[0], 6], [tags[1], 4]].forEach(([tag, goal]) => { if (tag) for (const id of ranked) if (count(tag) < goal && kit.tagsOf(id).includes(tag) && !holes.some(h => h.card === id)) put(id); });
   for (const id of ranked) if (kit.cardScore(id) > 0) while (put(id));
   const cards = Object.fromEntries(worn.map(item => [item.uid, item.cards.map(() => null)]));

@@ -108,7 +108,7 @@ export default {
 | `styles.js` | 九種風格的數值與機制 `FX`，星星、套卡、MVP 核心共用。附帶傷害都以「你每秒對一隻敵人的傷害」為準，單發大小不影響；用 `node tests/style-balance.mjs <job> [流派]` 量 |
 | `card-panel.js` | 卡片頁的流派套卡 |
 
-卡片標籤在 `../data/card-tags.js`（每張最多兩個，另列 MVP 卡）。全由 MVP 卡組成的套裝在 `../sets/resolve.js` 改看卡冊。
+卡片標籤在 `../data/card-tags.js`（每張最多兩個，另列 MVP 卡與小王卡，其餘是小怪卡）。副官 `AIDE` 與群聚 `SWARM` 的數值在 `styles.js`；新增卡片時小王卡要加進 `MINI`。全由 MVP 卡組成的套裝在 `../sets/resolve.js` 改看卡冊。
 
 `WHEELS` 的職業帶 `KIT_SIZE` 招進場，存在 `style.kit`，沒選過就用流派的招；要讓其他職業也用，在 `WHEELS` 加一筆再量平衡。
 

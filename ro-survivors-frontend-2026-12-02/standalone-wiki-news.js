@@ -1,5 +1,13 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["小王卡當副官，小怪卡會群聚", "Mini-boss aides and monster card swarms", "Minichefes ajudantes e enxames de cartas"], lines: [
+    ["小王卡讓身上同風格的 MVP 核心每張 +25%，最多 3 張。MVP 卡配小王卡，通常比全身 MVP 更強。",
+      "Each mini-boss card makes the MVP core of its style 25% stronger, up to 3 cards. MVP cards with aides usually beat MVP cards alone.",
+      "Cada carta de minichefe fortalece em 25% o núcleo de MVP do mesmo estilo, até 3 cartas."],
+    ["小怪卡種類越多越強：每多一種，所有小怪卡的數值 +10%，最多 +80%。卡片頁可以「一鍵群聚」。",
+      "Regular monster cards grow with variety: each other kind makes them all 10% stronger, up to 80%. Use Socket a swarm on the card page.",
+      "Cartas de monstros comuns ficam 10% mais fortes a cada tipo diferente, até 80%."],
+  ] },
   { date: "2026-12-28", title: ["場內隨機事件、場外配招、MVP 卡不限張數", "Random events, skills set before the run, unlimited MVP cards", "Eventos aleatórios, habilidades antes da partida, cartas de MVP sem limite"], lines: [
     ["單人遠征會隨機出現祭壇契約、守陣地、撿星石、懸賞菁英與流星雨，每場還有一個隨機異象。走過去做就有戰場卡、寶箱或契約；放著不管，魔氣會讓怪物越來越強。站著不動很難過關了。",
       "Solo expeditions now throw random events at you: altar pacts, holding ground, star shards, bounties and meteor showers, plus a random omen each run. Go and finish them for battle cards, chests or pacts; ignore them and miasma makes monsters stronger. Standing still rarely wins now.",

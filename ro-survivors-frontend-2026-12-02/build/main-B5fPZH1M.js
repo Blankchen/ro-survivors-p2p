@@ -16,9 +16,9 @@ import { thirdJobs } from "../extensions/content/jobs/index.js";
 import { autoOn, fillBuild, installAutoBuild, newAuto, noteManual, paintAuto, toggleAuto } from "../extensions/content/auto-build.js";
 import { progress, fullyOpen, canChangeJob, shareClears, CHANGE_JOB_LEVEL } from "../extensions/content/progress.js";
 import { planEquipment, planTagCards, planChanges, applyPlan } from "../extensions/content/auto-equip.js";
-import { cardSets, cardStyles, cardTagHtml, STYLES } from "../extensions/content/tree/styles.js";
+import { AIDE, cardSets, cardStyles, cardTagHtml, STYLES, SWARM, swarmBonus } from "../extensions/content/tree/styles.js";
 import { createCardPanel } from "../extensions/content/tree/card-panel.js";
-import { tagsOf as cardTagsOf } from "../extensions/content/data/card-tags.js";
+import { isMiniCard, isMvpCard, isSmallCard, tagsOf as cardTagsOf } from "../extensions/content/data/card-tags.js";
 import { CHAPTERS as stageChapters, chapterIndex, chapterProgress, lockedBy, recommendedScore, ORDER as stageOrder } from "../extensions/content/stages/chapters.js";import { RETIRED, isRetired, guestsOf, buildEdition, pickEdition, creditedMvps, guestsBeaten } from "../extensions/content/stages/editions.js";
 import { applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed } from "../extensions/content/stat-perks.js";
 import { swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime, jobPace, levelPace, jobRate, runPace, installToughness } from "../extensions/content/fairness.js";
@@ -440,13 +440,16 @@ function paintRunEvent(game) {
   bar.style.width = `${Math.round(view.progress * 100)}%`;
   if (near) { const a = game.world3d.project(player.x, player.y), b = game.world3d.project(near.p.x, near.p.y); arrow.style.rotate = `${Math.atan2(b.y - a.y, b.x - a.x)}rad`; }
 }
-/** 只重排身上的卡來湊套卡，先列出湊到幾張再換。 */
+/** 只重排身上的卡來湊套卡，先列出湊到幾張再換。tags 是空的就是「群聚」：先放滿不同的小怪卡。 */
+const socketFirst = tag => tag ? [{ match: id => isMvpCard(id) && cardTagsOf(id)[0] === tag, goal: 2 }, { match: id => isMiniCard(id) && cardTagsOf(id).includes(tag), goal: AIDE.max }] : [{ match: isSmallCard, goal: SWARM.max + 1 }];
+const socketScore = (id, hero, swarm) => Wl(id, hero.job) * (swarm && isSmallCard(id) ? 1 + SWARM.each * SWARM.max : 1);
 function socketTagCards(hero, tags, done) {
   const title = glastText("Socket a card set", "裝上套卡"), name = tag => glastText(STYLES[tag].en, STYLES[tag].zh);
-  const plan = planTagCards(hero, tags, { slots: ua.map(slot => slot.id), define: id => Ae[id], cardFits: (id, def) => Zt[id]?.compound === LE(def.slot), cardScore: id => Wl(id, hero.job), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf });
+  const plan = planTagCards(hero, tags, { slots: ua.map(slot => slot.id), define: id => Ae[id], cardFits: (id, def) => Zt[id]?.compound === LE(def.slot), cardScore: id => socketScore(id, hero, !tags.length), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf, first: socketFirst(tags[0]) });
   const before = cardSets(wornCards(hero), tags[0]).count, after = cardSets(Object.values(plan.cards).flat(), tags[0]).count;
   if (!planChanges(hero, plan).cards) return qe(title, glastText("Your cards already fit this set as well as they can.", "手上的卡已經湊到最好了。"), [{ label: d("Vale"), primary: true }]);
-  ga(title, `${tags.slice(0, 2).map(tag => `<p>${name(tag)} <b>${before[tag]} → ${after[tag]}</b>${glastText(" cards", " 張")}</p>`).join("")}<p>${glastText("Your gear stays the same; only the cards move. Replaced cards return to the album.", "裝備不換，只重排卡片，換下的卡會回到卡冊。")}</p>`, d("Equipar"), () => { applyPlan(hero, plan); done(); });
+  const swarm = tags.length ? "" : `<p>${glastText("Swarm", "群聚")} <b>+${Math.round(swarmBonus(wornCards(hero)) * 100)}% → +${Math.round(swarmBonus(Object.values(plan.cards).flat()) * 100)}%</b></p>`;
+  ga(title, `${swarm}${tags.slice(0, 2).map(tag => `<p>${name(tag)} <b>${before[tag]} → ${after[tag]}</b>${glastText(" cards", " 張")}</p>`).join("")}<p>${glastText("Your gear stays the same; only the cards move. Replaced cards return to the album.", "裝備不換，只重排卡片，換下的卡會回到卡冊。")}</p>`, d("Equipar"), () => { applyPlan(hero, plan); done(); });
 }
 function comparisonItem(item, character, slot) {
   if (!item) return item;
@@ -474,10 +477,12 @@ function K5(a){const e=Ia(Oc(a));return yg(a).applyStats(e),Q0(e),Nm(e,_e(a.prom
 }
 const my={head_top:"headTop",head_mid:"headMid",head_low:"headLow"};function iI(a,e,t){var l,c;if(!Object.keys(t).length)return e;const s=CE(Cn(a)),n=a.look.gender,o=[];for(const u of TE){const h=t[u];if(h!==void 0){if(h===rm)e[my[u]]=void 0;else if(lm("head",s,n,h)){e[my[u]]=h;for(const m of _a[h].covers??[])o.push(m)}}}for(const u of o)e[my[u]]=void 0;const i=t.weapon;i&&e.weapon&&!e.offhand&&((l=Ae[e.weapon])==null?void 0:l.wtype)===((c=_a[i])==null?void 0:c.wtype)&&lm("weapon",s,n,i)&&(e.weapon=i);const r=t.shield;return r&&e.shield&&lm("shield",s,n,r)&&(e.shield=r),e}function bb(a){const e=AL[a.job];return e&&!a.equipped.weapon?e:null}function rI(a,e){const t=a;for(const[s,n]of Object.entries(e))typeof n=="number"&&(t[s]=(t[s]??0)+n)}function zo(a){const e=[];for(const{id:t}of ua){const s=a.equipped[t],n=s?a.inventory.find(i=>i.uid===s):void 0,o=n?Ae[n.itemId]:void 0;n&&o&&e.push({slot:t,inst:n,def:o})}return e}const lI={archer:.85},cI={swordsman:{oneHand:.75,twoHand:.915},merchant:{oneHand:.925,twoHand:1.475,cd:.05},thief:{oneHand:.35,twoHand:.5},acolyte:{oneHand:.25,twoHand:.25,reach:.25}};function yg(a){var y,p,b;const e={},t={},s=[],n=[],o=[],i=ao(a.job);
   const advancedTalents = activeAdvancedTalents(a);o.push(v=>{for(const{id:x}of da)v[x]+=a.stats[x]-1;v.intPoints=a.stats.int});const l=i.reduce((v,x)=>v*(lI[x]??1),1);l!==1&&o.push(v=>v.ext.jobDmg=l);const c=a.pvpWeapon?a.pvpWeapon.wtype:(y=zo(a).find(v=>v.slot==="weapon"))==null?void 0:y.def.wtype,u=a.pvpWeapon?!!a.pvpShield:Dc(a);const lit = isStandaloneGame() ? thirdJobs.lit(a) : null;
+    // 群聚：小怪卡的種類越多，小怪卡上的數值越高。
+    const swarm = a.pvpWeapon || !isStandaloneGame() ? 1 : 1 + swarmBonus(wornCards(a));
     // 用職業星盤時，一二轉天賦由星盤取代。
     for(const[v,x]of Object.entries(lit ? {} : a.talents)){const k=It[v];
     if (k?.advanced && !advancedTalents.has(k)) continue;
-    if(!(!k||x<=0||!i.includes(k.job))&&(k.learn&&n.push(k.learn),!!AE(k,c,u))){if(k.stat&&o.push(M=>k.stat(M,x)),(p=k.gearStat)!=null&&p.weapons.includes(c??"")&&o.push(M=>k.gearStat.stat(M,x)),k.mod)for(const M of[k.mod.skill,...k.mod.also??[]]){const E=e[M]??(e[M]=sc());for(const[$,C]of Object.entries(M===k.mod.skill&&k.mod.own?{...k.mod.per,...k.mod.own}:k.mod.per)){const L=E;$==="splashR"?L.splashR=Math.max(L.splashR,C):L[$]+=C*x}k.mod.hit&&rI(E.hit,k.mod.hit(x)),(t[M]??(t[M]=[])).push({name:k.name,text:k.desc(x)})}k.start&&s.push(k.start)}}const h=i.map(v=>cI[v]).find(Boolean);if(h&&!Xv.has(c??"")){const v=e[b=Nu]??(e[b]=sc());v.dmg+=Vo(a.pvpWeapon??Y5(a,"weapon"))?h.twoHand:h.oneHand,v.cd+=h.cd??0,v.reach+=h.reach??0}for(const{slot:gearSlot,inst:v}of zo(a)){if(starChart.skips(a,gearSlot))continue;const x=kn(v);(x.atk||x.matk||x.def)&&o.push(k=>{k.atk+=x.atk,k.matk+=x.matk,k.def+=x.def});for(const k of Ri(v))o.push(M=>k.apply(M,1));for(const{skill:k,dmg:M}of ME(v.affixes,gearPower(v)))(e[k]??(e[k]=sc())).dmg+=M,(t[k]??(t[k]=[])).push({name:ea(v),text:d("+{p}% de daño",{p:Math.round(M*100)})});for(const k of activeCardSlots(v,a)){const M=k?Zt[k]:void 0;if(M)for(const E of M.bonuses)o.push($=>E.apply($,1))}if(v.jewels){const k=[];applyEquippedJewels(v.jewels,Eh(v.itemId),a,e,k,t);for(const M of k)o.push(E=>M.apply(E,1))}}const m=Zn(a);if(m)for(const v of F5(m,a.pvpPets??Ln()))o.push(x=>v.apply(x,1));const f=zo(a).find(v=>v.slot==="weapon"),g=a.pvpWeapon?(a.pvpWeapon.id?{itemId:a.pvpWeapon.id,wtype:a.pvpWeapon.wtype}:null):f?{itemId:f.inst.itemId,wtype:f.def.wtype}:null;
+    if(!(!k||x<=0||!i.includes(k.job))&&(k.learn&&n.push(k.learn),!!AE(k,c,u))){if(k.stat&&o.push(M=>k.stat(M,x)),(p=k.gearStat)!=null&&p.weapons.includes(c??"")&&o.push(M=>k.gearStat.stat(M,x)),k.mod)for(const M of[k.mod.skill,...k.mod.also??[]]){const E=e[M]??(e[M]=sc());for(const[$,C]of Object.entries(M===k.mod.skill&&k.mod.own?{...k.mod.per,...k.mod.own}:k.mod.per)){const L=E;$==="splashR"?L.splashR=Math.max(L.splashR,C):L[$]+=C*x}k.mod.hit&&rI(E.hit,k.mod.hit(x)),(t[M]??(t[M]=[])).push({name:k.name,text:k.desc(x)})}k.start&&s.push(k.start)}}const h=i.map(v=>cI[v]).find(Boolean);if(h&&!Xv.has(c??"")){const v=e[b=Nu]??(e[b]=sc());v.dmg+=Vo(a.pvpWeapon??Y5(a,"weapon"))?h.twoHand:h.oneHand,v.cd+=h.cd??0,v.reach+=h.reach??0}for(const{slot:gearSlot,inst:v}of zo(a)){if(starChart.skips(a,gearSlot))continue;const x=kn(v);(x.atk||x.matk||x.def)&&o.push(k=>{k.atk+=x.atk,k.matk+=x.matk,k.def+=x.def});for(const k of Ri(v))o.push(M=>k.apply(M,1));for(const{skill:k,dmg:M}of ME(v.affixes,gearPower(v)))(e[k]??(e[k]=sc())).dmg+=M,(t[k]??(t[k]=[])).push({name:ea(v),text:d("+{p}% de daño",{p:Math.round(M*100)})});for(const k of activeCardSlots(v,a)){const M=k?Zt[k]:void 0;if(M)for(const E of M.bonuses)o.push($=>E.apply($,isSmallCard(k)?swarm:1))}if(v.jewels){const k=[];applyEquippedJewels(v.jewels,Eh(v.itemId),a,e,k,t);for(const M of k)o.push(E=>M.apply(E,1))}}const m=Zn(a);if(m)for(const v of F5(m,a.pvpPets??Ln()))o.push(x=>v.apply(x,1));const f=zo(a).find(v=>v.slot==="weapon"),g=a.pvpWeapon?(a.pvpWeapon.id?{itemId:a.pvpWeapon.id,wtype:a.pvpWeapon.wtype}:null):f?{itemId:f.inst.itemId,wtype:f.def.wtype}:null;
   if (i.includes("acolyte")) o.push(stats=>applyRidewordBonus(stats,i));
   o.push(stats => applyKnightsCardStats(stats, a.stats));
   const contentRules = a.pvpWeapon ? null : contentActive(contentEquipped(a));
@@ -501,7 +506,7 @@ const my={head_top:"headTop",head_mid:"headMid",head_low:"headLow"};function iI(
   advancedCatalog = [...advancedCatalog, ...(lit ?? starSkills).filter(id => isAdvancedSkill(id) && !advancedCatalog.includes(id))];
   if (starSkills.length) { const free = starChart.free(starSkills, [...thirdJobs.thirdDefs.values()].filter(def => [...def.skills.values()].some(skill => starSkills.includes(skill.id))).map(def => def.id)); o.push(stats => { stats.ext.starFree = free; }); }
   // 星位裡的卡片數值照插在裝備上計算；特殊能力與套裝由 contentEquipped 一起算。
-  for (const id of starChart.cards(a, wornCards(a))) for (const bonus of Zt[id]?.bonuses ?? []) o.push(stats => bonus.apply(stats, 1));
+  for (const id of starChart.cards(a, wornCards(a))) for (const bonus of Zt[id]?.bonuses ?? []) o.push(stats => bonus.apply(stats, isSmallCard(id) ? swarm : 1));
   starChart.loadout(a, { mods: e, texts: t, stats: o, emptyMod: sc, sources: starSources(a, contentRules), weapon: f ? kn(f.inst) : null });
   if (isStandaloneGame() && !a.pvpWeapon) { const relics = zo(a).filter(({ slot }) => !starChart.skips(a, slot)).map(({ inst }) => inst); applyLegends(relics, o); thirdJobs.bond(a, relics.filter(legends.legendOf).map(item => item.itemId), o); }
   return{lit,starSkills,contentActive:contentRules,applyStats:v=>o.forEach(x=>x(v)),mods:e,skillTalents:t,starts:s,learned:n,advancedSkills,advancedCatalog,missingWeapon:a.pvpWeapon?null:bb(a),weapon:g,shield:u,pet:m,petLook:m?oo(m,a.pvpPets??Ln()):null}}function Ao(character, item) {
@@ -4479,6 +4484,7 @@ function LG(a,e){document.getElementById("cp-pvp-build").onclick=()=>openStandal
       tag: tag => { cardTag = tag; ht(); },
       main: tag => { t.cardMain = tag; n(); Ja(); },
       wear: tag => socketTagCards(t, [tag, ...Object.keys(cardSets(wornCards(t), t.cardMain).on).filter(other => other !== tag)], () => { t.cardMain = tag; n(); Ja(); }),
+      swarm: () => socketTagCards(t, [], () => { n(); Ja(); }),
     });
   },
   // 一鍵裝備：先列出變化，確認後才換。

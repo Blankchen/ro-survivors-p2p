@@ -1,6 +1,6 @@
 // 全部關卡共用的難度試算，可以用真的三轉角色（--third=warlock --branch=0，等級 70 滿配點）。量法沿用第五章的試算腳本：讓同階裝備滿配的進階二轉角色由簡單的閃避腳本操作，跑完整場 720 秒。
 //   node tests/content-balance.mjs c5_rift --third=warlock [--branch=0] [--job=wizard] [--tier=7] [--refine=7]
-//   --packs=off 關掉「怪少而強」、--still 站著不動、--ignore 會走位但不理場內事件、--calm 整場沒有事件、--cards=mvp|tag|all 插滿 MVP 卡／一般套卡／全部挑最好的，用來比較走位與事件有沒有用
+//   --packs=off 關掉「怪少而強」、--still 站著不動、--ignore 會走位但不理場內事件、--calm 整場沒有事件、--cards=mvp|aide|swarm|tag|all 插滿 MVP 卡／兩張 MVP 配小王／只有小怪／沒有 MVP／全部挑最好的，用來比較走位與事件有沒有用
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
 //   --built --route=blade  改用職業星盤的推薦路線（tree/data.js）
@@ -76,11 +76,12 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     window.builtAs = { route, main, gems: h.starChart.supports, nodes: h.starChart.nodes?.length, ascend: h.thirdJob?.ascend };
   }
   if (deck) { // 每種卡一張，依星盤前兩條分支一鍵裝上
-    const h = st("bal"), bag = Pt(), { isMvpCard } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), { routeTags } = await import(new URL("extensions/content/tree/card-panel.js", document.baseURI));
+    const bag = Pt(), { routeTags } = await import(new URL("extensions/content/tree/card-panel.js", document.baseURI));
     for (const i of bag.inventory) if (i.owner === "bal") { i.quality = 4; i.cards = Array(ig(i.itemId, 4)).fill(null); }
-    bag.cards = Object.fromEntries(Object.keys(Zt).map(Number).filter(id => cardTagsOf(id).length && (deck === "all" || isMvpCard(id) === (deck === "mvp"))).map(id => [id, 1])); Yo(bag);
-    const hero = st("bal"), plan = planTagCards(hero, routeTags(third, route), { slots: ua.map(s => s.id), define: id => Ae[id], cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, hero.job), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf });
-    applyPlan(hero, plan); io(hero); window.deckOf = Object.values(plan.cards).flat().filter(Boolean).reduce((n, id) => (n[isMvpCard(id) ? 0 : 1]++, n), [0, 0]);
+    const tags = routeTags(third, route), pair = Object.keys(Zt).map(Number).filter(id => isMvpCard(id) && cardTagsOf(id)[0] === tags[0]).slice(0, 2), ok = id => ({ all: true, mvp: isMvpCard(id), aide: isMiniCard(id) || pair.includes(id), swarm: isSmallCard(id), tag: !isMvpCard(id) })[deck];
+    bag.cards = Object.fromEntries(Object.keys(Zt).map(Number).filter(id => cardTagsOf(id).length && ok(id)).map(id => [id, 1])); Yo(bag);
+    const hero = st("bal"), plan = planTagCards(hero, tags, { slots: ua.map(s => s.id), define: id => Ae[id], cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => socketScore(id, hero, deck === "swarm"), first: socketFirst(deck === "swarm" ? null : tags[0]), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf });
+    applyPlan(hero, plan); io(hero); window.deckOf = Object.values(plan.cards).flat().filter(Boolean).reduce((n, id) => (n[isMvpCard(id) ? 0 : isMiniCard(id) ? 1 : 2]++, n), [0, 0, 0]);
   }
   await Zi(st("bal"), undefined, { ...An, bank: 0, ...(deep ? { abyss: deep } : {}) }, stageId);
   const g = W; await g.world3d.whenReady();

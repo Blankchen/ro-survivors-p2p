@@ -19,7 +19,7 @@ import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
 import { EVENTS, RAGE } from "./extensions/content/run-events.js";
 import { KIT_SIZE } from "./extensions/content/tree/wheel.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
-import { STYLES, linesOf } from "./extensions/content/tree/styles.js";
+import { AIDE, SWARM, STYLES, linesOf } from "./extensions/content/tree/styles.js";
 
 const percent = value => Math.round(value * 100) + "%";
 const clock = seconds => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -333,6 +333,9 @@ export function createWikiLibrary(data) {
         "For every job. Wearing 2, 4 or 6 cards with the same tag gives its effects; copies count once. The main style counts up to 6 cards and the second up to 4. Choose the main style on the card page, or the one with most cards is used.",
           "Para todas as classes. Usar 2, 4 ou 6 cartas com a mesma etiqueta ativa os efeitos; cópias contam uma vez."),
       ...Object.values(STYLES).map(style => { const say = (en, zh) => t(zh, en); return `<b>${t(style.zh,style.en)}</b> · ${[2,4,6].map(n => t(`${n} 張：`,`${n}: `) + linesOf(style.set[n], say).join(" ")).join(" ")}`; }),
+      t(`小王卡是「副官」：身上有某種風格的 MVP 卡時，每張同風格的小王卡讓那個核心 +${AIDE.each * 100}%，最多算 ${AIDE.max} 張不同的，所以 MVP 卡配幾張小王卡，通常比全部塞 MVP 卡更好。小怪卡會「群聚」：身上每多一種小怪卡，所有小怪卡的數值 +${SWARM.each * 100}%，最多 +${Math.round(SWARM.each * SWARM.max * 100)}%，好湊又耐打。卡片頁按「一鍵群聚」就會排好；按標籤的「一鍵裝上」會先放 MVP 核心和副官。`,
+        `Mini-boss cards are aides: while you wear an MVP card of a style, each mini-boss card of that style makes the core ${AIDE.each * 100}% stronger, up to ${AIDE.max} different ones, so MVP cards with a few mini-boss cards usually beat MVP cards alone. Regular monster cards swarm: each other kind you wear makes all of them ${SWARM.each * 100}% stronger, up to ${Math.round(SWARM.each * SWARM.max * 100)}%. The card page can socket either for you.`,
+          `Cartas de minichefe são ajudantes: cada uma do mesmo estilo fortalece o núcleo de MVP em ${AIDE.each * 100}%, até ${AIDE.max}. Cartas de monstros comuns formam enxame: cada tipo a mais fortalece todas em ${SWARM.each * 100}%, até ${Math.round(SWARM.each * SWARM.max * 100)}%.`),
       t("MVP 卡不限張數，全身都裝也可以，也照樣算進風格套卡。每種風格的核心效果各算一次；同風格 2 張起「共鳴」；任意 3、6、9 張不同的 MVP 卡起「王者套卡」。全由 MVP 卡組成的怪物套卡，裝一張、其餘放在卡冊就算湊到。這些效果在決鬥時不生效。",
         "There is no limit on MVP cards, and they count toward style sets too. Each style core works once, two cards of one style resonate, and any 3, 6 or 9 different MVP cards add the King set. For monster sets made only of MVP cards, wear one and keep the rest in the album. None of this applies in duels.",
           "Não há limite de cartas de MVP: cada estilo tem um núcleo, duas do mesmo estilo ressoam e 3, 6 ou 9 diferentes ativam o conjunto Rei. Nada disso vale em duelos.")) +

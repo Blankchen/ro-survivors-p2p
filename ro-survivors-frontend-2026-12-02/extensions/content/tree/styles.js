@@ -3,7 +3,7 @@
 //     每一格是 { stats: 加在能力上的數值, fx: 加在 stats.ext.style 的機制 }
 //   FX[機制]      數值越高越強；說明與效果讀同一個數字
 // 對戰與公會戰都不生效。純邏輯與掛鉤，不匯入主程式。
-import { isMvpCard, tagsOf } from "../data/card-tags.js";
+import { isMiniCard, isMvpCard, isSmallCard, tagsOf } from "../data/card-tags.js";
 
 const pct = v => `${Math.round(Math.abs(v) * 100)}%`;
 /** 每隻亡靈每一下的威力。 */
@@ -15,7 +15,7 @@ export const FX = Object.freeze({
   slow: v => [`攻擊招式冷卻 +${pct(v)}。`, `Attack skills take ${pct(v)} longer to recharge.`],
   taken: v => [`受到的傷害 +${pct(v)}。`, `You take ${pct(v)} more damage.`],
   // 雙重施放
-  echoMore: v => v >= 1 ? ["雙重施放時一定再多放一次，變成三重。", "Every double cast becomes a triple cast."] : [`雙重施放時有 ${pct(v)} 機率再多放一次。`, `Double casts have a ${pct(v)} chance to repeat once more.`],
+  echoMore: v => v >= 1 ? [`雙重施放時一定再多放一次，變成三重${v % 1 > .001 ? `，還有 ${pct(v % 1)} 機率再加一次` : ""}。`, `Every double cast becomes a triple cast${v % 1 > .001 ? `, with a ${pct(v % 1)} chance of one more` : ""}.`] : [`雙重施放時有 ${pct(v)} 機率再多放一次。`, `Double casts have a ${pct(v)} chance to repeat once more.`],
   echoPower: v => [`多放出來的那幾次威力 +${pct(v)}。`, `Repeated casts deal ${pct(v)} more damage.`],
   // 詠唱
   castRush: v => [`每放一招，接下來 4 秒冷卻快 ${pct(v)}，最多疊 5 次。`, `Each cast speeds up recharging by ${pct(v)} for 4 s, up to 5 stacks.`],
@@ -139,17 +139,31 @@ export function mvpSet(mvps) {
   const own = mvps.map(id => tagsOf(id)[0]), cores = TAGS.filter(tag => own.includes(tag));
   return { cores, pairs: cores.filter(tag => own.filter(t => t === tag).length > 1), steps: KING_STEPS.filter(n => n <= mvps.length) };
 }
+/** 小怪卡「群聚」：每多一種不同的小怪卡，小怪卡上的數值加多少，最多算幾種。 */
+export const SWARM = Object.freeze({ each: .1, max: 8 });
+export const swarmBonus = cards => Math.min(SWARM.max, Math.max(0, new Set(cards.filter(id => id && isSmallCard(id))).size - 1)) * SWARM.each;
+/** 小王卡「副官」：同風格的小王卡讓身上那個風格的 MVP 核心變強。沒有那個風格的 MVP 卡就沒有作用。 */
+export const AIDE = Object.freeze({ each: .25, max: 3 });
+export const aidesOf = (cards, tag) => Math.min(AIDE.max, new Set(cards.filter(id => id && isMiniCard(id) && tagsOf(id).includes(tag))).size);
+const WHOLE = new Set(["spirit"]), FLAG = new Set(["stunWave", "critFourth"]), PRICE = new Set(["slow", "taken", "lone"]), LIMIT = { castFree: .5, coldCull: .3 };
+/** 有 n 張副官時的核心：代價不變，有或沒有的那種也不變。 */
+export function aidedCore(tag, n) {
+  const core = STYLES[tag].core, x = 1 + AIDE.each * n, up = (k, v) => v < 0 || FLAG.has(k) || PRICE.has(k) ? v : WHOLE.has(k) ? Math.round(v * x) : Math.min(LIMIT[k] ?? Infinity, v * x);
+  return n ? part(...[core.stats, core.fx].map(side => Object.fromEntries(Object.entries(side).map(([k, v]) => [k, up(k, v)])))) : core;
+}
 /** 加進 loadout 的函式；沒有任何效果時是 null。 */
 export function cardStyles(cards, chosen) {
   const { on, mvps } = cardSets(cards, chosen), { cores, pairs, steps: kings } = mvpSet(mvps), sets = Object.fromEntries(Object.entries(on).filter(([, steps]) => steps.length).map(([tag, steps]) => [tag, steps.at(-1)]));
-  const parts = [...Object.entries(on).flatMap(([tag, steps]) => steps.map(n => STYLES[tag].set[n])), ...cores.map(tag => STYLES[tag].core), ...pairs.map(tag => STYLES[tag].pair), ...kings.map(n => KINGS[n])];
+  const parts = [...Object.entries(on).flatMap(([tag, steps]) => steps.map(n => STYLES[tag].set[n])), ...cores.map(tag => aidedCore(tag, aidesOf(cards, tag))), ...pairs.map(tag => STYLES[tag].pair), ...kings.map(n => KINGS[n])];
   return parts.length ? stats => { for (const p of parts) give(stats, p); stats.ext.cardTags = { sets, mvp: cores }; } : null;
 }
 /** 卡片說明用：標籤，MVP 卡多一段核心效果。 */
 export function cardTagHtml(id, text) {
   const list = tagsOf(id), core = coreOf(id);
   return (list.length ? `<div class="ct-tags">${list.map(tag => `<i style="--tag:${STYLES[tag].color}">${text(STYLES[tag].en, STYLES[tag].zh)}</i>`).join("")}</div>` : "")
-    + (core ? `<div class="ct-core"><b>${text("MVP core", "MVP 核心")}</b>${linesOf(core, text).map(line => `<span>${line}</span>`).join("")}</div><div class="ct-core"><b>${text("With another card of this style: resonance", "再裝一張同風格的 MVP 卡：共鳴")}</b>${linesOf(STYLES[list[0]].pair, text).map(line => `<span>${line}</span>`).join("")}<span>${text("Each style's core counts once. Any 3, 6 or 9 different MVP cards add the King set.", "同風格的核心只算一次；任意 3、6、9 張不同的 MVP 卡另有王者套卡。")}</span></div>` : "");
+    + (core ? `<div class="ct-core"><b>${text("MVP core", "MVP 核心")}</b>${linesOf(core, text).map(line => `<span>${line}</span>`).join("")}</div><div class="ct-core"><b>${text("With another card of this style: resonance", "再裝一張同風格的 MVP 卡：共鳴")}</b>${linesOf(STYLES[list[0]].pair, text).map(line => `<span>${line}</span>`).join("")}<span>${text("Each style's core counts once. Any 3, 6 or 9 different MVP cards add the King set.", "同風格的核心只算一次；任意 3、6、9 張不同的 MVP 卡另有王者套卡。")}</span></div>` : "")
+    + (isMiniCard(id) && list.length ? `<div class="ct-core"><b>${text("Aide", "副官")}</b><span>${text(`Makes your MVP core of ${list.map(tag => STYLES[tag].en).join(" or ")} ${pct(AIDE.each)} stronger, up to ${AIDE.max} mini-boss cards.`, `讓身上「${list.map(tag => STYLES[tag].zh).join("」「")}」的 MVP 核心 +${pct(AIDE.each)}，最多算 ${AIDE.max} 張不同的小王卡。`)}</span></div>` : "")
+    + (isSmallCard(id) ? `<div class="ct-core"><b>${text("Swarm", "群聚")}</b><span>${text(`Each other kind of monster card you wear makes this card's bonuses ${pct(SWARM.each)} stronger, up to ${pct(SWARM.each * SWARM.max)}.`, `身上每多一種小怪卡，小怪卡的數值 +${pct(SWARM.each)}，最多 +${pct(SWARM.each * SWARM.max)}。`)}</span></div>` : "");
 }
 
 // ───── 戰鬥中 ─────

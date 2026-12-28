@@ -46,6 +46,11 @@ await Promise.all([["guillotine_cross", "execute", "crit"], ["warlock", "frost",
     assert.ok(worn.tagged >= 6, JSON.stringify(worn)); assert.ok(worn.mvp >= 1); assert.equal(worn.main, tag); assert.ok(Object.keys(worn.fx).length >= 3);
     await page.waitForTimeout(300); await lab.shot(page, `style-${job}-set`); assert.match(await page.locator(".cs-now").innerText(), /6 張效果/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    // 一鍵群聚：先列出變化，確認後小怪卡的數值真的變高
+    await page.evaluate(async () => { const { isSmallCard, taggedCards } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), { TAGS } = await import(new URL("extensions/content/tree/styles.js", document.baseURI)), bag = jobsLab.stash(); for (const id of TAGS.flatMap(taggedCards).filter(isSmallCard)) bag.cards[id] ??= 1; jobsLab.saveStash(bag); await jobsLab.enter(jobsLab.read()); });
+    await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden")); await page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="cards"]').click(); });
+    await page.locator('#cp-card-styles [data-cs="swarm"]').click(); assert.match(await page.locator("#npc-options").evaluate(el => el.closest("[role=dialog], .ro-window, #npc")?.innerText ?? document.body.innerText), /群聚/); await page.locator("#npc-options button.primary").click(); await page.waitForTimeout(400);
+    assert.match(await page.locator(".cs-now").innerText(), /\+80%/); await lab.shot(page, `style-${job}-swarm`); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     // 身上全塞 MVP：讀檔後一張都不少
     const after = await page.evaluate(async () => { const { isMvpCard, taggedCards } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), { cards, cardType, items } = jobsLab.gear, c = jobsLab.read(), bag = jobsLab.stash(), own = bag.inventory.filter(i => Object.values(c.equipped).includes(i.uid)), pick = [];
       for (const i of own) { const id = Object.keys(cards).map(Number).find(id => isMvpCard(id) && cards[id].compound === cardType(items[i.itemId].slot)); if (id) { i.cards[0] = id; pick.push(id); } }

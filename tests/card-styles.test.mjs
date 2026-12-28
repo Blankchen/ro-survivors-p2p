@@ -81,6 +81,26 @@ test("MVP 卡：每種風格的核心各算一次，同風格兩張共鳴，3／
   for (const part of Object.values(Y.KINGS)) for (const text of [zh, en => en]) assert.ok(Y.linesOf(part, text).every(l => l && !/undefined|NaN/.test(l)));
 });
 
+test("小怪卡群聚：每多一種 +10%、最多 +80%，重複的與小王、MVP 不算", () => {
+  const small = all.filter(K.isSmallCard), other = all.filter(id => !K.isSmallCard(id)); assert.ok(small.length > 200 && all.filter(K.isMiniCard).length > 100); assert.ok(!all.some(id => K.isMvpCard(id) && K.isMiniCard(id)));
+  const at = n => Math.round(Y.swarmBonus(small.slice(0, n)) * 100); assert.deepEqual([0, 1, 2, 5, 9, 20].map(at), [0, 0, 10, 40, 80, 80]);
+  assert.equal(Y.swarmBonus([small[0], small[0], null, ...other.slice(0, 9)]), 0);
+});
+
+test("小王卡副官：只強化同風格的 MVP 核心，最多 3 張；代價不變，沒有 MVP 就沒作用", () => {
+  const mvp = tag => all.find(id => K.isMvpCard(id) && K.tagsOf(id)[0] === tag), minis = tag => all.filter(id => K.isMiniCard(id) && K.tagsOf(id).includes(tag));
+  for (const tag of Y.TAGS) { const list = minis(tag); assert.ok(list.length >= 3, `${tag} 的小王卡不到 3 張`); assert.equal(Y.aidesOf([...list, list[0]], tag), 3); assert.equal(Y.aidesOf([list[0], list[0]], tag), 1); for (const n of [1, 2, 3]) for (const text of [zh, en => en]) assert.ok(Y.linesOf(Y.aidedCore(tag, n), text).every(l => l && !/undefined|NaN/.test(l))); }
+  assert.equal(Y.aidedCore("crit", 0), Y.STYLES.crit.core); assert.equal(Y.aidedCore("crit", 3).fx.critFourth, 1); assert.equal(Y.aidedCore("double", 3).fx.slow, Y.STYLES.double.core.fx.slow); assert.equal(Y.aidedCore("cast", 3).fx.power, Y.STYLES.cast.core.fx.power); assert.equal(Y.aidedCore("cast", 3).fx.castFree, .5); assert.equal(Y.aidedCore("summon", 3).fx.spirit, 5);
+  const style = cards => { const stats = new Proxy({ ext: {} }, { get: (o, k) => o[k] ?? 0 }); Y.cardStyles(cards)?.(stats); return stats.ext.style ?? {}; }, m = mvp("counter"), one = minis("counter")[0];
+  assert.ok(Math.abs(style([m, one]).riposte - Y.STYLES.counter.core.fx.riposte * 1.25) < 1e-9); assert.equal(style([one]).riposte, undefined);
+});
+
+test("一鍵裝卡先放指定的種類：群聚放滿不同的小怪卡，副官跟著 MVP 核心", () => {
+  const small = all.filter(K.isSmallCard).slice(0, 10), rich = all.filter(K.isMvpCard).slice(0, 12), c = dressed(Object.fromEntries([...small, ...rich].map(id => [id, 2]))), before = total(c);
+  const plan = planTagCards(c, [], { ...kit, first: [{ match: K.isSmallCard, goal: 9 }] }), worn = Object.values(plan.cards).flat(); assert.equal(new Set(worn.filter(K.isSmallCard)).size, 9); assert.equal(worn.filter(Boolean).length, 12);
+  applyPlan(c, plan); assert.deepEqual(total(c), before);
+});
+
 test("換卡加了標籤也不改兌換規則", () => {
   const info = () => ({ tier: 1 }), [a, b] = K.taggedCards("area");
   assert.deepEqual(exchangeCards({ [a]: 4 }, new Set(), [a, a, a], b, info, () => true), { [a]: 1, [b]: 1 });
