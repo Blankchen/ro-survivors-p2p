@@ -508,7 +508,7 @@ export function createEngine(data, { random = () => Math.random() } = {}) {
         const entry = worn.find(row => row.set === set), count = entry?.count ?? 0;
         const live = new Set(entry?.tiers ?? tiersOf(set, 0, new Set()));
         const total = set.groups ? 2 : pieces.length;
-        html.push(`<div class="content-set"><b>${set.name}</b> <span class="content-set-count">${count}/${total}</span>${fromAlbum(set) ? "<div>MVP 卡只能裝一張，其餘放在卡冊也算</div>" : ""}${set.tiers.map(tier =>
+        html.push(`<div class="content-set"><b>${set.name}</b> <span class="content-set-count">${count}/${total}</span>${fromAlbum(set) ? "<div>戴一張，其餘放在卡冊也算</div>" : ""}${set.tiers.map(tier =>
           `<div class="${live.has(tier) ? "on" : "off"}"><i>${tier.n} ${set.pairs ? "對" : "件"}</i> ${partsText(tier.parts).join("；")}</div>`).join("")}</div>`);
       }
       return html.join("");

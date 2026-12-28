@@ -154,7 +154,7 @@ export function battleSkills(state) {
 const isBuff = id => BUFFS.has(id);
 const BUFFS = new Set(Object.values(TREES).flatMap(t => t.skills.filter(row => !/[da]/.test(row[3])).map(row => row[2])));
 export const endOf = ({ owned }, skill) => owned.has(`${skill}.a`) ? "a" : owned.has(`${skill}.b`) ? "b" : null;
-/** 目前走的是哪條推薦路線：前兩個目標都點到了就算。 */
-export const routeOf = state => state.graph.data.routes.find(r => r.targets.slice(0, 2).every(id => state.owned.has(id))) ?? null;
+/** 目前走的是哪條推薦路線：天賦星盤看愛用的流派，舊星盤前兩個目標都點到了就算。 */
+export const routeOf = state => state.wheel ? state.graph.data.routes.find(r => r.key === state.wheel.path) ?? null : state.graph.data.routes.find(r => r.targets.slice(0, 2).every(id => state.owned.has(id))) ?? null;
 
 export { TREES, SKILL_LIMIT, hasTree };

@@ -2,7 +2,7 @@
 import { TREES } from "./data.js";
 import { bondOf } from "./bonds.js";
 import { hasWheel, WHEELS } from "./wheel.js";
-import { cardSets, coreOf, linesOf, SIDE_CAP, STEPS, STYLES, TAGS } from "./styles.js";
+import { cardSets, coreOf, KING_STEPS, KINGS, linesOf, mvpSet, SIDE_CAP, STEPS, STYLES, TAGS } from "./styles.js";
 import { isMvpCard, taggedCards, tagsOf } from "../data/card-tags.js";
 
 const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -33,9 +33,10 @@ export function createCardPanel(ui) {
   }
   /** state：{ worn 生效的卡, album, chosen 玩家指定的主流派, tag 目前篩選的標籤 }；on：{ tag, main, wear }。 */
   function render(root, state, on) {
-    const sets = { ...cardSets(state.worn, state.chosen), chosen: state.chosen }, { main, side, mvp } = sets, row = tag => tag ? `<span style="--tag:${STYLES[tag].color}"><b>${name(tag)}</b> ${text(`${step(sets, tag)}-card bonus`, step(sets, tag) ? `${step(sets, tag)} 張效果` : "還沒湊到")}</span>` : `<em>${text("none yet", "還沒湊到")}</em>`;
+    const sets = { ...cardSets(state.worn, state.chosen), chosen: state.chosen }, { main, side, mvps } = sets, kings = mvpSet(mvps), nextKing = KING_STEPS.find(n => n > mvps.length), row = tag => tag ? `<span style="--tag:${STYLES[tag].color}"><b>${name(tag)}</b> ${text(`${step(sets, tag)}-card bonus`, step(sets, tag) ? `${step(sets, tag)} 張效果` : "還沒湊到")}</span>` : `<em>${text("none yet", "還沒湊到")}</em>`;
     root.innerHTML = `<div class="cs-now"><div><small>${text("Main set", "主流派")}</small>${row(main)}</div><div><small>${text("Second set", "副流派")}</small>${row(side)}</div>
-        <div><small>${text("MVP core", "MVP 核心")}</small>${mvp ? `<span style="--tag:#ffcf5a"><b>${escape(ui.name(mvp))}</b></span>` : `<em>${text("one MVP card at most", "限裝一張 MVP 卡")}</em>`}</div></div>
+        <div><small>${text("MVP cards", "MVP 卡")} ${mvps.length}</small><span style="--tag:#ffcf5a">${mvps.length ? `<b>${text("King set", "王者套卡")}</b> ${kings.steps.length ? text(`${kings.steps.at(-1)}-card bonus`, `${kings.steps.at(-1)} 張效果`) : text(`${nextKing - mvps.length} more to go`, `還差 ${nextKing - mvps.length} 張`)}` : ""}</span>${mvps.length ? "" : `<em>${text("no limit, wear as many as you own", "不限張數")}</em>`}</div></div>
+      ${mvps.length ? `<details class="cs-pair"><summary><b>${text("MVP effects", "MVP 效果")}</b> ${kings.cores.map(name).join("、")}${kings.pairs.length ? text(` · resonance: ${kings.pairs.map(name).join(", ")}`, `，共鳴：${kings.pairs.map(name).join("、")}`) : ""}</summary><ul>${[...kings.cores.map(tag => [text(`${name(tag)} core`, `${name(tag)}核心`), STYLES[tag].core, true]), ...kings.pairs.map(tag => [text(`${name(tag)} resonance`, `${name(tag)}共鳴`), STYLES[tag].pair, true]), ...KING_STEPS.map(n => [text(`King set, ${n} cards`, `王者套卡 ${n} 張`), KINGS[n], kings.steps.includes(n)])].map(([label, part, on]) => `<li class="${on ? "on" : "off"}"><b>${label}</b> ${linesOf(part, text).map(escape).join(" ")}</li>`).join("")}</ul></details>` : ""}
       <div class="cs-tags">${TAGS.map(tag => `<button class="${state.tag === tag ? "active" : ""}${step(sets, tag) ? " on" : ""}" data-tag="${tag}" style="--tag:${STYLES[tag].color}">${name(tag)} <small>${sets.count[tag]}</small></button>`).join("")}</div>
       ${state.tag ? detail(state.tag, { sets, ...state }) : `<p class="cs-tip">${text("Tap a tag to see its set bonus and which cards you still need. A card counts once no matter how many copies you wear.", "點標籤看套卡效果與還差哪些卡。同一種卡裝幾張都只算一張。")}</p>`}`;
     for (const b of root.querySelectorAll("[data-tag]")) b.onclick = () => on.tag(state.tag === b.dataset.tag ? null : b.dataset.tag);

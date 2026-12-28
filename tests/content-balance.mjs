@@ -1,6 +1,6 @@
 // 全部關卡共用的難度試算，可以用真的三轉角色（--third=warlock --branch=0，等級 70 滿配點）。量法沿用第五章的試算腳本：讓同階裝備滿配的進階二轉角色由簡單的閃避腳本操作，跑完整場 720 秒。
 //   node tests/content-balance.mjs c5_rift --third=warlock [--branch=0] [--job=wizard] [--tier=7] [--refine=7]
-//   --packs=off 關掉「怪少而強」、--still 站著不動，用來比較走位有沒有用
+//   --packs=off 關掉「怪少而強」、--still 站著不動、--ignore 會走位但不理場內事件、--calm 整場沒有事件、--cards=mvp|tag|all 插滿 MVP 卡／一般套卡／全部挑最好的，用來比較走位與事件有沒有用
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
 //   --built --route=blade  改用職業星盤的推薦路線（tree/data.js）
@@ -20,7 +20,7 @@ const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], by
   biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, arrive, grown, built, use, route, cores, wheel, abyss: deep }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, ignore, calm, deck, arrive, grown, built, use, route, cores, wheel, abyss: deep }) => {
   const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
   if (arrive && !thirdLevel) third = undefined;
   const def = third && thirdJobs.thirdDefs.get(third); if (def) job = def.from[0];
@@ -75,15 +75,23 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     io(h); score = Math.round(hl(st("bal")));
     window.builtAs = { route, main, gems: h.starChart.supports, nodes: h.starChart.nodes?.length, ascend: h.thirdJob?.ascend };
   }
+  if (deck) { // 每種卡一張，依星盤前兩條分支一鍵裝上
+    const h = st("bal"), bag = Pt(), { isMvpCard } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), { routeTags } = await import(new URL("extensions/content/tree/card-panel.js", document.baseURI));
+    for (const i of bag.inventory) if (i.owner === "bal") { i.quality = 4; i.cards = Array(ig(i.itemId, 4)).fill(null); }
+    bag.cards = Object.fromEntries(Object.keys(Zt).map(Number).filter(id => cardTagsOf(id).length && (deck === "all" || isMvpCard(id) === (deck === "mvp"))).map(id => [id, 1])); Yo(bag);
+    const hero = st("bal"), plan = planTagCards(hero, routeTags(third, route), { slots: ua.map(s => s.id), define: id => Ae[id], cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, hero.job), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf });
+    applyPlan(hero, plan); io(hero); window.deckOf = Object.values(plan.cards).flat().filter(Boolean).reduce((n, id) => (n[isMvpCard(id) ? 0 : 1]++, n), [0, 0]);
+  }
   await Zi(st("bal"), undefined, { ...An, bank: 0, ...(deep ? { abyss: deep } : {}) }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop();
+  if (calm) { restoreRunEvents(g, { omen: "meteors" }); eventState(g).next = 1e9; }
   if (packs === "off") g.monsterMerge = undefined; // 比較「怪少而強」前後
   let offer = null; g.events.onLevelUp = cards => { offer = cards; };
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。
   const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
   g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
-  const out = { stage: stageId, built: built && window.builtAs, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], kinds: {}, lost: 0, byBoss: {}, bosses: {}, minute: [] };
+  const out = { stage: stageId, built: built && window.builtAs, deck: deck && window.deckOf, job: third ?? job, branch, power, base: c.level, jobLevel: c.jobLevel, talents: Object.values(c.talents).reduce((a, n) => a + n, 0), stats: c.stats, score, gsMin: stage.gsMin, refine, tier, weapon: to(weapon.g.itemId, ""), maxHp: Math.round(g.stats.maxHp), deaths: [], kinds: {}, lost: 0, byBoss: {}, bosses: {}, minute: [] };
   // 血量：先墊高再扣，歸零就記一次死亡並補滿。
   const hurt = g.hurtPlayer;
   g.hurtPlayer = function (n, from, ...rest) {
@@ -113,7 +121,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   let think = 0;
   const steer = () => {
     const p = g.player, boss = g.bosses.filter(b => !b.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-    const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), live = [...zones].filter(q => g.time - q.born > .25);
+    const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), goals = eventPoints(g), marks = new Set(goals.map(q => q.zone)), goal = ignore ? null : goals.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], live = [...zones].filter(q => g.time - q.born > .25 && !marks.has(q.z) );
     let best = 1e9, move = [0, 0];
     for (let i = 0; i <= 16; i++) {
       const a = i / 16 * Math.PI * 2, r = i === 16 ? 0 : 1; let cost = r * .1;
@@ -123,7 +131,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
         for (const q of live) if (inside(q, x, y)) cost += reach === 55 ? 9 : 5;
         for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee && !dodge ? .5 : 1.6); }
         if (boss) cost += Math.abs(Math.hypot(boss.x - x, boss.y - y) - want) / 130;
-        else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
+        else if (goal) { const gap = Math.hypot(goal.x - x, goal.y - y); cost += Math.max(0, gap - (goal.zone ? 25 : 150)) / 60; } else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
       }
       if (cost < best) { best = cost; move = [Math.cos(a) * r, Math.sin(a) * r]; }
     }
@@ -137,6 +145,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   const seen = new Map(), started = performance.now(); let minute = 0, last = 0;
   for (let i = 0; i < 60 * 960; i++) {
     if (W !== g || g.closeAt >= 0 || g.time > 900) break;
+    if (g.state === "levelup" && g.hand?.chest?.length) g.chooseChest(g.hand.chest[0]); // 寶箱也要拿，跟真人一樣
     if (g.state === "levelup") {
       const cards = offer ?? g.rollChoices(); offer = null;
       if (g.pendingLevelUps > 0) { g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); out.picks = (out.picks ?? 0) + 1; } else g.state = "playing";
@@ -157,7 +166,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   // 這場撿到的裝備與卡片全部賣掉能換多少卡普拉點數；精煉礦石只能用點數買。
   money.kafra = g.runLoot.reduce((sum, i) => sum + $_(M_(Ae[i.id]), { quality: i.quality, affixes: i.affixes, cards: [], tier: i.tier }), 0) + g.runCards.reduce((sum, id) => sum + Vd(id), 0);
   out.killsBy = Object.fromEntries([...g.killsBy].sort((a, b) => b[1] - a[1])); // 每種怪的擊殺數，用來訂卡片保底
-  out.skills = g.weapons.map(w => w.id);
+  out.skills = g.weapons.map(w => w.id); out.events = captureRunEvents(g).runEvents; out.cards = captureRunCards(g).battleCards?.ranks;
   out.left = g.bosses.filter(b => !b.dead).map(b => [b.def.id, +(b.hp / b.maxHp).toFixed(2)]);
   out.died = out.deaths.length; out.firstDeath = out.deaths[0]?.[0]; out.deaths = out.deaths.slice(0, 5);
   out.lostPct = Math.round(out.lost / out.maxHp * 100); delete out.lost;
@@ -170,7 +179,7 @@ try {
     const grown = args.includes("--grown"), names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : args.includes("--arrive") ? now : undefined;
     if ((grown || args.includes("--arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
-    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), built: args.includes("--built"), wheel: !args.includes("--classic"), cores: option("cores", "").split(",").filter(Boolean).map(k => "core." + k), use: option("use", "boss"), route: option("route"), abyss: Number(option("abyss", 0)) || undefined, arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
+    const r = await lab.page.evaluate(([id, o]) => balance(id, o), [id, { job, power, third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: args.includes("--dodge"), still: args.includes("--still"), ignore: args.includes("--ignore"), calm: args.includes("--calm"), deck: option("cards"), built: args.includes("--built"), wheel: !args.includes("--classic"), cores: option("cores", "").split(",").filter(Boolean).map(k => "core." + k), use: option("use", "boss"), route: option("route"), abyss: Number(option("abyss", 0)) || undefined, arrive, grown, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }]);
     if (r.unread) console.log("量不到的挨打次數", r.unread); if (args.includes("--short")) console.log([option("abyss") ? `深淵 ${option("abyss")}` : "", r.stage, r.job, r.built ? "配好" : "沒配", `T${r.tier}+${r.refine}`, `分數 ${r.score}/${r.gsMin}`, `頭目 ${Object.values(r.bosses).map(b => b.took ?? "✗").join(",")}`, `死 ${r.died}`, `掉血 ${r.lostPct}%`, r.left.length ? `剩 ${JSON.stringify(r.left)}` : "過關", `時間 ${r.time}`, r.built ? JSON.stringify(r.built) : ""].join(" | "));
     else console.log(JSON.stringify(r));
     await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide());

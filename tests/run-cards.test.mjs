@@ -1,76 +1,85 @@
-// 戰場卡：哪幾級挑卡、數值自動成長、抽卡與放逐、每張卡的效果、存讀檔。
+// 戰場卡：哪幾級挑卡、數值自動成長、抽卡、和配裝的搭配、每張卡的效果、存讀檔。
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import * as C from "../ro-survivors-frontend-2026-12-02/extensions/content/run-cards.js";
-import { installRules } from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/rules.js";
+import { STYLES, TAGS } from "../ro-survivors-frontend-2026-12-02/extensions/content/tree/styles.js";
 
-const fired = [], def = (id, type) => ({ name: id, icon: id, type, create: () => ({ id, level: 1, mirrorMult: 1, isCasting: () => false, aim: () => ({ kind: "self" }), fireBoosted: (_, __, power) => fired.push([id, power]) }) });
-const skills = { a: def("a", "nova"), b: def("b", "melee"), ward: def("ward", "buff"), atk: def("atk", "melee") };
-for (const id of ["asura_strike", "abracadabra", "chain_combo", "auto_counter", "demonstration", "fury", "provoke", "crazy_uproar", "sonic_blow", "endure", "back_stab", "napalm", "heal", "safety_wall", "kaizel"]) skills[id] = { name: id, icon: id };
+const def = (id, type) => ({ name: id, icon: id, type, create: () => ({}) }), skills = { a: def("a", "nova"), b: def("b", "melee"), aura: def("aura", "buff") };
+const icons = new Proxy(skills, { get: (all, id) => all[id] ?? (typeof id === "string" ? { name: id, icon: id } : undefined) });
 const L = { damageMult: [], hit: [], cast: [], kill: [], tick: [], hurt: [] };
-installRules(L, { skills, basic: id => id === "atk", random: () => 0 });
-C.installRunCards(L, { skills, text: (en, zh) => zh, icon: id => id });
+C.installRunCards(L, { skills: icons, text: (en, zh) => zh, icon: id => id });
 
-function make(extra = {}) {
-  const later = [], game = { loadout: { lit: ["ward", "a", "b"] }, level: 1, pendingLevelUps: 0, banished: new Set(), focused: new Set(), time: 100, hp: 100, stats: { maxHp: 100, ext: {} }, player: { x: 0, y: 0 }, enemies: [], buffs: new Map(), hitElem: new Map(), grown: [], healed: 0, weapons: ["atk", "ward", "a", "b"].map(id => ({ id, level: 3, rank: 1 })),
+const BLANK = { doubleChance: 0, damageMult: 0, castHaste: 0, haste: 0, areaMult: 1, stunChance: 0, dotDmg: 0, critChance: 0, critMult: 1.5, damageReduction: 0, maxHpPct: 0 };
+function make({ stats = {}, ext = {}, ...extra } = {}) {
+  const later = [], game = { loadout: { lit: ["aura", "a", "b"] }, level: 1, pendingLevelUps: 0, banished: new Set(), focused: new Set(), time: 100, hp: 80, stillTime: .1, player: { x: 0, y: 0 }, enemies: [], hitElem: new Map(), grown: [], healed: 0,
     upgradeChoices: () => [{ id: "a", rarity: 0 }, { id: "b", rarity: 2 }], takeChoice: list => list.splice(0, 1)[0], applyCard: card => C.isRunCard(card) ? C.takeRunCard(game, card) : game.grown.push(card.id),
-    recomputeStats() { game.stats = { maxHp: 100, ext: {} }; C.applyRunCards(game, game.stats); }, schedule: (_, fn) => later.push(fn), flush() { while (later.length) later.shift()(); },
+    recomputeStats() { game.stats = { maxHp: 100, ...BLANK, ...stats, ext: { ...ext } }; C.applyRunCards(game, game.stats); }, schedule: (_, fn) => later.push(fn), flush() { while (later.length) later.shift()(); },
+    hitElementMult: (_, id) => ({ weak: 1.5, tough: .5 })[id] ?? 1,
     enemiesInRadius: () => game.enemies, nearestEnemy: () => game.enemies[0], vortexPull: () => { game.pulled = true; }, healPlayer: n => { game.healed += n; }, damageEnemy: (e, n) => { e.took = (e.took ?? 0) + n; e.hp -= n; }, ...extra };
+  game.recomputeStats();
   return game;
 }
-const take = (game, key, ranks = 1) => { for (let i = 0; i < ranks; i++) C.takeRunCard(game, { id: "battle:" + key }); };
-const mult = (game, enemy, hit = {}) => L.damageMult.reduce((x, f) => x * f(game, enemy, hit), 1);
-const kill = (game, enemy = { x: 0, y: 0, maxHp: 10, def: {} }) => { for (const f of L.kill) f(game, enemy); };
-const hurt = (game, n) => L.hurt.reduce((d, f) => f(game, d), n);
+const take = (game, key, times = 1) => { for (let i = 0; i < times; i++) C.takeRunCard(game, { id: "battle:" + key }); return game; };
+const mob = (more = {}) => ({ x: 200, y: 0, hp: 5, maxHp: 10, def: {}, ...more }), mult = (game, enemy = mob(), hit = { src: "a" }) => L.damageMult.reduce((x, f) => x * f(game, enemy, hit), 1);
+const kill = (game, enemy = { x: 0, y: 0, maxHp: 10, def: {} }) => { for (const f of L.kill) f(game, enemy); }, hurt = (game, n) => L.hurt.reduce((d, f) => f(game, d), n), tick = (game, dt = .1) => { for (const f of L.tick) f(game, dt); };
+const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why ?? ""} ${a} ≠ ${b}`), rank = (game, key) => C.runCardRanks(game).get(key);
 
-test("一般等級自動強化，每 4 級才停下來挑卡", () => {
-  const game = make({ level: 12, pendingLevelUps: 11 });
-  C.growLevels(game, 11, () => 0);
-  assert.equal(game.pendingLevelUps, 3); assert.deepEqual([3, 7, 11].map(C.isPick), [true, true, true]); // 2～12 級
-  assert.deepEqual(new Set(game.grown), new Set(["b"])); assert.equal(game.grown.length, 8);
-  const plain = make({ loadout: { lit: null }, level: 5, pendingLevelUps: 4 }); C.growLevels(plain, 4); assert.equal(plain.pendingLevelUps, 4);
-  for (const mode of ["pvp", "guildWar", "endless", "wbRun", "raid", "isStory", "isSkillTest"]) assert.equal(C.usesRunCards(make({ [mode]: {} })), false, mode);
+test("一般等級自動強化，每 8 級才停下來挑卡；一轉、二轉也一樣", () => {
+  for (const lit of [["aura", "a", "b"], null]) {
+    const game = make({ loadout: { lit }, weapons: [{ id: "a" }], level: 12, pendingLevelUps: 11 }); C.growLevels(game, 11, () => 0);
+    assert.equal(game.pendingLevelUps, 2); assert.deepEqual(new Set(game.grown), new Set(["b"])); assert.equal(game.grown.length, 9); assert.equal(C.rollRunCards(game).length, 3);
+  }
+  assert.deepEqual([3, 7, 11, 19].map(C.isPick), [true, false, true, true]);
+  for (const mode of ["pvp", "guildWar", "endless", "wbRun", "raid", "isStory", "isSkillTest"]) { const g = make({ [mode]: {}, level: 5, pendingLevelUps: 4 }); C.growLevels(g, 4); take(g, "ward"); assert.deepEqual([g.pendingLevelUps, C.runCardRanks(g).size], [4, 0], mode); }
 });
-test("抽三張不重複、滿階與放逐的不再出現、可以換一張", () => {
-  const game = make(), hand = C.rollRunCards(game); assert.equal(new Set(hand.map(c => c.id)).size, 3); assert.ok(hand.every(c => C.isRunCard(c) && c.rank === 1));
-  const all = C.rollRunCards(game, 99).map(c => c.id); assert.ok(all.includes("battle:surge/a") && all.includes("battle:link/ward") && !all.includes("battle:link/a") && !all.includes("battle:surge/ward"));
+test("三張各給一種方向、不重複；滿階與放逐的不再出現；沒有一張綁在招式上", () => {
+  const game = make(), hand = C.rollRunCards(game); assert.equal(new Set(hand.map(c => c.id)).size, 3); assert.deepEqual(hand.map(c => C.runCardView(game, c).sub), ["風格", "條件", "保命"]);
+  const all = C.rollRunCards(game, 99).map(c => c.id); assert.equal(new Set(all).size, all.length); assert.ok(all.length >= 28); assert.ok(!all.some(id => /[/](a|b|aura)$/.test(id)));
   assert.ok(!hand.some(c => c.id === C.spareRunCard(game, hand).id));
-  take(game, "tally", 5); assert.equal(C.runCardRanks(game).get("tally"), C.MAX_RANK); game.banished.add("battle:ward");
-  const left = C.rollRunCards(game, 99).map(c => c.id); assert.ok(!left.includes("battle:tally") && !left.includes("battle:ward")); assert.equal(left.length, all.length - 2);
-  for (const id of all) for (const rank of [1, 2, 3]) { const v = C.runCardView(game, { id, rank }); assert.ok(v.icon && v.name && v.lines[0] && !/undefined|NaN|\[object/.test(JSON.stringify(v)), id); }
+  take(game, "still", 5); assert.equal(rank(game, "still"), C.MAX_RANK); game.banished.add("battle:ward");
+  const left = C.rollRunCards(game, 99).map(c => c.id); assert.ok(!left.includes("battle:still") && !left.includes("battle:ward")); assert.equal(left.length, all.length - 2);
+  for (const id of all) for (const rank of [1, 2, 3]) { const v = C.runCardView(make(), { id, rank }); assert.ok(v.icon && v.name && v.lines[0] && !/undefined|NaN|\[object/.test(JSON.stringify(v)), id); }
 });
-test("規則卡：累積擊倒、連攜、暴走、反擊、隨機詠唱、連鎖", () => {
-  const game = make(); take(game, "tally", 3); const [rule] = game.stats.ext.rules;
-  for (let i = 0; i < 20; i++) kill(game); take(game, "slayer"); assert.equal(game.stats.ext.rules[0], rule, "拿別張卡不會重新計數");
-  fired.length = 0; for (let i = 0; i < 9; i++) kill(game); game.flush(); assert.equal(fired.length, 0); kill(game); game.flush(); assert.deepEqual(fired, [["a", 1.5]]);
-  const cast = (g, id) => { fired.length = 0; for (const f of L.cast) f(g, g.weapons.find(w => w.id === id)); g.flush(); return fired.map(x => x[0]); };
-  const link = make(); take(link, "link/ward"); assert.deepEqual(cast(link, "ward"), ["a"]); assert.deepEqual(cast(link, "b"), []);
-  const surge = make(); take(surge, "surge/b", 3); assert.deepEqual([cast(surge, "b"), cast(surge, "b"), cast(surge, "b")], [[], [], ["b"]]);
-  const chain = make(); take(chain, "chain"); assert.deepEqual(cast(chain, "a"), ["b"]); assert.deepEqual(cast(chain, "ward"), []); assert.deepEqual(cast(chain, "atk"), []);
-  const wild = make(); take(wild, "roulette"); fired.length = 0; for (const f of L.tick) f(wild, .1); for (const f of L.tick) f(wild, .1); wild.flush(); assert.equal(fired.length, 1);
-  const back = make(); take(back, "counter"); fired.length = 0; hurt(back, 5); hurt(back, 5); back.flush(); assert.deepEqual(fired, [["a", .8]]);
+test("和配裝搭配：星盤、套卡、MVP 卡、最高素質、招式屬性；搭配的一次升 2 階，而且手上一定有", () => {
+  const build = { ext: { arms: { crit: 7, double: 5, area: 2 }, cardTags: { sets: { dot: 6 }, mvp: ["dot"] } } }, game = make(build);
+  assert.deepEqual(C.leaning(game).tags, ["dot", "crit"]);
+  take(game, "style/dot"); take(game, "style/area"); take(game, "opener"); take(game, "guts"); assert.deepEqual(["style/dot", "style/area", "opener", "guts"].map(k => rank(game, k)), [2, 1, 2, 1]);
+  assert.match(C.runCardView(make(build), { id: "battle:style/dot", rank: 2 }).lines.at(-1), /搭配你的持續傷害（套卡 6 張、MVP 卡），一次升 2 階/);
+  const agi = make({ stats: { str: 20, agi: 90 } }); take(agi, "runner"); take(agi, "far"); assert.deepEqual([rank(agi, "runner"), rank(agi, "far")], [2, 1]); assert.match(C.runCardView(make({ stats: { agi: 90 } }), { id: "battle:runner", rank: 2 }).lines.at(-1), /AGI 最高/);
+  const fire = make({ hitElem: new Map([["a", "fire"]]) }), plain = make({ hitElem: new Map([["a", "neutral"]]) }); take(fire, "element"); take(plain, "element"); assert.deepEqual([rank(fire, "element"), rank(plain, "element")], [2, 1]); assert.equal(rank(take(make({ stats: { str: 9 } }), "close"), "close"), 1, "素質太低不算");
+  for (const tag of TAGS) { const g = make({ ext: { arms: { [tag]: 5 } } }); for (let i = 0; i < 20; i++) { g.takeChoice = list => list.splice(i * 7 % list.length, 1)[0]; assert.ok(C.rollRunCards(g).some(c => c.rarity === 3), tag); } }
 });
-test("增傷卡：越戰越勇有上限、弒王、狂熱、先手、背水", () => {
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`), worn = { hp: 5, maxHp: 10, def: {} };
-  const snow = make(); take(snow, "snowball"); near(mult(snow, worn), 1); for (let i = 0; i < 100; i++) kill(snow); near(mult(snow, worn), 1.08); for (let i = 0; i < 900; i++) kill(snow); near(mult(snow, worn), 1.24); near(mult(snow, worn, { final: true }), 1);
-  const king = make(); take(king, "slayer"); kill(king, { x: 0, y: 0, maxHp: 1, def: { boss: true } }); near(mult(king, worn), 1.08);
-  const mad = make(); take(mad, "frenzy"); for (let i = 0; i < 8; i++) kill(mad); near(mult(mad, worn), 1.15); mad.time += 6; near(mult(mad, worn), 1);
-  const first = make(); take(first, "opener"); near(mult(first, { hp: 10, maxHp: 10 }), 1.5); near(mult(first, worn), 1);
-  const rage = make(); take(rage, "rage"); near(mult(rage, worn), 1); rage.hp = 40; near(mult(rage, worn), 1.3);
+test("風格卡給的就是星盤那條分支，會疊在原本的上面", () => {
+  const game = make({ ext: { style: { critSplash: .2 } } }); take(game, "style/crit"); near(game.stats.ext.style.critSplash, .35); near(game.stats.critChance, .08);
+  take(game, "style/crit"); near(game.stats.ext.style.critRush, STYLES.crit.b.fx.critRush); take(game, "style/crit"); near(game.stats.critMult, 2.1); game.recomputeStats(); near(game.stats.critMult, 2.1, "重算不會越疊越多");
 });
-test("斬殺、屍爆、聚怪、收割、守護、致命保留；換成對戰就全部停用", () => {
-  const mob = (hp, boss) => ({ x: 1, y: 1, hp, maxHp: 100, def: { boss } }), hit = (g, e, h = {}) => { for (const f of L.hit) f(g, e, 1, h); g.flush(); };
-  const g = make(); take(g, "execute"); const weak = mob(5), strong = mob(50), boss = mob(5, true); hit(g, weak); hit(g, strong); hit(g, boss); assert.deepEqual([weak.hp <= 0, strong.took, boss.took], [true, undefined, undefined]);
-  const b = make(); take(b, "blast"); const around = mob(90); b.enemies = [around]; kill(b, mob(0)); kill(b, mob(0)); b.flush(); assert.equal(around.took, 10);
-  const pull = make(); take(pull, "gravity"); for (const f of L.tick) f(pull, .1); assert.ok(!pull.pulled); pull.enemies = [1, 2, 3, 4].map(() => mob(9)); for (const f of L.tick) f(pull, .1); assert.ok(pull.pulled);
-  const h = make(); take(h, "harvest"); for (let i = 0; i < 30; i++) kill(h); assert.equal(h.healed, 3);
-  const w = make(); take(w, "ward"); assert.deepEqual([hurt(w, 9), hurt(w, 9)], [0, 9]); w.time += 26; assert.equal(hurt(w, 9), 0);
-  const s = make(); take(s, "guts"); s.hp = 5; assert.equal(hurt(s, 9), 0); assert.equal(s.hp, 30); assert.equal(hurt(s, 50), 50);
+test("條件卡：條件成立才有加成", () => {
+  const cases = { opener: [.8, g => mult(g, mob({ hp: 10 })), g => mult(g)], rage: [.4, g => { g.hp = 40; return mult(g); }, g => { g.hp = 60; return mult(g); }], vigor: [.2, g => { g.hp = 95; return mult(g); }, g => { g.hp = 80; return mult(g); }],
+    runner: [.22, g => { g.stillTime = 0; for (let i = 0; i < 11; i++) tick(g); return mult(g); }, g => { g.stillTime = .1; tick(g); return mult(g); }], still: [.3, g => { g.stillTime = 1.2; return mult(g); }, g => { g.stillTime = .5; return mult(g); }],
+    close: [.25, g => mult(g, mob({ x: 90 })), g => mult(g)], far: [.25, g => mult(g, mob({ x: 300 })), g => mult(g)], revenge: [.3, g => { hurt(g, 5); return mult(g); }, g => { g.time += 5; return mult(g); }],
+    brittle: [.25, g => mult(g, mob({ poisonUntil: 101 })), g => mult(g, mob({ poisonUntil: 99 }))], element: [.3, g => mult(g, mob({ def: { id: "weak" } })), g => mult(g)] };
+  for (const [key, [v, on, off]] of Object.entries(cases)) { const g = take(make(), key); near(on(g), 1 + v, key); near(off(g), 1, key); }
+  near(mult(take(make(), "element"), mob({ def: { id: "tough" } })), 1.15);
+  const calm = take(make(), "flawless"); near(mult(calm), 1); calm.time += 9; near(mult(calm), 1.1); calm.time += 90; near(mult(calm), 1.25); hurt(calm, 3); near(mult(calm), 1);
+  const snow = take(make(), "snowball"); for (let i = 0; i < 100; i++) kill(snow); near(mult(snow), 1.12); for (let i = 0; i < 900; i++) kill(snow); near(mult(snow), 1.36); near(mult(snow, mob(), { final: true }), 1);
+  const king = take(make(), "slayer"); kill(king, { x: 0, y: 0, maxHp: 1, def: { boss: true } }); near(mult(king), 1.12);
+  const mad = take(make(), "frenzy"); for (let i = 0; i < 8; i++) kill(mad); near(mult(mad), 1.25); mad.time += 6; near(mult(mad), 1);
+});
+test("斬殺、屍爆、聚怪、收割、守護、輕身、致命保留；換成對戰就全部停用", () => {
+  const foe = (hp, boss) => ({ x: 1, y: 1, hp, maxHp: 100, def: { boss } }), hit = (g, e) => { for (const f of L.hit) f(g, e, 1, {}); g.flush(); };
+  const g = take(make(), "execute"), weak = foe(5), strong = foe(50), boss = foe(5, true); hit(g, weak); hit(g, strong); hit(g, boss); assert.deepEqual([weak.hp <= 0, strong.took, boss.took], [true, undefined, undefined]);
+  const b = take(make(), "blast"), around = foe(90); b.enemies = [around]; kill(b, foe(0)); kill(b, foe(0)); b.flush(); assert.equal(around.took, 15);
+  const pull = take(make(), "gravity"); tick(pull); assert.ok(!pull.pulled); pull.enemies = [1, 2, 3, 4].map(() => foe(9)); tick(pull); assert.ok(pull.pulled);
+  const h = take(make(), "harvest"); for (let i = 0; i < 30; i++) kill(h); assert.equal(h.healed, 5);
+  const w = take(make(), "ward"); assert.deepEqual([hurt(w, 9), hurt(w, 9)], [0, 9]); w.time += 26; assert.equal(hurt(w, 9), 0);
+  const e = take(make(), "evade"); assert.equal(hurt(e, 100), 100); e.stillTime = 0; tick(e); assert.equal(hurt(e, 20), 17);
+  const s = take(make(), "guts"); s.hp = 5; assert.equal(hurt(s, 9), 0); assert.equal(s.hp, 40); assert.equal(hurt(s, 50), 50);
   w.pvp = {}; w.time += 99; assert.equal(hurt(w, 9), 9);
 });
-test("存讀檔接著算；壞資料不影響", () => {
-  const game = make(); assert.deepEqual(C.captureRunCards(game), {}); take(game, "tally", 2); take(game, "link/b"); kill(game);
+test("存讀檔接著算；改版前跟招式綁的卡換成重新挑；壞資料不影響", () => {
+  const game = make(); assert.deepEqual(C.captureRunCards(game), {}); take(game, "still", 2); take(game, "style/crit"); kill(game);
   const saved = JSON.parse(JSON.stringify(C.captureRunCards(game).battleCards)), next = make(); C.restoreRunCards(next, saved);
-  assert.deepEqual(C.captureRunCards(next).battleCards, saved); assert.equal(next.stats.ext.rules.length, 2); assert.match(C.runCardTip(next), /殺意累積 II/); assert.match(C.runCardSlot(next), />3</);
-  for (const bad of [null, 5, { ranks: { nope: 2, tally: "x", "link/a": 1 }, kills: -3 }]) { const g = make(); C.restoreRunCards(g, bad); assert.equal(C.runCardRanks(g).size, 0); }
+  assert.deepEqual(C.captureRunCards(next).battleCards, saved); assert.ok(next.stats.ext.style.critSplash); assert.match(C.runCardTip(next), /穩如泰山 II/); assert.match(C.runCardSlot(next), />3</);
+  const old = make({ pendingLevelUps: 2 }); C.restoreRunCards(old, { ranks: { tally: 2, "surge/a": 1, ward: 1 }, owed: 1 }); assert.equal(old.pendingLevelUps, 4); assert.equal(C.runCardRanks(old).size, 1);
+  for (const bad of [null, 5, { ranks: { nope: 2, still: "x" }, kills: -3 }]) { const g = make(); C.restoreRunCards(g, bad); assert.deepEqual([C.runCardRanks(g).size, g.pendingLevelUps], [0, 0]); }
 });

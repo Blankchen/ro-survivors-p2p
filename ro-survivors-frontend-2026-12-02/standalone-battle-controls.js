@@ -99,7 +99,8 @@ export function readBattlePrefs(storage = deviceStorage(), qualities = 6) {
     revealFrom: Number.isInteger(from) && from >= 0 && from <= qualities ? from : 0,
     revealOther: saved.revealOther !== false,
     bossSlow: saved.bossSlow !== false,
-    ...Object.fromEntries(AUTO_KEYS.map(key => [key, saved[key] === true])),
+    // 2026-12-28 起小強化一律自動，這三項改管關鍵選擇；改版前記住的「自動」不沿用。
+    ...Object.fromEntries(AUTO_KEYS.map(key => [key, saved.keyAuto === 1 && saved[key] === true])),
     autoSell: readAutoSell(storage, qualities),
   };
 }
@@ -107,7 +108,7 @@ export function readBattlePrefs(storage = deviceStorage(), qualities = 6) {
 export function writeBattlePrefs(patch, storage = deviceStorage(), qualities = 6) {
   const { autoSell, ...prefs } = { ...readBattlePrefs(storage, qualities), ...patch };
   try {
-    storage?.setItem(PREFS_KEY, JSON.stringify(prefs));
+    storage?.setItem(PREFS_KEY, JSON.stringify({ ...prefs, keyAuto: 1 }));
     if (autoSell == null) storage?.removeItem(AUTO_SELL_KEY);
     else storage?.setItem(AUTO_SELL_KEY, String(autoSell));
   } catch { /* Storage unavailable. */ }
@@ -140,9 +141,9 @@ export function battlePrefsHtml(text, qualities, storage) {
     + check("revealOther", text("Mostrar cartas y mascotas", "Show card and pet pop-ups", "卡片與寵物蛋跳出畫面", "Mostrar cartas e mascotes", "カードとペットの獲得画面"), text("Desactivado, salen como aviso corto", "When off they are short notices", "關閉後改成簡短提示，一樣會拿到", "Desativado, viram avisos curtos", "オフにすると短い通知になります"))
     + row(keep, text("Lo demás se vende solo al acabar la partida; las cartas nunca se venden", "Anything lower is sold when the run ends; cards are never sold", "較低品質在結算時自動賣成卡普拉點數，卡片不會賣", "O resto é vendido ao fim da partida; cartas nunca são vendidas", "それ未満は終了時に自動売却。カードは売りません"),
       select("autoSell", keep, [["", text("Todo", "All", "全部", "Tudo", "すべて")], ...steps.map(([index, name]) => [index - 1, name]), [last, text("Nada", "None", "全部賣掉", "Nada", "すべて売却")]], prefs.autoSell ?? ""))
-    + `<div class="opt-section-title">${text("Elegir solo al empezar cada partida", "Choose automatically from the start of each run", "每場一開始就自動選取", "Escolher sozinho desde o início da partida", "開始時から自動で選ぶ")}</div>`
-    + check("autoPick", text("Cartas de habilidad", "Skill cards", "技能卡片", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "升級不停下來，先選「更常出現」的與你流派的招式", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
-    + check("autoChest", text("Cofres", "Chests", "寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
+    + `<div class="opt-section-title">${text("Elegir solo al empezar cada partida", "Also automate the key choices (small upgrades and normal chests are always automatic)", "關鍵選擇也自動（小強化與普通寶箱本來就自動）", "Escolher sozinho desde o início da partida", "開始時から自動で選ぶ")}</div>`
+    + check("autoPick", text("Cartas de habilidad", "Battle cards and new skills", "戰場卡與新招式", "Cartas de habilidade", "スキルカード"), text("Primero las habilidades enfocadas", "Focused skills first", "升級不停下來，先選「更常出現」的與你流派的招式", "Primeiro as habilidades enfocadas", "マークしたスキルを優先"))
+    + check("autoChest", text("Cofres", "Big chests", "大寶箱", "Baús", "宝箱"), text("Los reemplazos se eligen a mano", "Replacements are still chosen by hand", "要換掉現有物品時仍由你選", "As trocas ainda são manuais", "入れ替えは手動で選びます"))
     + check("autoDeity", text("Deity", "Deity", "神祇", "Deity", "神格"), text("Va a la habilidad con más mejoras", "Goes to your most-upgraded skill", "放到升級次數最多的技能", "Vai para a habilidade com mais melhorias", "最も強化したスキルに付けます"))
     + `<div class="opt-section-title">${text("Velocidad", "Battle speed", "戰鬥速度", "Velocidade", "戦闘速度")}</div>`
     + check("bossSlow", text("1× contra MVP", "1× while an MVP is up", "MVP 出現時改成 1 倍速", "1× contra MVPs", "MVP出現中は1倍速"), text("Vuelve a tu velocidad al derrotarlo; toca el botón de velocidad para volver antes", "Your speed returns when it falls; tap the speed button to return sooner", "打倒後自動恢復原本的倍速；戰鬥中點倍速按鈕可提早恢復", "Sua velocidade volta ao derrotá-lo; toque no botão de velocidade para voltar antes", "倒すと元の速度に戻ります。速度ボタンで先に戻せます"));

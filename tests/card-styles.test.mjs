@@ -1,4 +1,4 @@
-// 天賦星盤（施法風格）、卡片標籤與套卡、MVP 核心限裝一張、套卡一鍵裝上。
+// 天賦星盤（施法風格）、卡片標籤與套卡、MVP 卡不限張數、共鳴與王者套卡、套卡一鍵裝上。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -29,7 +29,7 @@ test("套卡門檻 2／4／6，同名卡只算一張，副流派最多到 4，�
 
 test("每種風格的星星、套卡、核心都有說明，6 張一定有代價或大改變", () => {
   for (const tag of Y.TAGS) { const style = Y.STYLES[tag];
-    for (const part of [style.a, style.b, style.k, style.set[2], style.set[4], style.set[6], style.core]) for (const text of [zh, en => en]) { const lines = Y.linesOf(part, text); assert.ok(lines.length && lines.every(l => l && !/undefined|NaN/.test(l)), `${tag}: ${lines}`); } }
+    for (const part of [style.a, style.b, style.k, style.set[2], style.set[4], style.set[6], style.core, style.pair]) for (const text of [zh, en => en]) { const lines = Y.linesOf(part, text); assert.ok(lines.length && lines.every(l => l && !/undefined|NaN/.test(l)), `${tag}: ${lines}`); } }
 });
 
 test("天賦星盤：每顆星都走得到、不重疊，各流派推薦點法剛好用完點數", () => {
@@ -53,21 +53,32 @@ test("改用天賦星盤不動舊配點，換回去原封不動，兩邊各記�
   assert.equal(S.setClassic(c, true), false); assert.ok(S.setClassic(c, false)); assert.deepEqual([...S.chartState(c).owned].sort(), mine); assert.equal(S.chartState(c).path, "venom");
 });
 
-const slots = ["weapon", "armor", "shoes"], kit = { slots, define: id => ({ slot: id, wtype: "x" }), usable: () => true, fits: (slot, def) => def.slot === slot, twoHanded: () => false, score: item => item.cards.filter(Boolean).length, cardFits: () => true, cardScore: () => 1, unique: K.isMvpCard, group: id => K.isMvpCard(id) ? "mvp" : id, tagsOf: K.tagsOf };
+const slots = ["weapon", "armor", "shoes"], kit = { slots, define: id => ({ slot: id, wtype: "x" }), usable: () => true, fits: (slot, def) => def.slot === slot, twoHanded: () => false, score: item => item.cards.filter(Boolean).length, cardFits: () => true, cardScore: () => 1, unique: () => false, tagsOf: K.tagsOf };
 const total = c => { const n = { ...c.cards }; for (const item of c.inventory) for (const id of item.cards) if (id) n[id] = (n[id] ?? 0) + 1; return n; };
 const dressed = cards => ({ equipped: { weapon: "u1", armor: "u2", shoes: "u3" }, cards, inventory: slots.map((itemId, i) => ({ uid: `u${i + 1}`, itemId, cards: [null, null, null, null] })) });
 
-test("套卡一鍵裝上：主流派湊 6、副流派湊 4，MVP 卡只放一張，張數不多不少", () => {
+test("套卡一鍵裝上：主流派湊 6、副流派湊 4，MVP 卡也算進去，張數不多不少", () => {
   const mvps = all.filter(K.isMvpCard).slice(0, 5), c = dressed(Object.fromEntries([...K.taggedCards("stun").slice(0, 9), ...K.taggedCards("crit").slice(0, 9), ...mvps].map(id => [id, 2]))), before = total(c);
   const plan = planTagCards(c, ["stun", "crit"], kit), worn = Object.values(plan.cards).flat().filter(Boolean);
-  assert.equal(worn.length, 12); assert.ok(worn.filter(K.isMvpCard).length <= 1);
+  assert.equal(worn.length, 12);
   const { count } = Y.cardSets(worn, "stun"); assert.ok(count.stun >= 6 && count.crit >= 4, JSON.stringify(count));
   applyPlan(c, plan); assert.deepEqual(total(c), before);
 });
 
-test("一鍵裝備也只放一張 MVP 卡", () => {
-  const c = dressed(Object.fromEntries(all.filter(K.isMvpCard).slice(0, 12).map(id => [id, 3])));
-  assert.equal(Object.values(planEquipment(c, kit).cards).flat().filter(Boolean).length, 1);
+test("一鍵裝備不限 MVP 卡張數，全身都能是 MVP", () => {
+  const c = dressed(Object.fromEntries(all.filter(K.isMvpCard).slice(0, 12).map(id => [id, 1]))), worn = Object.values(planEquipment(c, kit).cards).flat().filter(Boolean);
+  assert.equal(worn.length, 12); assert.ok(worn.every(K.isMvpCard));
+});
+
+test("MVP 卡：每種風格的核心各算一次，同風格兩張共鳴，3／6／9 張不同的起王者套卡", () => {
+  const main = tag => all.filter(id => K.isMvpCard(id) && K.tagsOf(id)[0] === tag), apply = cards => { const stats = new Proxy({ ext: {} }, { get: (o, k) => o[k] ?? 0 }); Y.cardStyles(cards)?.(stats); return stats; };
+  const [c1, c2, c3] = main("crit"), [s1] = main("summon"), one = apply([c1]), same = apply([c1, c2]), mixed = apply([c1, s1]);
+  assert.deepEqual(one.ext.cardTags.mvp, ["crit"]); assert.equal(one.ext.style.critRush, undefined); assert.deepEqual(apply([c1, c1]).ext.style, one.ext.style, "同一張不算兩張");
+  assert.equal(same.ext.style.critRush, Y.STYLES.crit.pair.fx.critRush); assert.deepEqual(apply([c1, c2, c3]).ext.style.critFourth, 1, "核心只算一次");
+  assert.equal(mixed.ext.style.critFourth, 1); assert.equal(mixed.ext.style.spirit, 3); assert.deepEqual(mixed.ext.cardTags.mvp, ["crit", "summon"]);
+  const every = all.filter(K.isMvpCard), steps = n => Y.mvpSet(Y.cardSets(every.slice(0, n)).mvps).steps; assert.deepEqual([2, 3, 6, 8, 9, 30].map(steps), [[], [3], [3, 6], [3, 6], [3, 6, 9], [3, 6, 9]]); assert.equal(apply(every.slice(0, 9)).ext.style.royal, 2); assert.equal(apply(every.slice(0, 8)).ext.style.royal, undefined);
+  assert.equal(Y.mvpSet(every).cores.length, new Set(every.map(id => K.tagsOf(id)[0])).size);
+  for (const part of Object.values(Y.KINGS)) for (const text of [zh, en => en]) assert.ok(Y.linesOf(part, text).every(l => l && !/undefined|NaN/.test(l)));
 });
 
 test("換卡加了標籤也不改兌換規則", () => {

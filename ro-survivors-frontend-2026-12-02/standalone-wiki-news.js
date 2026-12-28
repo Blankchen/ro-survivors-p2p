@@ -1,5 +1,22 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["場內隨機事件、場外配招、MVP 卡不限張數", "Random events, skills set before the run, unlimited MVP cards", "Eventos aleatórios, habilidades antes da partida, cartas de MVP sem limite"], lines: [
+    ["單人遠征會隨機出現祭壇契約、守陣地、撿星石、懸賞菁英與流星雨，每場還有一個隨機異象。走過去做就有戰場卡、寶箱或契約；放著不管，魔氣會讓怪物越來越強。站著不動很難過關了。",
+      "Solo expeditions now throw random events at you: altar pacts, holding ground, star shards, bounties and meteor showers, plus a random omen each run. Go and finish them for battle cards, chests or pacts; ignore them and miasma makes monsters stronger. Standing still rarely wins now.",
+      "Expedições solo agora têm eventos aleatórios e um presságio por partida. Conclua-os para ganhar cartas, baús ou pactos; se ignorar, o miasma fortalece os monstros."],
+    ["招式改在場外配好：天賦星盤頁挑 6 招與打法，一進場就全部帶著。以前選好的流派會自動帶推薦的招，想換再換。",
+      "Skills are now set before the run: pick 6 skills and how they play on the style chart page and bring them all from the start. Builds you already chose use their suggested skills until you change them.",
+      "As habilidades agora são definidas antes: escolha 6 no mapa de estilo e comece com todas."],
+    ["升級時招式自動強化，每 8 級才停下來挑一張「戰場卡」，看站位、血量、擊倒數、屬性這些條件，不再綁招式；和星盤、套卡、素質搭配的一次升 2 階。普通寶箱自動開，每 5 個有一個大寶箱讓你挑。以前開著的「自動」會重設一次。",
+      "Skills grow on their own; every 8 levels you pick a battle card based on position, health, kills or element instead of a skill, and cards that match your setup gain two ranks. Plain chests open by themselves and every fifth is a big one you choose from. The old auto setting is reset once.",
+      "As habilidades melhoram sozinhas; a cada 8 níveis você escolhe uma carta de batalha ligada a condições. Baús comuns abrem sozinhos e a cada cinco há um grande para escolher."],
+    ["MVP 卡拿掉「一人一張」的限制，全身都裝也可以。每種風格的核心各算一次，同風格 2 張起共鳴，任意 3、6、9 張不同的 MVP 卡起王者套卡。",
+      "The one-MVP-card limit is gone; wear as many as you like. Each style core works once, two of a style resonate, and any 3, 6 or 9 different MVP cards add the King set.",
+      "O limite de uma carta de MVP acabou. Cada núcleo de estilo conta uma vez, duas do mesmo estilo ressoam e 3, 6 ou 9 diferentes ativam o conjunto Rei."],
+    ["17 個三轉職業、68 條流派重新平衡，最快與最慢的打王時間差距縮小。",
+      "All 68 builds of the 17 third jobs were rebalanced, narrowing the gap between the fastest and slowest boss kills.",
+      "As 68 builds das 17 terceiras classes foram reequilibradas."],
+  ] },
   { date: "2026-12-28", title: ["素質值得點、首領更耐打、強化變難", "Stats that matter, tougher bosses, harder upgrades", "Atributos que valem, chefes mais fortes, melhorias mais difíceis"], lines: [
     ["強化拿掉保底，+9 以上成功率也重訂，+20 剩 20%。裝備一樣不會壞；+10 以後失敗會掉 1 級，到過 +10、+15、+18 就不會再掉到它們以下。已經強化好的不變。",
       "Upgrades no longer build up to a guaranteed success, and rates from +9 were redone, down to 20% at +20. Gear still never breaks; past +10 a failure costs one level, but never below +10, +15 or +18 once reached. Gear you already upgraded stays as it is.",

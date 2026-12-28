@@ -10,7 +10,7 @@
 //   cardFits(card, def)      卡片能不能插進這類裝備
 //   cardScore(card)          卡片分數
 //   unique(card)             同一角色只有一張有效
-//   group(card)              一起算「只有一張」的群組（MVP 卡全部共用一組）；沒給就是同名卡自己一組
+//   group(card)              一起算「只有一張」的群組；沒給就是同名卡自己一組
 
 /** 回傳 { equipped: { 部位: uid }, cards: { uid: [卡片或 null] } }。 */
 export function planEquipment(character, kit) {

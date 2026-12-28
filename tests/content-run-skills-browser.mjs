@@ -17,14 +17,14 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.waitForTimeout(300); await lab.shot(page, `run-skills-${size}-1-stages`);
     const go = await page.locator("#stg-go").boundingBox(); assert.ok(go.x >= 0 && go.x + go.width <= viewport.width);
 
-    // 什麼都沒帶：從空格子開始。
+    // 什麼都沒帶：進場自動補滿，不從空格子開始。
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
-    assert.deepEqual(await state(), { slots: [], max: 7, auto: false, pending: 0, state: "playing", banned: 0 });
+    const full = await state(); assert.equal(new Set(full.slots).size, full.max); assert.deepEqual([full.auto, full.pending, full.state, full.banned], [false, 0, "playing", 0]);
 
     // 舊存檔：帶著的照樣帶，放逐與自動選卡的設定不理。
     const own = await page.evaluate(() => { const c = jobsLab.read(), own = jobsLab.pool(c).slice(0, 3); Object.assign(c, { runSkills: own, runBans: [own[0]], runAuto: true }); jobsLab.save(c); return own; });
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
-    let now = await state(); assert.deepEqual([[...now.slots].sort(), now.auto, now.banned], [[...own].sort(), false, 0]);
+    let now = await state(); assert.ok(own.every(id => now.slots.includes(id))); assert.deepEqual([now.slots.length, now.auto, now.banned], [now.max, false, 0]);
     await page.evaluate(() => { const g = jobsLab.world(); g.pendingLevelUps += 1; g.openLevelUp(); });
     await page.locator("#picker:not(.hidden) .pk-card").first().waitFor(); await page.waitForTimeout(700);
     assert.equal(await page.locator("#picker").getByRole("button", { name: "自動選技能" }).count(), 1);
@@ -32,8 +32,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
 
     // 一轉看不到技能星圖，之前存的開場技能不會卡在身上。
     await page.evaluate(async () => { const c = { ...jobsLab.hero("guillotine_cross", { third: false }), job: "thief", advancedJob: undefined, runSkills: ["envenom"] }; await jobsLab.enter(c); await jobsLab.launch("jobs-lab", "payon"); });
-    now = await state(); const star = await page.evaluate(async () => !!(await import(new URL("extensions/content/star/chart.js", document.baseURI))).starState(jobsLab.read()));
-    assert.equal(now.slots.includes("envenom"), star);
+    now = await state(); assert.ok(now.slots.length >= 3, "一轉也帶滿"); const star = await page.evaluate(async () => !!(await import(new URL("extensions/content/star/chart.js", document.baseURI))).starState(jobsLab.read()));
     assert.deepEqual(lab.errors, []);
     console.log(size, "PASS", JSON.stringify({ own, star }));
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `run-skills-${size}-failed`); throw error; } finally { await lab.close(); }

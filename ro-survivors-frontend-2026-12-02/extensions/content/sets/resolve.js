@@ -26,7 +26,7 @@ export function membersOf(set) {
   return set.pieces.flat();
 }
 
-/** 整組都是 MVP 卡的套裝：MVP 卡一人只能裝一張，所以身上有其中一張時，其餘放在卡冊也算。 */
+/** 整組都是 MVP 卡的套裝：身上有其中一張時，其餘放在卡冊也算，不必全部戴著。 */
 export const fromAlbum = set => set.kind === "card" && set.pieces?.length > 2 && set.pieces.every(options => options.every(isMvpCard));
 
 /** equipped 每筆是一件裝備 { item, cards }；另外可以有一筆帶 album（卡冊裡有的卡號）。 */

@@ -118,7 +118,7 @@ export function installCores(listeners, native, trees = []) {
     game.recomputeStats();
     if (now) ring?.(game, { x: game.player.x, y: game.player.y }, 90, 0x7fd4ff, 360);
   });
-  listeners.hurt.push((game, damage) => damage > 0 && coresOf(game)?.has("thorns") ? damage * CORES.thorns.taken : damage);
+  listeners.hurt.unshift((game, damage) => damage > 0 && coresOf(game)?.has("thorns") ? damage * CORES.thorns.taken : damage);
   listeners.damageMult.push((game, enemy, hit) => {
     if (hit.final) return 1;
     let x = 1;

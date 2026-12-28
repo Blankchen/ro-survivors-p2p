@@ -4,7 +4,7 @@ import { battleSkills, endOf } from "./chart.js";
 import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
 import { give, linesOf } from "./styles.js";
-import { wheelGains } from "./wheel.js";
+import { wheelArms, wheelGains } from "./wheel.js";
 import { WHEEL_POWER } from "./wheel-power.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
@@ -50,7 +50,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
-  if (state.wheel) stats.push(s => { for (const gain of wheelGains(state.wheel)) give(s, gain); });
+  if (state.wheel) { const arms = Object.fromEntries(wheelArms(state.wheel)); stats.push(s => { for (const gain of wheelGains(state.wheel)) give(s, gain); s.ext.arms = arms; }); }
   live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }

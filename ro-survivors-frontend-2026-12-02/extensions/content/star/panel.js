@@ -22,7 +22,7 @@ export function createPanel(ui) {
 
   function tabs(hero, active, html) {
     const state = starState(hero);
-    // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在場內選。
+    // 選了流派的角色沒有星盤，整個頁籤都不顯示；要帶的技能在職業星盤那一頁選。
     if (!state || ui.stage(hero) < 2) return html;
     const on = active === STAR_TAB, own = on ? html.replaceAll("tree-job active", "tree-job") : html;
     const button = `<button class="ro-btn small tree-job star-tab${on ? " active" : ""}" data-job="${STAR_TAB}">✦ ${text("Star chart", "星盤")} <b>${state.spent}/${state.points.total}</b></button>`;

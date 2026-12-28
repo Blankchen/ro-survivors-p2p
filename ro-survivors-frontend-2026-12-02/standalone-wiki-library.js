@@ -16,7 +16,8 @@ import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
-import { DIRECTION, PROMOTE } from "./extensions/content/run-jobs.js";
+import { EVENTS, RAGE } from "./extensions/content/run-events.js";
+import { KIT_SIZE } from "./extensions/content/tree/wheel.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
 import { STYLES, linesOf } from "./extensions/content/tree/styles.js";
 
@@ -237,8 +238,8 @@ export function createWikiLibrary(data) {
     t("選一個職業，配一套流派，再換下一套重玩。三轉後用職業星盤決定帶哪些招、怎麼打，用聖物和卡片讓主招變強，再去打更難的章節與深淵。",
       "Pick a job, put together a build, then try another. After your third job the star chart decides which skills you bring and how they play; relics and cards strengthen the main one for harder chapters and the Abyss.",
         "Escolha uma classe, monte uma build e depois experimente outra. Após a terceira classe, o mapa estelar define as habilidades e o estilo; relíquias e cartas fortalecem a principal para capítulos difíceis e o Abismo."),
-    t("三轉前從空格子開始，升級時自己選要學哪一招。","Before that you start with empty slots and choose your skills as you level up.",
-      "Antes disso você começa com espaços vazios e escolhe as habilidades ao subir de nível.")) + links("gear","jobs","stages"));
+    t("招式都在出發前配好，場內只挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","Skills are set before you leave. During a run you only pick battle cards, which grow faster when they match your chart, cards, stats and element.",
+      "As habilidades são definidas antes de partir. Na partida você só escolhe cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
   appendGuide("run",()=>
     `<div data-wk-key="difficulty">` +
     article(t("出發前的難度設定","Difficulty settings", "Configurações de dificuldade"),
@@ -254,26 +255,32 @@ export function createWikiLibrary(data) {
         `At half HP, minis and MVPs interrupt attacks and ignore damage for ${FURY_SECONDS}s. Damage, movement and attack frequency become ${BOSS_FURY_MULTIPLIER}×; warnings last as long as before. Move away during the burst.`,
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
-    article(t("星盤職業每一場都從一轉打起","Every run starts from the first job","Toda partida começa na primeira classe"),
-      t(`有職業星盤的三轉，進場時先選兩招一轉技能，第 ${PROMOTE[3][1]} 級二轉、第 ${PROMOTE[3][2]} 級三轉，外觀也會跟著換。只有兩階的職業（影狼、叛亂者、超級初心者）在第 ${PROMOTE[2][1]} 級轉職。`,
-        `With a star chart you pick two first-job skills when a run starts, become second job at level ${PROMOTE[3][1]} and third job at level ${PROMOTE[3][2]}, and your outfit changes too. Jobs with only two stages (Kagerou, Rebellion, Super Novice) change at level ${PROMOTE[2][1]}.`,
-          `Com o mapa estelar você escolhe duas habilidades da primeira classe ao começar, vira segunda classe no nível ${PROMOTE[3][1]} e terceira no nível ${PROMOTE[3][2]}. Classes com só duas etapas mudam no nível ${PROMOTE[2][1]}.`),
-      t("招式不用先點亮：每次都從這一轉的全部招式裡挑，最多 6 招，兩種終點也在場內選；選了流派後，那條的招式比較常出現。",
-        "You do not light skills first: choose from every skill of the current job, up to 6, and pick the ending during the run. Skills of the chosen build show up more often.",
-          "Você escolhe entre todas as habilidades durante a partida, até 6, inclusive o final de cada uma."),
-      t("換回舊星盤時，點亮的招式每 4 級學到一招，轉職後才會出現那一轉的招式，最後全部到齊；晚學到的會直接跟上目前的強化程度。標著「這一場借用」的是同職業的一轉技能，打完就還。點了核心星「獨奏」則每次轉職換一招，身上永遠只有一招。",
-        "On the old chart you learn one lit skill every 4 levels, only from jobs you have reached, until you have them all; late skills catch up with your current upgrades. Skills marked as borrowed are first-job skills for this run only. With the Solo core star each job change swaps your single skill instead.",
-          "No mapa antigo você aprende uma habilidade acesa a cada 4 níveis, só das classes já alcançadas, até ter todas. As emprestadas valem só nesta partida."),
-      t(`第 ${DIRECTION[3]} 級（只有兩階的職業是第 ${DIRECTION[2]} 級）會先問這一場要走哪個流派：第一張固定是你自己的星盤，另外兩張是同職業的其他推薦路線，重抽可以換。選了別條，後面學的招式就照那條走，前面學到的也留著；只算這一場，存好的星盤不會變。`,
-        `At level ${DIRECTION[3]} (level ${DIRECTION[2]} for two-tier jobs) you choose a build for the run: your own chart comes first, next to two other suggested routes of your job, and a reroll swaps them. Later skills follow your choice and earlier ones stay. Your saved chart never changes.`,
-          `No nível ${DIRECTION[3]} (nível ${DIRECTION[2]} nas classes de dois estágios) você escolhe a build da partida: seu mapa ou outra rota sugerida da classe. O mapa salvo não muda.`)) +
-    article(t("星盤職業的場內升級：戰場卡","Level-ups with a star chart: battle cards","Melhorias com mapa estelar: cartas de batalha"),
-      t(`有職業星盤的三轉，升級時招式會自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡是這一場才有的特殊效果，例如每擊倒 50 隻就免費放一次主招、敵人倒下時爆炸、擋下一次傷害，同一張最多 ${MAX_RANK} 階，打完就消失。`,
-        `With a star chart, skills grow on their own as you level, without pausing; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Battle cards are special effects for this run only, such as a free main skill every 50 kills, exploding enemies or a blocked hit. Each has up to ${MAX_RANK} ranks and is gone when the run ends.`,
-          `Com mapa estelar, as habilidades melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha: um efeito especial só desta partida, com até ${MAX_RANK} graus.`),
+    article(t("招式在出發前配好","Set your skills before you leave","Escolha as habilidades antes de partir"),
+      t(`三轉的天賦星盤頁最上面是「帶進場」的 ${KIT_SIZE} 招：從這個職業一轉到三轉的全部招式裡挑，每招選一種打法。沒動過就用流派推薦的。一進場就全部帶著，場內不用再選招。`,
+        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. You have them all from the first second.`,
+          `No topo do mapa de estilo ficam as ${KIT_SIZE} habilidades que você leva: escolha entre todas as da classe e o modo de cada uma. Você já começa com todas.`),
+      t("二轉在「技能星圖」點亮要帶的招；沒帶滿的空格，進場時自動補上推薦的。一轉會用的招式直接全部帶滿。換回舊星盤的，點亮哪些就帶哪些。",
+        "Second jobs light the skills they want in the skill chart, and empty slots are filled for you when a run starts. First jobs simply bring what they know. On the old star chart you bring whatever is lit.",
+          "A segunda classe acende as habilidades no mapa de habilidades; espaços vazios são preenchidos ao começar. A primeira classe leva tudo o que sabe.")) +
+    article(t("場內升級：戰場卡","Level-ups: battle cards","Melhorias: cartas de batalha"),
+      t(`升級時招式自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡不綁招式，看的是你怎麼打：站定、移動、貼身、拉開距離、滿血、殘血、剛受傷、打怕你屬性的敵人……條件成立就變強。每次三張各是一種方向：風格、條件、保命。同一張最多 ${MAX_RANK} 階，打完就消失。`,
+        `Skills grow on their own as you level; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Cards are not tied to skills but to how you fight: standing still, moving, up close, far away, at full health, badly hurt, or striking a weak element. Each hand offers a style, a condition and a guard card. Cards have up to ${MAX_RANK} ranks and are gone when the run ends.`,
+          `As habilidades melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha, ligada ao seu jeito de lutar e não a uma habilidade: parado, em movimento, perto, longe, com HP cheio ou baixo. Até ${MAX_RANK} graus, só nesta partida.`),
+      t("卡片會看你的配裝：天賦星盤點最多的兩種風格、湊到的套卡、MVP 卡、最高的素質、招式的屬性。對得上的卡標著「搭配」，比較常出現，而且一次升 2 階。風格卡給的就是那條星盤分支的效果，已經點了也會再疊上去。",
+        "Cards read your setup: your two main styles from the star chart, card sets and MVP card, your highest stat and the element of your skills. Matching cards are marked, show up more often and gain two ranks at once. Style cards grant the effects of that chart branch and stack with yours.",
+          "As cartas consideram seu conjunto: os dois estilos principais, o atributo mais alto e o elemento das habilidades. As que combinam aparecem mais e sobem dois graus de uma vez."),
       t(`沒買事蹟也有基本次數：重抽全部 ${CHART_PERKS.reroll} 次、重抽單張 ${CHART_PERKS.reroll_card} 次、不再出現 ${CHART_PERKS.banish} 次、更常出現 ${CHART_PERKS.focus} 次，買了更高的以事蹟為準。「不再出現」是這一場不會再抽到那張，「排除這種強化」只排除那一種加成，「更常出現」是這一場更容易抽到。決鬥維持原本的升級卡。`,
         `Without any deeds you still get ${CHART_PERKS.reroll} rerolls, ${CHART_PERKS.reroll_card} card rerolls, ${CHART_PERKS.banish} banish and ${CHART_PERKS.focus} focus; higher deed levels replace these. Duels keep the regular cards.`,
           `Mesmo sem feitos há ${CHART_PERKS.reroll} sorteios, ${CHART_PERKS.reroll_card} de carta, ${CHART_PERKS.banish} banimento e ${CHART_PERKS.focus} foco. Duelos mantêm as cartas normais.`)) +
+    article(t("場內事件、異象與魔氣","Events, omens and miasma","Eventos, presságios e miasma"),
+      t("單人遠征開場約一分鐘後，附近會隨機冒出事件，畫面上方有箭頭、小地圖有紫點。每一場還會隨機一個異象，有好有壞，例如血月讓你和怪物的傷害都 +20%。",
+        "About a minute into a solo expedition, random events start to appear nearby, with an arrow at the top and a purple dot on the minimap. Each run also has a random omen with an upside and a price.",
+          "Cerca de um minuto após o início, eventos aleatórios surgem por perto, com uma seta no topo e um ponto roxo no minimapa. Cada partida também tem um presságio."),
+      ...Object.values(EVENTS).map(e => t(`${e.zh}：${e.hint[0]}。`,`${e.en}: ${e.hint[1]}.`,`${e.en}: ${e.hint[1]}.`)),
+      t(`祭壇給的「契約」都有代價，也可以選擇離開並回復 HP。放著事件不管會累積魔氣：每層怪物傷害 +${Math.round(RAGE.hurt * 100)}%、你的傷害 −${Math.round(RAGE.weak * 100)}%，最多 ${RAGE.max} 層；完成一件事件消掉一層。站著不動也會一直被流星砸中。`,
+        `Altar pacts always cost something, and you may walk away and heal instead. Ignored events add miasma: each layer gives monsters +${Math.round(RAGE.hurt * 100)}% damage and you −${Math.round(RAGE.weak * 100)}%, up to ${RAGE.max} layers. Finishing an event removes one.`,
+          `Os pactos do altar têm um preço. Eventos ignorados acumulam miasma: monstros +${Math.round(RAGE.hurt * 100)}% de dano e você −${Math.round(RAGE.weak * 100)}%, até ${RAGE.max} camadas. Concluir um evento remove uma.`),
+      t("組隊、對戰與無盡沒有這些。","Parties, duels and endless runs have none of this.","Grupos, duelos e o modo infinito não têm isso.")) +
     article(t("戰鬥工具列","Battle toolbar", "Barra de batalha"),
       t("單人遠征可隨時切換速度。組隊的速度由隊長決定。開啟「略過掉落展示」會以短提示取代掉落展示，獎勵照常入袋。",
         "Change speed during solo expeditions. In a party the leader sets the speed. Skip drop display replaces the presentation with a short notice and keeps your rewards.",
@@ -326,9 +333,9 @@ export function createWikiLibrary(data) {
         "For every job. Wearing 2, 4 or 6 cards with the same tag gives its effects; copies count once. The main style counts up to 6 cards and the second up to 4. Choose the main style on the card page, or the one with most cards is used.",
           "Para todas as classes. Usar 2, 4 ou 6 cartas com a mesma etiqueta ativa os efeitos; cópias contam uma vez."),
       ...Object.values(STYLES).map(style => { const say = (en, zh) => t(zh, en); return `<b>${t(style.zh,style.en)}</b> · ${[2,4,6].map(n => t(`${n} 張：`,`${n}: `) + linesOf(style.set[n], say).join(" ")).join(" ")}`; }),
-      t("MVP 卡是核心，每個角色只能裝一張，效果寫在卡片說明裡。全由 MVP 卡組成的怪物套卡，裝一張、其餘放在卡冊就算湊到。這些效果在決鬥時不生效。",
-        "MVP cards are cores: one per character, with the effect shown on the card. For monster sets made only of MVP cards, wear one and keep the rest in the album. None of this applies in duels.",
-          "Cartas de MVP são núcleos: uma por personagem. Nada disso vale em duelos.")) +
+      t("MVP 卡不限張數，全身都裝也可以，也照樣算進風格套卡。每種風格的核心效果各算一次；同風格 2 張起「共鳴」；任意 3、6、9 張不同的 MVP 卡起「王者套卡」。全由 MVP 卡組成的怪物套卡，裝一張、其餘放在卡冊就算湊到。這些效果在決鬥時不生效。",
+        "There is no limit on MVP cards, and they count toward style sets too. Each style core works once, two cards of one style resonate, and any 3, 6 or 9 different MVP cards add the King set. For monster sets made only of MVP cards, wear one and keep the rest in the album. None of this applies in duels.",
+          "Não há limite de cartas de MVP: cada estilo tem um núcleo, duas do mesmo estilo ressoam e 3, 6 ou 9 diferentes ativam o conjunto Rei. Nada disso vale em duelos.")) +
     article(t("核心星與職業專屬機制","Core stars and job traits","Estrelas centrais e traços de classe"),
       t(`星盤起點兩旁有 ${Object.keys(CORES).length} 顆核心星，不花點數，最多點 ${CORE_LIMIT} 顆，每一顆都有大好處和大代價：`,`Around the start of the chart are ${Object.keys(CORES).length} core stars. They are free, you may light ${CORE_LIMIT}, and each has a big gain and a big price:`,`Em volta do início há ${Object.keys(CORES).length} estrelas centrais gratuitas; acenda até ${CORE_LIMIT}. Cada uma tem um grande ganho e um grande custo:`),
       ...Object.values(CORES).map(c => t(`${c.zh}：${c.gain[0]}代價：${c.loss[0]}`,`${c.en}: ${c.gain[1]} Price: ${c.loss[1]}`,`${c.en}: ${c.gain[1]} ${c.loss[1]}`)),

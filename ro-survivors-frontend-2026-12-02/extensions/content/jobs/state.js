@@ -7,7 +7,7 @@
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
 import { progress } from "../progress.js";
 import { hasTree, makeState, routeNodes, routeOf, treeGraph, blocked, taken, dropped } from "../tree/chart.js";
-import { cleanKit, hasWheel, kitNodes, pathKit, wheelGraph, wheelNodes } from "../tree/wheel.js";
+import { cleanKit, hasWheel, KIT_SIZE, kitNodes, packKit, pathKit, unpackKit, wheelGraph, wheelNodes } from "../tree/wheel.js";
 import { LEVELS_PER_POINT, TREES, pointsAt } from "../tree/data.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
@@ -106,22 +106,23 @@ function wheelSave(saved, level) {
   const { id, tree } = saved;
   if (!hasWheel(id) || tree?.classic === true) return null;
   const own = tree?.style, routes = TREES[id].routes, path = routes.some(r => r.key === own?.path) ? own.path : null;
-  if (Array.isArray(own?.nodes) && path) return { nodes: own.nodes, path };
+  if (Array.isArray(own?.nodes) && path) return { nodes: own.nodes, path, kit: unpackKit(id, own.kit) };
   const old = makeState(id, level, savedTree(saved, level));
   const key = path ?? routeOf(old)?.key ?? routes[0].key;
   return { nodes: Array.isArray(own?.nodes) ? own.nodes : [...[...old.owned].filter(id => id.startsWith("core.")), ...wheelNodes(id, key, level)], path: key };
 }
-/** 外觀和一般星盤一樣的狀態：owned 是這一場（或愛用流派）的招式全部點滿，wheel 是玩家真正在點的那張。 */
-function wheelChart(id, level, { nodes, path }, run) {
-  const wheel = { ...makeState(id, level, nodes, wheelGraph(id)), path }, graph = treeGraph(id), kit = Array.isArray(run) ? cleanKit(id, run) : pathKit(id, path);
-  return { graph, owned: new Set(["start", ...[...wheel.owned].filter(key => key.startsWith("core.")), ...kitNodes(kit)]), points: wheel.points, spent: wheel.spent, left: wheel.left, wheel };
+/** 外觀和一般星盤一樣的狀態：owned 是帶進場的招式全部點滿，wheel 是玩家真正在點的那張。 */
+function wheelChart(id, level, { nodes, path, kit: own }, run) {
+  const wheel = { ...makeState(id, level, nodes, wheelGraph(id)), path }, graph = treeGraph(id), kit = Array.isArray(run) ? cleanKit(id, run) : own?.length ? own : pathKit(id, path);
+  return { graph, owned: new Set(["start", ...[...wheel.owned].filter(key => key.startsWith("core.")), ...kitNodes(kit)]), points: wheel.points, spent: wheel.spent, left: wheel.left, wheel, kit };
 }
 /** 玩家在畫面上點的那張星盤。 */
 export const chartState = character => { const state = treeState(character); return state?.wheel ?? state; };
 export const treeOn = character => !!thirdState(character)?.tree;
-const saveTree = (character, nodes, path) => {
-  const { wheel } = treeState(character) ?? {}, old = character.thirdJob.tree;
-  edit(character, { tree: wheel ? { ...old, v: 1, on: true, nodes: old?.nodes ?? [], style: { nodes, path: path ?? wheel.path } } : { ...old, v: 1, on: true, nodes } });
+// 換流派時招式跟著換成那條的；只改星星就留著自己選的招。
+const saveTree = (character, nodes, path, kit) => {
+  const { wheel } = treeState(character) ?? {}, old = character.thirdJob.tree, own = kit ?? (path === undefined ? old?.style?.kit : undefined);
+  edit(character, { tree: wheel ? { ...old, v: 1, on: true, nodes: old?.nodes ?? [], style: { nodes, path: path ?? wheel.path, ...own?.length ? { kit: own } : {} } } : { ...old, v: 1, on: true, nodes } });
   delete character.thirdJob.style;
   return true;
 };
@@ -129,6 +130,12 @@ const saveTree = (character, nodes, path) => {
 export function takeStar(character, id) { const state = chartState(character); return !!state && !blocked(state, id) && saveTree(character, taken(state, id)); }
 export function dropStar(character, id) { const state = chartState(character), gone = state ? dropped(state, id) : []; return !!gone.length && saveTree(character, [...state.owned].filter(key => key !== "start" && !gone.includes(key))); }
 export const setStars = (character, nodes, path) => treeOn(character) && saveTree(character, nodes, path);
+/** 天賦星盤帶進場的招：帶上（或換成另一種終點）、拿下；空的或超過上限不收。 */
+export function setKit(character, kit) {
+  const state = treeState(character);
+  if (!state?.wheel || !kit.length || kit.length > KIT_SIZE) return false;
+  return saveTree(character, [...state.wheel.owned].filter(id => id !== "start"), undefined, packKit(kit));
+}
 /** 換回舊的職業星盤，或再換成天賦星盤；兩邊點過的都留著。 */
 export function setClassic(character, on) {
   if (!treeOn(character) || !hasWheel(character.thirdJob.id) || (character.thirdJob.tree?.classic === true) === on) return false;

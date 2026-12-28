@@ -1,8 +1,9 @@
-// 天賦星盤（施法風格）：起點在正中央，外面一圈核心星，再往外六條風格分支。只決定怎麼打，不決定帶哪些招——招式在場內升級時選。
-// 存在 character.thirdJob.tree.style = { nodes: [星星代號…], path: 愛用的流派 }；原本的職業星盤 tree.nodes 原封不動留著，tree.classic === true 時換回去用。
+// 天賦星盤（施法風格）：起點在正中央，外面一圈核心星，再往外六條風格分支。決定怎麼打；帶進場的招式另外在同一頁選，進場就齊。
+// 存在 character.thirdJob.tree.style = { nodes: [星星代號…], path: 愛用的流派, kit: 自己選的招 ["技能.終點"…]，沒改過就沒有這一欄 }；原本的職業星盤 tree.nodes 原封不動留著，tree.classic === true 時換回去用。
 // 星星的格式和 chart.js 一樣，所以走路、花費、退點都共用那邊的規則。純資料與計算，不碰畫面。
 import { CORES, coreKey } from "./cores.js";
-import { TREES, pointsAt } from "./data.js";
+import { TREES, SKILL_LIMIT, pointsAt } from "./data.js";
+import { skillsInRule } from "../jobs/rules.js";
 import { STYLES } from "./styles.js";
 
 /** 用這張星盤的職業：六條分支，以及每條流派建議先點哪幾條。 */
@@ -65,8 +66,24 @@ export const wheelArms = ({ graph, owned }) => graph.arms.map(tag => [tag, [...o
 /** 點亮的星星給的每一格。 */
 export const wheelGains = ({ graph, owned }) => [...owned].filter(id => !coreKey(id)).map(id => graph.nodes.get(id).gain).filter(Boolean);
 
-/** 招式組合：[[技能, 終點或 null]…] 換成職業星盤的星星，點滿三顆小星。沒有場內升級的模式與說明都用流派的四招。 */
+/** 招式組合：[[技能, 終點或 null]…] 換成職業星盤的星星，點滿三顆小星。沒自己選過就是流派推薦的那一組。 */
 export const kitNodes = kit => kit.flatMap(([skill, end]) => [skill, `${skill}.1`, `${skill}.2`, `${skill}.3`, ...end ? [`${skill}.${end}`] : []]);
-export const pathKit = (id, key) => (TREES[id].routes.find(r => r.key === key) ?? TREES[id].routes[0]).targets.map(target => { const [, skill, end] = target.match(/^(.*)\.(\w)$/); return [skill, /[ab]/.test(end) ? end : null]; });
+/** 帶幾招進場。 */
+export const KIT_SIZE = SKILL_LIMIT;
+const kits = new Map();
+/** 流派推薦的組合：那條的招先放，空格補上同職業會造成傷害的招（高階的先），打法挑不必靠別招的那一種。 */
+export function pathKit(id, key) {
+  const { routes, skills } = TREES[id], route = routes.find(r => r.key === key) ?? routes[0], at = `${id} ${route.key}`;
+  if (!kits.has(at)) {
+    const kit = route.targets.map(target => { const [, skill, end] = target.match(/^(.*)\.(\w)$/); return [skill, end === "b" ? "b" : "a"]; }), has = other => kit.some(row => row[0] === other);
+    const spare = skills.filter(row => row[3].includes("d") && !has(row[2])).sort((a, b) => b[1] - a[1]);
+    for (const row of spare.slice(0, KIT_SIZE - kit.length)) kit.push([row[2], ["a", "b"].find((end, i) => !row[4 + i].slice(2).some(rule => skillsInRule(rule).some(other => other !== row[2] && !has(other)))) ?? "a"]);
+    kits.set(at, kit);
+  }
+  return kits.get(at).map(row => [...row]);
+}
+/** 存檔裡的 "技能.終點" 和 [技能, 終點] 互換。 */
+export const packKit = kit => kit.map(([skill, end]) => `${skill}.${end}`);
+export const unpackKit = (id, list) => Array.isArray(list) ? cleanKit(id, list.filter(row => typeof row === "string").map(row => [row.slice(0, -2), row.slice(-1)])).filter(row => row[1]).slice(0, KIT_SIZE) : [];
 /** 存檔或別人給的組合只留下真的有的招。 */
 export const cleanKit = (id, kit) => { const known = new Set(TREES[id].skills.map(row => row[2])), seen = new Set(); return (Array.isArray(kit) ? kit : []).filter(row => Array.isArray(row) && known.has(row[0]) && !seen.has(row[0]) && seen.add(row[0])).map(([skill, end]) => [skill, end === "a" || end === "b" ? end : null]); };

@@ -14,7 +14,7 @@ const slotsOf = set => set.pairs ? set.pairs.map(ids => ({ ids, all: true }))
 export function overview(sets, worn, bag, known = () => true) {
   return sets.map((set, order) => {
     const body = set.kind === "gear" ? worn.gear : worn.cards, off = set.kind === "gear" ? bag.gear : bag.cards;
-    // MVP 卡一人只能裝一張：身上有其中一張時，卡冊裡的也算進這一套。
+    // 全由 MVP 卡組成的套裝：身上有其中一張時，卡冊裡的也算進這一套。
     const on = fromAlbum(set) && set.pieces.flat().some(id => body.has(id)) ? new Set([...body, ...bag.album ?? []]) : body;
     const has = id => on.has(id) || off.has(id), { count, total } = countSet(set, on);
     const live = new Set(tiersOf(set, count, on));
@@ -25,7 +25,7 @@ export function overview(sets, worn, bag, known = () => true) {
       const state = test(id => on.has(id)) ? "worn" : test(has) ? "bag" : "missing";
       return { ...slot, state, items: slot.ids.map(id => ({ id, state: body.has(id) ? "worn" : on.has(id) ? "album" : has(id) ? "bag" : "missing" })) };
     });
-    // 全部穿上手邊的，最多能到幾件。只看整套的件數，不管 MVP 卡限裝一張（那幾套本來就算卡冊）。
+    // 全部穿上手邊的，最多能到幾件。只看整套的件數，全 MVP 的那幾套本來就算卡冊。
     const ready = countSet(set, new Set([...on, ...off])).count;
     return { set, order, count, total, ready, slots, tiers: set.tiers.map(tier => ({ tier, live: live.has(tier), needs: set.need?.[tier.n] ?? null })) };
   }).sort((a, b) => b.tiers.some(t => t.live) - a.tiers.some(t => t.live) || b.count - a.count || b.ready / b.total - a.ready / a.total || a.order - b.order);

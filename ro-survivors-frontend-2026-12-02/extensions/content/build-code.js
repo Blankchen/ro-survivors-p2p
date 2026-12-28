@@ -1,8 +1,8 @@
 // 流派存檔：預設組合裡除了裝備與天賦以外的部分（三轉配點、昇華、星盤、輔助寶石、帶著的技能），
 // 以及可以貼給朋友的流派代碼。代碼不含裝備本體，只列出用了哪些底材當作參考。
 // 還原時只寫回存檔欄位，點數、等級、有沒有珠寶與卡片都由各系統讀取時重新檢查。
-import { chartState, setClassic, setStars, switchTree, thirdState, treeOn, treeState } from "./jobs/state.js";
-import { hasWheel, wheelArms, wheelGraph } from "./tree/wheel.js";
+import { chartState, setClassic, setKit, setStars, switchTree, thirdState, treeOn, treeState } from "./jobs/state.js";
+import { hasWheel, unpackKit, wheelArms, wheelGraph } from "./tree/wheel.js";
 import { STYLES } from "./tree/styles.js";
 import { ASCENDANCIES } from "./jobs/ascend.js";
 import { TREES, routeOf, routeNodes, makeState, litSkills } from "./tree/chart.js";
@@ -16,7 +16,7 @@ const sum = ranks => Object.values(ranks ?? {}).reduce((a, b) => a + b, 0);
 /** 天賦星盤另外記愛用的流派（path）；一般職業星盤只記星星。 */
 function stars(character) {
   const chart = chartState(character);
-  return chart ? { tree: [...chart.owned].filter(id => id !== "start"), ...chart.path ? { path: chart.path } : {}, ...hasWheel(character.thirdJob.id) && character.thirdJob.tree?.classic ? { classic: true } : {} } : {};
+  return chart ? { tree: [...chart.owned].filter(id => id !== "start"), ...chart.path ? { path: chart.path } : {}, ...character.thirdJob.tree?.style?.kit ? { kit: [...character.thirdJob.tree.style.kit] } : {}, ...hasWheel(character.thirdJob.id) && character.thirdJob.tree?.classic ? { classic: true } : {} } : {};
 }
 /** 目前的流派；沒有的部分不寫，還原時會清掉。 */
 export function snapshotBuild(character) {
@@ -43,7 +43,7 @@ export function restoreBuild(character, build, text) {
         const { routes } = TREES[build.third.id], old = !build.third.path && routeOf(makeState(build.third.id, now.level, stars));
         setClassic(character, !!build.third.classic);
         if (build.third.classic) setStars(character, [...stars]);
-        else if (build.third.path) setStars(character, [...stars], routes.some(r => r.key === build.third.path) ? build.third.path : undefined);
+        else if (build.third.path) { setStars(character, [...stars], routes.some(r => r.key === build.third.path) ? build.third.path : undefined); const kit = unpackKit(build.third.id, build.third.kit); if (kit.length) setKit(character, kit); }
         else if (old) setStars(character, [...chartState(character).owned].filter(id => id !== "start"), old.key);
       } else if (stars) setStars(character, [...stars]);
       const lost = treeOn(character) ? 0 : sum(build.third.talents) - thirdState(character).spent;
@@ -119,7 +119,7 @@ const rank = v => Number.isInteger(v) && v > 0 && v <= 100, item = v => Number.i
 export function cleanBuild(raw) {
   if (!plain(raw) || raw.v !== 1 || !isId(raw.j) || !Array.isArray(raw.s) || raw.s.length !== 6 || !raw.s.every(n => Number.isInteger(n) && n > 0 && n < 1000)) return null;
   const k = plain(raw.k) ? raw.k : {}, build = {};
-  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(Array.isArray(k.third.tree) ? { tree: ids(k.third.tree, 60) } : {}), ...(isId(k.third.path) ? { path: k.third.path } : {}), ...(k.third.classic === true ? { classic: true } : {}), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
+  if (plain(k.third) && isId(k.third.id)) build.third = { id: k.third.id, talents: table(k.third.talents, rank, 200), ascend: ids(k.third.ascend, 4), ...(Array.isArray(k.third.tree) ? { tree: ids(k.third.tree, 60) } : {}), ...(isId(k.third.path) ? { path: k.third.path } : {}), ...(Array.isArray(k.third.kit) ? { kit: ids(k.third.kit, 6) } : {}), ...(k.third.classic === true ? { classic: true } : {}), ...(isId(k.third.style) ? { style: k.third.style } : {}) };
   if (plain(k.star)) {
     const star = k.star;
     build.star = { v: 1, nodes: ids(star.nodes, 60), cards: table(star.cards, item, 6), jewels: table(star.jewels, isId, 6), supports: ids(star.supports, 6) };

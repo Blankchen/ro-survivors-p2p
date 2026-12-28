@@ -14,7 +14,7 @@ for (const job of Object.keys(WHEELS).filter(id => !args.length || args.includes
 }
 async function inPage([job, route, kind, tag]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
-  const { TREES, routeNodes } = await at("tree/chart.js"), { STYLES, give } = await at("tree/styles.js"), { pathKit, wheelNodes } = await at("tree/wheel.js"), level = 70;
+  const { TREES, routeNodes } = await at("tree/chart.js"), { STYLES, give } = await at("tree/styles.js"), { wheelNodes } = await at("tree/wheel.js"), level = 70;
   const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop", "sorcerer", "soul_reaper"].includes(job), bow = ["ranger", "minstrel", "rebellion"].includes(job), out = [];
   const dress = (c, main) => {
     const base = c.inventory.find(i => i.uid === c.equipped.weapon), type = items[base.itemId].wtype, two = twoHanded(items[base.itemId]);
@@ -33,7 +33,6 @@ async function inPage([job, route, kind, tag]) {
   async function fight(c, count, seconds) {
     const g = await L.battle(c, count);
     // 場內選招的職業進場時還沒有招式，直接帶齊這條流派。
-    if (g.paths?.build) { g.paths.build(pathKit(job, route)); g.recomputeStats(); }
     const skills = L.tree.lit(c) ?? c.runSkills.filter(id => new Set([...g.loadout.learned, ...g.loadout.advancedCatalog ?? []]).has(id)).slice(0, g.maxSkills);
     L.reset(g, skills, 6);
     for (const r of g.stats.ext.rules ?? []) if (r[0] === "hurt") r.splice(0, 2, "every", Math.max(1.5, r[1]) * 1.3); else if (r[0] === "kill") { r.splice(0, 3, "every", r[1] * 1.5); }

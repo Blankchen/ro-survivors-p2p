@@ -1090,3 +1090,26 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .prim-perks b { font-weight: 700; }
 .prim-perks .on { color: #22407f; font-weight: 700; }
 .prim-perks .on b { color: #b57400; }
+
+/* 場內事件提示列（extensions/content/run-events.js） */
+#run-event { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: min(340px, 78vw); padding: 6px 12px; border: 1px solid #b99cff; border-radius: 10px; background: rgba(28, 20, 52, .86); color: #fff; font-size: 13px; line-height: 1.35; pointer-events: none; }
+@media (max-width: 720px) { html:not(.phone-ui) #hud #run-event { left: 8px; top: 196px; transform: none; max-width: calc(100vw - 150px); } html:not(.phone-ui) #hud:has(#boss-bar:not(.hidden)) #run-event { top: 270px; max-width: calc(100vw - 16px); } }
+.phone-ui #hud #run-event { top: calc(var(--ph-top) + 150px); }
+#hud:has(#boss-bar:not(.hidden)) #run-event { top: 170px; }
+.phone-ui #hud:has(#boss-bar:not(.hidden)) #run-event { top: calc(var(--ph-top) + 205px); }
+#run-event.hidden { display: none; }
+#run-event > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; font-size: 20px; color: #ffd75a; }
+#run-event > i.hidden { display: none; }
+#run-event b { font-size: 14px; }
+#run-event [data-e="left"] { margin-left: 6px; font-variant-numeric: tabular-nums; color: #ffd75a; }
+#run-event.late [data-e="left"] { color: #ff8f7a; font-weight: 700; }
+#run-event small { display: block; color: #e2d8ff; }
+#run-event .re-bar { height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+#run-event .re-bar u { display: block; height: 100%; width: 0; background: #ffd75a; }
+#run-event em { flex: none; font-style: normal; font-size: 12px; color: #ff9f8f; }
+#run-event em:empty { display: none; }
+#run-event.idle > div { display: none; }
+#run-event.idle { padding: 3px 10px; border-color: #ff9f8f; }
+.cs-pair { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255, 207, 90, .16); }
+.cs-pair ul { margin: 6px 0 0; padding-left: 18px; }
+.cs-pair .off { opacity: .55; }

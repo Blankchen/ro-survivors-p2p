@@ -1,5 +1,5 @@
-// 施法風格：天賦星盤、卡片套卡與 MVP 卡共用的一套機制。招式在場內選，場外配的是「怎麼打」。
-//   STYLES[標籤]  small 小星（輪流給）、a b 大星、k 頂點；set 是 2／4／6 張的套卡；core 是 MVP 卡的核心效果
+// 施法風格：天賦星盤、卡片套卡與 MVP 卡共用的一套機制。星盤、套卡與場內的戰場卡疊的是同一套效果。
+//   STYLES[標籤]  small 小星（輪流給）、a b 大星、k 頂點；set 是 2／4／6 張的套卡；core 是 MVP 卡的核心效果，pair 是同風格的 MVP 卡湊到兩張的共鳴；KINGS 是不分風格的 MVP 套卡
 //     每一格是 { stats: 加在能力上的數值, fx: 加在 stats.ext.style 的機制 }
 //   FX[機制]      數值越高越強；說明與效果讀同一個數字
 // 對戰與公會戰都不生效。純邏輯與掛鉤，不匯入主程式。
@@ -54,6 +54,7 @@ export const FX = Object.freeze({
   backlash: v => [`受到傷害時往外炸開，身邊每隻敵人受到你每秒傷害的 ${pct(v)}（每秒最多一次）。`, `Being hit blasts everyone nearby for ${pct(v)} of your damage per second (once a second at most).`],
   // 召喚
   spirit: v => [`${v} 隻亡靈跟著你，每隻每秒撲向一名敵人，造成你每秒傷害的 ${pct(SPIRIT)}，並波及旁邊。`, `${v} spirits follow you, each striking an enemy and those beside it every second for ${pct(SPIRIT)} of your damage per second.`],
+  royal: v => [`每 12 秒震懾身邊的敵人：暈眩 1 秒，並受到你每秒傷害的 ${pct(v)}。`, `Every 12 s nearby enemies are stunned for 1 s and take ${pct(v)} of your damage per second.`],
   spiritRise: v => [`擊倒敵人有 ${pct(v)} 機率讓亡靈立刻多攻擊一次。`, `${pct(v)} chance on kill for your spirits to strike again at once.`],
 });
 const STAT = { damageMult: ["招式傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
@@ -65,44 +66,53 @@ export const STYLES = Object.freeze({
   double: { zh: "雙重施放", en: "Double cast", short: "雙重", color: "#c9a2ff", icon: "mirror_image", small: [{ doubleChance: .04 }, { damageMult: .06 }],
     a: big("回音加劇", "Louder Echo", { doubleChance: .03 }, { echoPower: .3 }), b: big("連環回音", "Echo Chain", {}, { echoMore: .35 }), k: big("千重回響", "Endless Echo", { doubleChance: .2 }, { echoPower: .3, slow: .15 }),
     set: { 2: part({ doubleChance: .06 }), 4: part({ doubleChance: .04 }, { echoMore: .4 }), 6: part({ doubleChance: .2 }, { echoPower: .35, slow: .15 }) },
-    core: part({ doubleChance: .1 }, { echoMore: 1, slow: .1 }) },
+    core: part({ doubleChance: .1 }, { echoMore: 1, slow: .1 }),
+    pair: part({ doubleChance: .12 }, { echoPower: .3 }) },
   cast: { zh: "詠唱", en: "Casting", short: "詠唱", color: "#7fd4ff", icon: "sight", small: [{ castHaste: .06, haste: .03 }, { damageMult: .06 }],
     a: big("越唱越快", "Quickening", {}, { castRush: .04 }), b: big("魔力外溢", "Overflow", {}, { castNova: .5 }), k: big("無詠唱", "Instant Casting", { castHaste: .15 }, { castFree: .25, power: -.08 }),
     set: { 2: part({ castHaste: .1, haste: .06 }), 4: part({}, { castRush: .05 }), 6: part({ castHaste: .1 }, { castFree: .25, power: -.08 }) },
-    core: part({ castHaste: .1 }, { castFree: .35, power: -.1 }) },
+    core: part({ castHaste: .1 }, { castFree: .35, power: -.1 }),
+    pair: part({}, { castRush: .04, castNova: .8 }) },
   area: { zh: "範圍", en: "Area", short: "範圍", color: "#ff9a5c", icon: "magnum", small: [{ areaMult: .05 }, { damageMult: .06 }],
     a: big("人群狂熱", "Crowd Fever", {}, { crowd: .02 }), b: big("地鳴", "Rumble", { areaMult: .04 }, { quake: .3 }), k: big("天崩地裂", "Cataclysm", { areaMult: .15 }, { power: .12, lone: .15 }),
     set: { 2: part({ areaMult: .08 }), 4: part({}, { crowd: .025 }), 6: part({ areaMult: .2 }, { power: .22, lone: .2 }) },
-    core: part({ areaMult: .1 }, { quake: .5, crowd: .02 }) },
+    core: part({ areaMult: .1 }, { quake: .5, crowd: .02 }),
+    pair: part({ areaMult: .12 }, { crowd: .02 }) },
   stun: { zh: "暈眩", en: "Stun", short: "暈眩", color: "#ffd76a", icon: "bash", small: [{ stunChance: .03 }, { damageMult: .06 }],
     a: big("落井下石", "Kick Them Down", { stunChance: .02 }, { stunHurt: .2 }), b: big("連鎖震盪", "Shock Chain", {}, { stunBurst: .15 }), k: big("動彈不得", "Lockdown", { stunChance: .05 }, { stunLong: 1, stunHurt: .3, stunOnly: .15 }),
     set: { 2: part({ stunChance: .05 }), 4: part({ stunChance: .02 }, { stunBurst: .15 }), 6: part({ stunChance: .04 }, { stunLong: 1, stunHurt: .35, stunOnly: .15 }) },
-    core: part({ stunChance: .03 }, { stunWave: 1, stunHurt: .2 }) },
+    core: part({ stunChance: .03 }, { stunWave: 1, stunHurt: .2 }),
+    pair: part({}, { stunHurt: .25, stunBurst: .15 }) },
   freeze: { zh: "冰凍", en: "Freeze", short: "冰凍", color: "#8fdcff", icon: "frost_diver", small: [{ damageMult: .06 }, { damageReduction: .02, maxHpPct: .04 }],
     a: big("刺骨", "Bone Chill", {}, { chill: .12, coldHurt: .2 }), b: big("碎冰", "Shatter", {}, { chill: .04, coldBurst: .15 }), k: big("永凍", "Permafrost", {}, { chill: .1, coldLong: 1, coldHurt: .35, coldOnly: .1 }),
     set: { 2: part({}, { chill: .08 }), 4: part({}, { chill: .05, coldBurst: .15 }), 6: part({}, { chill: .1, coldLong: 1, coldHurt: .35, coldOnly: .1 }) },
-    core: part({}, { chill: .1, coldHurt: .25, coldCull: .2 }) },
+    core: part({}, { chill: .1, coldHurt: .25, coldCull: .2 }),
+    pair: part({}, { coldHurt: .25, coldBurst: .15 }) },
   dot: { zh: "持續傷害", en: "Damage over time", short: "持續", color: "#a4d65a", icon: "envenom", small: [{ dotDmg: .08 }, { damageMult: .06 }],
     a: big("侵蝕", "Corrosion", { dotDmg: .1 }, { rot: .12 }), b: big("蔓延", "Contagion", {}, { rotSpread: .5, rotHurt: .08 }), k: big("慢性死亡", "Slow Death", { dotDmg: .2 }, { rot: .38, power: -.12 }),
     set: { 2: part({ dotDmg: .1 }, { rot: .06 }), 4: part({}, { rot: .04, rotSpread: .6 }), 6: part({ dotDmg: .2 }, { rot: .38, power: -.12 }) },
-    core: part({ dotDmg: .1 }, { rot: .15, rotCrit: 1.4 }) },
+    core: part({ dotDmg: .1 }, { rot: .15, rotCrit: 1.4 }),
+    pair: part({ dotDmg: .15 }, { rot: .15 }) },
   crit: { zh: "暴擊", en: "Critical", short: "暴擊", color: "#ff7a86", icon: "sonic_blow", small: [{ critChance: .04 }, { critMult: .12 }],
     a: big("血花四濺", "Spatter", { critChance: .02 }, { critSplash: .15 }), b: big("殺意加速", "Killer's Pace", {}, { critRush: .05 }), k: big("一擊必殺", "Lethal", { critMult: .6 }, { critOnly: .2 }),
     set: { 2: part({ critChance: .06 }), 4: part({ critMult: .1 }, { critSplash: .2 }), 6: part({ critMult: .6 }, { critOnly: .2 }) },
-    core: part({ critMult: .25 }, { critFourth: 1 }) },
+    core: part({ critMult: .25 }, { critFourth: 1 }),
+    pair: part({ critChance: .08 }, { critRush: .05 }) },
   counter: { zh: "反擊", en: "Counter", short: "反擊", color: "#9be29b", icon: "auto_counter", small: [{ damageReduction: .02, maxHpPct: .06 }, { damageMult: .06 }],
     a: big("以牙還牙", "Riposte", { maxHpPct: .08 }, { riposte: 1.2 }), b: big("越打越怒", "Rising Anger", { damageReduction: .02 }, { rage: .2 }), k: big("荊棘之身", "Body of Thorns", { maxHpPct: .15 }, { rage: .25, backlash: .8, taken: .12 }),
     set: { 2: part({ damageReduction: .04, maxHpPct: .08 }), 4: part({ maxHpPct: .06 }, { backlash: .6 }), 6: part({ maxHpPct: .15 }, { rage: .4, riposte: 1.5, taken: .12 }) },
-    core: part({ maxHpPct: .1 }, { rage: .35, riposte: 1.5 }) },
+    core: part({ maxHpPct: .1 }, { rage: .35, riposte: 1.5 }),
+    pair: part({ damageReduction: .04 }, { backlash: .8 }) },
   summon: { zh: "召喚", en: "Summon", short: "召喚", color: "#d0b8ff", icon: "soul_strike", small: [{ damageMult: .06 }, { haste: .04 }],
     a: big("亡靈隨行", "Escort", {}, { spirit: 1 }), b: big("亡者歸來", "Return", {}, { spiritRise: .15 }), k: big("亡靈大軍", "Legion", {}, { spirit: 3, power: -.1 }),
     set: { 2: part({}, { spirit: 1 }), 4: part({}, { spirit: 1, spiritRise: .15 }), 6: part({}, { spirit: 4, power: -.1 }) },
-    core: part({}, { spirit: 3, spiritRise: .2 }) },
+    core: part({}, { spirit: 3, spiritRise: .2 }),
+    pair: part({}, { spirit: 2, spiritRise: .15 }) },
 });
 export const TAGS = Object.freeze(Object.keys(STYLES));
 
 /** 一格的說明，一行一句。 */
-export const linesOf = ({ stats, fx }, text) => [...Object.keys(stats).length ? [Object.entries(stats).map(([k, v]) => text(`+${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} +${pct(v)}`)).join(text(", ", "、")) + text(".", "。")] : [], ...Object.entries(fx).map(([k, v]) => { const [zh, en] = FX[k](v); return text(en, zh); })];
+export const linesOf = ({ stats, fx }, text) => [...Object.keys(stats).length ? [Object.entries(stats).map(([k, v]) => text(`${v < 0 ? "−" : "+"}${pct(v)} ${STAT[k][1]}`, `${STAT[k][0]} ${v < 0 ? "−" : "+"}${pct(v)}`)).join(text(", ", "、")) + text(".", "。")] : [], ...Object.entries(fx).map(([k, v]) => { const [zh, en] = FX[k](v); return text(en, zh); })];
 /** 把一格加進能力。 */
 export function give(stats, { stats: gain, fx }) {
   for (const [k, v] of Object.entries(gain)) stats[k] += v;
@@ -118,19 +128,28 @@ export function cardSets(cards, chosen) {
   for (const id of own) for (const tag of tagsOf(id)) count[tag]++;
   const rank = [...TAGS].sort((a, b) => (b === chosen) - (a === chosen) || count[b] - count[a] || TAGS.indexOf(a) - TAGS.indexOf(b)), [main, side] = rank.filter(tag => count[tag] >= STEPS[0] || tag === chosen);
   const steps = (tag, cap) => tag ? STEPS.filter(n => n <= Math.min(cap, count[tag])) : [];
-  return { count, main, side, on: { ...main ? { [main]: steps(main, 6) } : {}, ...side ? { [side]: steps(side, SIDE_CAP) } : {} }, mvp: own.find(isMvpCard) ?? null };
+  return { count, main, side, on: { ...main ? { [main]: steps(main, 6) } : {}, ...side ? { [side]: steps(side, SIDE_CAP) } : {} }, mvps: own.filter(isMvpCard) };
 }
 export const coreOf = id => isMvpCard(id) ? STYLES[tagsOf(id)[0]].core : null;
+/** MVP 卡不限張數。每種風格的核心各算一次，同風格兩張多一個共鳴；不同張的 MVP 卡湊到 3／6／9 張，另有王者套卡。 */
+export const KING_STEPS = Object.freeze([3, 6, 9]);
+export const KINGS = Object.freeze({ 3: part({ damageMult: .08, maxHpPct: .08 }), 6: part({ haste: .08, damageReduction: .05 }), 9: part({ critMult: .15 }, { royal: 2 }) });
+/** 身上的 MVP 卡起了哪些作用：cores 是有核心的風格，pairs 是有共鳴的風格，steps 是王者套卡的階段。 */
+export function mvpSet(mvps) {
+  const own = mvps.map(id => tagsOf(id)[0]), cores = TAGS.filter(tag => own.includes(tag));
+  return { cores, pairs: cores.filter(tag => own.filter(t => t === tag).length > 1), steps: KING_STEPS.filter(n => n <= mvps.length) };
+}
 /** 加進 loadout 的函式；沒有任何效果時是 null。 */
 export function cardStyles(cards, chosen) {
-  const { on, mvp } = cardSets(cards, chosen), parts = [...Object.entries(on).flatMap(([tag, steps]) => steps.map(n => STYLES[tag].set[n])), ...mvp ? [coreOf(mvp)] : []];
-  return parts.length ? stats => { for (const p of parts) give(stats, p); } : null;
+  const { on, mvps } = cardSets(cards, chosen), { cores, pairs, steps: kings } = mvpSet(mvps), sets = Object.fromEntries(Object.entries(on).filter(([, steps]) => steps.length).map(([tag, steps]) => [tag, steps.at(-1)]));
+  const parts = [...Object.entries(on).flatMap(([tag, steps]) => steps.map(n => STYLES[tag].set[n])), ...cores.map(tag => STYLES[tag].core), ...pairs.map(tag => STYLES[tag].pair), ...kings.map(n => KINGS[n])];
+  return parts.length ? stats => { for (const p of parts) give(stats, p); stats.ext.cardTags = { sets, mvp: cores }; } : null;
 }
 /** 卡片說明用：標籤，MVP 卡多一段核心效果。 */
 export function cardTagHtml(id, text) {
   const list = tagsOf(id), core = coreOf(id);
   return (list.length ? `<div class="ct-tags">${list.map(tag => `<i style="--tag:${STYLES[tag].color}">${text(STYLES[tag].en, STYLES[tag].zh)}</i>`).join("")}</div>` : "")
-    + (core ? `<div class="ct-core"><b>${text("MVP core · one per character", "MVP 核心・一人限一張")}</b>${linesOf(core, text).map(line => `<span>${line}</span>`).join("")}</div>` : "");
+    + (core ? `<div class="ct-core"><b>${text("MVP core", "MVP 核心")}</b>${linesOf(core, text).map(line => `<span>${line}</span>`).join("")}</div><div class="ct-core"><b>${text("With another card of this style: resonance", "再裝一張同風格的 MVP 卡：共鳴")}</b>${linesOf(STYLES[list[0]].pair, text).map(line => `<span>${line}</span>`).join("")}<span>${text("Each style's core counts once. Any 3, 6 or 9 different MVP cards add the King set.", "同風格的核心只算一次；任意 3、6、9 張不同的 MVP 卡另有王者套卡。")}</span></div>` : "");
 }
 
 // ───── 戰鬥中 ─────
@@ -264,8 +283,11 @@ export function installStyles(listeners, native) {
       strike(game, e, bite, r.src);
     }
     if (fx.spirit && due(game, mind, "spirit", 1)) haunt(game, mind, fx.spirit);
+    if (fx.royal && due(game, mind, "royal", 12)) { for (const e of near(game, game.player, 300)) stun(game, e, fx, 1); blast(game, game.player, 300, mind.each * fx.royal, 0xffcf5a); }
     if (fx.stunWave && due(game, mind, "wave", 5)) { ring?.(game, { x: game.player.x, y: game.player.y }, 260, 0xffd76a, 420); for (const e of near(game, game.player, 260)) stun(game, e, fx, 1.2); }
   });
+  // 加傷排在最前面，免死與擋傷才看得到加過的數字；挨打才發動的留在後面。
+  listeners.hurt.unshift((game, damage) => damage > 0 ? damage * (1 + (styleOf(game)?.taken ?? 0)) : damage);
   listeners.hurt.push((game, damage) => {
     const fx = styleOf(game);
     if (!fx || !(damage > 0)) return damage;
@@ -279,6 +301,6 @@ export function installStyles(listeners, native) {
       weapon.extraCast = true;
       try { weapon.fireBoosted(game, aim, fx.riposte); } finally { weapon.extraCast = kept; }
     });
-    return damage * (1 + (fx.taken ?? 0));
+    return damage;
   });
 }

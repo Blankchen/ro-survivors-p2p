@@ -33,7 +33,7 @@ await Promise.all([["guillotine_cross", "execute", "crit"], ["warlock", "frost",
     await page.evaluate(async tag => {
       const { taggedCards, isMvpCard } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), bag = jobsLab.stash(), c = jobsLab.read(), { items, make, usable } = jobsLab.gear;
       for (const slot of ["armor", "garment", "shoes", "head_top", "acc1", "acc2", "shield"]) { const kind = slot.startsWith("acc") ? "acc" : slot, best = Object.values(items).filter(d => d.slot === kind && !d.starter && !d.season && usable(c, d)).sort((a, b) => a.id - b.id)[0]; if (!best) continue; bag.inventory.push({ ...make(best.id, 4), uid: "S" + slot, quality: 4, tier: 3 }); c.equipped[slot] = "S" + slot; }
-      bag.cards = {}; const mvp = taggedCards(tag).filter(isMvpCard).slice(0, 2);
+      bag.cards = {}; const mvp = taggedCards(tag).filter(isMvpCard);
       for (const id of [...taggedCards(tag).filter(id => !isMvpCard(id)), ...mvp]) bag.cards[id] = 1;
       jobsLab.saveStash(bag); const next = jobsLab.read(); next.equipped = c.equipped; jobsLab.save(next); await jobsLab.enter(jobsLab.read());
     }, tag);
@@ -43,14 +43,14 @@ await Promise.all([["guillotine_cross", "execute", "crit"], ["warlock", "frost",
     await page.locator(`#cp-card-styles [data-tag="${tag}"]`).click(); assert.equal(await count(), all); await lab.shot(page, `style-${job}-cards`);
     await page.locator('#cp-card-styles [data-cs="wear"]').click(); await page.locator("#npc-options button.primary").click(); await page.waitForTimeout(400);
     const worn = await page.evaluate(async tag => { const { tagsOf, isMvpCard } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), c = jobsLab.read(), ids = c.inventory.filter(i => Object.values(c.equipped).includes(i.uid)).flatMap(i => i.cards).filter(Boolean); return { tagged: new Set(ids.filter(id => tagsOf(id).includes(tag))).size, mvp: ids.filter(isMvpCard).length, fx: jobsLab.stats(c).ext.style, main: c.cardMain }; }, tag);
-    assert.ok(worn.tagged >= 6, JSON.stringify(worn)); assert.ok(worn.mvp <= 1); assert.equal(worn.main, tag); assert.ok(Object.keys(worn.fx).length >= 3);
+    assert.ok(worn.tagged >= 6, JSON.stringify(worn)); assert.ok(worn.mvp >= 1); assert.equal(worn.main, tag); assert.ok(Object.keys(worn.fx).length >= 3);
     await page.waitForTimeout(300); await lab.shot(page, `style-${job}-set`); assert.match(await page.locator(".cs-now").innerText(), /6 張效果/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    // 身上硬塞兩張 MVP：讀檔時多的退回卡冊
+    // 身上全塞 MVP：讀檔後一張都不少
     const after = await page.evaluate(async () => { const { isMvpCard, taggedCards } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), { cards, cardType, items } = jobsLab.gear, c = jobsLab.read(), bag = jobsLab.stash(), own = bag.inventory.filter(i => Object.values(c.equipped).includes(i.uid)), pick = [];
       for (const i of own) { const id = Object.keys(cards).map(Number).find(id => isMvpCard(id) && cards[id].compound === cardType(items[i.itemId].slot)); if (id) { i.cards[0] = id; pick.push(id); } }
       const loose = pick.map(id => bag.cards[id] ?? 0); jobsLab.saveStash(bag); const now = jobsLab.read(), left = now.inventory.filter(i => Object.values(now.equipped).includes(i.uid)).flatMap(i => i.cards).filter(id => id && isMvpCard(id)); return { put: pick.length, left: left.length, back: pick.filter((id, k) => (now.cards[id] ?? 0) > loose[k]).length }; });
-    assert.ok(after.put > 2); assert.equal(after.left, 1); assert.equal(after.back, after.put - 1);
+    assert.ok(after.put > 2); assert.ok(after.left >= after.put); assert.equal(after.back, 0);
     assert.deepEqual(lab.errors, []); console.log("PASS", job, JSON.stringify(worn));
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `style-${job}-failed`); throw error; } finally { await lab.close(); }
 }));

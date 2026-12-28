@@ -50,7 +50,7 @@ window.prog = {
     }
     const wornBy = nu(c), plan = planEquipment(c, { slots: ua.map(s => s.id), define: id => Ae[id], usable: item => Lo(c, item) && Ao(c, Ae[item.itemId]) && !wornBy.has(item.uid),
       fits: (slot, d) => W5(c.job, d, slot), twoHanded: Vo, score: item => Xo(item, c.job, { ...c, equipped: {} }),
-      cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, c.job), unique: id => cardLimit(id) !== null, group: cardLimit });
+      cardFits: (id, d) => Zt[id]?.compound === LE(d.slot), cardScore: id => Wl(id, c.job), unique: id => !!Zt[id]?.uniquePerCharacter });
     applyPlan(c, plan); io(c);
     return did;
   },
@@ -81,7 +81,7 @@ window.prog = {
     let think = 0;
     const steer = () => {
       const p = g.player, boss = g.bosses.filter(b => !b.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-      const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), live = [...zones].filter(q => g.time - q.born > .25);
+      const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), goals = eventPoints(g), marks = new Set(goals.map(q => q.zone)), goal = goals.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], live = [...zones].filter(q => g.time - q.born > .25 && !marks.has(q.z));
       let best = 1e9, move = [0, 0];
       for (let i = 0; i <= 16; i++) {
         const a = i / 16 * Math.PI * 2, r = i === 16 ? 0 : 1; let cost = r * .1;
@@ -92,7 +92,7 @@ window.prog = {
           for (const q of live) if (inside(q, x, y)) cost += reach === 55 ? 9 : 5;
           for (const e of near) { const d = Math.hypot(e.x - x, e.y - y); cost += Math.max(0, 1 - d / 110) * (melee && !dodge ? .5 : 1.6); }
           if (boss) cost += Math.abs(Math.hypot(boss.x - x, boss.y - y) - want) / 130;
-          else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
+          else if (goal) cost += Math.max(0, Math.hypot(goal.x - x, goal.y - y) - (goal.zone ? 25 : 150)) / 60; else cost += Math.hypot(origin.x - x, origin.y - y) / 900;
         }
         if (cost < best) { best = cost; move = [Math.cos(a) * r, Math.sin(a) * r]; }
       }
@@ -100,7 +100,8 @@ window.prog = {
     };
     const started = performance.now(), seen = new Map(); out.bosses = {}; out.lost = { boss: 0, mobs: 0 };
     for (let i = 0; i < 60 * 960 && ended === null; i++) {
-      if (g.state === "levelup") {
+      if (g.state === "levelup" && g.hand?.chest?.length) g.chooseChest(g.hand.chest[0]); // 寶箱也要拿，跟真人一樣
+    if (g.state === "levelup") {
         const cards = offer ?? g.rollChoices(); offer = null;
         if (g.pendingLevelUps > 0) g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); else g.state = "playing";
       } else if (g.state !== "playing" && g.state !== "over") g.state = "playing";
