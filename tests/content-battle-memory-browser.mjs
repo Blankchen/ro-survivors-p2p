@@ -19,7 +19,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start();
   assert.deepEqual(await read(), [1, "false", false, false, false]);
-  await control("speed").click(); await control("speed").click();
+  await control("speed").click();
   for (const key of ["compact", "autoChest", "autoDeity"]) await control(key).click();
   const on = [3, "true", false, true, true];
   assert.deepEqual(await read(), on);

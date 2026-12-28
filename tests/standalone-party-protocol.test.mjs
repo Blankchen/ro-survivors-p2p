@@ -35,10 +35,11 @@ test("party expeditions enforce party difficulty ceilings and tier 3+ challenge 
 
 test("the party keeps the leader's battle speed on every stage, including tier 3",()=>{
   const {pace,...withoutPace}=PARTY_DEFAULT_TRIP.diff;
-  assert.deepEqual(PARTY_PACES,[1,2,3]);
+  assert.deepEqual(PARTY_PACES,[1,3]);
   for(const stage of PARTY_STAGES){
     assert.equal(validatePartyTrip({stage,diff:withoutPace}).diff.pace,1,stage);
     for(const speed of PARTY_PACES)assert.equal(validatePartyTrip({stage,diff:{...withoutPace,pace:speed}}).diff.pace,speed,stage);
+    assert.equal(validatePartyTrip({stage,diff:{...withoutPace,pace:2}}).diff.pace,3,"2x from an older page runs at 3x");
     for(const bad of [0,4,1.5,"2",null,NaN])assert.equal(validatePartyTrip({stage,diff:{...withoutPace,pace:bad}}),null,stage);
   }
 });

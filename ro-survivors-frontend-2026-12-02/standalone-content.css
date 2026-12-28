@@ -512,7 +512,7 @@ body:not(.in-standalone-party-battle) #hud.has-battle-controls #speed-btn { disp
   cursor: pointer;
   touch-action: manipulation;
 }
-/* Speed reads as one short row, "2×" then its icon, as tall as the 自動 header. */
+/* Speed reads as one short row, "3×" then its icon, as tall as the 自動 header. */
 #battle-controls .battle-control[data-battle-control="speed"] {
   flex-direction: row-reverse;
   gap: 3px;

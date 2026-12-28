@@ -366,7 +366,7 @@ try {
     await tap("#battle-auto-title");
   }
   await tap(rate);
-  assert.equal(await page.locator(rate).textContent(),"2×");
+  assert.equal(await page.locator(rate).textContent(),"3×");
   await tap(".phone-map-toggle");
   await fit("#minimap .mm-zoom");
   const large=await bounds("#minimap"), pause=await bounds(".tc-pause");

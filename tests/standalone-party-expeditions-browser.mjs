@@ -198,7 +198,7 @@ async function expedition(players,stage,map,mvp){
   assert.equal(await leader.locator("#stg-story").isVisible(),false);
   await leader.locator("#stg-go").click();
   await leader.locator('#npc-dialog [data-t3="bossUp"]').check();
-  const pace=stage==="glast_heim"?2:3;
+  const pace=stage==="glast_heim"?1:3;
   await leader.locator(`#npc-dialog [data-speed="${pace}"]`).click();
   // Inspect the same task as the click, before the socket can confirm the new trip.
   const pending=await leader.locator("#npc-options button.primary").evaluate(button=>{

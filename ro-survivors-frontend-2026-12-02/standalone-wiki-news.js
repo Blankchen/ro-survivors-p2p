@@ -1,5 +1,9 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-27", title: ["倍速只留 1× 與 3×", "Battle speed is now 1× or 3×", "A velocidade agora é 1× ou 3×"], lines: [
+    ["難度視窗、戰鬥中的按鈕、組隊與塔都一樣，按一下就在 1× 和 3× 之間切換。原本選 2× 的會改成 3×；打 MVP 時照舊先降回 1×，可以在設定關掉。",
+      "The difficulty window, the battle button, parties and the tower all switch between 1× and 3×. Anyone on 2× moves to 3×. MVP fights still drop to 1× unless you turn that off in the options.",
+      "A janela de dificuldade, o botão de batalha, os grupos e a torre alternam entre 1× e 3×. Quem usava 2× passa para 3×. Lutas contra MVP ainda caem para 1×, a menos que você desligue isso nas opções."] ] },
   { date: "2026-12-27", title: ["技能都在場內選", "All skill choices now happen in the run", "Todas as escolhas de habilidade agora são na partida"], lines: [
     ["出發前的「開場技能」與放逐設定、還有自動選卡都拿掉了，升級卡片一律自己選；場內的重抽、放逐照舊。寶箱與神祇還是可以自動。",
       "The Starting skills window, its banish list and automatic card picks are gone. You pick every level card yourself, and rerolls and banish during the run stay. Chests and deity can still be automatic.",

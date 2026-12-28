@@ -168,17 +168,17 @@ try {
     }
     assert.equal(await control("speed").locator(".battle-control-label").textContent(), `${expected}×`);
   }
-  for (const expected of [2, 3, 1]) {
+  for (const expected of [3, 1]) {
     await control("speed").click();
     await checkSpeed(expected);
     assert.deepEqual(await graphics(), desktop, "Speed changes alone preserve both renderers and effects");
   }
   await control("speed").focus();
   await page.keyboard.press("Enter");
-  assert.equal(await page.evaluate(() => window.__battleTest.speed()), 2);
+  assert.equal(await page.evaluate(() => window.__battleTest.speed()), 3);
   assert.equal(await page.locator("#speed-btn").isVisible(), false, "Keep a single speed indicator");
-  assert.equal(await control("speed").getAttribute("aria-label"), "戰鬥加速 2×");
-  assert.equal(await control("speed").locator(".battle-control-label").textContent(), "2×");
+  assert.equal(await control("speed").getAttribute("aria-label"), "戰鬥加速 3×");
+  assert.equal(await control("speed").locator(".battle-control-label").textContent(), "3×");
 
   await control("autoChest").click();
   const auto = await page.evaluate(async () => {
@@ -197,7 +197,7 @@ try {
   assert.equal(auto.chest, true);
   assert.equal(auto.saved.autoChest, 1);
   await page.evaluate(saved => window.__battleTest.start(saved), auto.saved);
-  assert.equal(await page.evaluate(() => window.__battleTest.speed()), 2);
+  assert.equal(await page.evaluate(() => window.__battleTest.speed()), 3);
   assert.equal(await control("autoChest").getAttribute("aria-pressed"), "true");
   await control("autoChest").click();
   const manual = await page.evaluate(() => {
@@ -405,11 +405,13 @@ try {
   const activeSpeed = page.locator("#npc-text [data-speed].active");
   async function openDifficulty(stage, expected) {
     await page.evaluate(id => window.__battleTest.difficulty(id), stage);
-    assert.deepEqual(await page.locator("#npc-text .diff [data-speed]").allTextContents(), ["x1", "x2", "x3"], stage);
+    assert.deepEqual(await page.locator("#npc-text .diff [data-speed]").allTextContents(), ["x1", "x3"], stage);
     assert.equal(await activeSpeed.getAttribute("data-speed"), String(expected), stage);
     assert.equal(await page.locator("#npc-text .diff-t3").isVisible(), true, stage);
   }
-  await openDifficulty(firstStage, 2); // Set with the keyboard above.
+  await openDifficulty(firstStage, 3); // Set with the keyboard above.
+  await page.locator('#npc-text [data-speed="1"]').click();
+  assert.equal(await activeSpeed.getAttribute("data-speed"), "1");
   await page.locator('#npc-text [data-speed="3"]').click();
   await page.locator('#npc-text [data-easy="1"]').click();
   assert.equal(await activeSpeed.getAttribute("data-speed"), "3");
@@ -422,15 +424,15 @@ try {
     t.hud().update();
   });
   await checkSpeed(3);
-  for (const expected of [1, 2]) {
+  for (const expected of [1, 3]) {
     await control("speed").click();
     await checkSpeed(expected);
   }
   const checkpoint = await page.evaluate(() => window.__battleTest.world().snapshot());
-  await page.evaluate(saved => window.__battleTest.start(saved, saved.stage), checkpoint);
-  await checkSpeed(2);
+  await page.evaluate(saved => window.__battleTest.start(saved, saved.stage), {...checkpoint, difficulty:{...checkpoint.difficulty, pace:2}});
+  await checkSpeed(3); // A run saved at the removed 2× goes on at 3×.
   for (const stage of otherStages) {
-    await openDifficulty(stage, 2); // The speed last used in battle.
+    await openDifficulty(stage, 3); // The speed last used in battle.
     await page.locator("#npc-options button:not(.primary)").click();
   }
 
@@ -457,14 +459,12 @@ try {
       if(touch) await page.locator("#battle-auto-title").tap();
       await control("speed")[touch?"tap":"click"]();
       await control("autoChest")[touch?"tap":"click"]();
-      assert.equal(await page.evaluate(()=>window.__battleTest.speed()),2);
+      assert.equal(await page.evaluate(()=>window.__battleTest.speed()),3);
       assert.deepEqual(await graphics(), original);
       if (touch) {
         assert.deepEqual(original, {resolution:"high", preferred:"high", effects:"high", world:1.5, overlay:1.5});
         assert.deepEqual(await slowFrames(29), original);
         assert.deepEqual(await slowFrames(1), {...original, effects:"mid"});
-        await control("speed").tap();
-        assert.deepEqual(await graphics(), {...original, effects:"mid"}, "2× to 3× keeps the current effects level");
         assert.deepEqual(await slowFrames(30), {...original, effects:"low", world:1, overlay:1}, "A phone that stays slow also renders fewer pixels");
         const saved = await page.evaluate(() => {
           window.__battleTest.settings({fxOpacity:0.8});
@@ -560,12 +560,12 @@ try {
   await page.waitForFunction(() => window.__battleTest && !document.querySelector("#sp-play").disabled, undefined, { timeout: 120000 });
   await page.evaluate(() => window.__battleTest.start());
   await checkSpeed(1);
-  for (const speed of [2, 3, 1]) {
+  for (const speed of [3, 1]) {
     await control("speed").tap();
     await checkSpeed(speed);
   }
   assert.deepEqual(errors, []);
-  console.log("Battle controls passed: T3 difficulty and resume, 1/2/3x simulation and keyboard, auto choices/payment, auto deity, compact rewards, exit, desktop/mobile/landscape layout.");
+  console.log("Battle controls passed: T3 difficulty and resume, 1/3x simulation and keyboard, auto choices/payment, auto deity, compact rewards, exit, desktop/mobile/landscape layout.");
 } catch (error) {
   if(page) {
     await page.screenshot({path:fileURLToPath(new URL("failure.png",artifacts))}).catch(()=>{});

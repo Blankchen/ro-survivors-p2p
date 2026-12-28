@@ -89,7 +89,7 @@ try {
   await leader.locator("#sd-detail").filter({ hasText: "五人強度" }).waitFor();
   assert.equal(await leader.locator("#sd-detail [data-raid-tank]").count(), 0);
   await leader.locator('#sd-detail [data-raid-raid="2"]').click();
-  await leader.locator('#sd-detail [data-raid-pace="2"]').click();
+  await leader.locator('#sd-detail [data-raid-pace="3"]').click();
   await leader.locator("#sd-go").click();
   // The trip makes room for the fourth member.
   for (const page of pages.slice(1)) {
@@ -105,7 +105,7 @@ try {
   }
   for (const page of pages) {
     await open(page);
-    await page.locator(".party-trip-text").filter({ hasText: "大型遠征・深淵湖地下洞穴" }).filter({ hasText: "困難" }).filter({ hasText: "2 倍速" }).waitFor();
+    await page.locator(".party-trip-text").filter({ hasText: "大型遠征・深淵湖地下洞穴" }).filter({ hasText: "困難" }).filter({ hasText: "3 倍速" }).waitFor();
     if (page === leader) await page.locator(".standalone-party [data-raid-tank]").check();
     await act(page, "ready").click();
   }
@@ -126,7 +126,7 @@ try {
     return [g.stageId, g.raid.scale.boss, g.raid.state.floor, g.raid.tank, g.difficulty.hp, g.raid.compactRoster,
       g.difficulty.pace, g.raid.loot, Math.round(g.mobDmg / .7 * 100) / 100];
   });
-  assert.deepEqual(setup, pages.map(page => ["abyss_03", 18.8, 0, page === leader, 1, true, 2, 3, 3.2]));
+  assert.deepEqual(setup, pages.map(page => ["abyss_03", 18.8, 0, page === leader, 1, true, 3, 3, 3.2]));
 
   const positions = () => each(() => {
     const g = window.raidTest.world(), cell = g.raid.effects.cell;

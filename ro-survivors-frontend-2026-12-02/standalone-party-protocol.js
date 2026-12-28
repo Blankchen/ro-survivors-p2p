@@ -78,7 +78,9 @@ const challengeKeys = ["bossUp","revenge","totem","caster"];
 // Native party difficulty ceilings (solo allows higher values).
 export const PARTY_DIFF_LIMITS = Object.freeze({count:3,damage:1.5,hp:2,speed:1.5,events:2});
 // Battle speed multipliers the leader may choose (matches the solo x1/x2/x3 picker).
-export const PARTY_PACES = Object.freeze([1,2,3]);
+export const PARTY_PACES = Object.freeze([1,3]);
+// 2× is no longer offered: a trip from an older page that still asks for it runs at 3×.
+const partyPace = pace => pace === 2 ? 3 : pace;
 // Extra expeditions register themselves once at start (extensions/content/stages).
 export function allowPartyStages(ids) {
   for (const id of ids) { partyStages.add(id); challengeStages.add(id); }
@@ -142,11 +144,12 @@ export const partyDecider = (leader, members) =>
 export function validatePartyTrip(value) {
   if (record(value) && isRaidStage(value.stage)) {
     if (!record(value.diff)) return null;
-    const {pace, raid} = value.diff, choice = value.stage === ABYSS_RAID;
+    const choice = value.stage === ABYSS_RAID, given = choice ? {...value.diff, pace:partyPace(value.diff.pace)} : value.diff;
+    const {pace, raid} = given;
     if (choice && !(PARTY_PACES.includes(pace) && RAID_LEVELS.includes(raid))) return null;
     const {diff} = raidTrip(value.stage, choice ? {pace, raid} : undefined);
     if (Object.keys(value.diff).length !== Object.keys(diff).length
-        || !Object.entries(diff).every(([key, expected]) => value.diff[key] === expected)) return null;
+        || !Object.entries(diff).every(([key, expected]) => given[key] === expected)) return null;
     return {stage:value.stage, diff:{...diff}};
   }
   if (record(value) && value.stage === PARTY_WORLD_BOSS_STAGE) return worldBossTrip(value);
@@ -171,8 +174,9 @@ export function validatePartyTrip(value) {
     diff.pick = value.diff.pick;
   }
   // The leader picks the battle speed for the whole party (same steps as solo).
-  if (value.diff.pace !== undefined && !PARTY_PACES.includes(value.diff.pace)) return null;
-  diff.pace = value.diff.pace ?? 1;
+  const pace = partyPace(value.diff.pace ?? 1);
+  if (value.diff.pace === null || !PARTY_PACES.includes(pace)) return null;
+  diff.pace = pace;
   return {stage:value.stage,diff};
 }
 

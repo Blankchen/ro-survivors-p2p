@@ -59,11 +59,13 @@ test("both large expeditions take one to five players, outside the regular picke
   }
   assert.equal(partyRoomLimit({ trip: { stage: "gl_prison1" } }), 3);
   // Only the Abyss Lake lets the leader choose. The Dark Lord trial stays as it is.
-  for (const pace of [1, 2, 3]) for (const raid of [0, 1, 2]) {
+  for (const pace of [1, 3]) for (const raid of [0, 1, 2]) {
     const trip = raidTrip(ABYSS_RAID, { pace, raid });
     assert.deepEqual([trip.diff.pace, trip.diff.raid], [pace, raid]);
     assert.deepEqual(validatePartyTrip(trip), trip);
   }
+  // An older page may still ask for 2×: it runs at 3×.
+  assert.equal(validatePartyTrip(raidTrip(ABYSS_RAID, { pace: 2 })).diff.pace, 3);
   assert.equal(validatePartyTrip({ stage: DARK_LORD_RAID, diff: { ...raidTrip(DARK_LORD_RAID).diff, pace: 2 } }), null);
   assert.equal(validatePartyTrip({ stage: DARK_LORD_RAID, diff: { ...raidTrip(DARK_LORD_RAID).diff, raid: 1 } }), null);
 });

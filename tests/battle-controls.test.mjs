@@ -141,7 +141,7 @@ test("drop simplification preserves roll decisions and unlock presentations", ()
     assert.equal(canSimplifyBattleDrop({kind,result:{}}),false);
   }
   for(const kind of ["dye","cosmetic"])assert.equal(canSimplifyBattleDrop({kind}),false);
-  assert.deepEqual([1,2,3].map(nextBattleSpeed),[2,3,1]);
+  assert.deepEqual([1,3,2].map(nextBattleSpeed),[3,1,1]);
 });
 
 test("auto sell covers the chosen quality and everything below it, and is off by default", () => {

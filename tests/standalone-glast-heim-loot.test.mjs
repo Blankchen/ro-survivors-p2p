@@ -10,7 +10,7 @@ const challengeKeys = ["bossUp", "revenge", "totem", "caster"];
 let random = () => 0, draws = 0;
 const scope = vm.createContext({
   ge: () => { draws++; return random(); },
-  Yv() {}, Br: challengeKeys.map(key => ({ key })), hh: [1, 2, 3],
+  Yv() {}, Br: challengeKeys.map(key => ({ key })), hh: [1, 3],
 });
 const from = main.indexOf("rollT3GearQuality(minimum){");
 const to = main.indexOf("\ndropJewel(", from);

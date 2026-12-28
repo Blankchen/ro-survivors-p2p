@@ -4,7 +4,7 @@
 // collisions, damage and drops still run on every step. Monster sprites, effect
 // layers, the camera and the weather are drawn once, after the last step.
 //
-// Pace levels: when a touch device stays slow at 2× or 3×, cap the frame rate and
+// Pace levels: when a touch device stays slow at 3×, cap the frame rate and
 // the render resolution one level at a time. The player's settings are never
 // written, and they apply again at 1× or after the battle.
 

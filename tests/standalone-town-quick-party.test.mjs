@@ -255,10 +255,12 @@ test("quick party always uses Normal mode, default details and 3x speed", async 
   assert.equal(PARTY_DEFAULT_TRIP.diff.pace, 1, "ordinary parties still default to 1x");
   // Legacy seekers with omitted or 1x pace and other settings cannot match.
   const {pace,...noPace} = fixed.diff;
-  for (const diff of [noPace,PARTY_DEFAULT_TRIP.diff,{...fixed.diff,pace:2},{...fixed.diff,easy:1},{...fixed.diff,count:2},{...fixed.diff,bank:1}]) {
+  for (const diff of [noPace,PARTY_DEFAULT_TRIP.diff,{...fixed.diff,easy:1},{...fixed.diff,count:2},{...fixed.diff,bank:1}]) {
     assert.equal(quickPartyKey({stage:"prontera",diff}), null, JSON.stringify(diff));
     assert.equal(validQuickSeek({trip:{stage:"prontera",diff},at:5}), null);
   }
+  // The removed 2x is read as 3x, so it matches the same quick party.
+  assert.equal(quickPartyKey({stage:"prontera",diff:{...fixed.diff,pace:2}}), quickPartyKey(fixed));
   // Quick party leaves the tier 3+ challenge checks off.
   for (const stage of ["geffen","glast_heim","geffen_dungeon","gl_knt01","gl_prison1"]) {
     assert.ok(QUICK_PARTY_STAGES.includes(stage));

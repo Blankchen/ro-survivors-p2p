@@ -407,7 +407,7 @@ try {
 
   // Each level and speed picked in the panel reaches the battle.
   const levels = [];
-  for (const [raid, name, pace] of [[0, "簡單", 3], [1, "標準", 1], [2, "困難", 2]]) {
+  for (const [raid, name, pace] of [[0, "簡單", 3], [1, "標準", 1], [2, "困難", 3]]) {
     await page.evaluate(() => {
       window.abyss.cl();
       for (const id of ["gameover", "npc-dialog"]) window.abyss.close(id);
@@ -435,7 +435,7 @@ try {
     }));
   }
   console.log(levels);
-  assert.deepEqual(levels.map(l => [l.pace, l.loot, l.rolls]), [[3, 1, 4], [1, 2, 4], [2, 3, 5]]);
+  assert.deepEqual(levels.map(l => [l.pace, l.loot, l.rolls]), [[3, 1, 4], [1, 2, 4], [3, 3, 5]]);
   for (const [i, l] of levels.entries()) assert.ok(Math.abs(l.bossHp / levelHp[i] - 1) < 1e-4, `${l.bossHp} HP, listed as ${levelHp[i]}`);
   // Hits grow by a quarter on standard and by 60% on hard.
   for (const key of ["hit", "bossHit"]) {

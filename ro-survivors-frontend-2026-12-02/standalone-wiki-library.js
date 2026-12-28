@@ -185,7 +185,7 @@ export function createWikiLibrary(data) {
     const raid = isRaidStage(s.id), supportsParty = raid || partyStageAllowed(s.id);
     const modes = raid ? [t("大型遠征 1～5 人","Large expedition, 1–5 players")] : [single, supportsParty && party].filter(Boolean);
     const requirements = [s.previous && mob(s.previous.mvp.id).name,s.gsMin && t("建議 GS ","Suggested GS ","GS sugerido ")+s.gsMin].filter(Boolean);
-    const label = raid ? t("簡單／標準／困難 · 1～3 倍速","Easy, Standard or Hard · ×1–×3 speed","Fácil, Padrão ou Difícil · velocidade ×1–×3") : t("一般","Normal", "Normal");
+    const label = raid ? t("簡單／標準／困難 · 1／3 倍速","Easy, Standard or Hard · ×1 or ×3 speed","Fácil, Padrão ou Difícil · velocidade ×1 ou ×3") : t("一般","Normal", "Normal");
     return `<article class="wk-map" data-wk-key="${s.id}" data-wk-entry="${s.name}" data-tier="${s.tier}" data-party="${supportsParty}" data-season="${!!s.season}">
       <div class="wk-map-cover" style="--art:url('${art(s.id)}')">
       ${indexing?"":image(sprite(s.mvp.id,1.25))}<span>T${s.tier} · ${s.levelsLabel}${!raid ? " · "+clock(s.duration) : ""}</span><b>${s.name}</b><small>${modes.join(" · ")}</small></div>
@@ -438,9 +438,9 @@ export function createWikiLibrary(data) {
       t("一般層限時一分鐘，達到最低分數並清掉頭目才能上樓。每十層限時兩分鐘，MVP 會召喚援軍。上表列出整段全通的塔點數，可向守護者購買技能與強化。過層時，這一層每隻頭目各給 1 件裝備，直接放進背包；每 25 層裝備高一階，樓層越高越容易出好品質。",
         "Reach the required score and kill all bosses in one minute. Every tenth floor gives two minutes to defeat an MVP with reinforcements. The table totals points per block. Spend them on skills and upgrades. Clearing a floor puts one piece of gear per boss straight into your bag. Gear goes up a tier every 25 floors, and higher floors roll better quality.",
           "Alcance a pontuação exigida e derrote todos os chefes em 1 minuto. A cada 10 andares, você tem 2 minutos para derrotar um MVP com reforços. A tabela soma os pontos de cada bloco. Use-os em habilidades e melhorias. Ao concluir um andar, cada chefe dá um equipamento direto na bolsa. O equipamento sobe um tier a cada 25 andares, e andares mais altos dão melhor qualidade."),
-      t("入場選神祇，每十層升一級。每層選一張強化卡，第五層與第十層過後可選史詩卡。已通過的樓層可按 V 切換 2× 或 4×。",
-        "Pick a deity on entry. It ranks up every ten floors. Choose a card each floor, with epics after floors five and ten of a block. Press V for 2× or 4× on cleared floors.",
-          "Escolha uma divindade na entrada. Ela sobe de nível a cada 10 andares. Escolha uma carta por andar, com épicas após o 5º e o 10º de cada bloco. Aperte V para jogar em 2× ou 4× nos andares concluídos.")) +
+      t("入場選神祇，每十層升一級。每層選一張強化卡，第五層與第十層過後可選史詩卡。已通過的樓層可按 V 切換 3×。",
+        "Pick a deity on entry. It ranks up every ten floors. Choose a card each floor, with epics after floors five and ten of a block. Press V for 3× on cleared floors.",
+          "Escolha uma divindade na entrada. Ela sobe de nível a cada 10 andares. Escolha uma carta por andar, com épicas após o 5º e o 10º de cada bloco. Aperte V para jogar em 3× nos andares concluídos.")) +
     article(t("計分與逐層","Score and floor modes", "Modos de pontuação e andar"),
       t(`計分模式從一樓開始，存下進度後 ${STANDALONE_TOWER_RESUME_WINDOW/86400000} 天內可續玩一次。逐層模式會記住下一層與已選卡片，入場前可重選。從頭開始不會清除最佳樓層與塔點數。`,
         `Score mode starts on floor one. Resume once within ${STANDALONE_TOWER_RESUME_WINDOW/86400000} days of saving. Floor mode remembers your next floor and cards and allows reselecting them. Restarting preserves best floor and points.`,

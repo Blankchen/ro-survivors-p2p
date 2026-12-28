@@ -50,7 +50,7 @@ const labels = {
   "大型遠征・深淵湖地下洞穴": "Grande expedição · Lago do Abismo",
   "1～{0} 人": "1 a {0} jogadores",
   "{0} 樓": "{0}º andar",
-  "{0} 層樓 · 三種難度 · 1～3 倍速": "{0} andares · 3 dificuldades · 1× a 3×",
+  "{0} 層樓 · 三種難度 · 1／3 倍速": "{0} andares · 3 dificuldades · 1× ou 3×",
   "難度": "Dificuldade",
   "簡單": "Fácil",
   "標準": "Normal",
