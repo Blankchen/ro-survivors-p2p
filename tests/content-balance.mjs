@@ -112,7 +112,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     if (this.hp <= 0) { out.deaths.push([Math.round(this.time), from?.def?.id]); this.hp = this.stats.maxHp; }
   };
   const damage = g.damageEnemy;
-  g.damageEnemy = function (e, n, ...rest) { const hp = e.hp; const r = damage.call(this, e, n * power, ...rest); this.dealt = (this.dealt ?? 0) + Math.max(0, hp - e.hp); return r; };
+  g.damageEnemy = function (e, n, ...rest) { const hp = e.hp; const r = damage.call(this, e, n * power, ...rest); this.dealt = (this.dealt ?? 0) + Math.max(0, hp - e.hp); const from = rest[0]?.src ?? "?"; (out.bySkill ??= {})[from] = Math.round((out.bySkill[from] ?? 0) + Math.max(0, hp - e.hp)); return r; };
   // 危險區：記下每個預警貼花，結束就移除。
   const zones = new Set(), native = g.zoneDecal;
   g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); if (inside(item, this.player.x, this.player.y)) item.caught = true; const end = z.dispose; z.dispose = function () { zones.delete(item); if (z.w > 0) { const w = out.warned ??= {}; const k = w[kind] ??= [0, 0, 0]; k[0]++; if (inside(item, g.player.x, g.player.y)) k[1]++; k[2] += g.time - item.born; } return end.call(this); }; return z; };
