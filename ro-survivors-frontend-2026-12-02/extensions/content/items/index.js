@@ -10,6 +10,7 @@
 //   怪物若已有自己的掉落表，原有的列完全不動，只在後面附加。
 
 import { cardImage } from "./card-art.js";
+import { onStageMonster } from "../stages/drops.js";
 
 const FILES = { cards: "items-cards", gear: "items-gear", drops: "items-drops", aliases: "aliases-items", sources: "items-sources" };
 
@@ -31,6 +32,9 @@ export async function loadItemData(fetcher = fetch) {
 // 主程式一載入就開始下載，和其他啟動檔並行；失敗留給 installItems 的呼叫端處理。
 export const itemData = globalThis.document?.documentElement ? loadItemData() : null;
 itemData?.catch(() => {});
+
+/** 分身要補上原型掉落的關卡：螞蟻地獄・女王巢穴、幽冥幻境・時之迴廊。 */
+const VARIANT_DROPS = ["c5_anthell_", "bd1_phant_b_"];
 
 let state = null;
 export const contentItems = () => state;
@@ -62,10 +66,12 @@ export function installItems(tables, data) {
   for (const [monster, list] of Object.entries(data.drops)) known.set(monster, list.map(([id, rate]) => ({ id, rate })));
   for (const card of data.cards) add(cardsOf, card.monsterId, card);
   state = {
-    tables, data, rows, known, cardsOf, linked: new Set(), extraCards: new Map(),
+    tables, data, rows, known, cardsOf, linked: new Set(), extraCards: new Map(), variants: new Map(),
     aliases: Object.fromEntries(Object.entries(data.aliases).filter(([id]) => !/^\d+$/.test(id))),
     gear: new Set(data.gear.map(item => item.id)), cards: new Set(data.cards.map(card => card.id)),
   };
+  // 這兩張圖的怪物是分身（例 c5_anthell_andre），掉它 wiki 原型的卡片與裝備。其他關卡的掉落不變。
+  onStageMonster(({ id, wikiId }) => { if (wikiId && wikiId !== id && VARIANT_DROPS.some(stage => id.startsWith(stage))) state.variants.set(id, wikiId); });
   return state;
 }
 
@@ -90,14 +96,14 @@ export function installItemArt(manifest) {
 /** 替怪物補上掉落，回傳這次處理到的怪物 ID。用法見檔案開頭。 */
 export function linkMonsterDrops(ids, aliases = {}) {
   if (!state) return [];
-  const { tables, data, rows, known, cardsOf, linked, extraCards } = state;
+  const { tables, data, rows, known, cardsOf, linked, extraCards, variants } = state;
   Object.assign(state.aliases, aliases);
   const from = new Map();
   for (const [wiki, game] of Object.entries(state.aliases)) from.set(game, [...from.get(game) ?? [], wiki]);
   const done = [];
   for (const id of ids ?? Object.keys(tables.monsters)) {
     if (!tables.monsters[id]) throw Error(`怪物還沒登錄：${id}`);
-    const wiki = [id, ...from.get(id) ?? []].filter(name => !linked.has(`${id}/${name}`) && (rows.has(name) || known.has(name) || cardsOf.has(name)));
+    const wiki = [id, ...variants.has(id) ? [variants.get(id)] : [], ...from.get(id) ?? []].filter(name => !linked.has(`${id}/${name}`) && (rows.has(name) || known.has(name) || cardsOf.has(name)));
     if (!wiki.length) continue;
     for (const name of wiki) linked.add(`${id}/${name}`);
     done.push(id);

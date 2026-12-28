@@ -84,14 +84,37 @@ for (const [size, options] of Object.entries({ desktop: {}, phone: { viewport: {
     for (const alias of [2331, 2317, 5162, 2315]) assert.ok(!listed.some(([, id]) => id === alias), `${alias}`);
     const where = await page.evaluate(list => list.map(([kind, id]) => [kind, id, lab.setSource(kind, id)]), listed);
     assert.deepEqual(where.filter(([, , text]) => !text || /undefined|NaN/.test(text)), []);
-    const none = where.filter(([, , text]) => /目前沒有關卡/.test(text));
-    // 螞蟻地獄與幻影地監的分身怪物還不掉原型的卡片與裝備（等決定）；其他成員都要有來源，多了少了都會在這裡擋下。
-    assert.deepEqual([...new Set(none.map(([kind, id]) => kind + id))].sort(), ["card27360", "card4013", "card4043", "card4087", "card4198", "card4629", "card4631", "card4680", "gear2577", "gear2675"]);
+    assert.deepEqual(where.filter(([, , text]) => /目前沒有關卡/.test(text)), [], "每個成員都有地方打");
     await page.locator('[data-so-tab=card]').click();
     const ants = page.locator("[data-so-set]", { has: page.locator('[data-so-item="4043"]') }).first();
     await ants.locator("summary").click(); await ants.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await shot("ants");
     await page.locator("#so-close").click();
 
+    // 顯示的機率和實際打倒一致：直接跑遊戲的擊殺結算。
+    if (size === "desktop") {
+      const rows = await page.evaluate(async () => {
+        const rows = [], n = 20000;
+        for (const [stage, ids] of [["c5_anthell", ["andre", "deniro", "ant_egg", "giearth", "maya_purple", "maya"]], ["bd1_phant_b", ["torturous_redeemer"]]]) {
+          await lab.Zi(lab.st("sets"), undefined, { ...lab.An }, stage);
+          const w = lab.world(); await w.world3d.whenReady(); w.state = "levelup";
+          for (const name of ["countCardPity", "dropHellGear", "deathEffects", "dropGem", "dropMeat", "dropJewel", "addFx", "rareBossDown"]) w[name] = () => {};
+          for (const wiki of ids) {
+            const id = `${stage}_${wiki}`, def = lab.Xe[id], seen = new Map(), e = w.spawnEnemy(id, 1, 1, { x: w.player.x + 300, y: w.player.y });
+            let got;
+            w.dropPickup = (kind, x, y, value, ref) => { w.pickups.push({ kind }); if (kind === "card" || kind === "loot") got.add(ref); };
+            e.elite = false;
+            for (let i = 0; i < n; i++) { got = new Set(); e.netPaid = e.dead = e.killed = false; w.pickups.length = 0; w.killEnemy(e); for (const ref of got) seen.set(ref, (seen.get(ref) ?? 0) + 1); }
+            const rates = lab.mobDropRates(id, lab.pt[stage]);
+            for (const kind of ["gear", "cards"]) for (const [ref, p] of rates[kind]) rows.push({ id, kind, ref, p, real: (seen.get(ref) ?? 0) / n });
+          }
+        }
+        return rows;
+      });
+      if (process.env.DEBUG_RATES) console.log(rows.map(r => `${r.id} ${r.kind} ${r.ref} ${r.p.toFixed(4)} ${r.real.toFixed(4)}`).join("\n"));
+      for (const ref of [2577, 2675, 4198, 4680, 4013, 4087, 4043, 27360]) assert.ok(rows.some(row => row.ref === ref && row.real > 0), `${ref} 沒有掉過`);
+      for (const row of rows) assert.ok(Math.abs(row.p - row.real) < 5 * Math.sqrt(row.p / 20000) + .001, JSON.stringify(row));
+      console.log(rows.filter(row => [2577, 2675, 4198, 4680, 4013, 4087, 4043, 27360].includes(row.ref)).map(row => `${row.ref} ${(row.p * 100).toFixed(2)}%/${(row.real * 100).toFixed(2)}%`).join("、"));
+    }
     assert.deepEqual(lab.errors, []);
     console.log(`PASS ${size}`);
   } catch (error) { await shot("failed").catch(() => {}); throw error; } finally { await lab.close(); }

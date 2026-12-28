@@ -27,6 +27,8 @@ items.installItems(tables, data);
 items.installItemArt(manifest);
 items.linkMonsterDrops();
 
+const { announceMonster } = await import(new URL("extensions/content/stages/drops.js", root).href);
+
 test("the generated data holds every missing card and piece once, without upgrade or lap fields", () => {
   assert.equal(data.cards.length, 312);
   assert.equal(data.gear.length, 592);
@@ -174,4 +176,31 @@ test("the main program registers items before reading saves and rolls extras apa
   const order = ["installItems(contentTables, await itemData)", "installItemArt(re.manifest)", "await loadLocalExtensions(", "\n  linkMonsterDrops();"].map(text => main.indexOf(text));
   assert.ok(order.every((at, i) => at > 0 && (!i || at > order[i - 1])), order.join());
   assert.ok(main.includes("qi[enemy.def.id]?.filter(row => !row.extra)") && main.includes("\n    this.dropExtraGear(e,m,i);"));
+});
+
+test("a stage copy of a monster drops the cards and gear of the monster it stands for", () => {
+  const list = [["c5_anthell_andre", "andre", undefined], ["c5_anthell_maya_purple", "maya_purple", "mini"], ["c5_anthell_maya", "maya", "mvp"], ["c5_anthell_baphomet", "baphomet", "mvp"]];
+  for (const [id, wikiId, boss] of list) {
+    tables.monsters[id] = { name: "Copy", hp: 1, ...(boss ? { boss } : {}) };
+    tables.gearDrops[id] = [{ id: 1104, rate: 50 }];
+    // 主程式會先把遊戲原有的卡片接好，不能被蓋掉。
+    if (wikiId === "baphomet") tables.cardDrops[id] = tables.cardDrops.baphomet;
+    announceMonster({ id, wikiId, boss, rows: tables.gearDrops[id] });
+  }
+  assert.deepEqual(items.linkMonsterDrops(list.map(row => row[0])).filter(id => id !== "c5_anthell_baphomet"), ["c5_anthell_andre", "c5_anthell_maya_purple", "c5_anthell_maya"]);
+  assert.equal(tables.cardDrops.c5_anthell_andre, 4043);
+  assert.equal(tables.cardDrops.c5_anthell_maya_purple, 4198);
+  assert.equal(tables.cardDrops.c5_anthell_baphomet, tables.cardDrops.baphomet);
+  // 蟻后與狂暴蟻后各掉各的，不會混在一起。
+  const extra = id => tables.gearDrops[id].filter(row => row.extra).map(row => row.id);
+  assert.ok(extra("c5_anthell_maya_purple").includes(2577) && !extra("c5_anthell_maya_purple").includes(2675));
+  assert.ok(extra("c5_anthell_maya").includes(2675) && !extra("c5_anthell_maya").includes(2577));
+  for (const [id] of list) assert.deepEqual(baseGearDrops(tables.gearDrops[id]), [{ id: 1104, rate: 50 }]);
+  assert.deepEqual(items.linkMonsterDrops(list.map(row => row[0])), []);
+  // 其他關卡的分身維持原本的掉落。
+  tables.monsters.c9_andre = { name: "Copy", hp: 1 };
+  tables.gearDrops.c9_andre = [{ id: 1104, rate: 50 }];
+  announceMonster({ id: "c9_andre", wikiId: "andre", rows: tables.gearDrops.c9_andre });
+  assert.deepEqual(items.linkMonsterDrops(["c9_andre"]), []);
+  assert.equal(tables.cardDrops.c9_andre, undefined);
 });

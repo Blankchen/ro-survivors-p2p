@@ -5780,7 +5780,9 @@ function setsOverview(character){
 }
 // 缺的那一件去哪裡打：掉落機率最高的兩個來源。
 function setSource(kind,id){
-  const rows=((kind==="gear"?eK():sK()).get(id)??[]).filter(row=>row.mob&&Xe[row.mob]).map(row=>{
+  // 一隻怪可能有第二張卡，卡片來源表只記第一張，這裡補找。
+  const seen=(kind==="gear"?eK():sK()).get(id)??[],more=kind==="card"&&!seen.length?We.flatMap((stage,i)=>!stage.map||stage.storyOnly||stage.season?[]:[...stage.monsters,...stage.minis.map(m=>m.id),stage.mvp.id].filter(mob=>monsterCards(mob).includes(id)).map(mob=>({stage:i,mob}))):[];
+  const rows=[...seen,...more].filter(row=>row.mob&&Xe[row.mob]).map(row=>{
     const stage=We[row.stage];
     return {place:wikiGearStage(row.stage).name,mob:row.mob,rate:stage?mobDropRates(row.mob,pt[stage.id])[kind==="gear"?"gear":"cards"].get(id)??0:0};
   }).sort((x,y)=>y.rate-x.rate);

@@ -1,5 +1,9 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["女王巢穴與時之迴廊補上掉落", "Ant Queen's Nest and Corridor of Time drops", "Drops de Ant Queen's Nest e Corridor of Time"], lines: [
+    ["螞蟻地獄・女王巢穴、幽冥幻境・時之迴廊的怪物現在會掉原本那隻的卡片與裝備，每套套裝的成員都有地方打了。首領多了幾種裝備可以掉，原本那幾種的機率會低一些。",
+      "Monsters in these two stages now drop the cards and gear of the originals, so every set piece can be found. Bosses have more items to drop, so their old ones are a little rarer.",
+      "Os monstros dessas duas fases agora soltam as cartas e os equipamentos dos originais, então toda peça de conjunto pode ser encontrada. Os chefes têm mais itens, e os antigos ficaram um pouco mais raros."] ] },
   { date: "2026-12-28", title: ["自由練習與套裝總覽", "Free practice and set overview", "Treino livre e visão dos conjuntos"], lines: [
     ["廣場的技能測試場多了「自由練習」：選一條流派，招式一次帶齊，目標打不死、不限時間，隨時看每秒傷害與各技能占比。",
       "The skill test NPC in the plaza now offers free practice: pick a build, bring all its skills, and watch damage per second and each skill's share. Targets never die and there is no time limit.",
