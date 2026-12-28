@@ -2,7 +2,7 @@
 import { TREES, SKILL_LIMIT, battleSkills, hasTree, blocked, cost, dropped, endOf, litSkills, route, routeNodes, routeOf, twin } from "./chart.js";
 import { describeNode, SMALL } from "./effects.js";
 import { chartState, dropStar, jobTitle, nextStar, setClassic, setKit, setStars, switchTree, takeStar, thirdState, treeState, LEVEL_CAP } from "../jobs/state.js";
-import { CORES, CORE_LIMIT, coreKey, coresIn, TRAITS } from "./cores.js";
+import { arrowKit, clashWith, CORES, CORE_LIMIT, coreKey, coresFor, coresIn, isArrowCore, TRAITS } from "./cores.js";
 import { bondOf } from "./bonds.js";
 import { routeTags } from "./card-panel.js";
 import { STYLES } from "./styles.js";
@@ -59,17 +59,18 @@ export function createTreePanel(ui) {
 
   const leaning = state => { const on = wheelArms(state); return on.length ? `<span>${on.map(([tag, n]) => `<i style="--tag:${STYLES[tag].color}">${name(STYLES[tag])} ${n}</i>`).join("")}</span>` : ""; };
   const why = (reason, need, left) => ({ points: text(`Needs ${need} points; ${left} left.`, `要 ${need} 點，還剩 ${left} 點。`), skills: text(`At most ${SKILL_LIMIT} skills. Turn one off first.`, `最多點亮 ${SKILL_LIMIT} 招，先熄掉一招。`),
-    cores: text(`At most ${CORE_LIMIT} core stars.`, `最多 ${CORE_LIMIT} 顆，先熄掉一顆。`), clash: text("Solo and Chaos do not mix.", "獨奏和混沌不能一起點。") })[reason] ?? "";
+    cores: text(`At most ${CORE_LIMIT} core stars.`, `最多 ${CORE_LIMIT} 顆，先熄掉一顆。`), })[reason] ?? "";
+  const clash = (state, key) => { const other = clashWith(state.owned, key); return other ? text(`${CORES[key].en} and ${CORES[other].en} do not mix.`, `${CORES[key].zh}和${CORES[other].zh}不能一起點。`) : ""; };
   function action(state, id, primary = true) {
     const node = state.graph.nodes.get(id);
-    if (coreKey(id)) { const on = state.owned.has(id), reason = on ? null : blocked(state, id); return `<button class="ro-btn small${on ? "" : " primary"}" data-${on ? "off" : "on"}="${id}"${reason ? " disabled" : ""}>${on ? text("Turn off", "熄掉") : text("Light up · free", "點亮・免費")}</button>${reason ? `<em>${why(reason)}</em>` : ""}`; }
+    if (coreKey(id)) { const on = state.owned.has(id), reason = on ? null : blocked(state, id); return `<button class="ro-btn small${on ? "" : " primary"}" data-${on ? "off" : "on"}="${id}"${reason ? " disabled" : ""}>${on ? text("Turn off", "熄掉") : text("Light up · free", "點亮・免費")}</button>${reason ? `<em>${reason === "clash" ? clash(state, coreKey(id)) : why(reason)}</em>` : ""}`; }
     if (state.owned.has(id)) return id === "start" ? "" : `<button class="ro-btn small" data-off="${id}">${text(`Turn off (+${dropped(state, id).length})`, `熄掉・退 ${dropped(state, id).length} 點`)}</button>`;
     const need = cost(state, id), reason = blocked(state, id), swap = state.owned.has(twin(node));
     return `<button class="ro-btn small${primary ? " primary" : ""}" data-on="${id}"${reason ? " disabled" : ""}>${swap ? text("Swap to this (free)", "換成這個・免費") : text(`Light up · ${need}`, `點亮・${need} 點`)}</button>${reason ? `<em>${why(reason, need, state.left)}</em>` : ""}`;
   }
   /** 核心星一覽：點起點看全部，點某一顆就把它排到最前面。 */
   function cores(state, first) {
-    const trait = TRAITS[state.graph.id], keys = Object.keys(CORES).sort((a, b) => (b === first) - (a === first)), on = coresIn(state.owned);
+    const trait = TRAITS[state.graph.id], keys = coresFor(state.graph.id, !state.graph.wheel).sort((a, b) => (b === first) - (a === first)), on = coresIn(state.owned);
     return `<div class="tm-sheet tm-cores"><header><span><b>${text("Core stars", "核心星")} ${on.length}/${CORE_LIMIT}</b><small>${text("Free. Each one changes how the whole character plays.", "不花點數，每一顆都會改變整個角色的打法。")}</small></span></header>
       ${trait ? `<p class="tm-trait"><b>${text("Job trait", "職業專屬")}・${escape(name(trait))}</b>${escape(text(trait.line[1], trait.line[0]))}</p>` : ""}
       <div class="tm-ends">${keys.map(key => { const c = CORES[key], id = `core.${key}`; return `<article class="${state.owned.has(id) ? "on" : ""}${key === first ? " first" : ""}" data-core="${key}"><b><img src="${ui.icon(ui.skills[c.icon].icon)}" alt="">${escape(name(c))}${state.owned.has(id) ? " ✓" : ""}</b><p>${escape(text(c.gain[1], c.gain[0]))}</p><p class="tm-loss">${escape(text(c.loss[1], c.loss[0]))}</p><div class="tm-act">${action(state, id)}</div></article>`; }).join("")}</div></div>`;
@@ -90,12 +91,12 @@ export function createTreePanel(ui) {
   }
   /** 帶進場的招式：全部招式都能挑，每招選一種打法。 */
   function kitRow({ kit, wheel, graph }) {
-    const own = JSON.stringify(kit) !== JSON.stringify(pathKit(graph.id, wheel.path));
+    const own = JSON.stringify(kit) !== JSON.stringify(arrowKit(pathKit(graph.id, wheel.path), wheel.owned, KIT_SIZE));
     return `<div class="tm-lit tm-kit-row"><small>${text("In battle", "帶進場")} ${kit.length}/${KIT_SIZE}</small>${kit.map(([id]) => `<button data-kit-go="${id}" class="full" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>`).join("")}<button class="ro-btn small${view.kit ? " active" : ""}" data-do="kit">${view.kit ? text("Done", "選好了") : text("Change skills", "更換招式")}</button>${own ? `<button class="ro-btn small" data-do="kitback">${text("Use the build's skills", "用流派推薦的")}</button>` : ""}</div>`;
   }
-  function kitList({ kit, graph }) {
+  function kitList({ kit, graph, owned }) {
     const full = kit.length >= KIT_SIZE;
-    return `<div class="tm-sheet tm-pick"><p class="tm-tip">${text(`Pick ${KIT_SIZE} skills and how each one plays. You have them from the start of every run.`, `挑 ${KIT_SIZE} 招，每招選一種打法。一進場就全部帶著，場內不用再選。`)}</p>${graph.data.tiers.map((tier, t) => `<h4>${escape(text(tier[1], tier[0]))}</h4>${graph.data.skills.filter(row => row[1] === t + 1).map(row => {
+    return `<div class="tm-sheet tm-pick"><p class="tm-tip">${text(`Pick ${KIT_SIZE} skills and how each one plays. You have them from the start of every run.`, `挑 ${KIT_SIZE} 招，每招選一種打法。一進場就全部帶著，場內不用再選。`)}${isArrowCore(owned) ? text(" Your core star always brings the three bolts.", "核心星會固定帶著三種箭術。") : ""}</p>${graph.data.tiers.map((tier, t) => `<h4>${escape(text(tier[1], tier[0]))}</h4>${graph.data.skills.filter(row => row[1] === t + 1).map(row => {
       const id = row[2], skill = ui.skills[id], on = kit.find(k => k[0] === id);
       return `<article class="${on ? "on" : ""}" data-kit-row="${id}"><header><img src="${ui.icon(skill.icon)}" alt=""><span><b>${escape(skillName(id))}${on ? " ✓" : ""}</b><small>${escape(plain(skill.desc?.(1)))}</small></span></header><div class="tm-ends">${["a", "b"].map(end => { const node = graph.nodes.get(`${id}.${end}`), used = on?.[1] === end;
         return `<button data-kit="${id}.${end}" class="${used ? "on" : ""}" aria-pressed="${used}"${!on && full ? " disabled" : ""}><b>${escape(name(node))}</b><small>${node.rules.map(rule => escape(describeRule(rule, text, skillName))).join(" ")}</small></button>`; }).join("")}</div></article>`; }).join("")}`).join("")}${full ? `<p class="tm-tip">${text("Full: tap a chosen one again to take it off.", "已經帶滿，再點一次選好的那一種就能拿下。")}</p>` : ""}</div>`;

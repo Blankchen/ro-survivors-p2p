@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["法師的三導管與三箭齊發，守住陣地不用站著不動", "Triple Conduit and Frozen Trio, easier Hold the ground", "Condutor triplo, flecha tripla e eventos mais fáceis"], lines: [
+    ["咒術士和元素使的天賦星盤多了兩顆核心星：「三導管」讓火箭、冰箭、雷擊共用強化與神祇，「三箭齊發」把三招都變成冰箭。兩顆只能選一顆，其他招式傷害減半。",
+      "Warlocks and Sorcerers get two new core stars. Triple Conduit makes the three bolts share upgrades and deities; Frozen Trio turns all three into Cold Bolt. Pick one; other skills deal half damage.",
+      "Bruxos e Feiticeiros ganham duas estrelas centrais para as três flechas mágicas. Escolha uma; as outras habilidades causam metade do dano."],
+    ["「守住陣地」的圈子變大、只要 6 秒，在圈子附近擊倒怪物還會更快，刺客可以邊衝邊打。",
+      "Hold the ground has a bigger circle and needs 6 s, and kills nearby fill it faster, so melee heroes can keep moving.",
+      "Defender o terreno tem um círculo maior, pede 6 s e abates próximos aceleram."],
+    ["抽卡時不再整個畫面變黑，大光圈疊在一起時也不會一直閃白。",
+      "Picking cards no longer blacks out the screen, and stacked skill rings no longer flash white.",
+      "Escolher cartas não escurece mais a tela e os anéis de habilidades não piscam tanto."],
+  ] },
   { date: "2026-12-28", title: ["珠寶能嵌進天賦星盤，事蹟點數有新東西可買", "Jewels fit the style chart, new Chronicler perks", "Joias no mapa de estilos e novas vantagens do Cronista"], lines: [
     ["打王掉的星盤珠寶，現在三轉也能用：在「天賦」頁按「嵌珠寶」，一條風格分支嵌一顆，最多 3 顆，也可以「自動嵌好」。",
       "Star jewels from bosses now work on the third job star chart: choose Set jewels on the Talents page, one per style branch, 3 at most, or let Best fit pick.",

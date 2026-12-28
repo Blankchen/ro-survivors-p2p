@@ -10,10 +10,10 @@ export const RAGE = Object.freeze({ hurt: .12, weak: .06, max: 6 });
 const STORM = Object.freeze({ every: .75, warn: .95, radius: 88, hurt: .15, gentle: .07, allow: 1 });
 const MAP = { reach: [260, 430], margin: 60 };
 
-/** life 幾秒內要完成；points 幾個地點；radius 站進多近；need 站滿幾秒。 */
+/** life 幾秒內要完成；points 幾個地點；radius 站進多近；need 累積幾秒；圈子外 near 以內擊倒一隻怪也算 kill 秒，衝來衝去的近戰才不必站著不動。 */
 export const EVENTS = Object.freeze({
   altar: { zh: "古老祭壇", en: "Ancient altar", hint: ["站上祭壇，用代價換力量", "Step on it to trade a price for power"], life: 26, points: 1, radius: 75, need: 1, tint: [.75, .45, 1], beam: 0xb67bff },
-  hold: { zh: "守住陣地", en: "Hold the ground", hint: ["站在圈裡守 8 秒，拿一張戰場卡", "Stay inside for 8 s to earn a battle card"], life: 32, points: 1, radius: 135, need: 8, tint: [.35, .75, 1], beam: 0x5cc4ff },
+  hold: { zh: "守住陣地", en: "Hold the ground", hint: ["在圈裡邊走邊打，擊倒怪物會更快，滿了拿一張戰場卡", "Fight inside the circle; kills fill it faster. Earns a battle card"], life: 32, points: 1, radius: 190, need: 6, near: 110, kill: .5, tint: [.35, .75, 1], beam: 0x5cc4ff },
   shards: { zh: "散落的星石", en: "Fallen star shards", hint: ["把四顆都撿齊，拿兩個寶箱", "Collect all four for two chests"], life: 24, points: 4, radius: 55, need: 0, tint: [1, .85, .35], beam: 0xffd75a },
   hunt: { zh: "懸賞菁英", en: "Bounty", hint: ["牠守在原地不動，去打倒牠拿兩個寶箱", "It holds its ground: slay it for two chests"], life: 34, points: 1, radius: 0, tint: [1, .4, .3], beam: 0xff6a4d },
   storm: { zh: "流星雨", en: "Meteor shower", hint: ["一直移動，最多被砸到一次，就拿一張戰場卡", "Keep moving: take one hit at most to earn a battle card"], life: 10, points: 0 },
@@ -138,9 +138,9 @@ function run(game, state, dt) {
   } else if (inside(now.points[0])) {
     if (!now.met && now.kind === "hold") surge(game, now.points[0], 8);
     now.met = true; now.stood += dt;
-    if (now.points[0].zone) now.points[0].zone.progress = Math.min(1, now.stood / def.need);
-    if (now.stood >= def.need) return finish(game, true);
   }
+  if (def.need && now.points[0]?.zone) now.points[0].zone.progress = Math.min(1, now.stood / def.need);
+  if (def.need && now.stood >= def.need) return finish(game, true);
   if (game.time >= now.until) finish(game, false);
 }
 const live = game => { const state = memory.get(game); return state && hasEvents(game) ? state : null; };
@@ -155,8 +155,15 @@ export function installRunEvents(listeners, parts) {
     if (game.time >= state.next) mvpTime(game) ? state.next = game.time + 10 : choose(game, state);
   });
   listeners.damageMult.push((game, _enemy, hit) => { const state = live(game); return state && !hit?.final ? (1 - state.rage * RAGE.weak) * (OMENS[state.omen]?.deal ?? 1) : 1; });
+  listeners.kill?.push(holdKill);
   // 流星雨照最大 HP 算，不再乘魔氣。排在最前面：免死、擋傷這些要看加過的傷害。
   listeners.hurt.unshift((game, damage, from) => { const state = live(game); return state && from && damage > 0 ? damage * (1 + state.rage * RAGE.hurt) * (OMENS[state.omen]?.take ?? 1) : damage; });
+}
+/** 守住陣地：在圈子附近擊倒怪物會加快進度。 */
+export function holdKill(game, enemy) {
+  const now = live(game)?.now, def = EVENTS.hold;
+  if (now?.kind !== "hold" || !now.met || Math.hypot(enemy.x - now.points[0].x, enemy.y - now.points[0].y) > def.radius + def.near) return;
+  now.stood = Math.min(def.need, now.stood + def.kill);
 }
 /** 重算能力時加上異象。 */
 export function applyRunEvents(game, stats) {

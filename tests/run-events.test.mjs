@@ -77,3 +77,14 @@ test("存讀檔：異象、魔氣、契約都接著；壞資料與別的模式�
   for (const mode of ["pvp", "guildWar", "endless", "wbRun", "raid", "isStory", "isSkillTest", "coop"]) { const g = make({ [mode]: {} }); g.run(90); assert.equal(g.said.length, 0, mode); assert.equal(V.eventView(g), null); assert.equal(take(g), 100); }
   const boss = make({ mvpUntil: 300 }); boss.run(120); assert.equal(V.eventState(boss).now, null);
 });
+test("守住陣地：在圈子附近擊倒怪物會加快，離太遠或還沒進圈不算", () => {
+  const g = ready(); V.startEvent(g, "hold"); const p = V.eventPoints(g)[0], kill = far => E.kill.forEach(f => f(g, { x: p.x + far, y: p.y, def: {} }));
+  kill(0); assert.equal(V.eventView(g).progress, 0);
+  stand(g); g.run(1); const a = V.eventView(g).progress; g.player.x += 999; kill(250); const b = V.eventView(g).progress; assert.ok(b > a); kill(400); assert.equal(V.eventView(g).progress, b);
+  for (let i = 0; i < 12; i++) kill(200); g.run(.2); assert.deepEqual([V.eventState(g).now, g.pendingLevelUps], [null, 1]);
+});
+test("招式光圈：小圈照舊，大圈調暗且同時最多三圈", async () => {
+  const S = await import("../ro-survivors-frontend-2026-12-02/extensions/content/jobs/soft-ring.js"), seen = [], ring = S.softRing((g, at, size, color) => seen.push([size, color])), g = { time: 0 };
+  for (let i = 0; i < 6; i++) ring(g, {}, 60, 0xffffff); assert.equal(seen.length, 6); assert.equal(seen[0][1], 0xffffff);
+  for (let i = 0; i < 6; i++) ring(g, {}, 200, 0xffffff, 400); assert.equal(seen.length, 9); assert.equal(seen[8][1], S.dim(0xffffff)); g.time = 1; ring(g, {}, 200); assert.equal(seen.length, 10);
+});

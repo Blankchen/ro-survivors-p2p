@@ -6,7 +6,7 @@
 //   core.<代號>       起點兩旁的核心星，不花點數、最多兩顆（cores.js）
 //   <技能>            技能星，點亮才會用；<技能>.1～.3 小星；<技能>.a、<技能>.b 兩個終點只能選一個
 import { TREES, SKILL_LIMIT, pointsAt, hasTree } from "./data.js";
-import { CORES, coreBlocked, coresIn, coreKey } from "./cores.js";
+import { ARROWS, CORES, coreBlocked, coresFor, coresIn, coreKey, isArrowCore } from "./cores.js";
 
 const LANE = 340, ROW = 214, HEAD = 74, TOP = 132;
 /** 右半邊的技能，座標相對於路徑點；左半邊鏡射。 */
@@ -21,7 +21,7 @@ export function treeGraph(id) {
   const join = (a, b) => { edges.push([a, b]); links.get(a).push(b); links.get(b).push(a); };
   const width = LANE * data.lanes.length;
   add({ id: "start", type: "start", x: width / 2, y: 52 });
-  Object.entries(CORES).forEach(([key, { color, zh, en }], i) => { add({ id: `core.${key}`, type: "core", core: key, color, zh, en, x: width / 2 + (i % 2 ? 1 : -1) * (112 * Math.floor(i / 2 + 1)), y: 46 }); join("start", `core.${key}`); });
+  coresFor(id, true).forEach((key, i) => { const { color, zh, en } = CORES[key]; add({ id: `core.${key}`, type: "core", core: key, color, zh, en, x: width / 2 + (i % 2 ? 1 : -1) * (112 * Math.floor(i / 2 + 1)), y: 46 }); join("start", `core.${key}`); });
   const last = data.lanes.map(() => "start"), step = data.lanes.map(() => 0);
   let top = TOP;
   data.tiers.forEach((name, t) => {
@@ -143,11 +143,13 @@ export function routeNodes(id, key, level) {
 /** 點亮的技能，投入最多的排前面；第一個就是主力招式。 */
 export function litSkills({ graph, owned }) {
   const depth = id => ["1", "2", "3", "a", "b"].filter(k => owned.has(`${id}.${k}`)).length;
-  return [...owned].filter(id => graph.nodes.get(id).type === "skill").sort((a, b) => depth(b) - depth(a) || graph.nodes.get(b).tier - graph.nodes.get(a).tier);
+  // 職業專屬的核心星只在天賦星盤有，這張圖上沒有它的位置。
+  return [...owned].filter(id => graph.nodes.get(id)?.type === "skill").sort((a, b) => depth(b) - depth(a) || graph.nodes.get(b).tier - graph.nodes.get(a).tier);
 }
-/** 真的帶進場的技能：點了「獨奏」只帶投入最多的攻擊招式。 */
+/** 真的帶進場的技能：點了「獨奏」只帶投入最多的攻擊招式，點了箭術核心就以三種箭為主招。 */
 export function battleSkills(state) {
   const lit = litSkills(state);
+  if (isArrowCore(state.owned)) return [...lit.filter(id => ARROWS.includes(id)), ...lit.filter(id => !ARROWS.includes(id))];
   return state.owned.has("core.solo") && lit.length ? [lit.find(id => !isBuff(id)) ?? lit[0]] : lit;
 }
 /** 小星有「持續時間」又沒有傷害的是增益招式。 */

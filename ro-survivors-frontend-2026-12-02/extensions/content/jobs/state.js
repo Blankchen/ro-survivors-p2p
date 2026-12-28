@@ -8,6 +8,7 @@ import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast
 import { progress } from "../progress.js";
 import { hasTree, makeState, routeNodes, routeOf, treeGraph, blocked, taken, dropped } from "../tree/chart.js";
 import { cleanKit, hasWheel, KIT_SIZE, kitNodes, packKit, pathKit, unpackKit, wheelGraph, wheelNodes } from "../tree/wheel.js";
+import { arrowKit } from "../tree/cores.js";
 import { LEVELS_PER_POINT, TREES, pointsAt } from "../tree/data.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
@@ -113,7 +114,7 @@ function wheelSave(saved, level) {
 }
 /** 外觀和一般星盤一樣的狀態：owned 是帶進場的招式全部點滿，wheel 是玩家真正在點的那張。 */
 function wheelChart(id, level, { nodes, path, kit: own }, run) {
-  const wheel = { ...makeState(id, level, nodes, wheelGraph(id)), path }, graph = treeGraph(id), kit = Array.isArray(run) ? cleanKit(id, run) : own?.length ? own : pathKit(id, path);
+  const wheel = { ...makeState(id, level, nodes, wheelGraph(id)), path }, graph = treeGraph(id), kit = arrowKit(Array.isArray(run) ? cleanKit(id, run) : own?.length ? own : pathKit(id, path), wheel.owned, KIT_SIZE);
   return { graph, owned: new Set(["start", ...[...wheel.owned].filter(key => key.startsWith("core.")), ...kitNodes(kit)]), points: wheel.points, spent: wheel.spent, left: wheel.left, wheel, kit };
 }
 /** 玩家在畫面上點的那張星盤。 */

@@ -1,4 +1,4 @@
-// 核心星：改變整個角色打法的大星，好處大、代價也大，最多點兩顆，不花點數。每個職業都有同樣八顆。
+// 核心星：改變整個角色打法的大星，好處大、代價也大，最多點兩顆，不花點數。每個職業都有同樣八顆；有 jobs 的是職業專屬，只出現在天賦星盤。
 // 職業專屬機制（TRAITS）也在這裡：用星盤就一直有，不必點。對戰與公會戰都不生效。
 import { shade } from "../jobs/shade.js";
 import { styleCooldown } from "./styles.js";
@@ -22,13 +22,31 @@ export const CORES = Object.freeze({
     gain: ["受到的傷害 −30%；挨打時免費反擊一次主招，威力 200%（每秒最多一次）。", "−30% damage taken; being hit casts your main skill free at 200% power (once a second at most)."], loss: ["招式傷害 −30%，要站進怪堆才划算。", "−30% skill damage: you have to stand in the crowd."] },
   chaos: { icon: "abracadabra", color: "#ff9be2", zh: "混沌", en: "Chaos", cd: 1.25, power: 1.2,
     gain: ["每放一招攻擊技能，就隨機再放另一招帶著的攻擊技能，威力 120%。", "Every attack skill also casts another of your attack skills at random at 120% power."], loss: ["攻擊招式冷卻時間 +25%，至少要點亮兩招攻擊技能。", "Attack skills take 25% longer to recharge; you need at least two of them."] },
+  // 箭術核心：arrows 是三種箭的傷害倍率，rest 是其他攻擊招式的。共用強化由主程式的 boltConduit／allColdBolt 處理。
+  conduit: { icon: "firebolt", color: "#ffc46b", zh: "三導管", en: "Triple Conduit", jobs: ["warlock", "sorcerer"], arrows: 1.15, rest: .5,
+    gain: ["自動帶齊火箭術、冰箭術、雷擊術，三招共用小星、場內強化與神祇，傷害 +15%。", "Always brings Fire, Cold and Lightning Bolt, and the three share small stars, run upgrades and deities and deal 15% more damage."], loss: ["其他攻擊招式傷害 −50%；帶滿時會換下排在最後面的招。", "Your other attack skills deal 50% less damage; with a full set, the last ones make room."] },
+  trio: { icon: "coldbolt", color: "#8fdcff", zh: "三箭齊發", en: "Frozen Trio", jobs: ["warlock", "sorcerer"], arrows: 1.25, rest: .5,
+    gain: ["火箭術與雷擊術都變成冰箭術，自動帶齊，每招都射出三招加起來的箭數，還會緩速敵人，傷害 +25%。", "Fire and Lightning Bolt become Cold Bolt. You always bring all three, each firing the bolts of all three together, slowing enemies and dealing 25% more damage."], loss: ["三招都變成水屬性，其他攻擊招式傷害 −50%；帶滿時會換下排在最後面的招。", "All three are water element, and your other attack skills deal 50% less damage; with a full set, the last ones make room."] },
 });
+export const ARROWS = Object.freeze(["firebolt", "coldbolt", "lightning"]);
+/** 這個職業的天賦星盤有哪些核心星；shared 只要每個職業共用的八顆。 */
+export const coresFor = (job, shared = false) => Object.keys(CORES).filter(key => !CORES[key].jobs || !shared && CORES[key].jobs.includes(job));
+/** 點了箭術核心：三種箭一定帶著，超過格數就從後面換下別招。 */
+export const isArrowCore = owned => coresIn(owned).some(key => CORES[key]?.arrows);
+export function arrowKit(kit, owned, size) {
+  if (!isArrowCore(owned)) return kit;
+  const full = [...kit, ...ARROWS.filter(id => !kit.some(row => row[0] === id)).map(id => [id, "a"])];
+  while (full.length > size) full.splice(full.findLastIndex(row => !ARROWS.includes(row[0])), 1);
+  return full;
+}
 /** 不能同時點的組合。 */
-const CLASH = { solo: "chaos", chaos: "solo" };
+const CLASH = [["solo", "chaos"], ["solo", "conduit"], ["solo", "trio"], ["conduit", "trio"]];
+/** 已經點的星裡面，和這顆衝突的那一顆。 */
+export const clashWith = (owned, key) => coresIn(owned).find(on => CLASH.some(pair => pair.includes(on) && pair.includes(key) && on !== key)) ?? null;
 export const coreKey = id => typeof id === "string" && id.startsWith("core.") ? id.slice(5) : null;
 export const coresIn = owned => [...owned].map(coreKey).filter(Boolean);
 /** 再點這顆會怎樣：null 可以、"cores" 滿了、"clash" 和另一顆衝突。 */
-export function coreBlocked(owned, key) { const on = coresIn(owned); return on.includes(CLASH[key]) ? "clash" : on.length >= CORE_LIMIT ? "cores" : null; }
+export function coreBlocked(owned, key) { return clashWith(owned, key) ? "clash" : coresIn(owned).length >= CORE_LIMIT ? "cores" : null; }
 
 export const TRAITS = Object.freeze({
   guillotine_cross: { zh: "破綻", en: "Openings", stacks: 6, share: .25, splash: .1, radius: 130,
@@ -50,6 +68,8 @@ export function applyCores(game, stats) {
   if (!cores || game.pvp || game.guildWar) return;
   if (cores.has("giant")) stats.areaMult *= CORES.giant.area;
   if (cores.has("still") && recall(game).still) stats.areaMult *= CORES.still.area;
+  if (cores.has("conduit")) stats.boltConduit = 7;
+  if (cores.has("trio")) stats.allColdBolt = 1;
 }
 let kit = null;
 const attack = (id, basic = kit?.basic) => !!kit?.skills[id] && !basic(id) && !["buff", "orbit"].includes(kit.skills[id].type);
@@ -125,7 +145,7 @@ export function installCores(listeners, native, trees = []) {
     const mark = memory.get(game)?.marks.get(enemy);
     if (mark?.weak > game.time) x *= 1.1;
     const cores = coresOf(game);
-    if (cores?.size && hit.src && !kit.basic(hit.src)) for (const key of cores) x *= key === "still" && !recall(game).still ? CORES.still.less : CORES[key].more ?? 1;
+    if (cores?.size && hit.src && !kit.basic(hit.src)) for (const key of cores) x *= key === "still" && !recall(game).still ? CORES.still.less : CORES[key].arrows ? CORES[key][ARROWS.includes(hit.src) ? "arrows" : "rest"] : CORES[key].more ?? 1;
     return x;
   });
 

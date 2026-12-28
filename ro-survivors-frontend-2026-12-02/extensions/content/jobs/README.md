@@ -101,7 +101,7 @@ export default {
 | `chart.js` | 圖與配點規則；存在 `thirdJob.tree = { v, on, nodes }`，讀取時重新檢查 |
 | `effects.js` | 點亮的星星 → 實際作用與說明 |
 | `power.js` | 每個終點的威力倍率，由量測產生，不要手改；好幾個職業共用的招式另存成 `職業:招式` |
-| `cores.js` | 核心星（每個職業共用八顆，最多點兩顆、不花點數）與職業專屬機制 `TRAITS`；數值、說明與效果都在這裡，用 `node tests/tree-balance.mjs <job> --cores` 量輸出 |
+| `cores.js` | 核心星（每個職業共用八顆，咒術士與元素使在天賦星盤另有「三導管」「三箭齊發」，最多點兩顆、不花點數）與職業專屬機制 `TRAITS`；數值、說明與效果都在這裡，用 `node tests/tree-balance.mjs <job> --cores` 量輸出 |
 | `bonds.js` | 聖物搭配：每條推薦路線一件核心聖物，以及該找的詞條與卡片 |
 | `panel.js` / `panel.css` | 星盤畫面與流派卡 |
 | `wheel.js` | 天賦星盤（`WHEELS` 列出的職業才用）：六條風格分支、各流派推薦點法。存在 `thirdJob.tree.style = { nodes, path }`，舊的 `tree.nodes` 不動，`tree.classic` 為真時換回舊星盤 |

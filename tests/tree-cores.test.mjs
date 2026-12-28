@@ -53,3 +53,15 @@ test("元素融合：依組合有四種結果，同屬性不觸發，每個敵�
   const w = arena([], "warlock", { a: "fire", b: "wind" }); w.hit("a", 100); w.hit("b", 100); assert.deepEqual(w.game.dealt.map(d => d[1]), [30, 30, 30]);
   const x = arena([], "warlock", { a: "earth", b: "ghost" }); x.hit("a", 100); x.hit("b", 100); near(x.mult("a"), 1.1); x.game.time += 4; near(x.mult("a"), 1);
 });
+
+test("三導管與三箭齊發：只有咒術士、元素使有，兩顆不能一起，自動帶齊三招", async () => {
+  const H = await at("tree/wheel.js");
+  for (const id of Object.keys(TREES)) assert.equal(C.coresFor(id).length, ["warlock", "sorcerer"].includes(id) ? 10 : 8, id);
+  assert.equal(C.coresFor("warlock", true).length, 8);
+  const bolts = ["firebolt", "coldbolt", "lightning"], kit = [..."abcdef"].map(id => [id, "a"]), owned = new Set(["core.conduit"]);
+  assert.deepEqual(C.arrowKit(kit, new Set(["core.blood"]), 6), kit);
+  const got = C.arrowKit(kit, owned, 6); assert.equal(got.length, 6); assert.ok(bolts.every(b => got.some(row => row[0] === b)));
+  assert.deepEqual(C.arrowKit(got, owned, 6), got);
+  assert.ok(C.clashWith(owned, "trio") && C.clashWith(owned, "solo")); assert.ok(!C.clashWith(owned, "blood"));
+  assert.ok(H.wheelNodes("sorcerer", "bolt", 70).length > 0);
+});

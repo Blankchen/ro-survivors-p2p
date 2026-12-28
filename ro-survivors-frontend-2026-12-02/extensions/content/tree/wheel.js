@@ -1,7 +1,7 @@
 // 天賦星盤（施法風格）：起點在正中央，外面一圈核心星，再往外六條風格分支。決定怎麼打；帶進場的招式另外在同一頁選，進場就齊。
 // 存在 character.thirdJob.tree.style = { nodes: [星星代號…], path: 愛用的流派, kit: 自己選的招 ["技能.終點"…]，沒改過就沒有這一欄 }；原本的職業星盤 tree.nodes 原封不動留著，tree.classic === true 時換回去用。
 // 星星的格式和 chart.js 一樣，所以走路、花費、退點都共用那邊的規則。純資料與計算，不碰畫面。
-import { CORES, coreKey } from "./cores.js";
+import { CORES, coreKey, coresFor } from "./cores.js";
 import { TREES, SKILL_LIMIT, pointsAt } from "./data.js";
 import { skillsInRule } from "../jobs/rules.js";
 import { STYLES } from "./styles.js";
@@ -38,7 +38,7 @@ export function wheelGraph(id) {
   const join = (a, b) => { edges.push([a, b]); links.get(a).push(b); links.get(b).push(a); };
   const at = (turn, r) => ({ x: Math.round(MID + Math.sin(turn) * r), y: Math.round(MID - Math.cos(turn) * r) });
   add({ id: "start", type: "start", x: MID, y: MID });
-  Object.entries(CORES).forEach(([key, { color, zh, en }], i, all) => { add({ id: `core.${key}`, type: "core", core: key, color, zh, en, ...at((i + .5) / all.length * Math.PI * 2, 98) }); join("start", `core.${key}`); });
+  coresFor(id).forEach((key, i, all) => { const { color, zh, en } = CORES[key]; add({ id: `core.${key}`, type: "core", core: key, color, zh, en, ...at((i + .5) / all.length * Math.PI * 2, 98) }); join("start", `core.${key}`); });
   arms.forEach((tag, i) => {
     const { color, small, zh, en, a, b, k } = STYLES[tag], turn = i / arms.length * Math.PI * 2, rows = { a, b, k };
     let last = "start";

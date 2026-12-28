@@ -41,6 +41,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   for (const id of skills) more.set(id, powerOf(state, id) * (state.wheel ? WHEEL_POWER[`${graph.id}:${id}`] ?? 1 : 1));
   for (const id of owned) {
     const node = graph.nodes.get(id);
+    if (!node) continue; // 天賦星盤專屬的核心星
     if (node.type === "path") add(node.stats);
     if (node.type === "small") { const [field, v] = SMALL[node.kind]; (mods[node.skill] ??= emptyMod())[field] += v; }
     if (node.type === "end") for (const rule of node.rules) {

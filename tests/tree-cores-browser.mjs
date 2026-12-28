@@ -10,7 +10,7 @@ try {
     await talents(); await page.locator("#loading").waitFor({ state: "hidden" });
     const nodes = () => page.evaluate(() => [...jobsLab.tree.chartState(jobsLab.read()).owned].filter(id => id.startsWith("core."))), core = k => page.locator(`.tm-cores [data-core="${k}"]`);
     await lab.shot(page, `cores-${job}-1-page-${tag}`);
-    await page.locator('[data-core-go=""]').click(); assert.equal(await page.locator(".tm-cores article").count(), 8); assert.match(await page.locator(".tm-trait").innerText(), /職業專屬/); assert.ok(await page.locator(".tm-cores img").evaluateAll(list => list.every(i => i.naturalWidth > 0)));
+    await page.locator('[data-core-go=""]').click(); assert.equal(await page.locator(".tm-cores article").count(), job === "warlock" ? 10 : 8); assert.match(await page.locator(".tm-trait").innerText(), /職業專屬/); assert.ok(await page.locator(".tm-cores img").evaluateAll(list => list.every(i => i.naturalWidth > 0)));
     await page.waitForTimeout(300); await lab.shot(page, `cores-${job}-2-list-${tag}`);
     await core("still").locator("[data-on]").click(); await core("giant").locator("[data-on]").click(); assert.deepEqual(await nodes(), ["core.still", "core.giant"]);
     assert.ok(await core("glass").locator("[data-on]").isDisabled()); assert.match(await core("glass").innerText(), /最多 2 顆/);
@@ -23,7 +23,7 @@ try {
     // 實際進場：每顆核心星都放得出招、有傷害、沒有錯誤
     const rows = await page.evaluate(async () => {
       const rows = [], c = jobsLab.read(), base = [...jobsLab.tree.chartState(c).owned].filter(id => id !== "start" && !id.startsWith("core."));
-      for (const cores of [[], ["still", "solo"], ["phantom"], ["blood", "giant"], ["thorns", "chaos"], ["glass"]]) {
+      for (const cores of [[], ["still", "solo"], ["phantom"], ["blood", "giant"], ["thorns", "chaos"], ["glass"], ...(jobsLab.read().thirdJob.id === "warlock" ? [["conduit"], ["trio"]] : [])]) {
         jobsLab.tree.setStars(c, [...base, ...cores.map(k => "core." + k)]);
         const g = await jobsLab.battle(c, 6), hp = g.stats.maxHp; jobsLab.reset(g, jobsLab.tree.lit(c)); const slots = g.slots.length; g.hp = g.stats.maxHp; const area = g.stats.areaMult; jobsLab.run(g, 8);
         rows.push({ cores: cores.join("+"), hp, slots, area: +(g.stats.areaMult / area).toFixed(2), trait: [...g.dmgLog.values()].some(p => p.has("Estallido")), dmg: Math.round([...g.dmgLog.values()].reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0)) });

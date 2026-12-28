@@ -83,7 +83,7 @@ import { createSkillJewelCatalog } from "../standalone-skill-jewels.js";
 import { createStandaloneJeweler, MAX_CRAFT_COUNT } from "../standalone-jeweler.js";
 import { towerSkillSelection } from "../standalone-tower-skills.js";
 import { applyCores, coreHp, coreCooldown, coreNoLeech } from "../extensions/content/tree/cores.js";
-import { applyRunEvents, captureRunEvents, eventPoints, eventState, eventView, installRunEvents, omenLine, restoreRunEvents } from "../extensions/content/run-events.js";
+import { applyRunEvents, captureRunEvents, eventPoints, eventState, eventView, installRunEvents, omenLine, restoreRunEvents } from "../extensions/content/run-events.js";import { softRing } from "../extensions/content/jobs/soft-ring.js";
 import { runPerkRows } from "../extensions/content/run-perks.js";
 import { applyRunCards, captureRunCards, isPactCard, growLevels, installRunCards, isRunCard, restoreRunCards, rollRunCards, RUN_CARD_SLOT, runCardSig, runCardSlot, runCardTip, runCardView, spareRunCard, takeRunCard, keyChoices } from "../extensions/content/run-cards.js";
 import { bigChest, isBigChest, markChest, pickSmallChest } from "../extensions/content/run-chests.js";
@@ -2975,7 +2975,7 @@ function glastText(english, chinese, portuguese = english) {
 registerAdvancedTalents(It, za, glastText);
 registerAdvancedSkills(we, ActiveWeapon, {
   text: glastText,
-  ring: Kn,
+  ring: softRing(Kn),
   random: ge,
   sound: name => H.play(name, 0.35, 2),
   decal: battleDecal,
@@ -11118,7 +11118,7 @@ const mercenaryKit = () => ({
     hero.mercenary.stance = stance;
     io(hero);
   },
-  sound: name => H.play(name, .3, 3), ring: Kn,
+  sound: name => H.play(name, .3, 3), ring: softRing(Kn),
   hitFx: (x, y, cold) => hd(gc(x, y, cold ? 0xa8dcff : 0xffd98a), 40),
 });
 // The hired mercenary walks beside its employer in the plaza and at the south gate.
@@ -11513,17 +11513,17 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
   }
   await installStageContent();
   // A failure here only leaves the third jobs out; the rest of the game is unaffected.
-  if (isStandaloneGame()) installLegends(ns, { basic: bn, ring: Kn, decal: battleDecal });
-  installRunEvents(ns, { text: glastText, ring: Kn, random: ge, gentle: game => stageOrder.indexOf(game.stageId) < 4, sound: name => H.play(name === "won" ? "bs_refinesuccess" : name === "shard" ? "pickup" : "ef_angelus", .4) });
-  installRunCards(ns, { skills: we, text: glastText, ring: Kn, icon: id => re.icons.get(id), random: ge });
-  if (isStandaloneGame()) { installStatPerks(ns, { ring: Kn }); installToughness(ns); }
+  if (isStandaloneGame()) installLegends(ns, { basic: bn, ring: softRing(Kn), decal: battleDecal });
+  installRunEvents(ns, { text: glastText, ring: softRing(Kn), random: ge, gentle: game => stageOrder.indexOf(game.stageId) < 4, sound: name => H.play(name === "won" ? "bs_refinesuccess" : name === "shard" ? "pickup" : "ef_angelus", .4) });
+  installRunCards(ns, { skills: we, text: glastText, ring: softRing(Kn), icon: id => re.icons.get(id), random: ge });
+  if (isStandaloneGame()) { installStatPerks(ns, { ring: softRing(Kn) }); installToughness(ns); }
   // 星盤跟著轉職開放：一轉只有天賦、二轉多能力星盤、進階二轉起全部開放；沒有進階二轉的職業，二轉（覺醒）就全開。
   const starStage = hero => fullyOpen(hero) || thirdJobs.thirdState(hero) || hasGlastAdvancement(hero) ? 3 : (_e(hero.job).rank ?? 1) > 1 || awakened$(hero) ? glastAdvancement(hero) ? 2 : 3 : 1;
   if (isStandaloneGame()) installAutoBuild({ text: glastText, stage: starStage, pool: hero => nativeTowerSkills(hero, []).pool, talents: recommendedTalents, stats: hero => recommendedStats(hero.job, hero.stats, hero.level) });
   if (isStandaloneGame()) Bi.splice(-1, 0, ...runPerkRows(glastText));
   if (isStandaloneGame()) starChart.load({
     stage: starStage,
-    skills: we, listeners: ns, basic: bn, text: glastText, ring: Kn, decal: battleDecal, icon: id => re.icons.get(id),
+    skills: we, listeners: ns, basic: bn, text: glastText, ring: softRing(Kn), decal: battleDecal, icon: id => re.icons.get(id),
     chime: () => H.ui("ef_blessing", .3), jobName: hero => La(_e(hero.job), hero.look.gender),
     hasThird: hero => !!thirdJobs.thirdState(hero), pool: hero => nativeTowerSkills(hero, []).pool, plan: hero => nativeTowerSkills(hero, savedSkills(hero)), foreign: hero => yg(hero).starSkills, sky: skillSky,
     skyRules: { tier: skillTier, openAll: fullyOpen, reached: hero => thirdJobs.thirdState(hero) ? 4 : hasGlastAdvancement(hero) ? 3 : (_e(hero.job).rank ?? 1) > 1 || awakened$(hero) ? 2 : 1 }, sources: hero => starSources(hero), wornCards, cardName: id => Zt[id] ? jt(id) : "", cardInfo: id => rd(id),
@@ -11531,7 +11531,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
   });
   const thirdReady = !isStandaloneGame() ? null : thirdJobs.load({
     skills: we, Weapon: ActiveWeapon, fx: thirdJobFx, listeners: ns, basic: bn, random: ge,
-    text: glastText, sound: name => H.play(name, 0.35, 2), ring: Kn,
+    text: glastText, sound: name => H.play(name, 0.35, 2), ring: softRing(Kn),
     decal: battleDecal, icon: id => re.icons.get(id), cap: hero => Wi(hero), stageName: Th, expNeeded: level => xh(level), pool: hero => nativeTowerSkills(hero, []).pool,
     relic(hero, id) {
       const row = legends.LEGENDS.find(legend => legend.itemId === id), is = item => legends.legendOf(item) === row;
