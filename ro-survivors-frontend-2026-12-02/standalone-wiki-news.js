@@ -1,5 +1,22 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-28", title: ["素質值得點、首領更耐打、強化變難", "Stats that matter, tougher bosses, harder upgrades", "Atributos que valem, chefes mais fortes, melhorias mais difíceis"], lines: [
+    ["強化拿掉保底，+9 以上成功率也重訂，+20 剩 20%。裝備一樣不會壞；+10 以後失敗會掉 1 級，到過 +10、+15、+18 就不會再掉到它們以下。已經強化好的不變。",
+      "Upgrades no longer build up to a guaranteed success, and rates from +9 were redone, down to 20% at +20. Gear still never breaks; past +10 a failure costs one level, but never below +10, +15 or +18 once reached. Gear you already upgraded stays as it is.",
+      "As melhorias não têm mais sucesso garantido e as chances a partir de +9 mudaram, até 20% em +20. O equipamento nunca quebra; depois de +10 uma falha custa um nível, mas nunca abaixo de +10, +15 ou +18 já alcançados. O que você já melhorou não muda."],
+    ["AGI、VIT、DEX、LUK 自己點到 30、60、90 各多一個效果，例如 AGI 迴避後加速、VIT 單次受傷有上限、LUK 有機率完全不受傷。素質頁每一項底下看得到，裝備加的不算。",
+      "AGI, VIT, DEX and LUK each gain an extra effect at 30, 60 and 90 points you spend, such as a burst of speed after dodging, a cap on single hits or a chance to take no damage. The Status page lists them; stats from gear do not count.",
+      "AGI, VIT, DEX e LUK ganham um efeito extra com 30, 60 e 90 pontos distribuídos por você. A página de status mostra todos; os atributos dos equipamentos não contam."],
+    ["小頭目與 MVP 依一轉、二轉、三轉的實際輸出重新設計，血更厚、打得更痛，後面章節的小怪也更耐打。",
+      "Mini-bosses and MVPs were rebuilt around what first, second and third jobs really deal: more HP and harder hits, with sturdier monsters in later chapters.",
+      "Minichefes e MVPs foram refeitos conforme o dano real de cada classe: mais HP e golpes mais fortes."],
+    ["首領韌性：短時間打得越猛，首領減傷越多。強的配裝還是比較快，但不會幾秒就結束。",
+      "Boss toughness: the faster a boss loses HP, the more damage it shrugs off. Strong builds still win sooner, but not within seconds.",
+      "Resistência dos chefes: quanto mais rápido perdem HP, mais dano ignoram. Builds fortes ainda vencem antes, mas não em segundos."],
+    ["升級改成前期快、後期慢：第一章輕鬆，主線打完大約 Lv 9X，最後幾級才要慢慢練。同一場 Base 升滿 6 級（50 級以前 10 級）、Job 升滿 10 級後，每多一級拿到的經驗再打六折。已經練到的等級不變。",
+      "Levels now come fast early and slow late: chapter 1 is gentle, the main stages end around Lv 90–97, and the last few levels take time. After 6 Base levels in one run (10 below level 50) or 10 Job levels, each further level cuts EXP by 40%. Levels you already have stay.",
+      "Os níveis agora vêm rápido no começo e devagar no fim: a campanha termina por volta do Nv 90–97. Após 6 níveis de Base (10 antes do nível 50) ou 10 de Classe na mesma partida, cada nível extra reduz a EXP em 40%. Seus níveis atuais não mudam."],
+  ] },
   { date: "2026-12-28", title: ["自動配點，全部三轉職業都換新星盤", "Automatic points and new star charts for every third job", "Pontos automáticos e novos mapas para todas as terceiras classes"], lines: [
     ["新角色升級、轉職拿到的素質、天賦與星盤點數會照推薦自動點好。自己改過哪一部分，那一部分就停止自動，也可以隨時關掉或打開。",
       "New heroes have stat, talent and star points spent for them. Change a part yourself and it stops being automatic; you can switch it on or off at any time.",

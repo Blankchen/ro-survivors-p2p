@@ -17,7 +17,7 @@ try {
   const { page } = lab;
   const run = (level, exp, third) => page.evaluate(([l, e, t]) => window.third.settle(window.third.make(l, t), e), [level, exp, third]);
   const early = await run(50, 213446), full = await run(100, 213446), plain = await run(50, 213446, false);
-  assert.ok(early.job > 50 && early.third > 10, JSON.stringify(early));
+  assert.ok(early.job > 50 && early.third > 6 && early.gained <= 12, JSON.stringify(early));
   assert.equal(early.gained, early.third - 1);
   assert.equal(full.third, early.third);
   assert.deepEqual([plain.job, plain.gained, plain.third], [early.job, 0, undefined]);
@@ -31,7 +31,7 @@ try {
   assert.equal(await node.locator(".rank").innerText(), "1/5");
   await page.screenshot({ path: fileURLToPath(new URL("../test-results/third-level.png", import.meta.url)) });
   await page.evaluate(async () => { document.querySelector("#third-host").remove(); await window.third.over(window.third.make(52)); });
-  assert.match(await page.locator("#go-stats").innerText(), /咒術士升到 Lv 17！\+16 點天賦/);
+  assert.match(await page.locator("#go-stats").innerText(), /咒術士升到 Lv 10！\+9 點天賦/);
   await page.screenshot({ path: fileURLToPath(new URL("../test-results/third-over.png", import.meta.url)) });
   assert.deepEqual(lab.errors, []);
   console.log("PASS 三轉升級", JSON.stringify(early));

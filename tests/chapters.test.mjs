@@ -39,7 +39,7 @@ test("難度逐章提高：建議分數與傷害只升不降，前兩章另有�
   const scores = ORDER.map(recommendedScore); assert.deepEqual(scores, [...scores].sort((a, b) => a - b));
   const dmg = CHAPTERS.slice(3).map(c => c.power.dmg); assert.deepEqual(dmg, [...dmg].sort((a, b) => a - b));
   for (const c of CHAPTERS.slice(0, 3)) for (const id of c.stages) assert.equal(powerOf(id), null);
-  assert.equal(bossHpEase(165, "payon_cave"), STARTER.payon_cave.hp); assert.equal(bossHpEase(700, "c2_nif"), .6); assert.equal(damageEase(640, "c2_nif"), .65);
+  assert.equal(bossHpEase(165, "payon_cave"), STARTER.payon_cave.hp); assert.equal(bossHpEase(700, "c2_nif"), .9); assert.equal(damageEase(640, "c2_nif"), .65);
   for (const c of CHAPTERS.slice(3)) for (const id of [...c.stages, ...c.side ?? []]) { const power = powerOf(id); assert.equal(bossHpEase(700, id), power.mvp); assert.equal(bossHpEase(700, id, true), power.mini); assert.equal(damageEase(700, id), power.dmg); assert.ok(power.mini < power.mvp && power.dmg >= c.power.dmg); }
 });
 test("舊存檔打過併掉的關卡，進度不會倒退", () => {

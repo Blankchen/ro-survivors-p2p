@@ -148,6 +148,7 @@ test("job experience raises the third job up to its cap", () => {
   jobs.changeToThird(c, rune, adapter);
   assert.equal(jobs.gainThirdExp(c, 250, () => 100), 2);
   assert.equal(c.thirdJob.exp, 50);
+  const slow = structuredClone(c), from = slow.thirdJob.level; jobs.gainThirdExp(slow, 1e4, () => 100, n => n < 6 ? 1 : .6 ** (n - 5)); assert.ok(slow.thirdJob.level - from >= 7 && slow.thirdJob.level - from <= 16, `${slow.thirdJob.level - from}`);
   jobs.gainThirdExp(c, 1e6, () => 100);
   assert.deepEqual([c.thirdJob.level, c.thirdJob.exp], [jobs.LEVEL_CAP, 0]);
 });

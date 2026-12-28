@@ -8,10 +8,10 @@ export const CHAPTERS = Object.freeze([
   { zh: "南門冒險", en: "South Gate", score: [0, 165], stages: ["prontera", "sewer", "sunken", "byalan", "payon", "payon_cave", "prt_castle"] },
   { zh: "魔物王國", en: "Monster Kingdoms", score: [280, 460], stages: ["geffen", "goblin_camp", "pyramid", "orc_village", "labyrinth", "glast_heim"] },
   { zh: "古城暗影", en: "Shadows of Glast Heim", score: [490, 850], stages: ["geffen_dungeon", "clock_tower", "biolab_b1", "gl_knt01", "gl_prison1", "c2_nif"] },
-  { zh: "神魔祭典", en: "Festival of Gods", score: [1000, 1400], power: { mvp: 2.2, mini: 1.2, dmg: .8, mob: 1.2 }, stages: ["c3_amatsu", "c3_gefenia", "c3_thor", "c3_thanatos"] },
-  { zh: "失落科技", en: "Lost Machines", score: [1500, 1750], power: { mvp: 3.2, mini: 1.5, dmg: .9, mob: 1.3 }, stages: ["c4_juperos", "c4_kiel", "c4_biolab"] },
-  { zh: "魔王甦醒", en: "The Demon Wakes", score: [1800, 2000], power: { mvp: 3.6, mini: 1.7, dmg: 1, mob: 1.4 }, stages: ["c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift"], side: ["c5f_frost", "c5f_lunar"] },
-  { zh: "幽冥盡頭", en: "The Last Realm", score: [2050, 2400], power: { mvp: 4.2, mini: 1.8, dmg: 1.1, mob: 1.4 }, stages: ["bd1_ma_fild", "bd1_ma_hosp", "bd1_ma_lake", "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_b"] },
+  { zh: "神魔祭典", en: "Festival of Gods", score: [1000, 1400], power: { mvp: 14, mini: 4, dmg: 1.2, mob: 2 }, stages: ["c3_amatsu", "c3_gefenia", "c3_thor", "c3_thanatos"] },
+  { zh: "失落科技", en: "Lost Machines", score: [1500, 1750], power: { mvp: 23, mini: 6, dmg: 1.4, mob: 2.2 }, stages: ["c4_juperos", "c4_kiel", "c4_biolab"] },
+  { zh: "魔王甦醒", en: "The Demon Wakes", score: [1800, 2000], power: { mvp: 18, mini: 6.5, dmg: 1.6, mob: 2.4 }, stages: ["c5_sograt", "c5_anthell", "c5_sphinx", "c5_rift"], side: ["c5f_frost", "c5f_lunar"] },
+  { zh: "幽冥盡頭", en: "The Last Realm", score: [2050, 2400], power: { mvp: 20, mini: 6.5, dmg: 1.7, mob: 2.4 }, stages: ["bd1_ma_fild", "bd1_ma_hosp", "bd1_ma_lake", "bd1_marsh_f1", "bd1_marsh_b", "bd1_relic_b"] },
 ]);
 /** 主線順序；支線（side）不擋後面的路。 */
 export const ORDER = Object.freeze(CHAPTERS.flatMap(chapter => chapter.stages));
@@ -21,7 +21,7 @@ const at = new Map(CHAPTERS.flatMap((chapter, index) => [...chapter.stages, ...c
 export const chapterIndex = id => at.get(id) ?? -1;
 export const chapterOf = id => CHAPTERS[at.get(id)] ?? null;
 // 最後三關的怪群本來就密，頭目招式也重，用自己的倍率。
-const DENSE = Object.freeze({ mvp: 3.2, mini: 1, dmg: 1.2, mob: 1.3 }), OWN_POWER = Object.freeze({ bd1_marsh_f1: DENSE, bd1_marsh_b: DENSE, bd1_relic_b: DENSE });
+const DENSE = Object.freeze({ mvp: 15, mini: 3.5, dmg: 1.75, mob: 2.2 }), OWN_POWER = Object.freeze({ bd1_marsh_f1: DENSE, bd1_marsh_b: DENSE, bd1_relic_b: DENSE });
 export const powerOf = id => OWN_POWER[id] ?? chapterOf(id)?.power ?? null;
 
 /** 走到主線第幾關：打過的最遠那一關；打過已併掉的關卡也算到它原本的位置。cleared(id) 回傳那一關打過沒有。 */

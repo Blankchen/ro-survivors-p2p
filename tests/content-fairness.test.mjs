@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime, runPace, levelPace, jobRate, FULL_LEVELS, EARLY_LEVELS, TOUGH, stageRank, installToughness } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { CHAPTERS } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/chapters.js";
 
 function arena() {
@@ -64,22 +64,43 @@ test("only later stages are eased", () => {
   assert.deepEqual([0, 460, 490, 970, 1000, 1540].map(damageEase), [1, 1, .65, .65, .55, .55]);
 });
 
-test("the starter stretch softens every boss of chapters 1 and 2, less and less, and leaves small monsters alone", () => {
+test("the starter stretch softens every boss of chapters 1 and 2, less and less, and eases small monsters only on the maps that need it", () => {
   assert.deepEqual(Object.keys(STARTER).sort(), CHAPTERS.slice(0, 2).flatMap(c => c.stages).filter(id => id !== "prt_castle").sort()); // 城堡是劇情關
-  for (const [stage, { hp, dmg }] of Object.entries(STARTER)) {
-    assert.ok(hp > 0 && hp < 1 && dmg > 0 && dmg < 1, stage);
-    assert.deepEqual([bossHpEase(0, stage), bossHpEase(0, stage, true), damageEase(0, stage, true), damageEase(0, stage)], [hp, hp, dmg, 1], stage);
+  for (const [stage, { hp, dmg, mob = 1 }] of Object.entries(STARTER)) {
+    assert.ok(hp > 0 && hp < 1 && dmg > 0 && dmg < 1 && mob > dmg && mob <= 1, stage);
+    assert.deepEqual([bossHpEase(0, stage), bossHpEase(0, stage, true), damageEase(0, stage, true), damageEase(0, stage)], [hp, hp, dmg, mob], stage);
   }
   const average = c => { const list = c.stages.filter(id => STARTER[id]).map(id => STARTER[id].dmg); return list.reduce((a, b) => a + b) / list.length; };
   assert.ok(average(CHAPTERS[0]) < average(CHAPTERS[1]));
 });
 
 test("bosses past the first maps have less HP, and every last boss allows two more minutes", () => {
-  assert.deepEqual([0, 135, 165, 280, 760, 1540].map(gs => bossHpEase(gs)), [1, 1, .6, .6, .6, .6]);
+  assert.deepEqual([0, 135, 165, 280, 760, 1540].map(gs => bossHpEase(gs)), [1, 1, .9, .9, .9, .9]);
   for (const [stage, gs] of [["sunken", 40], ["byalan", 110], ["payon_cave", 165]]) assert.ok(bossHpEase(gs, stage) < bossHpEase(gs), stage);
   assert.deepEqual([120, 180].map(bossTime), [240, 300]);
 });
 
 test("only chapter 3 teaches the job faster, so the third job opens for chapter 4", () => {
-  assert.deepEqual(CHAPTERS.map(c => [...new Set(c.stages.map(jobPace))]).slice(0, 5), [[1], [1], [3.5], [1], [1]]);
+  assert.deepEqual(CHAPTERS.map(c => [...new Set(c.stages.map(jobPace))]).slice(0, 5), [[1], [1], [3], [1], [1]]);
+});
+
+test("levels come fast early and slow late, and one run can only pay so many in full", () => {
+  const pace = [1, 29, 30, 60, 90, 95, 98].map(levelPace); assert.deepEqual(pace, [...pace].sort((a, b) => b - a)); assert.ok(pace[0] === 1 && pace.at(-1) <= .2);
+  assert.ok(jobRate(10) > jobRate(60)); assert.deepEqual([FULL_LEVELS, EARLY_LEVELS], [6, 10]); assert.deepEqual([runPace(9, 1), runPace(9, 60) < 1], [1, true]);
+  assert.deepEqual([0, 5].map(runPace), [1, 1]);
+  assert.ok(runPace(6) < 1 && runPace(7) < runPace(6) && runPace(30) < .001);
+});
+
+test("bosses harden while they are losing HP too fast, and only expedition bosses do", () => {
+  const listeners = { hit: [], damageMult: [] }; installToughness(listeners);
+  const fight = (dps, { stageId = "c3_thor", boss = "mvp", ...rest } = {}) => {
+    const game = { time: 0, stageId, ...rest }, enemy = { def: { boss }, hp: 1e6, maxHp: 1e6 };
+    while (enemy.hp > 0 && game.time < 2000) { const dealt = dps * .1 * listeners.damageMult[0](game, enemy); enemy.hp -= dealt; listeners.hit[0](game, enemy, dealt); game.time += .1; }
+    return game.time;
+  };
+  const own = fight(1e6 / 5), slow = fight(1e6 / 200);
+  assert.ok(own > 20 && own < 40, `${own}`); assert.ok(Math.abs(slow - 200) < 2, "weak builds are not slowed");
+  assert.ok(fight(1e6 / 10) > own, "more damage still wins sooner");
+  for (const free of [{ boss: null }, { pvp: true }, { raid: {} }, { endless: {} }, { challenge: { abyss: 3 } }]) assert.ok(fight(1e6 / 5, free) < 6);
+  assert.deepEqual(["prontera", "geffen", "c2_nif", "c3_thor", "louyang"].map(stageRank), [1, 2, 2, 3, 3]);
 });

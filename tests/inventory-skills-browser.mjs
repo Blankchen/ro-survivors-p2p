@@ -377,7 +377,7 @@ try {
     await select("worn");
     await target.selectOption("10");
     await auto.click();
-    assert.match(await page.locator("#npc-text").innerText(),/× 44\.5／58/);
+    assert.match(await page.locator("#npc-text").innerText(),/平均消耗 .*× 49/);
     assert.equal(await page.locator("#npc-text .ref-warn").count(),0);
     await page.screenshot({path:fileURLToPath(new URL("smith-confirm-risk.png",results)),animations:"disabled"});
     await page.locator("#npc-options button:first-of-type").click();
@@ -413,7 +413,7 @@ try {
     });
     assert.match(await smith.locator(".ref-result").innerText(),/已停止/);
     const broken = await snapshot();
-    assert.deepEqual([broken.levels.break,broken.broken.refineFails],[8,1]);
+    assert.deepEqual([broken.levels.break,broken.broken.refineFails],[8,undefined]); // +9 失敗維持 +8
     assert.deepEqual([broken.broken.jewels,broken.broken.cards.filter(Boolean)],[["r.bash.0"],[4115]]);
     assert.deepEqual(broken.cards,{});
     assert.equal(broken.medals,5);

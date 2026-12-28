@@ -62,7 +62,7 @@ window.prog = {
     let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; };
     const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
     g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
-    const hurt = g.hurtPlayer; g.hurtPlayer = function (n, from, ...rest) { const hp = this.hp; hurt.call(this, n, from, ...rest); const key = from?.def?.id ?? "ground"; if (hp > this.hp) out.hits[key] = (out.hits[key] ?? 0) + Math.round((hp - this.hp) / this.stats.maxHp * 100); };
+    const hurt = g.hurtPlayer; g.hurtPlayer = function (n, from, ...rest) { const hp = this.hp; hurt.call(this, n, from, ...rest); const key = from?.def?.id ?? "ground"; if (hp > this.hp) { out.hits[key] = (out.hits[key] ?? 0) + Math.round((hp - this.hp) / this.stats.maxHp * 100); out.lost[from?.def?.boss ? "boss" : "mobs"] += (hp - this.hp) / this.stats.maxHp * 100; } };
     // 危險區：記下每個預警貼花，結束就移除。
     const zones = new Set(), native = g.zoneDecal;
     g.zoneDecal = function (kind, arg) { const z = native.call(this, kind, arg), item = { z, kind, arg, born: this.time }; zones.add(item); if (inside(item, this.player.x, this.player.y)) item.caught = true; const end = z.dispose; z.dispose = function () { zones.delete(item); if (z.w > 0) { const w = out.warned ??= {}; const k = w[kind] ??= [0, 0, 0]; k[0]++; if (inside(item, g.player.x, g.player.y)) k[1]++; k[2] += g.time - item.born; } return end.call(this); }; return z; };
@@ -98,7 +98,7 @@ window.prog = {
       }
       g.touchMove.x = move[0]; g.touchMove.y = move[1];
     };
-    const started = performance.now();
+    const started = performance.now(), seen = new Map(); out.bosses = {}; out.lost = { boss: 0, mobs: 0 };
     for (let i = 0; i < 60 * 960 && ended === null; i++) {
       if (g.state === "levelup") {
         const cards = offer ?? g.rollChoices(); offer = null;
@@ -107,6 +107,8 @@ window.prog = {
       if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
       if ((think -= 1) <= 0) { think = 6; steer(); }
       g.step(1 / 60);
+      for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, g.time); out.bosses[b.def.id] = { mvp: b.def.boss === "mvp", hp: b.maxHp }; }
+      for (const [b, at] of seen) if (b.dead && out.bosses[b.def.id].took === undefined) out.bosses[b.def.id].took = Math.round(g.time - at);
       if (i % 240 === 0) await new Promise(r => setTimeout(r));
       if (performance.now() - started > 90000) { out.slow = true; break; }
     }
@@ -136,7 +138,7 @@ try {
     const stage = last && !last.win && last.stage === next && won ? won : next;
     const r = await lab.page.evaluate(id => prog.run(id), stage);
     log.push({ ...r, changed });
-    console.log([log.length, changed.length ? `【${changed.join("、")}】` : "", stage, r.win ? "過" : "敗", `${r.time}秒`, `${r.before.name}${r.before.third ? "三轉" + r.before.third : ""} Lv${r.before.level}/J${r.before.job}→${r.after.level}/${r.after.job}`, `分${r.before.score} 穿${r.before.worn}`, `場內${r.runLevel}`, `掉${r.gear}件${r.cards}卡`, r.win ? "" : `剩 ${r.boss.join(",")}｜${r.hits}`, r.slow ? "逾時" : ""].filter(Boolean).join(" | "));
+    console.log([log.length, changed.length ? `【${changed.join("、")}】` : "", stage, r.win ? "過" : "敗", `${r.time}秒`, `${r.before.name}${r.before.third ? "三轉" + r.before.third : ""} Lv${r.before.level}/J${r.before.job}→${r.after.level}/${r.after.job}`, `分${r.before.score} 穿${r.before.worn}`, `場內${r.runLevel}`, `王 ${Object.entries(r.bosses).map(([id, b]) => `${b.mvp ? "★" : ""}${id} ${b.took ?? "✗"}秒`).join(" ")}`, `掉血 王${Math.round(r.lost.boss)}% 怪${Math.round(r.lost.mobs)}%`, `掉${r.gear}件${r.cards}卡`, r.win ? "" : `剩 ${r.boss.join(",")}｜${r.hits}`, r.slow ? "逾時" : ""].filter(Boolean).join(" | "));
     if (file) await writeFile(file, JSON.stringify({ log, hero: await lab.page.evaluate(() => prog.dump()) }));
     await open();
   }

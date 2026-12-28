@@ -1,0 +1,38 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { PERKS, STEPS, applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, reached } from "../ro-survivors-frontend-2026-12-02/extensions/content/stat-perks.js";
+const base = () => ({ maxHp: 1000, speedMult: 1, flee: 0, damageReduction: 0, reachMult: 1, areaMult: 1, projSpeedMult: 1, pierceChance: 0, doubleChance: 0, critMult: 1.6, discovery: 0, ext: {} });
+const none = { str: 99, agi: 29, vit: 29, int: 99, dex: 29, luk: 29 };
+const stand = (points, random = () => 1) => { const stats = base(), listeners = { hurt: [], tick: [] }; applyStatPerks(stats, { ...none, ...points }); installStatPerks(listeners, { random }); return { game: { time: 0, hp: 1000, stats, player: { x: 0, y: 0 } }, ...listeners }; };
+
+test("30、60、90 各開一個，29 點什麼都沒有", () => {
+  assert.deepEqual([1, 29, 30, 59, 60, 90, 99].map(reached), [0, 0, 1, 1, 2, 3, 3]);
+  const stats = base(); applyStatPerks(stats, none); assert.deepEqual(stats, base());
+  for (const list of Object.values(PERKS)) assert.equal(list.length, STEPS.length);
+});
+test("每個門檻都真的改變能力或給觸發效果", () => {
+  for (const [id, list] of Object.entries(PERKS)) for (const [i, perk] of list.entries()) {
+    const before = base(), after = base(); applyStatPerks(before, { ...none, [id]: STEPS[i] - 1 }); applyStatPerks(after, { ...none, [id]: STEPS[i] });
+    assert.notDeepEqual(before, after, `${id} ${STEPS[i]}`); assert.equal(perk.text(perk.v).length, 2);
+  }
+});
+test("AGI 60：迴避後 3 秒移動與冷卻變快", () => {
+  const { game } = stand({ agi: 60 }); assert.equal(perkSpeed(game), 1);
+  perkDodge(game); assert.ok(perkSpeed(game) > 1.2 && perkCooldown(game) < .8);
+  game.time = 3.1; assert.equal(perkSpeed(game), 1); assert.equal(perkCooldown(game), 1);
+});
+test("VIT 60、90：低血量回復有間隔，單次受傷有上限", () => {
+  const { game, hurt, tick } = stand({ vit: 90 }); assert.equal(hurt[0](game, 900), 400); assert.equal(hurt[0](game, 100), 100);
+  const run = seconds => { for (let i = 0; i < seconds * 10; i++) { game.time += .1; tick[0](game, .1); } };
+  game.hp = 300; run(6); assert.ok(Math.abs(game.hp - 550) < 10, `${game.hp}`);
+  game.hp = 100; run(6); assert.equal(game.hp, 100, "30 秒內不會再回"); run(25); assert.ok(game.hp > 200);
+});
+test("LUK 90：有機率完全不受傷；對戰不生效", () => {
+  const lucky = stand({ luk: 90 }, () => .05); assert.equal(lucky.hurt[0](lucky.game, 500), 0);
+  const plain = stand({ luk: 90 }, () => .5); assert.equal(plain.hurt[0](plain.game, 500), 500);
+  lucky.game.pvp = {}; assert.equal(lucky.hurt[0](lucky.game, 500), 500);
+});
+test("素質頁列出三個門檻，拿到的亮起來；STR、INT 沒有", () => {
+  const html = perkHtml("vit", 60, (en, zh) => zh); assert.equal(html.match(/class="on"/g).length, 2); assert.match(html, /減傷 6%/);
+  assert.equal(perkHtml("str", 99, (en, zh) => zh), "");
+});

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { add, floorMedals, held, REFINE_COST, runMedals, spend } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/medals.js";
-import { averageTries } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/refine.js";
+import { add, floorMedals, held, runMedals, spend } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/medals.js";
+import { averageCost } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/upgrade.js";
 
 test("every played run pays; later stages, harder settings and wins pay more", () => {
   const run = more => runMedals({ win: true, time: 900, tier: 5, loot: 1, ...more });
@@ -22,7 +22,7 @@ test("medals are never overspent and leave other materials alone", () => {
   assert.equal(held({}), 0);
 });
 
-test("a full refine takes a handful of runs", () => {
-  const mid = runMedals({ win: true, time: 900, tier: 6 }), full = REFINE_COST.reduce((sum, cost, i) => sum + cost * averageTries(i + 1), 0);
+test("a +12 takes a handful of runs", () => {
+  const mid = runMedals({ win: true, time: 900, tier: 6 }), full = averageCost({}, true, 12);
   assert.ok(full / mid > 3 && full / mid < 8, `${full / mid} runs`);
 });

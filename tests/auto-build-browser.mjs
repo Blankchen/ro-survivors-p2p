@@ -34,6 +34,14 @@ try {
   await hold(1, 6000); const top = await str(); assert.ok(top > 60, `${top}`); assert.equal(await prim(1).isDisabled(), true);
   await page.waitForTimeout(400); assert.equal(await str(), top, "放開就停");
   await hold(-1, 1200); const less = await str(); assert.ok(less < top - 3 && less > 1, `${less}`); await page.waitForTimeout(400); assert.equal(await str(), less);
+  // 素質門檻：AGI、VIT、DEX、LUK 底下各列三個，達到的亮起來；手機也放得下。
+  await page.evaluate(() => { auto.make({ level: 99, autoBuild: undefined }); auto.set({ stats: { str: 60, agi: 30, vit: 60, int: 1, dex: 1, luk: 1 } }); auto.open(); document.querySelector('#charpanel [data-tab="stats"]').click(); });
+  assert.equal(await page.locator("#cp-prim .prim-perks span").count(), 12); assert.equal(await page.locator("#cp-prim .prim-perks .on").count(), 3);
+  for (const [name, width, height] of [["1440", 1440, 900], ["390", 390, 844]]) {
+    await page.setViewportSize({ width, height }); await page.locator(".prim-perks").first().scrollIntoViewIfNeeded(); await page.screenshot({ path: `test-results/stat-perks-${name}.png` });
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll("#cp-prim .prim-perks span")].every(s => s.scrollWidth <= s.clientWidth + 1)), name);
+  }
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.evaluate(() => { auto.make(); auto.gain(3e5, 3e5); }); await open();
   // 自己退掉一點就不再自動；按一下重新打開，馬上補滿。
   await page.locator("#cp-trees .talent.maxed, #cp-trees .talent.some").last().click({ button: "right" });

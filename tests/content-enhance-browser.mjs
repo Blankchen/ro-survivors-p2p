@@ -52,16 +52,16 @@ try {
   await lab.shot(page, "enhance-desktop");
 
   const before = await T("stats", "sword");
-  await roll("up", .999999);
-  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [4, { kafra: 100000, ori: 100, elu: 100, chaos: 9, medal: 295, old: 3 }], "先補較低的那一項，+8 以內的部分必成");
+  await roll("up", 0);
+  assert.deepEqual([(await T("item", "sword")).star, await T("bag")], [4, { kafra: 100000, ori: 100, elu: 100, chaos: 9, medal: 295, old: 3 }], "先補較低的那一項");
   const after = await T("stats", "sword");
   assert.ok(after.atk > before.atk && after.gs > before.gs && Math.abs(after.power / before.power - 1.05) < 1e-9);
   assert.match(after.name, /^\+11 /);
   assert.equal((await T("item", "sword")).safe, true);
   await roll("up", .999999);
-  assert.match(await page.locator("#en-note").innerText(), /強化失敗，裝備沒有損壞。下次成功率 100%/);
-  assert.deepEqual([(await T("item", "sword")).star, (await T("item", "sword")).starFails, (await T("bag")).medal], [4, 1, 285], "失敗不掉星");
-  await roll("up", .999999);
+  assert.match(await page.locator("#en-note").innerText(), /強化失敗，裝備沒有損壞，現在是 \+10。下次成功率 60%/);
+  assert.deepEqual([(await T("item", "sword")).star, (await T("item", "sword")).starFails, (await T("bag")).medal], [3, undefined, 285], "+11 失敗掉回 +10，不累積");
+  for (let k = 0; k < 2; k++) await roll("up", 0);
   assert.equal((await T("item", "sword")).star, 5);
 
   const saved = (await T("bag")).medal;
@@ -91,17 +91,17 @@ try {
   assert.deepEqual(await T("bag"), { ...money, chaos: money.chaos - last - 1 });
   await tab("up");
   await roll("up", .999999);
-  assert.equal((await T("item", "sword")).starFails, 1);
+  assert.equal((await T("item", "sword")).star, 4);
   assert.equal((await T("bag")).medal, saved - 10);
   await lab.shot(page, "enhance-after");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /\+12/, "鐵匠畫面要跟著更新");
+  assert.match(await page.locator("#smith-detail .eq-name").innerText(), /\+11/, "鐵匠畫面要跟著更新");
   assert.equal(await T("card", "sword"), null);
 
   // 重新載入不會把以前打好的孔收回，孔裡也還能鑲卡。
   await load();
   sword = await T("item", "sword");
-  assert.deepEqual([sword.cards.length, sword.cards[4], sword.star, sword.holes], [5, 4115, 5, 1]);
+  assert.deepEqual([sword.cards.length, sword.cards[4], sword.star, sword.holes], [5, 4115, 4, 1]);
 
   // 匯出、改掉本機、再匯入。
   const select = async () => { await page.locator("#sp-play").click(); await page.locator("#charselect:not(.hidden)").waitFor(); };
@@ -112,7 +112,7 @@ try {
   await load(); await T("seed"); await select();
   await page.locator("#save-import-file").setInputFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(text) });
   await page.locator("#npc-options .primary").click();
-  await page.waitForFunction(() => window.enhanceTest?.item("sword")?.star === 5);
+  await page.waitForFunction(() => window.enhanceTest?.item("sword")?.star === 4);
   assert.deepEqual(await T("item", "sword"), sword);
 
   // 角色面板：裝備頁與背包都能打開，強化後畫面跟著更新；手機不可左右捲動。
@@ -133,12 +133,12 @@ try {
   await page.locator('#charpanel [data-slot="weapon"]').click();
   await page.locator("#cp-cur-enhance").click();
   await roll("up", 0);
-  assert.equal((await T("item", "sword")).star, 6);
+  assert.equal((await T("item", "sword")).star, 5);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
   await page.waitForTimeout(400); // 等淡入動畫結束
   await lab.shot(page, "enhance-phone");
   await page.locator("#en-close").click();
-  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /\+13/);
+  assert.match(await page.locator("#cp-eq-current .eq-name").innerText(), /\+12/);
   await lab.shot(page, "enhance-gear");
   await page.locator('#charpanel [data-tab="inv"]').click();
   await page.locator('#cp-inventory [data-uid="ring"]').click();
