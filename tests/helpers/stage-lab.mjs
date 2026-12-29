@@ -24,12 +24,25 @@ export async function serve() {
   return { url: String(line).match(/http:\/\/127\.0\.0\.1:\d+\//)[0], close: () => server.kill() };
 }
 
-export async function openStageLab({ viewport = { width: 1280, height: 860 }, mobile = false, hook = "", content = true, modules = {} } = {}) {
+/** One server and one Chrome for many games. Close it when the last lab is done. */
+export async function openStageHost() {
   const server = await serve();
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
-  const errors = [];
   try {
-    const context = await browser.newContext({ viewport, locale: "zh-TW", serviceWorkers: "block", isMobile: mobile, hasTouch: mobile });
+    const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
+    return { browser, url: server.url, async close() { await browser.close(); server.close(); } };
+  } catch (error) { server.close(); throw error; }
+}
+
+/**
+ * A page with the game loaded. Each lab has its own browser context, so saves (localStorage, IndexedDB), caches and
+ * anything a hook changed never reach another lab, even on a shared `host`. Without a host it starts and closes its own.
+ */
+export async function openStageLab({ viewport = { width: 1280, height: 860 }, mobile = false, hook = "", content = true, modules = {}, host } = {}) {
+  const server = host ?? await openStageHost(), errors = [];
+  let context;
+  const close = () => host ? context?.close() : server.close();
+  try {
+    context = await server.browser.newContext({ viewport, locale: "zh-TW", serviceWorkers: "block", isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
     page.on("pageerror", error => errors.push(error.stack ?? error.message));
@@ -46,9 +59,9 @@ export async function openStageLab({ viewport = { width: 1280, height: 860 }, mo
     await page.goto(server.url + (content ? "" : "?nomod=stages"), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 });
     await page.evaluate(() => lab.hide());
-    return { page, errors, url: server.url, async close() { await browser.close(); server.close(); } };
+    return { page, errors, url: server.url, close };
   } catch (error) {
-    await browser.close(); server.close(); throw error;
+    await close(); throw error;
   }
 }
 
