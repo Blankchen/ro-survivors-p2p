@@ -18,6 +18,7 @@ import { progress, fullyOpen, canChangeJob, shareClears, CHANGE_JOB_LEVEL } from
 import { planEquipment, planTagCards, planChanges, applyPlan } from "../extensions/content/auto-equip.js";
 import { AIDE, cardSets, cardStyles, cardTagHtml, STYLES, SWARM, swarmBonus } from "../extensions/content/tree/styles.js";
 import { createCardPanel } from "../extensions/content/tree/card-panel.js";
+import { adviseKit, nextGoal } from "../extensions/content/tree/advice.js";
 import { isMiniCard, isMvpCard, isSmallCard, tagsOf as cardTagsOf } from "../extensions/content/data/card-tags.js";
 import { CHAPTERS as stageChapters, chapterIndex, chapterProgress, lockedBy, recommendedScore, ORDER as stageOrder } from "../extensions/content/stages/chapters.js";import { RETIRED, isRetired, guestsOf, buildEdition, pickEdition, creditedMvps, guestsBeaten } from "../extensions/content/stages/editions.js";
 import { applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed } from "../extensions/content/stat-perks.js";
@@ -445,6 +446,78 @@ function paintRunEvent(game) {
 /** 只重排身上的卡來湊套卡，先列出湊到幾張再換。tags 是空的就是「群聚」：先放滿不同的小怪卡。 */
 const socketFirst = tag => tag ? [{ match: id => isMvpCard(id) && cardTagsOf(id)[0] === tag, goal: 2 }, { match: id => isMiniCard(id) && cardTagsOf(id).includes(tag), goal: AIDE.max }] : [{ match: isSmallCard, goal: SWARM.max + 1 }];
 const socketScore = (id, hero, swarm) => Wl(id, hero.job) * (swarm && isSmallCard(id) ? 1 + SWARM.each * SWARM.max : 1);
+// 配裝建議用的掉落表：每張卡在哪些關卡掉、一場大約幾張（一般怪以一場打倒 120 隻估）。第一次用到才建。
+let cardSpotRows = null;
+function cardSpots() {
+  if (cardSpotRows) return cardSpotRows;
+  cardSpotRows = new Map();
+  for (const id of stageOrder) {
+    const stage = We.find(row => row.id === id), script = pt[id];
+    if (!stage?.map || !script) continue;
+    for (const mob of new Set([...stage.monsters, ...stage.minis.map(row => row.id), stage.mvp.id])) for (const [card, rate] of mobDropRates(mob, script).cards) {
+      if (!(rate > 0)) continue;
+      const rows = cardSpotRows.get(card) ?? cardSpotRows.set(card, []).get(card);
+      rows.push({ stage: id, mob, gain: rate * (Xe[mob].boss ? 1 : 120) });
+    }
+  }
+  return cardSpotRows;
+}
+/** 身上與手上有什麼、缺的去哪打；只列已經開放的關卡。 */
+function adviceGear(hero) {
+  const beaten = hero.mvpsDefeated ?? [], open = new Set(stageOrder.filter(id => { const stage = We.find(row => row.id === id); return stage?.map && !chapterGate(beaten, stage); })), stageName = id => We.find(row => row.id === id).name;
+  const holes = {}, affixes = [], won = id => Xm(beaten, We.find(row => row.id === id).mvp.id);
+  for (const { slot, inst } of zo(hero)) {
+    if (starChart.skips(hero, slot)) continue;
+    const at = LE(Ae[inst.itemId].slot);
+    holes[at] = (holes[at] ?? 0) + inst.cards.length;
+    for (const affix of inst.affixes ?? []) affixes.push(affix.stat);
+  }
+  const next = stageOrder.find(id => open.has(id) && !won(id)), levels = [...open].map(id => ({ id, level: beatenOn(id) })), low = next ? null : levels.filter(row => row.level < HELL).sort((x, y) => x.level - y.level)[0];
+  return { worn: wornCards(hero), album: hero.cards ?? {}, holes, affixes, compound: id => Zt[id]?.compound, spots: id => (cardSpots().get(id) ?? []).filter(row => open.has(row.stage)).map(row => ({ ...row, name: stageName(row.stage) })),
+    relic: id => { const { name, icon, worn, owned, from } = legendStatus(hero, id); return { name, icon, worn, owned, from, spots: codex.sourcesOf(id).filter(stage => open.has(stage)).map(stage => ({ stage, name: stageName(stage) })) }; },
+    next: next && { stage: next, name: stageName(next) }, harder: low && { stage: low.id, name: stageName(low.id), level: low.level + 1 } };
+}
+function legendStatus(hero, id) {
+  const row = legends.LEGENDS.find(legend => legend.itemId === id), is = item => legends.legendOf(item) === row;
+  return { name: glastText(row.name[0], row.name[1], row.name[2]), icon: Ee(id), worn: zo(hero).some(({ inst }) => is(inst)), owned: Pt().inventory.some(is), from: codex.sourcesOf(id).map(stage => We.find(s => s.id === stage)?.name).filter(Boolean) };
+}
+const inPlaza = () => ce?.map.name === Hf && !document.body.classList.contains("in-south-gate-town");
+/** 從角色視窗直接去選關，停在那一關。 */
+function goToStage(id, stage) {
+  if (!inPlaza()) return;
+  if (!document.getElementById("charpanel").classList.contains("hidden")) document.getElementById("cp-back").click();
+  OV(id, stage);
+}
+/** 廣場上的「下一個目標」：只寫一件事，點了直接帶過去。 */
+function paintGoal(id) {
+  const button = document.getElementById("lobby-goal"), hero = st(id);
+  if (!button) return;
+  let goal = null;
+  if (isStandaloneGame() && hero && !hero.dev) try {
+    const gear = adviceGear(hero), state = thirdJobs.treeState(hero);
+    goal = nextGoal(state?.wheel && state.kit.length ? adviseKit({ job: state.graph.id, kit: state.kit, path: state.wheel.path }, gear) : null, gear);
+  } catch (error) { console.error("[advice] goal disabled", error); }
+  button.hidden = !goal;
+  if (!goal) return;
+  const style = goal.tag && glastText(STYLES[goal.tag].en, STYLES[goal.tag].zh);
+  const line = {
+    wear: () => glastText(`Socket the ${style} cards you own`, `把手上的${style}卡裝上，湊得到 ${goal.count} 張`),
+    card: () => glastText(`${goal.count} more ${style} card(s): ${goal.name}`, `${style}套卡還差 ${goal.count} 張，去打「${goal.name}」`),
+    relic: () => glastText(`Relic ${goal.relic}: ${goal.name}`, `拿聖物「${goal.relic}」，去打「${goal.name}」`),
+    "relic-wear": () => glastText(`Wear your relic ${goal.name}`, `穿上聖物「${goal.name}」`),
+    stage: () => glastText(`Beat ${goal.name}`, `打贏「${goal.name}」`),
+    level: () => glastText(`Beat ${goal.name} on ${levelName(LEVELS[goal.level])}`, `用「${levelName(LEVELS[goal.level])}」打贏「${goal.name}」`),
+  }[goal.kind]();
+  button.innerHTML = `<small>${glastText("Next goal", "下一個目標")}</small><span></span>`;
+  button.lastElementChild.textContent = line;
+  button.onclick = () => {
+    if (!inPlaza()) return;
+    if (goal.stage) return goToStage(id, goal.stage);
+    A3(id);
+    document.querySelector(`#charpanel [data-tab="${goal.kind === "wear" ? "cards" : "inv"}"]`).click();
+  };
+  button.onkeydown = event => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); };
+}
 function socketTagCards(hero, tags, done) {
   const title = glastText("Socket a card set", "裝上套卡"), name = tag => glastText(STYLES[tag].en, STYLES[tag].zh);
   const plan = planTagCards(hero, tags, { slots: ua.map(slot => slot.id), define: id => Ae[id], cardFits: (id, def) => Zt[id]?.compound === LE(def.slot), cardScore: id => socketScore(id, hero, !tags.length), unique: id => !!Zt[id]?.uniquePerCharacter, tagsOf: cardTagsOf, first: socketFirst(tags[0]) });
@@ -4115,7 +4188,7 @@ function EG(a,e,t){
   const floor = index => Number.parseInt(We[index].levels) || 1;
   const furthest = available.filter(index => stageOrder.includes(We[index].id)).sort((x, y) => stageOrder.indexOf(We[x].id) - stageOrder.indexOf(We[y].id)).at(-1);
   const reachable = !progress.openStages ? furthest : !progress.gates ? available.filter(index => floor(index) <= a.level).sort((x, y) => floor(x) - floor(y)).at(-1) ?? available[0] : undefined;
-  const initial = last ?? reachable ?? (available.length ? Math.max(...available) : pages[0]?.[0]);
+  const start = We.findIndex(row => row.id === t?.start), initial = (pages.some(page => page.includes(start)) ? start : undefined) ?? last ?? reachable ?? (available.length ? Math.max(...available) : pages[0]?.[0]);
   const selections = pages.map(page => page[0]);
   let o, currentPage = -1;
   const clearedState=row=>{const best=row.season?0:Math.max(0,beatenLevel(ownLevels(),row.id,!0));return{text:`✓ ${best?levelName(LEVELS[best]):d("Superado")}`,level:best};};
@@ -11557,10 +11630,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
     skills: we, Weapon: ActiveWeapon, fx: thirdJobFx, listeners: ns, basic: bn, random: ge,
     text: glastText, sound: name => H.play(name, 0.35, 2), ring: softRing(Kn),
     decal: battleDecal, icon: id => re.icons.get(id), cap: hero => Wi(hero), stageName: Th, expNeeded: level => xh(level), pool: hero => nativeTowerSkills(hero, []).pool,
-    relic(hero, id) {
-      const row = legends.LEGENDS.find(legend => legend.itemId === id), is = item => legends.legendOf(item) === row;
-      return { name: glastText(row.name[0], row.name[1], row.name[2]), icon: Ee(id), worn: zo(hero).some(({ inst }) => is(inst)), owned: Pt().inventory.some(is), from: codex.sourcesOf(id).map(stage => We.find(s => s.id === stage)?.name).filter(Boolean) };
-    },
+    relic: legendStatus, gear: adviceGear, cardName: id => jt(id), canGo: inPlaza, goStage: (hero, stage) => goToStage(hero.id, stage),
     openBuilds: (hero, done) => k9(hero.id, () => {
       // 載入流派是直接改存檔；面板手上那份要跟著換，不然下一次儲存會把舊的寫回去。
       const fresh = st(hero.id);
@@ -11719,6 +11789,7 @@ function RV(a){if(towerDefense)return towerDefense.escape();if(gi("set-overview"
   if (!Ah(a)) void offerStandalonePartyRejoin(a, ce);
   // Quick party from the central plaza: pick the map here, then match in the
   // south gate with players who chose the same map.
+  paintGoal(a);
   const quickEntry = document.getElementById("lobby-quick");
   if (quickEntry) {
     quickEntry.hidden = !isStandaloneGame();
@@ -11734,13 +11805,13 @@ function RV(a){if(towerDefense)return towerDefense.escape();if(gi("set-overview"
       if (event.key === "Enter" || event.key === " ") event.stopPropagation();
     };
   }
-}async function tc(a){const e=st(a);!e||!ce||(ce.setAvatar(await Ta(Cn(e),characterSpriteLook(e),Qs(e)),Yf(e),WA(e)),ce.setPet(Zn(e)&&oo(Zn(e))))}function Yf(a){
+}async function tc(a){const e=st(a);paintGoal(a);!e||!ce||(ce.setAvatar(await Ta(Cn(e),characterSpriteLook(e),Qs(e)),Yf(e),WA(e)),ce.setPet(Zn(e)&&oo(Zn(e))))}function Yf(a){
   const {gender,hair,hairColor,cloth,advancedOutfit,third} = characterSpriteLook(a);
   // Send only visible layers to town and party clients, including older ones.
   const {hideShield, ...equip} = Qs(a);
   if (hideShield) delete equip.shield;
   return{job:a.job,...a.promotion?{promotion:a.promotion}:{},...cC(a)?{peco:!0}:{},gender,hair,hairColor,cloth,...advancedOutfit?{advancedOutfit:true}:{},...third?{third}:{},...hideShield===true?{hideShield:true}:{},equip,...Zn(a)?{pet:oo(Zn(a),a.pvpPets??Ln())}:{}}}
-function Ws(){closePracticeSetup?.();closePracticeSetup=undefined;leaveTownExtensions?.();leaveTownExtensions=undefined;ce&&(ve("npc-dialog"),ve("shop"),ve("chronicle"),ve("petkeeper"),ve("presets"),ve("festival"),ve("mailbox"),t3(),o3()),clearInterval(Dv),Dv=0,ce==null||ce.destroy(),ce=null,pc=null,re.entryMedia?.pauseMenu(),document.body.classList.remove("in-lobby")}const BV=3e3,mE="ro-survivors.gl-reload";function DV(){const a=new Set;let e=0;const t=()=>{clearTimeout(e),a.size&&(document.hidden||(e=window.setTimeout(()=>{for(const n of a)n.isConnected||a.delete(n);if(!a.size)return;let s=0;try{s=Number(sessionStorage.getItem(mE))||0,sessionStorage.setItem(mE,String(Date.now()))}catch{}if(Date.now()-s<3e4){yt==null||yt.toast(d("Se han perdido los gráficos. Recarga la página para recuperarlos."));return}Ts(),ah("webgl"),location.reload()},BV)))};document.addEventListener("webglcontextlost",s=>{var n;Jo(`WebGL perdido (${(n=s.target.classList)!=null&&n.contains("world3d")?"mundo 3D":"capa 2D"})`),a.add(s.target),t()},!0),document.addEventListener("webglcontextrestored",s=>{Jo("WebGL recuperado"),a.delete(s.target),t()},!0),document.addEventListener("visibilitychange",t)}const V0=10;let om=null,W0=0,fE=0;function NV(a){if(a.isSkillTest)return;if(Ot&&!a.standaloneParty&&Ht&&!Js&&a.state!=="over"){const e=performance.now();e>=fE&&(fE=e+V0*1e3,k3(Ht.id))}(om==null?void 0:om.deref())!==a&&(om=new WeakRef(a),W0=a.time+V0),!(a.state!=="playing"||a.time<W0)&&(W0=a.time+V0,Ts())}function Ts(){if(W?.raid||W?.guildWar||W?.isSkillTest)return false;return Ot&&W&&!W.standaloneParty&&Ht&&!Js&&W.state!=="over"&&(W.player.dead?k3(Ht.id):$V(Ht.id,{...W.snapshot(),...Jx()})),Ot||!W||!Ht||Ht.id==="dev"||Js||W.state==="over"||W.player.dead||W.story||W.endless?!1:(kI(Ht.id,{...W.snapshot(),...Jx()}),!0)}function OV(a){const e=st(a);e&&(EG(e,t=>{var n;const s=st(a);if(s){if(ce!=null&&ce.inParty()&&((n=pt[t])!=null&&n.story))return qe(d("Grupo"),d("Las historias se juegan en solitario: sal del grupo para jugarla."),[{label:d("Vale"),primary:!0}]);if(ce!=null&&ce.inParty())return U1(s,t);K1(s,t)}},{canSkip:t=>P3(a,t),onSkip:t=>void aW(a,t)}),ce==null||ce.setNpcAlert("captain",!1))}function FV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,"louyang");K1(e,"louyang")}}
+function Ws(){closePracticeSetup?.();closePracticeSetup=undefined;leaveTownExtensions?.();leaveTownExtensions=undefined;ce&&(ve("npc-dialog"),ve("shop"),ve("chronicle"),ve("petkeeper"),ve("presets"),ve("festival"),ve("mailbox"),t3(),o3()),clearInterval(Dv),Dv=0,ce==null||ce.destroy(),ce=null,pc=null,re.entryMedia?.pauseMenu(),document.body.classList.remove("in-lobby")}const BV=3e3,mE="ro-survivors.gl-reload";function DV(){const a=new Set;let e=0;const t=()=>{clearTimeout(e),a.size&&(document.hidden||(e=window.setTimeout(()=>{for(const n of a)n.isConnected||a.delete(n);if(!a.size)return;let s=0;try{s=Number(sessionStorage.getItem(mE))||0,sessionStorage.setItem(mE,String(Date.now()))}catch{}if(Date.now()-s<3e4){yt==null||yt.toast(d("Se han perdido los gráficos. Recarga la página para recuperarlos."));return}Ts(),ah("webgl"),location.reload()},BV)))};document.addEventListener("webglcontextlost",s=>{var n;Jo(`WebGL perdido (${(n=s.target.classList)!=null&&n.contains("world3d")?"mundo 3D":"capa 2D"})`),a.add(s.target),t()},!0),document.addEventListener("webglcontextrestored",s=>{Jo("WebGL recuperado"),a.delete(s.target),t()},!0),document.addEventListener("visibilitychange",t)}const V0=10;let om=null,W0=0,fE=0;function NV(a){if(a.isSkillTest)return;if(Ot&&!a.standaloneParty&&Ht&&!Js&&a.state!=="over"){const e=performance.now();e>=fE&&(fE=e+V0*1e3,k3(Ht.id))}(om==null?void 0:om.deref())!==a&&(om=new WeakRef(a),W0=a.time+V0),!(a.state!=="playing"||a.time<W0)&&(W0=a.time+V0,Ts())}function Ts(){if(W?.raid||W?.guildWar||W?.isSkillTest)return false;return Ot&&W&&!W.standaloneParty&&Ht&&!Js&&W.state!=="over"&&(W.player.dead?k3(Ht.id):$V(Ht.id,{...W.snapshot(),...Jx()})),Ot||!W||!Ht||Ht.id==="dev"||Js||W.state==="over"||W.player.dead||W.story||W.endless?!1:(kI(Ht.id,{...W.snapshot(),...Jx()}),!0)}function OV(a,start){const e=st(a);e&&(EG(e,t=>{var n;const s=st(a);if(s){if(ce!=null&&ce.inParty()&&((n=pt[t])!=null&&n.story))return qe(d("Grupo"),d("Las historias se juegan en solitario: sal del grupo para jugarla."),[{label:d("Vale"),primary:!0}]);if(ce!=null&&ce.inParty())return U1(s,t);K1(s,t)}},{start,canSkip:t=>P3(a,t),onSkip:t=>void aW(a,t)}),ce==null||ce.setNpcAlert("captain",!1))}function FV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,"louyang");K1(e,"louyang")}}
 function xmasPanel(a){x9(isStandaloneGame()?xmasFestivalControls:null,()=>xmasTrip(a),"gacha",XMAS_PANEL)}
 function xmasTrip(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,XMAS_STAGE);K1(e,XMAS_STAGE)}}function specialDungeonNpcName(){return isStandaloneGame()?S("Mazmorra especial","Special Dungeon","特殊副本","Masmorra especial","特殊ダンジョン"):aE}
 function specialDungeonPrizeClaimed(){try{return Pt().unlocks.includes(STANDALONE_ARENA_PRIZE_UNLOCK)}catch{return!1}}

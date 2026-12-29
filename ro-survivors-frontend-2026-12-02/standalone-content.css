@@ -1143,3 +1143,9 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .stg-state[data-beaten="2"], .stg-state[data-beaten="3"] { font-weight: 700; }
 .diff-gs { font-size: var(--fs-sm); }
 .diff-gs:empty { display: none; }
+/* 廣場的「下一個目標」 */
+#lobby-place #lobby-goal { display: block; pointer-events: auto; max-width: min(300px, 62vw); margin: 4px auto 2px; padding: 5px 12px; white-space: normal; text-align: left; line-height: 1.35; }
+#lobby-place #lobby-goal[hidden] { display: none; }
+#lobby-place #lobby-goal small { display: block; font-size: 11px; opacity: .8; color: inherit; } #lobby-place #lobby-goal span { overflow-wrap: anywhere; }
+@media (pointer: coarse) { #lobby-place #lobby-goal { min-height: 40px; } }
+.in-south-gate-town #lobby-goal { display: none !important; }

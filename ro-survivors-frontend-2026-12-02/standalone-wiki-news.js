@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-29", title: ["選好招式，遊戲會告訴你該配什麼、去哪打", "Pick your skills and see what to wear and where to get it", "Escolha as habilidades e veja o que usar e onde conseguir"], lines: [
+    ["天賦頁「帶進場」下面多了一行「這組招式該配」：照你選的 6 招列出適合的兩種套卡和核心聖物。點「看怎麼配」會寫還缺幾張、哪一關最容易補到、聖物去哪打、裝備找什麼詞條，按「去這關」就直接選好那一關。",
+      "Under In battle on the Talents page there is a new line, Fits these skills: two card sets and a core relic that suit the six skills you picked. Open it to see how many cards you still need, which stage fills the gap fastest, where the relic drops and which gear bonuses to look for. Go there opens the stage list on that stage.",
+      "Na página de Talentos há uma nova linha com dois conjuntos de cartas e uma relíquia que combinam com as seis habilidades escolhidas. Abra para ver quantas cartas faltam, qual fase ajuda mais, onde cai a relíquia e quais bônus procurar. O botão leva direto à fase."],
+    ["廣場上方多了「下一個目標」，一次只寫一件事，例如把手上的卡裝上、去哪一關拿聖物、下一關打哪裡。點一下就帶你過去。",
+      "The plaza now shows your next goal, one thing at a time: socket cards you own, get a relic, or beat the next stage. Tap it to go there.",
+      "A praça agora mostra seu próximo objetivo, um de cada vez: encaixar cartas, conseguir uma relíquia ou vencer a próxima fase. Toque para ir."],
+    ["這些都只是建議，不會動你的裝備和卡片，也沒有新的東西要養。",
+      "These are only suggestions. Your gear and cards are not changed, and there is nothing new to level.",
+      "São apenas sugestões. Seu equipamento e cartas não mudam, e não há nada novo para evoluir."],
+  ] },
   { date: "2026-12-29", title: ["同一轉的招式，各職業一樣強", "Skills of the same class tier now match across jobs", "Habilidades do mesmo nível agora se equivalem entre classes"], lines: [
     ["以前一轉、二轉、三轉的招式打起來差不多痛，有些職業的一轉甚至贏過三轉。現在三轉底子最強、二轉次之、一轉最低，而且同一轉的招式跟其他職業比起來強度接近，每招的兩種打法也是。",
       "First, second and third-class skills used to hit about equally hard, and some first-class skills even beat third-class ones. Third-class skills are now the strongest and first-class the weakest, and skills of the same tier are close across jobs, for both ways of playing each skill.",

@@ -319,6 +319,9 @@ export function createWikiLibrary(data) {
         "Core relics are in brackets: wear one with its skill lit and that skill gains an extra effect on top of the relic’s own power.",
           "As relíquias principais estão entre parênteses: com a habilidade acesa e a relíquia equipada, a habilidade ganha um efeito extra além do poder da relíquia.")) +
     article(t("天賦星盤（全部三轉職業）","Style chart (all third jobs)","Mapa de estilo (todas as terceiras classes)"),
+      t("選好帶進場的 6 招後，下面的「這組招式該配」會列出適合的套卡、聖物和裝備詞條，也會寫去哪一關打。廣場上方的「下一個目標」一次只寫一件該做的事，點了就帶你過去。",
+        "Once you pick your six skills, Fits these skills lists matching card sets, relics and gear bonuses and where to get them. The plaza shows one next goal at a time; tap it to go there.",
+          "Depois de escolher as seis habilidades, a linha de sugestões lista cartas, relíquias e bônus que combinam e onde consegui-los. A praça mostra um próximo objetivo por vez; toque para ir."),
       t(`三轉的星盤不綁招式，六條分支各是一種施法風格，愈往外愈強，頂點多半有代價。一轉三轉就會照流派點好 ${BASE_POINTS} 點，之後每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。舊星盤有留著，在天賦頁最下面切換。`,
         `This chart is not tied to skills. It starts filled in for your build with ${BASE_POINTS} points and gains 1 every ${LEVELS_PER_POINT} third job levels. Its six branches are casting styles that grow stronger outwards, and most end stars have a price. A build fills it in one tap. The old chart is kept and can be switched at the bottom of the Talents page.`,
           `Este mapa não depende de habilidades: seis ramos de estilo, mais fortes nas pontas. Começa com ${BASE_POINTS} pontos já distribuídos e ganha 1 a cada ${LEVELS_PER_POINT} níveis. O mapa antigo continua guardado.`)) +
