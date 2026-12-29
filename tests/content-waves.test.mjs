@@ -5,7 +5,7 @@ import { applyLevel } from "../ro-survivors-frontend-2026-12-02/extensions/conte
 import { validateBattleData } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 import { pressureOf, pressureOn } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { growthOf, lightOf, litGains, lightView, powerOf, FULL, FLOOR } from "../ro-survivors-frontend-2026-12-02/extensions/content/tree/light.js";
-import { atRisk, bossMoves, callBoss, callShare, canCall, canStay, captureWaves, clearedNow, eliteGap, enterWave, GAP, hasWaves, mobPool, restoreWaves, settleWaves, startWaves, waveLines, waveRelic, waveScale, waveShare } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
+import { atRisk, bossMoves, callBoss, callShare, canCall, canStay, captureWaves, clearedNow, eliteGap, enterWave, GAP, hasWaves, mobPool, restoreWaves, settleSaved, settleWaves, startWaves, waveLines, waveRelic, waveScale, waveShare } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
 
 const LATE_STAGE = "clock_tower", EARLY_STAGE = "payon";
 function run(extra = {}) {
@@ -96,6 +96,14 @@ test("存檔讀回同一波、同樣的頭目與冒險中的東西，壞掉的�
   assert.equal(settleWaves(Object.assign(back, { difficulty: saved.difficulty }), false).lost, 1);
   const bad = run(); restoreWaves(bad, { difficulty: saved.difficulty, waves: { ...saved.waves, marks: null } }); assert.equal(bad.waveNo, 0);
   const old = run({ waves: null }); restoreWaves(old, { difficulty: { level: 2 }, waves: saved.waves }); assert.equal(old.waveNo, 0, "舊對局沒有波次");
+});
+test("放棄存檔裡的對局：過關後照過關入帳，正在打的那一波不算", () => {
+  const game = run({ time: 560, runLoot: [1] }); clear(game); enterWave(game, 1); clear(game); enterWave(game, 2); game.runLoot.push(2);
+  const save = () => JSON.parse(JSON.stringify({ difficulty: game.difficulty, closeAt: game.closeAt, runLoot: game.runLoot, runCards: [], ...captureWaves(game) }));
+  let done = settleSaved(save()); assert.deepEqual([done.win, done.run.runLoot, done.run.difficulty.level], [true, [1], 1]);
+  clear(game); done = settleSaved(save()); assert.deepEqual([done.run.runLoot, done.run.difficulty.level], [[1, 2], 2]);
+  const old = { difficulty: { level: 3 }, runLoot: [1] }; assert.deepEqual(settleSaved(old), { run: old, win: false });
+  assert.equal(settleSaved(JSON.parse(JSON.stringify({ difficulty: run().difficulty, runLoot: [1], ...captureWaves(run()) }))).win, false);
 });
 test("星盤第三章起在場內依序點亮，沒點星的升級幾乎不變強", () => {
   const game = run(), full = { spent: 30, points: 30 }, none = { spent: 0, points: 30 };

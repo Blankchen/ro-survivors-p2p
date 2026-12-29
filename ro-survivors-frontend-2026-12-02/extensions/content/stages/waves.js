@@ -115,6 +115,13 @@ export function restoreWaves(game, saved) {
   if (isList(waves.bosses)) setBosses(game, waves.bosses, n >= HELL ? game.script.waveTwin : null);
 }
 
+/** 放棄一場還沒打完的存檔時入帳用：和場內結束一樣，正在打的那一波不算。沒有波次就原樣傳回。 */
+export function settleSaved(saved) {
+  if (saved?.difficulty?.waves !== 1 || !saved.waves) return { run: saved, win: false };
+  const { n = 0, ...waves } = saved.waves, run = { ...saved, waves, waveNo: n, script: {}, closeAt: saved.closeAt ?? -1, lootUntil: -1 };
+  return { run, win: settleWaves(run, false)?.win ?? false };
+}
+
 // ───── 說明 ─────
 export const waveName = (n, text) => n > 0 ? text(`Wave ${n}`, `第 ${n} 波`, `Onda ${n}`) : text("Cleared", "過關", "Concluída");
 /** 第 n 波怎麼打、掉什麼，一行一句。 */
