@@ -129,7 +129,7 @@ export async function buildStartupPacks(root = game) {
     index[phase] = { entries: entries.length, packs: packs.map(({ file, sha256 }) => ({ file, sha256 })) };
     console.log(`${phase}: ${entries.length} files in ${packs.length} packs (${packs.reduce((n, p) => n + p.body.length, 0)} bytes)`);
   }
-  await writeFile(path.join(assets, "startup-packs.json"), JSON.stringify(index, null, 2) + "\n");
+  await writeFile(path.join(assets, "startup-packs.json"), JSON.stringify(index) + "\n");
   // The browser can fetch title packs while it parses the main module graph.
   const page = path.join(root, "index.html");
   const html = (await readFile(page, "utf8")).replace(/^    <link data-startup-(pack|module) .*\n/gm, "");

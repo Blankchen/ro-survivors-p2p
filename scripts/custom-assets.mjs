@@ -132,7 +132,8 @@ function refreshPacks({game,assets,changed,present,original,manifest,readJson}){
     if(present.has(`parade/${id}.json`))writeFileSync(join(assets,"parade",`${id}.json`),JSON.stringify({frames:sheet.frames,actions:sheet.actions,image})+"\n");
   }
   dropKeys([media.portraits,...media.morePortraits??[]],id=>sprites.has(id));
-  dropKeys([media.items,media.rewards,media.banners,...media.cards??[]],file=>changed.has(file));
+  dropKeys(media.bosses??[],id=>changed.has(`sprites/bosses/${id.slice(5)}.png`));
+  dropKeys([media.items,media.rewards,media.banners,...media.cards??[],...media.moreCards??[]],file=>changed.has(file));
   for(const [id,packs] of Object.entries(media.maps??{})){
     const folder=posix.dirname(manifest.maps[id]);
     dropKeys(packs,file=>folder!==posix.dirname(original.maps[id]) || changed.has(posix.join(folder,file)));
@@ -157,7 +158,7 @@ function refreshPacks({game,assets,changed,present,original,manifest,readJson}){
     return ![...changed].some(file=>file.startsWith(`${folder}/`) && /\.(?:mp3|wav|ogg)$/i.test(file));
   });
 
-  const body=JSON.stringify(index,null,2)+"\n";
+  const body=JSON.stringify(index)+"\n";
   writeFileSync(join(assets,INDEX),body);
   const page=join(game,"index.html");
   let html=readFileSync(page,"utf8");

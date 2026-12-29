@@ -39,14 +39,15 @@ export function createEntryMedia(index, base, fetcher) {
   }
   // The first face pack includes Maya and the other special dungeon bosses.
   // Store only compact image URLs, never the animated textures, in the menu.
-  const faces = [index.portraits, ...(Array.isArray(index.morePortraits) ? index.morePortraits : [])].filter(valid);
+  const faces = [index.portraits, ...(index.morePortraits ?? []), ...(index.bosses ?? [])].filter(valid);
   const rewards = valid(index.rewards) ? index.rewards : null;
   const banners = valid(index.banners) ? index.banners : null;
   const items = valid(index.items) ? index.items : null;
   const cards = Array.isArray(index.cards) ? index.cards.filter(valid) : [];
   const menu = [faces[0], rewards, items, banners, ...faces.slice(1), ...cards].filter(Boolean);
   const byKey = new Map(), ready = new Map(), pending = new Map(), decoded = new Map();
-  for (const pack of menu) for (const key of pack.keys) byKey.set(key, pack);
+  // Catalog cards added at runtime are fetched only once something shows them.
+  for (const pack of [...menu, ...(index.moreCards ?? []).filter(valid)]) for (const key of pack.keys) byKey.set(key, pack);
 
   function ensure(pack, priority = "auto") {
     if (!pack) return Promise.resolve(false);
@@ -90,7 +91,7 @@ export function createEntryMedia(index, base, fetcher) {
       }
     }
     await Promise.all([worker(), worker()]);
-    complete = !paused && ready.size === byKey.size;
+    complete = !paused && menu.every(pack => pack.keys.every(key => ready.has(key)));
   }
   return {
     selection: createCharacterPreviews(index.selection, valid, load),

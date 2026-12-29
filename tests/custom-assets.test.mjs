@@ -51,6 +51,7 @@ function fixture(run){
     media:{
       portraits:keyed("faces","poring"),morePortraits:[keyed("faces","npc_kafra")],rewards:keyed("rewards","cards/4001.png"),
       items:keyed("items","items/501.png","items/502.png"),cards:[],banners:keyed("banners","stages/a.jpg"),
+      bosses:[keyed("faces","boss_1040","boss_1059")],moreCards:[keyed("cards","cards/4500.png","cards/4501.png")],
       maps:{prontera_plaza:[keyed("plaza","atlas.png")]},
       selection:{roster:pack("entry-roster",parts,{keys:["parts"]}),poses:{novice:pack("entry-pose",parts,{keys:["parts"]})}},
     },
@@ -102,6 +103,7 @@ test("replaced files are updated in packs that hold original bytes",()=>fixture(
 
 test("derived previews of replaced files are dropped so the game reads the originals",()=>fixture(({index,custom,apply,json,unpack})=>{
   custom("sprites/poring.png",png("mine"));custom("items/501.png",png("mine"));custom("cards/4001.png",png("mine"));
+  custom("sprites/bosses/1040.png",png("mine"));custom("cards/4500.png",png("mine"));
   custom("maps/prontera_plaza/atlas.png",png("mine"));custom("parts/body_pal.png",png("mine"));
   apply();
   const {media,startup}=json("startup-packs.json");
@@ -109,6 +111,8 @@ test("derived previews of replaced files are dropped so the game reads the origi
   assert.deepEqual(media.morePortraits[0].keys,["npc_kafra"]);
   assert.deepEqual(media.items.keys,["items/502.png"]);
   assert.deepEqual(media.rewards.keys,[]);
+  assert.deepEqual(media.bosses[0].keys,["boss_1059"]);
+  assert.deepEqual(media.moreCards[0].keys,["cards/4501.png"]);
   assert.deepEqual(media.maps.prontera_plaza[0].keys,[]);
   for(const pack of [media.selection.roster,media.selection.poses.novice])assert.deepEqual(Object.keys(unpack(pack).parts),["parts/head.json"]);
   assert.deepEqual(json("parade/poring.json"),{frames:sheet("").frames,actions:sheet("").actions,image:"sprites/poring.png"});

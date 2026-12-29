@@ -89,7 +89,7 @@ test('real scene loads all sheets first and shares a single retriable battle loa
   await retry;
   await load();
   assert.equal(requests.length, 2 + index.startup.packs.length + index.battle.packs.length +
-    4 + index.media.morePortraits.length + index.media.cards.length);
+    4 + index.media.morePortraits.length + index.media.bosses.length + index.media.cards.length);
   assert.equal(requests.filter(url=>url===index.media.items.file).length,1);
   assert.deepEqual([...scene.iconTextures.keys()].sort(), [...battleIcons].sort());
   assert.equal(scene.itemTextures.size, Object.keys(scene.manifest.items).length);
@@ -99,6 +99,31 @@ test('real scene loads all sheets first and shares a single retriable battle loa
   for (const str of scene.strs.values()) {
     assert.equal(str.data.ready, false);
     assert.ok(str.urls.flat().every(url => url.startsWith('assets/str/')));
+  }
+});
+
+test('battle packs survive content added to the manifest later, but a manifest that never matched is refused', async () => {
+  for (const stale of [false, true]) {
+    const scene = Object.fromEntries(['sheets', 'icons', 'sounds', 'bgm', 'strs', 'itemTextures', 'iconTextures', 'fxTextures'].map(key => [key, new Map()]));
+    const requests = [];
+    const load = await prepareAssets(scene, {
+      base: 'https://game.test/fork/', manifestUrl: 'assets/manifest.json',
+      fetcher: async input => {
+        const file = new URL(input).pathname.slice('/fork/assets/'.length);
+        requests.push(file);
+        const bytes = await readFile(new URL(file, assets));
+        if (!stale || file !== 'manifest.json') return new Response(bytes);
+        const manifest = JSON.parse(bytes);
+        manifest.cards.changed = { name: 'changed', image: 'cards/4001.png' };
+        return Response.json(manifest);
+      },
+      createSheet: (id, source, data) => ({ id, source, data }),
+      loadTexture: async () => ({ source: {} }),
+    });
+    scene.manifest.cards.added_by_content = { name: 'added', image: 'cards/4001.png' };
+    await load();
+    const packs = [...index.startup.packs, ...index.battle.packs].filter(pack => requests.includes(pack.file));
+    assert.equal(packs.length, stale ? 0 : index.startup.packs.length + index.battle.packs.length);
   }
 });
 

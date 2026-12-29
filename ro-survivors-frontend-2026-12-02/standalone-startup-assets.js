@@ -29,6 +29,8 @@ async function forEachLimited(items, limit, run) {
   if (failure) throw failure.reason;
 }
 
+const manifestDigest = manifest => hash(new TextEncoder().encode(JSON.stringify(manifest)));
+
 function reader(fetcher, timeout) {
   return async (url, cache = "default") => {
     const response = await fetchAsset(fetcher, url, { cache, priority: "high" }, timeout);
@@ -51,7 +53,7 @@ async function unpack(pack, assets, get, compressed) {
 // A bad pack is discarded as a unit. The original files remain authoritative.
 export async function loadStartupAssets(manifest, {
   base = document.baseURI, fetcher = fetch, maxConcurrent = 4, timeout = 90000,
-  phase = "startup", index, verified,
+  phase = "startup", index, verified, manifestHash,
 } = {}) {
   const assets = new URL("assets/", base);
   const get = reader(fetcher, timeout);
@@ -65,7 +67,7 @@ export async function loadStartupAssets(manifest, {
     if ((!compressed && index.version !== 1) ||
         !Array.isArray(group?.packs) || group.packs.length > 32 ||
         !Number.isSafeInteger(group.entries) || group.entries < 0 ||
-        index.manifestHash !== await hash(new TextEncoder().encode(JSON.stringify(manifest)))) {
+        index.manifestHash !== (manifestHash ?? await manifestDigest(manifest))) {
       throw Error("Startup pack manifest mismatch");
     }
     if (compressed && typeof DecompressionStream === "undefined") throw Error("gzip unavailable");
@@ -113,11 +115,14 @@ export async function prepareAssets(scene, { manifestUrl, loadTexture, createShe
     get(new URL(manifestUrl, base), "no-cache").then(response => response.json()),
     get(new URL("assets/startup-packs.json", base), "no-cache").then(response => response.json()).catch(() => ({})),
   ]);
+  // Installed content adds its own cards and gear to this object later. Battle
+  // packs must match the manifest as downloaded, not as extended by then.
+  const manifestHash = await manifestDigest(manifest);
   scene.manifest = manifest;
   for (const name of ["icons", "sounds", "bgm"]) {
     for (const [id, file] of Object.entries(manifest[name])) scene[name].set(id, "assets/" + file);
   }
-  const catalog = await loadStartupAssets(manifest, { base, fetcher, index });
+  const catalog = await loadStartupAssets(manifest, { base, fetcher, index, manifestHash });
   scene.entryMedia = catalog.packed && index?.version === 2
     ? createEntryMedia(index.media, base, fetcher) : null;
   scene.silentMaps = new Set(catalog.packed && index?.version === 2 && Array.isArray(index.silentMaps)
@@ -141,7 +146,7 @@ export async function prepareAssets(scene, { manifestUrl, loadTexture, createShe
   const battleAssets = () => {
     if (legacy) return Promise.resolve(legacy);
     if (!battleCatalog) {
-      battleCatalog = loadStartupAssets(manifest, { base, fetcher, index, phase: "battle", verified });
+      battleCatalog = loadStartupAssets(manifest, { base, fetcher, index, phase: "battle", verified, manifestHash });
     }
     return battleCatalog;
   };

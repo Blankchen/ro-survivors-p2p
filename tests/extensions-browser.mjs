@@ -28,7 +28,8 @@ export async function verifyExtensions(browser, url, index) {
         battle: ({ stage }) => record("battle:" + stage),
       }
     }];` }));
-  // 縮圖包是照 manifest.json 打的，等這些到齊就算選單備妥；執行時才加入的卡沒打包，記在 gaps。
+  // 縮圖包是照 manifest.json 打的，等這些到齊就算選單備妥；執行時才加入的卡不在背景載入，
+  // 要用到時才抓 moreCards，下面另外確認每張都抓得到縮圖。
   const packedCards = Object.values(JSON.parse(await readFile(new URL("assets/manifest.json", game), "utf8")).cards).map(card => card.image);
   const main = await readFile(new URL("build/main-B5fPZH1M.js", game), "utf8");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: main + `
@@ -40,7 +41,21 @@ export async function verifyExtensions(browser, url, index) {
           ${JSON.stringify(packedCards)}.every(image => media.thumbnail("assets/" + image).startsWith("data:"));
       },
       unpackedCards() {
-        return Object.values(re.manifest.cards).filter(c => !re.entryMedia.thumbnail("assets/" + c.image).startsWith("data:")).length;
+        return Object.values(re.manifest.cards).filter(c => !re.entryMedia.thumbnail("assets/" + c.image).startsWith("data:")).map(c => c.image);
+      },
+      // 和卡片格走同一條路：先放佔位圖，縮圖包到了再換上。
+      async showCards(images) {
+        const shown = images.map(image => {
+          const img = document.createElement("img");
+          img.src = re.entryMedia.menuImage("assets/" + image);
+          document.body.append(img);
+          return img;
+        });
+        for (let i = 0; i < 200 && shown.some(img => img.src.startsWith("data:image/svg")); i++) await new Promise(r => setTimeout(r, 50));
+        await Promise.all(shown.map(img => img.decode().catch(() => {})));
+        const bad = shown.filter(img => !img.src.startsWith("data:image/webp") || img.naturalWidth !== 96 || img.naturalHeight !== 128).length;
+        shown.forEach(img => img.remove());
+        return bad;
       },
       openNest() {
         openSpecialDungeons("mod-test");
@@ -104,7 +119,7 @@ export async function verifyExtensions(browser, url, index) {
   try {
     await page.goto(url);
     await page.waitForFunction(() => window.extensionTest && document.getElementById("sp-play")?.disabled === false);
-    const menu = [index.media.portraits, index.media.rewards, ...index.media.morePortraits, index.media.items, index.media.banners, ...index.media.cards];
+    const menu = [index.media.portraits, index.media.rewards, ...index.media.morePortraits, ...index.media.bosses, index.media.items, index.media.banners, ...index.media.cards];
     const menuRequests = () => requests.filter(path => menu.some(pack => path.endsWith(pack.file)));
     assert.deepEqual(menuRequests(), [], "the title should not start the plaza downloads");
     const stageArtwork = () => requests.filter(p => /\/stages\/(ant_hell|prontera)\.jpg$/.test(p));
@@ -121,7 +136,15 @@ export async function verifyExtensions(browser, url, index) {
     await page.waitForFunction(() => extensionTest.menuReady());
     // 打包缺口先記下、全部跑完再一起報，才不會變成沒有說明的逾時，也不會擋住後面的檢查。
     const gaps = [], unpackedCards = await page.evaluate(() => extensionTest.unpackedCards());
-    if (unpackedCards) gaps.push(`${unpackedCards} cards have no packed thumbnail and load full artwork`);
+    const onDemand = index.media.moreCards.flatMap(pack => pack.keys), extraRequests = () => requests.filter(path => index.media.moreCards.some(pack => path.endsWith(pack.file)));
+    const missing = unpackedCards.filter(image => !onDemand.includes(image));
+    if (missing.length) gaps.push(`${missing.length} cards have no packed thumbnail and load full artwork`);
+    assert.deepEqual(extraRequests(), [], "catalog card thumbnails wait until something shows them");
+    const cardArtwork = () => requests.filter(path => /\/assets\/.*card.*\.(png|jpg|webp)$/i.test(path)).length, artworkBefore = cardArtwork();
+    const wrongCards = await page.evaluate(images => extensionTest.showCards(images), unpackedCards);
+    if (wrongCards) gaps.push(`${wrongCards} catalog cards do not show their packed thumbnail`);
+    assert.equal(cardArtwork(), artworkBefore, "packed cards must not download full artwork");
+    assert.equal(extraRequests().length, index.media.moreCards.length, "each catalog card pack downloads once");
     assert.deepEqual(menuRequests().sort(),menu.map(pack=>"/assets/"+pack.file).sort());
     const special = await page.evaluate(() => extensionTest.special());
     assert.ok(special.portraits, "Maya and all Ant Hell portraits should already be available");

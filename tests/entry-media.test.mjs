@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { startupModules } from "../scripts/build-startup-packs.mjs";
 import { createEntryMedia, loadPortrait } from "../ro-survivors-frontend-2026-12-02/standalone-entry-media.js";
+import { cardImage } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/card-art.js";
 import { createMapReader } from "../ro-survivors-frontend-2026-12-02/standalone-map-assets.js";
 
 const root = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
@@ -62,6 +63,44 @@ test("all optional media match the shipped index, use independent keys and reduc
       assert.ok(packed < 400000);
     }
     else assert.ok(packed < original * 0.85 && list.length < used.size / 5);
+  }
+});
+
+test("installed bosses and catalog cards ship as lossless portraits and 96x128 thumbnails", async () => {
+  const content = async file => JSON.parse(await readFile(new URL("extensions/content/data/"+file, root)));
+  const sheets = await content("boss-sheets.json");
+  const packed = new Set(Object.values(manifest.cards).map(card => card.image));
+  const expected = {
+    bosses: Object.keys(sheets).map(job => "boss_"+job),
+    moreCards: [...new Set((await content("items-cards.json")).map(cardImage))].filter(image => !packed.has(image)),
+  };
+  for (const [group, limit] of [["bosses",340000],["moreCards",1060000]]) {
+    const used = [];
+    let size = 0;
+    for (const pack of index.media[group]) {
+      const bytes = await read(pack.file);
+      size += bytes.length;
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), pack.sha256);
+      const data = JSON.parse(gunzipSync(bytes));
+      assert.deepEqual(Object.keys(data), pack.keys);
+      for (const key of pack.keys) {
+        const image = Buffer.from(data[key],"base64");
+        used.push(key);
+        if (group === "bosses") {
+          const {f,a} = sheets[key.slice(5)], frame = f[a.idle[1][0]], bits = image.readUInt32LE(21);
+          assert.equal(image.toString("ascii",12,16), "VP8L");
+          assert.deepEqual([1+(bits & 16383), 1+((bits >>> 14) & 16383)], frame.slice(2,4), key);
+        } else {
+          // Official art with transparent corners uses the extended header.
+          const kind = image.toString("ascii",12,16);
+          assert.ok(kind === "VP8 " || kind === "VP8X", key);
+          assert.deepEqual(kind === "VP8X" ? [1+image.readUIntLE(24,3), 1+image.readUIntLE(27,3)]
+            : [image.readUInt16LE(26) & 16383, image.readUInt16LE(28) & 16383], [96,128], key);
+        }
+      }
+    }
+    assert.deepEqual(used.sort(), expected[group].sort(), "Run node scripts/build-entry-media.mjs");
+    assert.ok(size < limit, group+" packs hold "+size+" bytes");
   }
 });
 
@@ -215,7 +254,7 @@ test("plaza loads share in-flight requests, pause on exit and resume without rep
   const warm = media.warmMenu();
   const maya = media.portrait("maya");
   assert.equal(media.warmMenu(), warm);
-  const { portraits, rewards, items, banners, morePortraits, cards } = index.media;
+  const { portraits, rewards, items, banners, morePortraits, bosses, cards } = index.media;
   assert.deepEqual(calls.map(([url]) => url), [portraits, rewards].map(p => base+"assets/"+p.file));
   media.pauseMenu();
   release.forEach(fn => fn());
@@ -229,7 +268,7 @@ test("plaza loads share in-flight requests, pause on exit and resume without rep
   await media.warmMenu();
   await media.loadItems();
   assert.equal(peak, 2);
-  const packs = [portraits, rewards, items, banners, ...morePortraits, ...cards];
+  const packs = [portraits, rewards, items, banners, ...morePortraits, ...bosses, ...cards];
   assert.deepEqual(banners.keys, ["stages/prontera.jpg","stages/ant_hell.jpg"]);
   assert.ok((await read(banners.file)).length < 105000);
   for (const key of banners.keys) assert.match(media.thumbnail("assets/"+key), /^data:image\/webp/);
@@ -237,6 +276,27 @@ test("plaza loads share in-flight requests, pause on exit and resume without rep
   assert.deepEqual(calls.map(([url]) => url).sort(), packs.map(p => base+"assets/"+p.file).sort());
   assert.ok(calls.every(([,priority]) => priority === "low"));
   assert.equal(media.thumbnail("assets/mod/foo.png"), "assets/mod/foo.png");
+});
+
+test("a catalog card downloads its own pack only once something shows it", async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis,"document");
+  let finish;
+  const done = new Promise(resolve => { finish = resolve; }), images = [];
+  Object.defineProperty(globalThis,"document",{configurable:true,value:{images}});
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis,"document",original);
+    else delete globalThis.document;
+  });
+  const calls = [];
+  const media = createEntryMedia(index.media, base, async url => { calls.push(url); return new Response(await body(url)); });
+  await media.warmMenu();
+  const pack = index.media.moreCards[0], path = "assets/"+pack.keys[0], warmed = calls.length;
+  assert.ok(index.media.moreCards.every(p => !calls.includes(base+"assets/"+p.file)));
+  const placeholder = media.menuImage(path);
+  assert.match(placeholder, /^data:image\/svg/);
+  images.push({ getAttribute: () => placeholder, set src(value) { finish(value); } });
+  assert.match(await done, /^data:image\/webp/);
+  assert.deepEqual(calls.slice(warmed), [base+"assets/"+pack.file]);
 });
 
 test("an early card picker requests its queued pack once and falls back if unavailable", async t => {
