@@ -16,6 +16,8 @@ const STAT = { damageMult: ["所有傷害", "damage"], maxHpPct: ["最大 HP", "
 
 /** 點滿時的最終傷害倍率；沒有傷害的招式是 1。好幾個職業共用的招式終點不同，各職業的倍率另外存成「職業:招式」。 */
 export const fullPower = (skill, end, job) => (POWER[`${job}:${skill}`] ?? POWER[skill])?.[end === "b" ? 1 : 0] ?? 1;
+/** 天賦星盤裡這一招的倍率，兩種打法各自一個；還沒選打法時用 a 的。 */
+export const wheelPower = (job, skill, end) => WHEEL_POWER[`${job}:${skill}`]?.[end === "b" ? 1 : 0] ?? 1;
 /** 每顆小星與終點各乘一次同樣的倍率，點滿剛好是 fullPower。還沒選終點時用 a 的倍率算。本來就太強的招式（倍率小於 1）一點亮就打折，不會越點越弱。 */
 export const starPower = (skill, end, job) => Math.max(1, fullPower(skill, end, job)) ** .25;
 export const powerOf = (state, skill) => { const end = endOf(state, skill), job = state.graph.id; return Math.min(1, fullPower(skill, end, job)) * starPower(skill, end, job) ** ["1", "2", "3", end].filter(k => k && state.owned.has(`${skill}.${k}`)).length; };
@@ -38,7 +40,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   add(graph.data.base);
   const skills = battleSkills(state), cores = new Set(coresIn(owned));
   learned.push(...skills);
-  for (const id of skills) more.set(id, powerOf(state, id) * (state.wheel ? WHEEL_POWER[`${graph.id}:${id}`] ?? 1 : 1));
+  for (const id of skills) more.set(id, powerOf(state, id) * (state.wheel ? wheelPower(graph.id, id, endOf(state, id)) : 1));
   for (const id of owned) {
     const node = graph.nodes.get(id);
     if (!node) continue; // 天賦星盤專屬的核心星
@@ -47,12 +49,14 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
     if (node.type === "end") for (const rule of node.rules) {
       if (rule[0] === "skill") for (const [k, v] of Object.entries(rule[2])) (mods[rule[1]] ??= emptyMod())[k] += v;
       else if (rule[0] === "form") form[rule[1]] = rule[2];
-      // 追加的招式沒點亮時，威力跟著出招的這一招成長。
+      // 舊的職業星盤裡，追加的招式沒點亮時威力跟著出招的這一招成長。
       else live.push(Object.assign([...rule], { owner: node.skill }));
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
   if (state.wheel) { const arms = Object.fromEntries(wheelArms(state.wheel)), gains = wheelParts(state.wheel, jewels); stats.push(s => { for (const gain of gains) give(s, gain); s.ext.arms = arms; }); }
+  // 沒帶但會被追加出來的招式，照它自己的底子算，不跟著出招的那一招放大。
+  if (state.wheel) for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, fullPower(id, "a", graph.id) * (wheelPower(graph.id, id, endOf(state, id))));
   live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }

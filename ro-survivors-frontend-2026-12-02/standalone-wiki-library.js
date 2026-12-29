@@ -104,9 +104,9 @@ export function createWikiLibrary(data) {
       t("在噴泉廣場找遠征隊長右側的圖書館員。選一招技能、單隻或一群波利及寶箱道具，再選 15 張普通升級卡。測試沿用角色的裝備和天賦。",
         "Visit the librarian to the right of the Expedition Captain in the fountain plaza. Choose one skill, a single Poring or a group, chest items and 15 common upgrades. Your gear and talents carry over.",
           "Procure o bibliotecário à direita do Capitão da Expedição na Praça da Fonte. Escolha uma habilidade, um Poring ou um grupo, itens de baú e 15 melhorias comuns. Seus equipamentos e talentos continuam valendo."),
-      t("視窗最上面的「自由練習」可以選一條流派，招式一次帶齊；沒有星盤的角色自己挑招式。目標打不死、不限時間，隨時看每秒傷害與各技能占比，戰鬥中也能換流派、目標數量與升級卡張數。",
-        "Free practice, at the top of the window, brings every skill of the build you pick; characters without a chart choose their own. Targets never die and there is no time limit. Watch damage per second and each skill's share, and change the build, targets or upgrade cards at any time.",
-          "O treino livre, no topo da janela, leva todas as habilidades da build escolhida; personagens sem mapa escolhem as suas. Os alvos não morrem e não há limite de tempo. Veja o DPS e a participação de cada habilidade e troque a build, os alvos ou as cartas quando quiser."),
+      t("視窗最上面的「自由練習」可以用自己的配招，也可以選一條流派，招式一次帶齊；沒有星盤的角色自己挑招式。目標打不死、不限時間，隨時看每秒傷害與各技能占比，戰鬥中也能換流派、目標數量與升級卡張數。也能拿掉卡片、裝備詞條或天賦星盤，看傷害差多少。",
+        "Free practice, at the top of the window, brings every skill of the build you pick; characters without a chart choose their own. Targets never die and there is no time limit. Watch damage per second and each skill's share, and change the build, targets or upgrade cards at any time. Take off your cards, gear affixes or star chart to see how much damage each adds.",
+          "O treino livre, no topo da janela, leva todas as habilidades da build escolhida; personagens sem mapa escolhem as suas. Os alvos não morrem e não há limite de tempo. Veja o DPS e a participação de cada habilidade e troque a build, os alvos ou as cartas quando quiser. Remova cartas, afixos ou o mapa estelar para ver quanto dano cada um traz."),
       t("測試持續 5 分鐘。可複製總傷害、每秒傷害與每 30 秒的統計。測試沒有經驗或掉寶，也不會覆蓋未完成的遠征。",
         "After five minutes, copy your total damage, DPS and 30-second breakdown. Practice gives no EXP or loot and keeps your saved expedition intact.",
           "Após 5 minutos, copie o dano total, o DPS e o dano a cada 30 segundos. O teste não dá EXP nem saque e preserva a expedição salva.")) +
@@ -258,8 +258,8 @@ export function createWikiLibrary(data) {
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
     article(t("招式在出發前配好","Set your skills before you leave","Escolha as habilidades antes de partir"),
-      t(`三轉的天賦星盤頁最上面是「帶進場」的 ${KIT_SIZE} 招：從這個職業一轉到三轉的全部招式裡挑，每招選一種打法。沒動過就用流派推薦的。一進場就全部帶著，場內不用再選招。`,
-        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. You have them all from the first second.`,
+      t(`三轉的天賦星盤頁最上面是「帶進場」的 ${KIT_SIZE} 招：從這個職業一轉到三轉的全部招式裡挑，每招選一種打法。沒動過就用流派推薦的。一進場就全部帶著，場內不用再選招。三轉招式底子最強，二轉次之，一轉最低；同一轉的招式，各職業強度接近。`,
+        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. You have them all from the first second. Third-class skills have the strongest base, then second-class, then first-class; skills of the same tier are close across jobs.`,
           `No topo do mapa de estilo ficam as ${KIT_SIZE} habilidades que você leva: escolha entre todas as da classe e o modo de cada uma. Você já começa com todas.`),
       t("二轉在「技能星圖」點亮要帶的招；沒帶滿的空格，進場時自動補上推薦的。一轉會用的招式直接全部帶滿。換回舊星盤的，點亮哪些就帶哪些。",
         "Second jobs light the skills they want in the skill chart, and empty slots are filled for you when a run starts. First jobs simply bring what they know. On the old star chart you bring whatever is lit.",

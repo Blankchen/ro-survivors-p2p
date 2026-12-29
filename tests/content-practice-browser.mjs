@@ -110,6 +110,18 @@ for (const [size, viewport] of Object.entries({ desktop: { width: 1180, height: 
       await page.getByRole("button", { name: "套用並重新開始" }).click();
       await page.waitForFunction(old => { const g = jobsLab.world(); return g?.time > 1 && g.time < old; }, 6, { timeout: 60000 });
       assert.notDeepEqual(await names(), first, "練習中可以換流派");
+      // 拿掉天賦星盤再打：和剛才同樣設定的那一場比。
+      await page.waitForFunction(() => jobsLab.world()?.time > 12, undefined, { timeout: 90000 });
+      const [chart, kit] = await page.evaluate(() => [Object.keys(jobsLab.world().stats.ext.arms ?? {}).length, jobsLab.world().weapons.map(w => w.id).sort()]);
+      if (chart) {
+        await page.locator(".free-change").click();
+        await page.locator('.skill-test [data-free="without"] [data-value="tree"]').click();
+        await page.getByRole("button", { name: "套用並重新開始" }).click();
+        await page.waitForFunction(() => jobsLab.world()?.config?.without === "tree" && jobsLab.world().time > 11, undefined, { timeout: 90000 });
+        assert.match(await page.locator(".free-gap").innerText(), /^拿掉天賦星盤後，傷害 [−+]\d+%$/);
+        assert.deepEqual(await page.evaluate(() => [Object.keys(jobsLab.world().stats.ext.arms ?? {}).length, jobsLab.world().weapons.map(w => w.id).sort()]), [0, kit], "招式照舊，只少了星星");
+        await lab.shot(page, `practice-${size}-6-${job}-without`);
+      }
       await page.locator(".free-change").click();
       await page.getByRole("button", { name: "離開練習" }).click();
       await plaza();

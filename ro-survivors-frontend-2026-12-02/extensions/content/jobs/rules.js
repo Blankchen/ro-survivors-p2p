@@ -116,8 +116,8 @@ export function installRules(listeners, { skills, basic, random = Math.random, r
     // 自己放的增益帶有天賦加成，還在的時候不蓋掉。
     if (lasting(game, id)) return;
     const weapon = weaponFor(game, id), aim = weapon.isCasting() ? null : weapon.aim(game), more = game.stats.ext.styleMore;
-    // 追加的招式自己沒點滿時，威力補到和出招的那一招一樣。
-    if (aim) again(game, weapon, aim, power * Math.max(1, (more?.get(rule.owner) ?? 1) / (more?.get(id) ?? 1)));
+    // 舊的職業星盤：追加的招式自己沒點滿時，威力補到和出招的那一招一樣。天賦星盤沒帶的招式也有自己的倍率，不用補。
+    if (aim) again(game, weapon, aim, game.stats.ext.arms ? power : power * Math.max(1, (more?.get(rule.owner) ?? 1) / (more?.get(id) ?? 1)));
   });
 
   /** 帶著的攻擊招式裡隨機一招。 */

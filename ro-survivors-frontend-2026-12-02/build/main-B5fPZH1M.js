@@ -90,7 +90,7 @@ import { bigChest, isBigChest, markChest, pickSmallChest } from "../extensions/c
 import { fullStart, resumeRun, runSlots } from "../extensions/content/run-jobs.js";
 import { chartPerks, canBanishSkill, fillCards, skipsCard, extraSlots, savedSkills, runStart, pickLevelCard } from "../extensions/content/run-skills.js";
 import { recommendedBuilds } from "../extensions/content/star/recommended.js";
-import { freeBattle, freeSetup, mountFree } from "../extensions/content/practice.js";
+import { freeBattle, freeSetup, mountFree, stripped } from "../extensions/content/practice.js";
 import { createStandaloneTowerStore, StandaloneTowerError } from "../standalone-tower.js";
 import { createStandaloneTowerRuntime } from "../standalone-tower-runtime.js";
 import { battlePace } from "../standalone-battle-pace.js";
@@ -11077,7 +11077,7 @@ const practicing = () => loadingPractice || !!W?.isSkillTest;
 /** 可以練的流派：[代號, 名稱]，第一個是現在用的。 */
 const practicePaths = ({own, list, free}) => {
   const row = r => [r.key, glastText(r.en, r.zh, r.en)], mine = free && list.find(r => r.key === own?.key);
-  return mine ? [row(mine), ...list.filter(r => r !== mine).map(row)] : [["", glastText("My chart", "我的星盤", "Meu mapa")], ...list.map(row)];
+  return mine ? [[mine.key, glastText("My skills", "我的配招", "Minhas habilidades")], ...list.filter(r => r !== mine).map(row)] : [["", glastText("My chart", "我的星盤", "Meu mapa")], ...list.map(row)];
 };
 function offerPractice(characterId) {
   if (W || X0 || !ce || cloudPlayBlocked) return;
@@ -11092,7 +11092,7 @@ function offerPractice(characterId) {
   };
   const hero = st(characterId), paths = thirdJobs.paths(hero), skills = {name: id => d(we[id].name), icon: practiceCatalog.icon};
   const extra = close => freeSetup({
-    t: glastText, launch, ...skills, paths: paths && practicePaths(paths),
+    t: glastText, launch, wheel: !!paths?.free, ...skills, paths: paths && practicePaths(paths),
     skills: (path, picked) => practicePlan(thirdJobs.onPath(structuredClone(hero), path), picked).equipped,
     // 沒有流派可選的角色，直接在這裡挑招式。
     pick: paths ? null : (root, picked, change) => renderTowerSkills(root, practicePlan(hero, picked), change, {title: glastText("Skills to test", "要測的招式", "Habilidades para testar"), hint: ""}),
@@ -11277,6 +11277,7 @@ async function startPractice(characterId, config) {
   if (config.free) {
     hero = thirdJobs.onPath(hero, config.path);
     config.skills = practicePlan(hero, config.skills).equipped;
+    hero = stripped(hero, config.without);
   }
   const stage = practiceStage(pt.prontera, config.count, config.free ? 1e7 : undefined);
   X0 = loadingPractice = true;
@@ -11324,7 +11325,7 @@ async function startPractice(characterId, config) {
     await game.world3d.whenReady();
     if (W !== game) return;
     ve("loading");
-    if (config.free) mountFree(game, {t: glastText, short: Ha, shares: fC, paths: thirdJobs.paths(st(characterId)) && practicePaths(thirdJobs.paths(st(characterId)))}, exit);
+    if (config.free) mountFree(game, {t: glastText, short: Ha, shares: fC, wheel: !!thirdJobs.paths(st(characterId))?.free, paths: thirdJobs.paths(st(characterId)) && practicePaths(thirdJobs.paths(st(characterId)))}, exit);
     else mountPractice(game, practiceCatalog, exit);
   } catch (error) {
     console.error("Skill test failed", error);

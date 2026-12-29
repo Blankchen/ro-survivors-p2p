@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-29", title: ["同一轉的招式，各職業一樣強", "Skills of the same class tier now match across jobs", "Habilidades do mesmo nível agora se equivalem entre classes"], lines: [
+    ["以前一轉、二轉、三轉的招式打起來差不多痛，有些職業的一轉甚至贏過三轉。現在三轉底子最強、二轉次之、一轉最低，而且同一轉的招式跟其他職業比起來強度接近，每招的兩種打法也是。",
+      "First, second and third-class skills used to hit about equally hard, and some first-class skills even beat third-class ones. Third-class skills are now the strongest and first-class the weakest, and skills of the same tier are close across jobs, for both ways of playing each skill.",
+      "Habilidades de primeira, segunda e terceira classe causavam quase o mesmo dano. Agora as de terceira são as mais fortes e as de primeira as mais fracas, e as do mesmo nível são parecidas entre as classes, nos dois modos de cada habilidade."],
+    ["主要靠一轉招式打的配招會變弱，換上二、三轉招式就會回來。你的裝備、卡片、星盤和選好的招式都沒有動。",
+      "Kits built mostly on first-class skills lose damage; bringing second and third-class skills makes up for it. Your gear, cards, star chart and chosen skills are unchanged.",
+      "Conjuntos baseados em habilidades de primeira classe perdem dano; leve as de segunda e terceira para compensar. Seu equipamento, cartas, mapa e habilidades escolhidas não mudam."],
+    ["技能測試場的「自由練習」多了兩件事：第一個選項是「我的配招」，直接測你自己選的招；還能拿掉卡片、裝備詞條或天賦星盤再打一次，畫面會寫出傷害差多少。",
+      "Free practice in the skill testing ground has two additions: the first choice is My skills, which tests the skills you picked, and you can take off your cards, gear affixes or star chart to see how much damage each one adds.",
+      "O treino livre ganhou duas opções: a primeira é Minhas habilidades, que testa as que você escolheu, e você pode remover cartas, afixos ou o mapa estelar para ver quanto dano cada um traz."],
+  ] },
   { date: "2026-12-29", title: ["高難度有自己的頭目打法和戰利品", "Higher levels have their own bosses and loot", "Níveis altos têm chefes e saque próprios"], lines: [
     ["復仇、圖騰和薩滿都拿掉了，難度改放在頭目怎麼打：困難的頭目多一招，惡夢的頭目半血後換一套打法，地獄是兩隻頭目一起上，兩隻都倒下才算過關。",
       "Revenge, totems and shamans are gone. The challenge is now in the bosses: a new attack on Hard, a different set of attacks below half HP on Nightmare, and two bosses at once on Hell. Both must fall to win.",

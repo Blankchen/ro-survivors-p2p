@@ -146,3 +146,5 @@ body:has(.practice-readout) :is(#hud #timer-box, #pause #pause-pvp-build) { disp
 .free-picker[hidden] { display: none; }
 .free-row[data-free="path"] { flex-basis: 100%; }
 .free-options { flex-wrap: wrap; }
+.free-gap { margin-top: 3px; color: #ffe08a; font-size: 12px; }
+.free-gap[hidden] { display: none; }

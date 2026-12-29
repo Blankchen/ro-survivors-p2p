@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { practiceBattle, practiceStage } from "../ro-survivors-frontend-2026-12-02/standalone-skill-test.js";
-import { COUNTS, createMeter, DEFAULTS, freeBattle, freeConfig } from "../ro-survivors-frontend-2026-12-02/extensions/content/practice.js";
+import { COUNTS, createMeter, DEFAULTS, freeBattle, freeConfig, stripped, compared } from "../ro-survivors-frontend-2026-12-02/extensions/content/practice.js";
 
 // 假的一般戰鬥：每條會給東西的路都直接寫進 save，練習場必須全部擋下。
 class Game {
@@ -90,7 +90,21 @@ test("the meter separates the last seconds from the average and starts over on r
 });
 
 test("unknown settings fall back to the defaults", () => {
-  assert.deepEqual(freeConfig(["a"], { count: 999, cards: -1, elite: "x" }), { free: true, items: {}, skills: ["a"], path: "", count: DEFAULTS.count, cards: DEFAULTS.cards, elite: DEFAULTS.elite });
+  assert.deepEqual(freeConfig(["a"], { count: 999, cards: -1, elite: "x" }), { free: true, items: {}, skills: ["a"], path: "", count: DEFAULTS.count, cards: DEFAULTS.cards, without: "", elite: DEFAULTS.elite });
   assert.deepEqual(freeConfig([], { count: 40, cards: 0, elite: false }).count, 40);
   assert.deepEqual([freeConfig([], { path: "blade" }).path, freeConfig([], { path: 3 }).path], ["blade", ""]);
+});
+
+test("taking a source off never touches the hero, and only like-for-like runs are compared", () => {
+  const hero = { cards: { 4001: 2 }, inventory: [{ uid: "a", cards: [4001, null], affixes: [{ stat: "crit", value: 1 }] }], thirdJob: { tree: { style: { nodes: ["crit.1"], kit: ["x.a"] } } } }, before = JSON.stringify(hero);
+  assert.deepEqual(stripped(hero, "cards").inventory[0].cards, [null, null]);
+  assert.deepEqual(stripped(hero, "affixes").inventory[0].affixes, []);
+  assert.deepEqual(stripped(hero, "tree").thirdJob.tree.style, { nodes: [], kit: ["x.a"] });
+  assert.equal(stripped(hero, ""), hero);
+  assert.equal(JSON.stringify(hero), before);
+  const all = freeConfig(["a"], {}), bare = freeConfig(["a"], { without: "cards" });
+  assert.equal(compared(bare, 50), null);
+  assert.equal(compared(all, 100), null);
+  assert.equal(compared(bare, 50), -.5);
+  assert.equal(compared(freeConfig(["a"], { without: "cards", count: 40 }), 50), null);
 });
