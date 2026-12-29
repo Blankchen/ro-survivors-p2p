@@ -12,7 +12,7 @@
 - **世界頻道**　打開遊戲就能和所有玩家聊天，看得到公開房間並直接加入；不需要伺服器或帳號，可在面板關閉。
 - **天賦星盤**　每個三轉職業與超級初心者都有自己的一張。招式在場內從全部裡挑，場外的星盤只決定打法（暴擊、暈眩、雙重施放、範圍等），隨時免費重置。以前先點亮招式的舊星盤可以隨時換回。
 - **素質門檻**　自己點的 AGI、VIT、DEX、LUK 到 30、60、90 各開一個效果（`extensions/content/stat-perks.js`）。
-- **首領強度與升級速度**　血量、傷害、首領韌性與經驗倍率在 `extensions/content/fairness.js`，第四章起的章節倍率在 `stages/chapters.js`；用 `tests/content-balance.mjs` 與 `tests/content-progression.mjs` 量。
+- **首領強度與升級速度**　血量、傷害、首領韌性與經驗倍率在 `extensions/content/fairness.js`，第四章起的章節倍率在 `stages/chapters.js`；第三章起單人遠征再依關卡與四級難度加強（`fairness.js` 的 `PRESSURE`），簡單模式、組隊、每週挑戰與深淵不套用；用 `tests/content-balance.mjs` 與 `tests/content-progression.mjs` 量。
 - **自動配點**　新角色的素質、天賦與星盤點數會照推薦自動點好；自己改過哪一部分，那一部分就停止自動。
 - **流派**　每個職業四條推薦路線，其中三條各有一件核心聖物，穿上後招式會多一種打法。整套星盤與裝備可以存成流派，一鍵切換。
 - **星盤珠寶**　打贏頭目會掉，三轉嵌在天賦星盤的風格分支上（一條一顆、最多 3 顆），改變那條分支的星星；全部角色共用、不會消耗。

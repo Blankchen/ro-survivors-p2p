@@ -1,4 +1,4 @@
-import { CHAPTERS, chapterIndex, powerOf } from "./stages/chapters.js";
+import { CHAPTERS, chapterIndex, ORDER, powerOf } from "./stages/chapters.js";
 
 // 走位要有用：小怪近身攻擊有起手時間，離開就打不到；受傷後有短暫保護，不會同時被好幾隻疊著打。
 export const SWING = Object.freeze({ windup: .5, reach: 26 });
@@ -75,13 +75,64 @@ const STAGE_BOSS_EASE = Object.freeze({ abyss_03: .5, clock_tower: .4, biolab_b1
 export const bossHpEase = (gsMin, stage, mini = false) => powerOf(stage)?.[mini ? "mini" : "mvp"] ?? STARTER[stage]?.hp ?? STAGE_BOSS_EASE[stage] ?? (gsMin >= 165 ? .9 : 1);
 
 /**
+ * 第三章起，敵人的強度跟著難度與主線進度往上爬，配裝才有差。乘在上面那些原本的數值上。
+ * 每一格是 [第三章第一關, 最後一關]，中間按關卡順序等比例推算，章節之間不會突然跳一段。
+ *   mvp、mini 頭目血量；boss 頭目傷害；mobHp、mob 小怪的血量與傷害，各有 open 開場、late 第 9 分鐘兩組，中間慢慢上升。
+ *   tough 首領韌性的秒數 [主王, 小頭目]：難度越高減傷越少，輸出高低的差距越看得出來。
+ * 普通要讓只穿自己打到的裝備、照主線走的角色過得去；地獄要配好才過得去。用 tests/content-balance.mjs 與 tests/content-progression.mjs 量。
+ */
+export const PRESSURE = Object.freeze([
+  { mvp: [1.5, 4], mini: [1.3, 2], boss: [1.3, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.5, 2], late: [1.8, 2.5] }, tough: [80, 30] },
+  { mvp: [2.8, 8], mini: [2, 4], boss: [1.3, 1.6], mobHp: { open: [1.2, 1.3], late: [1.8, 2.7] }, mob: { open: [1.6, 2], late: [2, 2.5] }, tough: [60, 22] },
+  { mvp: [4.5, 15], mini: [2.7, 6.5], boss: [1.4, 1.7], mobHp: { open: [1.2, 1.4], late: [2.1, 3.3] }, mob: { open: [1.7, 2.1], late: [2.1, 2.7] }, tough: [50, 18] },
+  { mvp: [6, 25], mini: [3.5, 10], boss: [1.4, 1.8], mobHp: { open: [1.3, 1.5], late: [2.5, 4.4] }, mob: { open: [1.8, 2.2], late: [2.2, 2.9] }, tough: [40, 15] },
+].map(Object.freeze));
+const FROM = ORDER.indexOf(CHAPTERS[2].stages[0]), LATE = 540;
+const climb = ([from, to], at) => from * (to / from) ** at;
+/** 這一關在第三章到最後一關之間的位置，0～1；第一、二章與沒有章節的關卡（祭典、討伐、無限塔）是 null。支線算到它那一章的最後一關。 */
+export function pressureAt(stage) {
+  const chapter = chapterIndex(stage);
+  if (chapter < 2) return null;
+  const at = ORDER.indexOf(stage);
+  return ((at < 0 ? ORDER.indexOf(CHAPTERS[chapter].stages.at(-1)) : at) - FROM) / (ORDER.length - 1 - FROM);
+}
+/** 只有單人、有分四級的一般遠征才套用。簡單模式、組隊、每週挑戰、深淵、無限塔、劇情與討伐戰照原本的數值。 */
+export function pressureOf(game) {
+  const { level, easy } = game.difficulty ?? {}, at = pressureAt(game.stageId);
+  if (at === null || easy === 1 || !PRESSURE[level] || game.coop || game.challenge || game.endless || game.isStory || game.glastStory || game.raid || game.pvp || game.script?.arena) return null;
+  return { at, row: PRESSURE[level] };
+}
+const during = ({ open, late }, at, time) => { const from = climb(open, at); return from + (climb(late, at) - from) * Math.min(1, time / LATE); };
+/** 這隻敵人現在出場的倍率：{ hp, damage }。 */
+export function pressureOn(game, boss) {
+  const now = pressureOf(game);
+  if (!now) return { hp: 1, damage: 1 };
+  const { at, row } = now;
+  return boss ? { hp: climb(boss === "mvp" ? row.mvp : row.mini, at), damage: climb(row.boss, at) }
+    : { hp: during(row.mobHp, at, game.time), damage: during(row.mob, at, game.time) };
+}
+
+/** 難度視窗用：這一關打第 level 級時，各項比普通多幾倍（只算這張表的部分，小怪取第 9 分鐘）。第一、二章都是 1。 */
+export function pressureVs(stage, level) {
+  const at = pressureAt(stage), row = PRESSURE[level], base = PRESSURE[0];
+  if (at === null || !row) return { mvp: 1, mini: 1, hp: 1, damage: 1 };
+  const ratio = pick => climb(pick(row), at) / climb(pick(base), at);
+  return { mvp: ratio(r => r.mvp), mini: ratio(r => r.mini), hp: ratio(r => r.mobHp.late), damage: ratio(r => r.mob.late) };
+}
+
+/**
  * 首領韌性：掉血速度超過「這麼多秒打完」的步調時開始減傷，打得越猛減得越多。輸出是步調的 4 倍時，大約快一倍打完。
- * 強的配裝還是比較快，但不會幾秒就結束。依目前是幾轉的章節決定；對戰、討伐戰、無限塔與深淵有自己的規則，不套用。
+ * 強的配裝還是比較快，但不會幾秒就結束。第三章起的四級難度看 PRESSURE 的 tough，其他依目前是幾轉的章節決定；對戰、討伐戰、無限塔與深淵有自己的規則，不套用。
  */
 export const TOUGH = Object.freeze({ 1: { mvp: 45, mini: 15 }, 2: { mvp: 75, mini: 25 }, 3: { mvp: 160, mini: 60 } });
 const WINDOW = 3, pressure = new WeakMap();
 export const stageRank = id => { const i = chapterIndex(id); return i < 0 || i > 2 ? 3 : i ? 2 : 1; };
-const toughFor = (game, enemy) => enemy.def?.boss && !game.pvp && !game.raid && !game.endless && !game.isStory && !game.challenge?.abyss ? TOUGH[stageRank(game.stageId)][enemy.def.boss === "mvp" ? "mvp" : "mini"] : 0;
+const toughFor = (game, enemy) => {
+  const { boss } = enemy.def ?? {};
+  if (!boss || game.pvp || game.raid || game.endless || game.isStory || game.challenge?.abyss) return 0;
+  const now = pressureOf(game), at = boss === "mvp" ? 0 : 1;
+  return now ? now.row.tough[at] : TOUGH[stageRank(game.stageId)][at ? "mini" : "mvp"];
+};
 const decay = (row, now) => { row.sum *= Math.exp(-(now - row.at) / WINDOW); row.at = now; return row.sum; };
 export function installToughness(listeners) {
   listeners.hit.push((game, enemy, dealt) => {
