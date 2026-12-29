@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createWorldBoss } from "../server/world-boss.mjs";
+import { createWorldBoss as openWorldBoss } from "../server/world-boss.mjs";
+import { removeServiceFolder, tracked } from "./helpers/service-folder.mjs";
 import { createPartyServer } from "../server/party-server.mjs";
 import {
   WORLD_BOSS_MIN_POOL, WORLD_BOSS_POOL_SCALE, WORLD_BOSS_RUN_SECS, WORLD_BOSS_PACE, WORLD_BOSS_FEED_KEEP, WORLD_BOSS_FEED_SHOWN, worldBossWindow, worldBossLastHitItem,
@@ -14,6 +15,7 @@ import {
   worldBossFeedReader, worldBossFeedText, worldBossResultHtml, saveMayaRewards, mayaPrizesHtml,
 } from "../ro-survivors-frontend-2026-12-02/standalone-world-boss.js";
 
+const createWorldBoss = tracked(openWorldBoss);
 // 2026-12-11 12:00 Taiwan time is 04:00 UTC.
 const NOON = Date.UTC(2026, 11, 11, 4);
 const PID = "player-aaaaaaaaaaaa", OTHER = "player-bbbbbbbbbbbb", KEY = `anon:${PID}`;
@@ -86,7 +88,7 @@ test("upgrading during a legacy half-hour hunt preserves its progress until the 
     at = NOON + 36e5;
     assert.equal(boss.view().event.startsAt, at);
     assert.equal(boss.view(KEY).me.points, 0);
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("a fresh world boss starts at 90,000 points unless explicitly configured", () => {
@@ -263,7 +265,7 @@ const contributionRows = lines => lines.filter(line => line.startsWith("{")).map
 
 test("contribution logs separate exact caps, clipping and overkill and survive a restart and run change", t => {
   const dir = mkdtempSync(join(tmpdir(), "wb-contributions-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeServiceFolder(dir));
   const file = join(dir, "world-boss.json"), logs = [];
   let at = NOON + 302000;
   const options = { file, firstPool: 1400, now: () => at, log: line => logs.push(line) };
@@ -353,7 +355,7 @@ test("optional HP telemetry cannot change credit and older clients never imply z
 
 test("a pre-upgrade snapshot cannot turn unobserved damage into a false clipping ratio", t => {
   const dir = mkdtempSync(join(tmpdir(), "wb-old-stats-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeServiceFolder(dir));
   const file = join(dir, "world-boss.json"), logs = [];
   let at = NOON + 302000;
   const options = { file, firstPool: 1000, now: () => at, log: line => logs.push(line) };
@@ -374,7 +376,7 @@ test("a pre-upgrade snapshot cannot turn unobserved damage into a false clipping
 
 test("an unwritable contribution path cannot block settlement or saving the winning receipt", t => {
   const dir = mkdtempSync(join(tmpdir(), "wb-log-errors-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeServiceFolder(dir));
   const file = join(dir, "world-boss.json"), logs = [];
   writeFileSync(file + ".contributions", "not a directory");
   const opts = { file, firstPool: 10, now: () => NOON + 2000, log: line => logs.push(line) };
@@ -518,7 +520,7 @@ test("the snapshot restores the event, pool, players and links after a restart",
     assert.equal(second.report(report(PID, "run-0001", 1, 400)).accepted, 0);
     second.report({ ...report("someone-else-00000", "run-0002", 1, 50) });
     assert.equal(second.view("account:7").me.points, 50);
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("an old snapshot retains the last report time but never restores saved credit", () => {
@@ -544,7 +546,7 @@ test("an old snapshot retains the last report time but never restores saved cred
     const again = createWorldBoss(opts);
     assert.equal(again.report(report(PID, "run-0001", 3, 1000)).accepted, 0);
     assert.equal(again.view(KEY).me.points, 250);
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("a pool saved on the old scale is multiplied once when the service loads it", () => {
@@ -558,7 +560,7 @@ test("a pool saved on the old scale is multiplied once when the service loads it
     assert.equal(JSON.parse(readFileSync(file, "utf8")).v, 3);
     // Loaded again: no second multiplication.
     assert.equal(createWorldBoss({ now: () => at, file }).view().event.max, 62500);
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("shutdown drains an in-flight world boss report before saving its final snapshot", async () => {
@@ -571,7 +573,7 @@ test("shutdown drains an in-flight world boss report before saving its final sna
     const response=fetch(`${base}/world-boss`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(ask(PID,"shutdown-run-0001",1,123)),signal:AbortSignal.timeout(5000)}).then(r=>r.json());
     await pending;closing=app.close();release();await response;await closing;
     assert.equal(createWorldBoss(options).view(KEY).me.points,123);
-  } finally {release();await (closing??app.close());rmSync(folder,{recursive:true,force:true});}
+  } finally {release();await (closing??app.close());removeServiceFolder(folder);}
 });
 
 test("the battle service answers world boss status and reports over HTTP", async () => {
@@ -719,7 +721,7 @@ test("an event that runs out says so in the feed, the feed stays short and survi
     assert.equal(again.view().event.feed.at(-1).name, `玩家${WORLD_BOSS_FEED_KEEP + 9}`);
     at = NOON + 18e5 + 1000;
     assert.equal(again.view().event.feed.at(-1).type, "escaped");
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("the battle shows only feed entries that are new and not the player's own", () => {
@@ -985,7 +987,7 @@ test("rank claims survive a restart and identity linking, and reset only for a n
     for (let i=0; boss.view().event.left>0 && i<100; i++)
       boss.report(report("other-"+i,"other-run",1,Math.min(700,boss.view().event.left)));
     assert.equal(boss.claimRankReward({...request,eventId:next}).status,"granted");
-  } finally { rmSync(dir,{recursive:true,force:true}); }
+  } finally { removeServiceFolder(dir); }
 });
 
 test("rank rewards fail closed on snapshot errors and old completed events", () => {
@@ -1006,7 +1008,7 @@ test("rank rewards fail closed on snapshot errors and old completed events", () 
     const escaped = createWorldBoss({now:()=>NOON+2000,firstPool:200});
     escaped.report(report(PID,"real-run",1,100));
     assert.deepEqual(escaped.claimRankReward(request,NOON+1800000),{status:"ineligible"});
-  } finally { rmSync(dir,{recursive:true,force:true}); }
+  } finally { removeServiceFolder(dir); }
 });
 
 test("concurrent HTTP claims grant once, ignore client-selected prizes and require the private run", async t => {
@@ -1163,7 +1165,7 @@ test("only the winning batch can recover the same reward after a lost response a
     assert.equal(run.sent,500);
     assert.equal(run.outstanding,0);
     assert.match(worldBossResultHtml(run, (es,en,zh)=>zh), /最後一擊獎勵.*王冠/);
-  } finally { rmSync(folder, { recursive:true, force:true }); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("stale hunt points cannot win a later event", () => {
@@ -1294,7 +1296,7 @@ test("a lost partial receipt survives restart and only fresh damage gets a new s
     assert.equal(run.sent, 790);
     assert.equal(boss.view().event.left, 90000 - 790);
     assert.doesNotMatch(JSON.stringify(boss.view()), /lastAccepted|previousAccepted/);
-  } finally { rmSync(folder, {recursive:true,force:true}); }
+  } finally { removeServiceFolder(folder); }
 });
 
 test("a failed response distinguishes service, network, timeout and rate errors", async () => {

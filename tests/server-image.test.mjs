@@ -3,16 +3,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, matchesGlob, normalize } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 test("every file the battle service imports is copied into its image", () => {
   const root = fileURLToPath(new URL("..", import.meta.url)), docker = readFileSync(join(root, "server/Dockerfile"), "utf8");
   const copied = docker.split("\n").filter(line => line.startsWith("COPY ")).flatMap(line => line.split(/\s+/).slice(1, -1));
-  const included = file => copied.some(source => source.endsWith("/") ? file.startsWith(source) : source === file || matchesGlob(file, source));
+  const included = file => copied.some(source => source.endsWith("/") ? file.startsWith(source) : source === file || posix.matchesGlob(file, source));
   // .dockerignore hides everything it does not re-include, and COPY then fails.
   const allowed = readFileSync(join(root, ".dockerignore"), "utf8").split("\n").filter(line => line.startsWith("!")).map(line => line.slice(1));
-  const sent = file => allowed.some(rule => rule === file || matchesGlob(file, rule));
+  const sent = file => allowed.some(rule => rule === file || posix.matchesGlob(file, rule));
   const seen = new Set(), queue = ["server/party-server.mjs"];
   while (queue.length) {
     const file = queue.pop();
@@ -21,7 +21,7 @@ test("every file the battle service imports is copied into its image", () => {
     assert.ok(included(file), `${file} is not in server/Dockerfile`);
     assert.ok(sent(file), `${file} is hidden by .dockerignore`);
     for (const [, from] of readFileSync(join(root, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
-      const next = normalize(join(dirname(file), from));
+      const next = posix.join(posix.dirname(file), from); // Dockerfile paths always use /
       if (existsSync(join(root, next))) queue.push(next);
     }
   }

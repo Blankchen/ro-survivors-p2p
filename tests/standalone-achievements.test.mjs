@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { fillBuild } from "../ro-survivors-frontend-2026-12-02/extensions/content/auto-build.js";
+import { runPace } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { thirdJobs } from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/index.js";
+import { creditedMvps, guestsBeaten } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/editions.js";
 import { hallChronicle, hallClearIds, KNIGHTS_STAGE } from "../ro-survivors-frontend-2026-12-02/standalone-glast-heim.js";
 
 const main = readFileSync(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
@@ -20,7 +24,7 @@ function fixture({ saved = null, mvps = [], record = {} } = {}) {
     } };
   const notifications = [];
   const context = {
-    hallChronicle,
+    hallChronicle, creditedMvps, guestsBeaten, thirdJobs, runPace, fillBuild, creditRun() {},
     js: () => [structuredClone(hero)], aC: () => structuredClone(achievements),
     ad: state => { achievements = structuredClone(state); },
     oC: state => notifications.push(structuredClone(state)), syncStandaloneShadowDye() {},

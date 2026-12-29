@@ -93,7 +93,15 @@ test("boss cards come from the Christmas balls at the Lantern Festival's odds", 
   assert.deepEqual(Object.keys(XMAS_BALL_CARDS).map(Number), XMAS_BALLS.map(b => b.index));
   assert.deepEqual({ ...XMAS_BALL_CARD_RATES }, { 3: .01, 4: .02, 5: .02 });
   // Bosses never drop cards in battle in a local festival; normal monsters still roll the usual rate.
-  assert.match(main, /u=l\|\|e\.def\.boss&&\(this\.difficulty\.easy===1\|\|localFestival\)\?0:/);
+  const from = main.indexOf("cardOdds(e){"), to = main.indexOf("// Each player counts their own kills.", from);
+  assert.ok(from > 0 && to > from);
+  const odds = Function("levelOf", "levelMvpRate", "mvpCardRate", "Cu", "xn", "Dr", "kl", "Lk",
+    `return {${main.slice(from, to).replace("\nmvpCard(e){", ",\nmvpCard(e){")}}`)(() => null, () => .5, () => .5, () => 1, () => 4, () => 1, { mob: .001, boss: .01 }, .5);
+  const roll = (def, game) => odds.cardOdds.call({ ...odds, script: { season: true }, localStageLoot: true, bosses: [], difficulty: { easy: 0 }, stageId: "xmas", ...game }, { def });
+  for (const boss of [true, "mini", "mvp"]) assert.equal(roll({ id: "stormy_knight", boss }), 0, `festival ${boss}`);
+  assert.equal(roll({ id: "cookie" }), .001);
+  assert.equal(roll({ id: "stormy_knight", boss: "mini" }, { script: {} }), .01, "outside a festival the same boss still rolls");
+  assert.match(main, /u=this\.cardOdds\(e\);o&&ge\(\)<u&&/);
   assert.match(main, /const localFestivalCardRates=Object\.assign\(\[\.01,\.02,\.02\],XMAS_BALL_CARD_RATES\);/);
 });
 

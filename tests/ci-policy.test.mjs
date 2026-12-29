@@ -83,13 +83,16 @@ function withShallowPR(change,verify){
   }finally{rmSync(directory,{recursive:true,force:true});}
 }
 
+// Windows cannot create a file name with a line break. Quotes in the git output are still exercised there.
+const RENAMED=process.platform==="win32"?"docs/guide with é.md":"docs/guide with\na newline.md";
+
 test("a depth-two PR checkout detects earlier documentation commits, renames and deletions without base-only changes",()=>{
   withShallowPR(({git,write})=>{
     write("README.md","Updated README\n");git("add",".");git("commit","-m","Earlier README update");
-    git("mv","docs/old.md","docs/guide with\na newline.md");git("add",".");git("commit","-m","Rename guide");
+    git("mv","docs/old.md",RENAMED);git("add",".");git("commit","-m","Rename guide");
   },checkout=>{
     const changedFiles=pullRequestFiles(checkout);
-    assert.deepEqual(changedFiles,["README.md","docs/guide with\na newline.md","docs/old.md"]);
+    assert.deepEqual(changedFiles,["README.md",RENAMED,"docs/old.md"]);
     const output=join(checkout,"outputs");
     const result=runScript("ci-validate.mjs",{cwd:checkout,output,eventName:"pull_request",ref:"refs/pull/12/merge",baseRef:"dev"});
     assert.equal(result.status,0,result.stderr);

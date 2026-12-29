@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
+import {levelOf} from "../ro-survivors-frontend-2026-12-02/extensions/content/items/difficulty.js";
 import {partyFestivalState,syncPartyFestivalBalls} from "../ro-survivors-frontend-2026-12-02/standalone-party-combat.js";
 import {validateBattleData} from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 
@@ -12,6 +13,8 @@ function extract(start,end){
   assert.ok(to>from);return main.slice(from,to);
 }
 const native=vm.createContext({
+  // Boss cards of a festival come from its balls, so no kill here may roll or count one.
+  levelOf,kl:{mob:.001,boss:.01},Dr:()=>1,Lk:.5,
   H:{play(){},music(){}},ns:{kill:[]},
   checkpointImportantRun(game){game.checkpoint=Array.from(game.runBalls);},
   jr:{zombie_prisoner:{race:"undead"},rybio:{race:"demon"}},
@@ -20,6 +23,8 @@ const native=vm.createContext({
 vm.runInContext(`class FestivalWorld {
   ${extract("netKill(e){","netZenyDrop(")}
   ${extract("monsterCardExp(enemy) {","reflectHighOrcHit(")}
+  ${extract("cardOdds(e){","mvpCard(e){")}
+  ${extract("mvpCard(e){","// Each player counts their own kills.")}
   ${extract("payKill(e){","replicaDeath(")}
   ${extract("replicaDeath(e){","damageMultiplier(")}
   ${extract("seasonBall(enemy){","\ndropPickup(e,t")}
@@ -30,10 +35,11 @@ function fixture(){
   const drops=[],game=new native.FestivalWorld();
   Object.assign(game,{
     standaloneParty:{},localStageLoot:true,stageId:"louyang",script:{season:true},
-    coop:{replica:true},runBalls:[],bosses:[],kills:0,bossKills:0,killsBy:new Map(),
+    difficulty:{count:1,hp:1,damage:1,easy:0},coop:{replica:true,partyScale:()=>null},runBalls:[],bosses:[],kills:0,bossKills:0,killsBy:new Map(),
     mvpsKilled:[],netDead:new Set(),dieSounds:new Map(),player:{dead:false},
     charExp:{kill(){}},stats:{ext:{}},runItems:{deityLevel:()=>false},
     events:{onBosses(){}},zenyPayout(){},rareBossDown(){},
+    counted:[],countCardPity(e,odds){this.counted.push(odds);},
     dropPickup:(...args)=>drops.push(args),
   });
   function enemy(id="bacsojin",group){
@@ -72,6 +78,7 @@ test("White Lady awards a ball to the host, the local finisher and a remote part
   finisher.game.killEnemy(finisher.enemy());
   remote.game.netKill(remote.enemy());
   assert.deepEqual(people.map(({game})=>balls(game)),[[1],[1],[1]]);
+  assert.deepEqual(people.map(({game})=>game.counted),[[0],[0],[0]],"festival bosses roll no card in battle");
   assert.ok(people.every(({game})=>!game.checkpoint),"party rewards are saved at settlement");
 });
 

@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { battleChallenge } from "../ro-survivors-frontend-2026-12-02/extensions/content/challenge/weekly.js";
+import * as abyss from "../ro-survivors-frontend-2026-12-02/extensions/content/challenge/abyss.js";
+import { checksOf, levelOf } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/difficulty.js";
 
 const main = readFileSync(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8");
 
@@ -14,9 +17,10 @@ function extract(source, start, end) {
 
 // Run the shipped start of setDifficulty, which sets the monster HP and damage
 // multipliers, with the difficulty sanitizer reduced to a copy.
-const context = { Sn: difficulty => ({ ...difficulty }) };
+const context = { battleChallenge, abyss, checksOf, levelOf, Sn: difficulty => ({ ...difficulty }) };
 vm.createContext(context);
 vm.runInContext(extract(main, "const _2=", ",SN=") + ";", context);
+vm.runInContext(extract(main, "function abyssBattle(", "// 每週挑戰與深淵："), context);
 vm.runInContext("function mobScale(e){" +
   extract(main, "setDifficulty(e){var n;", ",this.t3Loot=").slice("setDifficulty(e){".length) + "}", context);
 

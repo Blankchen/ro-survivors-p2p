@@ -6,13 +6,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createWorldBoss } from "../server/world-boss.mjs";
+import { createWorldBoss as openWorldBoss } from "../server/world-boss.mjs";
+import { removeServiceFolder, tracked } from "./helpers/service-folder.mjs";
 import { createGuildWar } from "../server/guild-war.mjs";
 import { createWorldBossArena } from "../server/world-boss-arena.mjs";
 import { createPartyServer } from "../server/party-server.mjs";
 import { BOSS_MODES, worldBossWindow, worldBossLastHitItem } from "../ro-survivors-frontend-2026-12-02/standalone-world-boss-protocol.js";
 import { bossTitle, createWorldBossRun, mayaPrizesHtml, mountWorldBossTicker, saveMayaRewards, worldBossPanelHtml, worldBossResultHtml, worldBossServer } from "../ro-survivors-frontend-2026-12-02/standalone-world-boss.js";
 
+const createWorldBoss = tracked(openWorldBoss);
 const zh = (es, en, text) => text, MINUTE = 6e4, NOON = Date.parse("2026-12-22T12:00:00+08:00");
 const PID = "player-aaaaaaaaaaaa", who = { kind: "anon", id: PID, name: "測試", job: "knight" };
 
@@ -54,7 +56,7 @@ test("one service runs both without mixing points, claims, streams, settings or 
   const sharedBoss = make("world"), worldBoss = make("dungeon"), origin = "https://admin.example.test";
   const app = createPartyServer({ worldBoss, sharedBoss, sharedBossArena: createWorldBossArena({ worldBoss: sharedBoss, now: () => now }),
     guildWar: { arena: createGuildWar({ now: () => now }), adminOrigin: origin, redeemAdmin: () => "operator" } });
-  t.after(async () => { await app.close(); rmSync(dir, { recursive: true, force: true }); });
+  t.after(async () => { await app.close(); removeServiceFolder(dir); });
   const base = await app.listen();
   const post = (path, body, from = "http://127.0.0.1:8765") => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", origin: from }, body: JSON.stringify(body) }).then(r => r.json());
   const before = await fetch(base + "/world-boss").then(r => r.json());

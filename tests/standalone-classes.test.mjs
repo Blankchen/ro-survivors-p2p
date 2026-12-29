@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { fillBuild } from "../ro-survivors-frontend-2026-12-02/extensions/content/auto-build.js";
+import { runPace } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { levelOf } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/difficulty.js";
+import * as medals from "../ro-survivors-frontend-2026-12-02/extensions/content/items/medals.js";
+import * as orbs from "../ro-survivors-frontend-2026-12-02/extensions/content/items/orbs.js";
+import { thirdJobs } from "../ro-survivors-frontend-2026-12-02/extensions/content/jobs/index.js";
+import { creditedMvps, guestsBeaten } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/editions.js";
 
 // Exercise the shipped functions, not a second implementation of migration.
 // Explicit adjacent declarations bound extraction, so bundle changes fail loudly.
@@ -71,6 +78,11 @@ function fixture({ standalone = true } = {}) {
     // These settle wins; the death-only Revive offer is covered in standalone-revive-perk.test.mjs.
     standaloneReviveOffer: () => false,
     currentWorldBossRun: () => null,
+    // Settlement rules that do not touch the job: the shipped modules, with storage stubbed out.
+    creditedMvps, guestsBeaten, thirdJobs, runPace, fillBuild, medals, orbs, levelOf,
+    creditRun() {}, creditMedals: (count) => count, creditOrbs: () => null,
+    beatenOn: () => -1, settleLevel() {}, xn: () => 1, Dr: () => 1, Ko: null,
+    Te: () => ({ insertAdjacentHTML() {} }), medalBox: () => "", orbBox: () => "",
   };
   vm.createContext(context);
   vm.runInContext(implementations, context);
@@ -196,7 +208,7 @@ function endingRun(jobExp = 400) {
   return {
     stageId: "prt_castle", promotion: "knight", time: 10, level: 3,
     kills: 1, mvpsKilled: [], storyLoot: [], runLoot: [], runCards: [],
-    runEggs: [], runJewels: [], runBalls: [], killsBy: new Map(),
+    runEggs: [], runJewels: [], runBalls: [], killsBy: new Map(), cardPity: { save: () => [] }, difficulty: {},
     charExp: { base: 0, job: jobExp }, serverDrops: false,
   };
 }
@@ -215,6 +227,32 @@ test("the first castle promotion does not award the old run's Job EXP to the new
   assert.equal(context.Ht.jobLevel, 1);
   assert.equal(context.Ht.jobExp, 0);
   assert.equal(context.Ht.record.runs, 1);
+});
+
+// Second jobs are now taken on the Talents page (progress.skipStory), so an unfinished run of the first job
+// can still be waiting when the job changes. Whichever way it ends, its Job EXP belongs to the old job.
+for (const [ending, settle] of [
+  ["resumed and won", (context, saved) => { context.Ht = saved; context.W = { ...endingRun(), stageId: "payon", promotion: undefined }; context.Pc(true); }],
+  ["discarded", (context, saved) => context.Rw(saved, { time: 10, level: 3, kills: 1, mvps: [], stage: "payon", win: false,
+    loot: [], cards: [], baseExp: 0, jobExp: 400, killsBy: {} })],
+]) test(`an unfinished run ${ending} after a Talents-page promotion pays no Job EXP to the new job`, () => {
+  const { context, writes } = fixture();
+  context.pt.payon = { bosses: [{ id: "payon-fixture" }] };
+  let suspended = { v: 1 };
+  context.Ah = () => suspended;
+  context.td = () => { suspended = null; };
+  const character = hero();
+  assert.equal(context.Aw(character, "knight"), true);
+  assert.equal(character.job, "swordsman", "the job changes once the unfinished run is settled");
+  const saved = context.BI(plain(writes.at(-1)));
+  assert.equal(saved.job, "swordsman");
+  context.td();
+  settle(context, saved);
+  const loaded = context.BI(plain(writes.at(-1)));
+  assert.equal(loaded.job, "knight");
+  assert.equal(loaded.jobLevel, 1);
+  assert.equal(loaded.jobExp, 0);
+  assert.equal(loaded.record.runs, 1);
 });
 
 test("subsequent runs still award Job EXP to the same promoted character", () => {

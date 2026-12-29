@@ -1,4 +1,5 @@
-import {createLedger} from "./fixtures/guild-war-ledger.mjs";
+import {createLedger as openLedger} from "./fixtures/guild-war-ledger.mjs";
+import {removeServiceFolder,tracked} from "./helpers/service-folder.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
@@ -6,13 +7,14 @@ import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {createGuildWar,standings,newRound,creditCapture,allowedPoint} from "../server/guild-war.mjs";
+import {createGuildWar as openGuildWar,standings,newRound,creditCapture,allowedPoint} from "../server/guild-war.mjs";
 import {warLoadout} from "../ro-survivors-frontend-2026-12-02/standalone-guild-war-loadout.js";
 import {sniperTree} from "./fixtures/guild-war-sniper.mjs";
 import {warNoticeText} from "../ro-survivors-frontend-2026-12-02/standalone-town-war-news.js";
 import {warStanding} from "../ro-survivors-frontend-2026-12-02/standalone-guild-war-ranking.js";
 import {freshBuild,warBuild,warStats,STANDARD,WAR_JOBS,WAR_CARDS,WAR_MONSTERS,WAR_WEAPONS,WAR_ACTIONS,WAR_TALENTS,warSkillPool,warSkillSelection,gearOptions,warSlots,skillFits,equipWeapon,equipOffhand,warCards,cardType,cardList,cardCapacity,validWarTalents,HOUR,METAL_HP,WAR_RESTART_MS,METAL_PROTECTION_MS,PVP_RATIO,WAR_PROTOCOL,CENTER,CELL} from "../ro-survivors-frontend-2026-12-02/standalone-guild-war-rules.js";
 
+const createLedger=tracked(openLedger),createGuildWar=tracked(openGuildWar);
 const hero={name:"守衛",look:{job:"swordsman",gender:"m",equip:{weapon:1252}},cards:[4147],level:99};
 const user=(id,guild=id)=>({seat:id,guild,name:guild,emblem:1});
 const build=()=>({...freshBuild("swordsman"),skills:["bash","magnum","sword_dance","shield_bash"]});
@@ -349,7 +351,7 @@ test("each advanced route requires a point in the exact mastery and a valid spec
 
 test("stale drafts lose unlearned skills and a previous server lock remains playable",t=>{
   const dir=mkdtempSync(join(tmpdir(),"ro-war-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const opts={now:()=>1000,file:join(dir,"war.json")};
   const profile={name:"獵人",look:{job:"hunter",gender:"m"}};
   const kit={...freshBuild("hunter"),cards:[4147],skills:WAR_JOBS.hunter.skills.slice(0,5)};
@@ -459,7 +461,7 @@ test("two accessories have independent socket limits, stats and persisted card o
   memory.saveRecord(1,"雙飾品",kit);
   assert.deepEqual(memory.readRecord(1).build,kit);
   const dir=mkdtempSync(join(tmpdir(),"ro-war-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const opts={now:()=>1000,file:join(dir,"war.json")};
   let arena=createGuildWar(opts);
   const profile={name:"雙飾品",look:{job:"assassin",gender:"m"}};
@@ -483,7 +485,7 @@ test("two accessories have independent socket limits, stats and persisted card o
 
 test("legacy drafts, records and server snapshots retain the first accessory and leave the new sockets empty",t=>{
   const dir=mkdtempSync(join(tmpdir(),"ro-war-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const opts={now:()=>1000,file:join(dir,"war.json")};
   const kit={...build(),cards:[4004,4021]};
   kit.gear.accessory=1;
@@ -736,7 +738,7 @@ test("native tree constraints, locked talents and HP survive a rejoin",()=>{
 
 test("a journal from the previous protocol replaces incompatible gear without unlocking skills",t=>{
   const dir=mkdtempSync(join(tmpdir(),"ro-war-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const opts={now:()=>1000,file:join(dir,"war.json")};
   let arena=createGuildWar(opts);
   const {id}=arena.join(user("a"),hero,build(),0);
@@ -910,7 +912,7 @@ test("opening credit, eleven alternating breaks and the hourly result all use on
 
 test("a legacy journal credits the original guild once, including when the prior winner changed",t=>{
   const dir=mkdtempSync(join(tmpdir(),"war-counts-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const file=join(dir,"war.json");
   let at=HOUR+1;
   const owner={id:"home",name:"home",emblem:1};
@@ -943,7 +945,7 @@ test("a legacy journal credits the original guild once, including when the prior
 
 for(const v of [2,3])test("v"+v+" siege health converts once and the next capture restores the new maximum",t=>{
   const dir=mkdtempSync(join(tmpdir(),"war-metal-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const file=join(dir,"war.json");
   let at=1;
   const opts={file,now:()=>at};
@@ -1131,7 +1133,7 @@ test("old and updated services give identical rankings and notices during rollou
 
 test("one shared metal, respawning monsters, rejoin, disk recovery and exact hourly rollover",t=>{
   const dir=mkdtempSync(join(tmpdir(),"ro-war-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   let at=HOUR+1000;
   const options={now:()=>at,random:()=>0,file:join(dir,"castle.json")};
   let arena=createLedger(options);

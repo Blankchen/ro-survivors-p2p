@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { damageEase } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { bossHpEase, bossTime, damageEase } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { toughen } from "../ro-survivors-frontend-2026-12-02/extensions/content/challenge/weekly.js";
 import { restoreBossFury } from "../ro-survivors-frontend-2026-12-02/standalone-boss-fury.js";
 import { restorePyramidCombat } from "../ro-survivors-frontend-2026-12-02/standalone-stage-state.js";
 import { PYRAMID_MONSTERS, PYRAMID_WAVES } from "../ro-survivors-frontend-2026-12-02/standalone-pyramid.js";
@@ -23,7 +24,7 @@ function fixture({ stage = "pyramid", mobDmg = 1, t3Boss = false } = {}) {
   const definitions = {};
   const context = {
     Q: def => { definitions[def.id] = def; }, Xe: definitions,
-    pyO: PYRAMID_WAVES, damageEase, We: [],
+    pyO: PYRAMID_WAVES, damageEase, bossHpEase, bossTime, toughen, We: [],
     tb: 120, fr: 1e12, rM: 0, lM: 1, H: { music() {} }, d: text => text,
     qj: () => ({ hp: 1, damage: 1, gems: 1 }),
     restoreBossFury, restorePyramidCombat, pyramidStateAdapters: {},
@@ -116,7 +117,9 @@ test("pyramid damage overrides do not apply to reused bosses in other stages", (
   assert.deepEqual(resumed.game.bosses.map(boss => boss.damage), bosses.map(boss => boss.damage));
 });
 
-test("scheduled Osiris has three minutes, including a delayed host clock", () => {
+// fairness.js BOSS_EXTRA_SECONDS gives every scheduled MVP two more minutes on top of the stage's own limit:
+// 180 → 300 s for Osiris, 120 → 240 s for ordinary MVPs (commit 3b6cda19).
+test("scheduled Osiris has five minutes, including a delayed host clock", () => {
   for (const hostLag of [0, 30]) {
     const f = fixture();
     f.game.time = 540 + hostLag;
@@ -124,12 +127,12 @@ test("scheduled Osiris has three minutes, including a delayed host clock", () =>
     f.game.nextBoss = 2;
     f.spawnScheduled();
     assert.equal(f.game.bosses[0].def.id, "osiris");
-    assert.equal(f.deadline(), 720 + hostLag);
-    assert.equal(f.deadline() - f.game.time, 180);
+    assert.equal(f.deadline(), 840 + hostLag);
+    assert.equal(f.deadline() - f.game.time, 300);
   }
 });
 
-test("mini-bosses do not shorten the stage clock and ordinary MVPs retain two minutes", () => {
+test("mini-bosses do not shorten the stage clock and ordinary MVPs have four minutes", () => {
   const mini = fixture();
   mini.game.time = 180;
   mini.spawnScheduled();
@@ -141,7 +144,7 @@ test("mini-bosses do not shorten the stage clock and ordinary MVPs retain two mi
   ordinary.game.script.runLength = 1020;
   ordinary.game.time = 840;
   ordinary.spawnScheduled();
-  assert.equal(ordinary.deadline(), 960);
+  assert.equal(ordinary.deadline(), 1080);
 });
 
 test("MVP arena fights remain untimed even with a stage-specific duration", () => {

@@ -1,4 +1,5 @@
-import {createLedger} from "./fixtures/guild-war-ledger.mjs";
+import {createLedger as openLedger} from "./fixtures/guild-war-ledger.mjs";
+import {removeServiceFolder,tracked} from "./helpers/service-folder.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync} from "node:fs";
@@ -7,6 +8,7 @@ import {join} from "node:path";
 import {freshBuild,warXpNext,guaranteedChests,chestLimit,HOUR,CELL,METAL_HP} from "../ro-survivors-frontend-2026-12-02/standalone-guild-war-rules.js";
 import {warProgress} from "../ro-survivors-frontend-2026-12-02/standalone-guild-war-progress.js";
 
+const createLedger=tracked(openLedger);
 const hero={name:"冒險者",look:{job:"swordsman",gender:"m"}};
 const kit={...freshBuild("swordsman"),skills:["bash","magnum","endure","shield_bash"]};
 const user=seat=>({seat,guild:seat,name:seat,emblem:1});
@@ -135,7 +137,7 @@ test("a party joining at level five gets separate chest choices even after swapp
 
 test("paid chest proof, replay protection, vacant seat catch-up, restart and hourly reset",t=>{
   const dir=mkdtempSync(join(tmpdir(),"ro-war-level-"));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  t.after(()=>removeServiceFolder(dir));
   const sim=room(join(dir,"round.json")),a=sim.killer;
   const boxes=[sim.kill(),sim.kill(),sim.kill()];
   const b=sim.enter("b");
