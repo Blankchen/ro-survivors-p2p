@@ -52,3 +52,15 @@ test("事蹟的場內選項：三種語言都有字，總價花得到大部分�
   assert.equal(rows.flatMap(r => r.cost).reduce((a, b) => a + b), 210); assert.equal(P.runPerk({}, "altar"), 0);
   const main = readFileSync(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url), "utf8"); assert.ok(!main.includes("Banish card improvement\"")); assert.match(main, /banish_up:2,\.\.\.Object/);
 });
+test("星盤每顆星的好處放大，代價與有或沒有的效果不變，說明和效果讀同一份", async () => {
+  const { STYLES, linesOf, boosted } = await at("tree/styles.js"), { nodes } = W.wheelGraph(ID);
+  assert.ok(W.STAR_BOOST > 1);
+  for (const node of nodes.values()) if (node.type === "big" || node.type === "key") {
+    const own = STYLES[node.tag][node.id.split(".")[1]];
+    assert.deepEqual(node.gain, boosted(own, W.STAR_BOOST), node.id);
+    for (const cost of ["slow", "taken", "lone"]) assert.equal(node.gain.fx[cost], own.fx[cost], node.id);
+    if (own.fx.power < 0) assert.equal(node.gain.fx.power, own.fx.power, node.id);
+    assert.ok(linesOf(node.gain, zh).every(line => !/undefined|NaN/.test(line)));
+  }
+  assert.equal(nodes.get("crit.1").gain.stats.critChance, STYLES.crit.small[0].critChance * W.STAR_BOOST);
+});

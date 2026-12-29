@@ -4,7 +4,7 @@
 import { CORES, coreKey, coresFor } from "./cores.js";
 import { TREES, SKILL_LIMIT, pointsAt } from "./data.js";
 import { skillsInRule } from "../jobs/rules.js";
-import { STYLES } from "./styles.js";
+import { boosted, STYLES } from "./styles.js";
 
 /** 用這張星盤的職業：六條分支，以及每條流派建議先點哪幾條。 */
 export const WHEELS = Object.freeze({
@@ -29,6 +29,8 @@ export const WHEELS = Object.freeze({
 export const hasWheel = id => Object.hasOwn(WHEELS, id);
 
 const SIZE = 1110, MID = SIZE / 2, STEPS = [["1", 158], ["2", 204], ["a", 256], ["3", 306], ["b", 356], ["4", 404], ["k", 458]];
+/** 天賦星盤每顆星的好處一律放大這麼多倍，代價不變；說明讀同一份數字。 */
+export const STAR_BOOST = 1.5;
 const graphs = new Map();
 export function wheelGraph(id) {
   if (!hasWheel(id)) return null;
@@ -44,7 +46,7 @@ export function wheelGraph(id) {
     let last = "start";
     STEPS.forEach(([key, r], n) => {
       const row = rows[key], bend = turn + (n % 2 ? .07 : -.07) * (key === "k" ? 0 : 1);
-      add({ id: `${tag}.${key}`, type: key === "k" ? "key" : row ? "big" : "mote", tag, color, zh: row?.zh ?? zh, en: row?.en ?? en, gain: row ?? { stats: small[(Number(key) - 1) % small.length], fx: {} }, ...at(bend, r) });
+      add({ id: `${tag}.${key}`, type: key === "k" ? "key" : row ? "big" : "mote", tag, color, zh: row?.zh ?? zh, en: row?.en ?? en, gain: boosted(row ?? { stats: small[(Number(key) - 1) % small.length], fx: {} }, STAR_BOOST), ...at(bend, r) });
       join(last, `${tag}.${key}`);
       last = `${tag}.${key}`;
     });
