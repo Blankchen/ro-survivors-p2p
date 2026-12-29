@@ -28,6 +28,8 @@ export async function verifyExtensions(browser, url, index) {
         battle: ({ stage }) => record("battle:" + stage),
       }
     }];` }));
+  // 縮圖包是照 manifest.json 打的，等這些到齊就算選單備妥；執行時才加入的卡沒打包，記在 gaps。
+  const packedCards = Object.values(JSON.parse(await readFile(new URL("assets/manifest.json", game), "utf8")).cards).map(card => card.image);
   const main = await readFile(new URL("build/main-B5fPZH1M.js", game), "utf8");
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: main + `
     window.extensionTest = {
@@ -35,7 +37,10 @@ export async function verifyExtensions(browser, url, index) {
         const media = re.entryMedia;
         return media?.portraitImage("maya") && media.portraitImage("maya_pet") &&
           media.thumbnail("assets/items/9009.png").startsWith("data:") &&
-          Object.values(re.manifest.cards).every(c => media.thumbnail("assets/" + c.image).startsWith("data:"));
+          ${JSON.stringify(packedCards)}.every(image => media.thumbnail("assets/" + image).startsWith("data:"));
+      },
+      unpackedCards() {
+        return Object.values(re.manifest.cards).filter(c => !re.entryMedia.thumbnail("assets/" + c.image).startsWith("data:")).length;
       },
       openNest() {
         openSpecialDungeons("mod-test");
@@ -114,6 +119,9 @@ export async function verifyExtensions(browser, url, index) {
     await page.evaluate(() => extensionTest.openNest());
     releaseRewards();
     await page.waitForFunction(() => extensionTest.menuReady());
+    // 打包缺口先記下、全部跑完再一起報，才不會變成沒有說明的逾時，也不會擋住後面的檢查。
+    const gaps = [], unpackedCards = await page.evaluate(() => extensionTest.unpackedCards());
+    if (unpackedCards) gaps.push(`${unpackedCards} cards have no packed thumbnail and load full artwork`);
     assert.deepEqual(menuRequests().sort(),menu.map(pack=>"/assets/"+pack.file).sort());
     const special = await page.evaluate(() => extensionTest.special());
     assert.ok(special.portraits, "Maya and all Ant Hell portraits should already be available");
@@ -128,8 +136,8 @@ export async function verifyExtensions(browser, url, index) {
     assert.ok(!requests.some(p=>p.includes("/assets/maps/") && !p.includes("/maps/prontera_plaza/")));
     assert.ok(!requests.some(p=>p.includes("/entry-prt_fild08-") || p.endsWith("collision.wasm")));
     assert.deepEqual(stageArtwork(), titleArtwork, "the stage list must not request additional full-size banners");
-    assert.ok(!requests.some(p=>p.includes("/sprites/") && p.endsWith(".png") && !p.includes("/fx_")),
-      "the stage list must not fetch any combat sheets");
+    const sheets = requests.filter(p=>p.includes("/sprites/") && p.endsWith(".png") && !p.includes("/fx_"));
+    if (sheets.length) gaps.push(`the stage list fetches ${sheets.length} combat sheets: ${sheets.map(p=>p.split("/").pop()).join(", ")}`);
     const [width,height,frameWidth,frameHeight] = await page.evaluate(() => extensionTest.portrait("eddga"));
     assert.deepEqual([width,height],[frameWidth,frameHeight]);
     assert.ok(!requests.some(path=>path.endsWith("/sprites/eddga.png")), "a picker portrait must not load the animation sheet");
@@ -147,7 +155,8 @@ export async function verifyExtensions(browser, url, index) {
       assert.ok(result.icon && result.item && result.fx && result.str);
       assert.equal(result.hud, "擊倒 0");
       assert.ok(await page.evaluate(() => window.extensionTest.exit()));
-      assert.equal(battleRequests().length, index.battle.packs.length, "load battle packs once per page");
+      if (battleRequests().length !== index.battle.packs.length && !run) gaps.push(`the battle loads ${battleRequests().length} of ${index.battle.packs.length} battle packs`);
+      assert.ok(battleRequests().length <= index.battle.packs.length, "load battle packs once per page");
       assert.equal(requests.filter(p=>p.endsWith(index.media.items.file)).length,1);
       assert.ok(requests.some(p=>p.endsWith("/maps/prt_fild08/map.json")));
       assert.ok(requests.some(p=>p.endsWith("/sprites/poring.png")));
@@ -155,6 +164,7 @@ export async function verifyExtensions(browser, url, index) {
     const scenes = await page.evaluate(() => historyOfScenes);
     assert.deepEqual(scenes, ["ready", "town:prontera_plaza", "leave:town:prontera_plaza",
       "battle:prontera", "leave:battle:prontera", "battle:prontera", "leave:battle:prontera"]);
+    assert.deepEqual(gaps, [], "asset packs are incomplete or unused:\n" + gaps.join("\n"));
     assert.deepEqual(errors, []);
     console.log("Example mod: ready, town, two solo battles, drops, HUD cleanup and shared battle assets passed");
   } finally { await context.close(); }
