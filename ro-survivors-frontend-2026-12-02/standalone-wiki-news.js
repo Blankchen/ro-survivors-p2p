@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-29", title: ["高難度有自己的頭目打法和戰利品", "Higher levels have their own bosses and loot", "Níveis altos têm chefes e saque próprios"], lines: [
+    ["復仇、圖騰和薩滿都拿掉了，難度改放在頭目怎麼打：困難的頭目多一招，惡夢的頭目半血後換一套打法，地獄是兩隻頭目一起上，兩隻都倒下才算過關。",
+      "Revenge, totems and shamans are gone. The challenge is now in the bosses: a new attack on Hard, a different set of attacks below half HP on Nightmare, and two bosses at once on Hell. Both must fall to win.",
+      "Vingança, totens e xamãs saíram. O desafio agora está nos chefes: um ataque novo no Difícil, outros ataques abaixo de metade do HP no Pesadelo e dois chefes ao mesmo tempo no Inferno. Os dois precisam cair."],
+    ["每一級都有自己的戰利品：困難的裝備高 1 階；惡夢的極品詞條從 5% 提高到 15%，每一關的主王都有機會掉聖物；地獄才會掉兩條極品的「雙極品」裝備，每關第一次打贏還送一件你沒有的聖物。普通和以前一樣。",
+      "Each level has loot of its own. Hard gear is one tier higher. Nightmare raises prime bonuses from 5% to 15% and any stage boss can drop a relic. Only Hell drops gear with two primes, and your first win on each stage gives a relic you do not have. Normal is unchanged.",
+      "Cada nível tem saque próprio. No Difícil, equipamento um tier acima. No Pesadelo, bônus supremos de 5% para 15% e o chefe de qualquer fase pode soltar relíquia. Só o Inferno solta equipamento com dois supremos, e a primeira vitória em cada fase dá uma relíquia que falta. O Normal não muda."],
+    ["難度改成一關一關往上打：打贏普通才開困難，依此類推，全部角色共用，選關卡片會標出打到哪一級。以前打贏的關卡已經可以選困難，手上的裝備不受影響，打到一半的對局照進場時的難度打完。",
+      "Levels now open one at a time on each stage: beat Normal to open Hard, and so on, shared by all your characters. Stage cards show the highest level you beat. Stages you had cleared already have Hard open, your gear does not change, and unfinished runs keep their difficulty.",
+      "Os níveis agora abrem um por vez em cada fase: vença o Normal para liberar o Difícil, e assim por diante, para todos os personagens. Os cartões mostram o maior nível vencido. Fases já vencidas começam com o Difícil liberado, seus itens não mudam e partidas em andamento mantêm a dificuldade."],
+  ] },
   { date: "2026-12-28", title: ["難度改成普通、困難、惡夢、地獄", "Four difficulty levels", "Quatro níveis de dificuldade"], lines: [
     ["出發前不用再拉五條拉桿、勾四項挑戰，直接選一級。普通和以前的最低設定一樣；困難怪物更痛、頭目強化；惡夢再加復仇和圖騰；地獄再加薩滿，頭目更硬更痛。",
       "The five sliders and four challenge boxes are gone: pick one level. Normal matches the old minimum. Hard hits harder and strengthens bosses, Nightmare adds Revenge and totems, and Hell adds shamans and much tougher bosses.",

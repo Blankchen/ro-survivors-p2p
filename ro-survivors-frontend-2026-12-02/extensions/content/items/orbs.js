@@ -1,7 +1,7 @@
 // 通貨石：打關卡會掉，用來改造自己打到的裝備。概念參考 Path of Exile 的通貨，種類與機率是自己定的。
 // 記在共用倉庫的 materials 裡（和遠征勳章一樣），存檔、匯出與雲端備份不用另外處理。
 import { legendOf, legendAffixes, byAffixes, UNIT } from "./legends.js";
-import { primeIndex } from "./prime.js";
+import { primeLines } from "./prime.js";
 
 export const EPIC = 3;
 /** rate：在第 1 階、標準難度打贏一場平均掉幾顆；from：第幾階關卡起才會掉。 */
@@ -146,11 +146,11 @@ export function essenceChoices(roll, draws = 400) {
  * keep 是混沌石要留住的詞條位置陣列（顆數見 cost），至少要留一條可以重抽；want 是精髓石指定的詞條，格式 "stat:skill"，不是技能時冒號後留空。
  */
 export function apply(id, item, { roll, sockets, ilvl, keep, want, tier = 1, random = Math.random }) {
-  const quality = item.quality ?? 0, lines = item.affixes ?? [], draw = () => roll(quality), prime = primeIndex(lines, tier);
+  const quality = item.quality ?? 0, lines = item.affixes ?? [], draw = () => roll(quality), primes = primeLines(lines, tier);
   let next = null;
   if (id === "orb_alchemy") next = { quality: EPIC, affixes: roll(EPIC) };
-  else if (id === "orb_chaos" && (keep?.length || prime >= 0)) {
-    const keeps = [...new Set([...keep ?? [], prime])].filter(i => i !== -1 || keep?.includes(i));
+  else if (id === "orb_chaos" && (keep?.length || primes.length)) {
+    const keeps = [...new Set([...keep ?? [], ...primes])];
     // 剝離到只剩極品詞條時沒有保留別條，照樣可以補回其他詞條。
     if (keep?.length && (keeps.some(i => !Number.isInteger(i) || !lines[i]) || keeps.length >= lines.length)) return false;
     const others = affixes => list(affixes.filter((_, i) => !keeps.includes(i)));
@@ -162,17 +162,17 @@ export function apply(id, item, { roll, sockets, ilvl, keep, want, tier = 1, ran
   } else if (id === "orb_chaos") {
     for (let n = 0; n < 50 && (!next || list(next.affixes) === list(item.affixes)); n++) next = { affixes: reroll(item, draw, random) };
   } else if (id === "orb_essence") {
-    if (prime >= 0 && key(lines[prime]) === want) return false;
+    if (primes.some(i => key(lines[i]) === want)) return false;
     for (let n = 0; n < 600 && !next; n++) {
-      const affixes = prime < 0 ? reroll(item, draw, random) : rerollAround(item, [prime], draw, random);
+      const affixes = primes.length ? rerollAround(item, primes, draw, random) : reroll(item, draw, random);
       if (affixes?.some(affix => key(affix) === want)) next = { affixes };
     }
   } else if (id === "orb_divine") {
     const affixes = lines.map(affix => divine(affix, tier, random));
     if (affixes.some((affix, i) => affix !== lines[i])) next = { affixes };
   } else if (id === "orb_annul") {
-    const able = lines.flatMap((_, i) => i === prime ? [] : [i]), gone = able[Math.floor(random() * able.length)];
-    if (lines.length > 1) next = { affixes: lines.filter((_, i) => i !== gone) };
+    const able = lines.flatMap((_, i) => primes.includes(i) ? [] : [i]), gone = able[Math.floor(random() * able.length)];
+    if (able.length && lines.length > 1) next = { affixes: lines.filter((_, i) => i !== gone) };
   } else if (id === "orb_exalt") {
     const more = extra(lines, draw, random);
     if (more) next = { affixes: [...lines, more] };

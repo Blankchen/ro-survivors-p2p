@@ -1133,5 +1133,13 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 .diff-levels .ro-btn { flex: 1 1 56px; margin: 0; white-space: nowrap; }
 .diff-foe { margin: 0; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.45; }
 .diff-foe[hidden], .diff-note[hidden] { display: none; }
+.diff-loot { color: #1c6b2c; }
+.diff-next { font-size: var(--fs-sm); }
+.diff-levels .ro-btn:disabled { opacity: .55; }
+.stg-ranks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); line-height: 1.4; }
+.stg-ranks li { display: grid; grid-template-columns: 5em 1fr; gap: 8px; }
+.stg-ranks .done b { color: #1c6b2c; }
+.stg-ranks .locked { opacity: .6; }
+.stg-state[data-beaten="2"], .stg-state[data-beaten="3"] { font-weight: 700; }
 .diff-gs { font-size: var(--fs-sm); }
 .diff-gs:empty { display: none; }

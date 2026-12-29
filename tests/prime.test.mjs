@@ -66,3 +66,17 @@ test("a prime drop is always shown in full", () => {
   assert.equal(canSimplifyBattleDrop({ kind: "gear" }), true);
   assert.equal(canSimplifyBattleDrop({ kind: "gear", prime: true }), false);
 });
+
+test("double primes only appear when asked for, and every orb keeps both", () => {
+  const plain = [line("str"), line("agi"), line("hp"), line("vit")];
+  assert.equal(prime.primeLines(prime.rollPrime(plain, 4, TIER, () => 0), TIER).length, 1);
+  const two = prime.rollPrime(plain, 4, TIER, () => 0, { chance: .15, twice: 1 });
+  assert.deepEqual([prime.primeLines(two, TIER), prime.marks(two, TIER), prime.marks(plain, TIER)], [[0, 1], "✦✦", ""]);
+  assert.equal(prime.primeLines(prime.rollPrime([line("str")], 4, TIER, () => 0, { chance: 1, twice: 1 }), TIER).length, 1, "只有一條就只有一條");
+  for (let n = 0; n < 200; n++) for (const [id, more] of [["orb_chaos"], ["orb_divine"], ["orb_annul"], ["orb_exalt"], ["orb_essence", { want: "luk:" }], ["orb_chaos", { keep: [2] }]]) {
+    const item = best({ affixes: two }), use = more?.want ? q => [...roll(q).slice(1), line("luk")] : roll;
+    assert.ok(orbs.apply(id, item, { roll: use, sockets, tier: TIER, ...more }), id);
+    for (const affix of two.slice(0, 2)) assert.deepEqual(item.affixes.filter(row => row.stat === affix.stat), [affix], id);
+  }
+  assert.equal(orbs.apply("orb_annul", best({ affixes: two.slice(0, 2) }), { roll, sockets, tier: TIER }), false, "只剩極品時不扣剝離石");
+});

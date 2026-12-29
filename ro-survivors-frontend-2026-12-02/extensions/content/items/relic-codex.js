@@ -19,13 +19,13 @@ export function sync(stash) {
   }
   return stash;
 }
-/** 打贏時的掉落率：這一關還有沒收集到的就高很多，收齊後回到一般機率。 */
-export const dropChance = ({ win, stash, stage, loot = 1, base }) => win && missing(stash, relicsAt(stage)).length ? Math.max(base, Math.min(.4, .12 * loot)) : base;
+/** 打贏時的掉落率：這一關還有沒收集到的就高很多，收齊後回到一般機率。any 是惡夢以上每一關都有的機率。 */
+export const dropChance = ({ win, stash, stage, loot = 1, base, any = 0 }) => win ? Math.max(base, any, missing(stash, relicsAt(stage)).length ? Math.min(.4, .12 * loot) : 0) : base;
 
 const one = (list, random) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
-/** 掉哪一件：先挑沒收集過的，再挑自己職業能穿的。pool 省略就是全部。 */
-export function choose(stash, { stage, wearable = () => true, random = Math.random } = {}) {
-  const own = stage ? relicsAt(stage) : [], pool = own.length ? own : LEGENDS;
+/** 掉哪一件：先挑沒收集過的，再挑自己職業能穿的。stage 省略就是全部；wide 是這一關收齊了就改給別關沒收集過的。 */
+export function choose(stash, { stage, wide = false, wearable = () => true, random = Math.random } = {}) {
+  const own = stage ? relicsAt(stage) : [], pool = own.length && !(wide && !missing(stash, own).length) ? own : LEGENDS;
   const fresh = missing(stash, pool), list = fresh.length ? fresh : pool, fits = list.filter(({ itemId }) => wearable(itemId));
   return one(fits.length ? fits : list, random);
 }

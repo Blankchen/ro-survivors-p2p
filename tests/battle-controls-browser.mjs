@@ -415,7 +415,8 @@ try {
     await page.evaluate(id => window.__battleTest.difficulty(id), stage);
     assert.deepEqual(await page.locator("#npc-text .diff [data-speed]").allTextContents(), ["x1", "x3"], stage);
     assert.equal(await activeSpeed.getAttribute("data-speed"), String(expected), stage);
-    assert.deepEqual(await page.locator("#npc-text .diff-levels [data-level]").allTextContents(), ["簡單", "普通", "困難", "惡夢", "地獄"], stage);
+    assert.deepEqual(await page.locator("#npc-text .diff-levels [data-level]").allTextContents(), ["簡單", "普通", "🔒 困難", "🔒 惡夢", "🔒 地獄"], stage);
+    assert.equal(await page.locator("#npc-text .diff-levels [data-level]:disabled").count(), 3, `${stage} 沒打贏普通前不能選更高級`);
   }
   await openDifficulty(firstStage, 3); // Set with the keyboard above.
   await page.locator('#npc-text [data-speed="1"]').click();

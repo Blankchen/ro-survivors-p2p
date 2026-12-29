@@ -11,6 +11,7 @@ import chapter5 from "./chapter5.js";
 import endless from "./endless.js";
 import { CHAPTERS as LADDER, chapterIndex, powerOf } from "./chapters.js";
 import { RETIRED } from "./editions.js";
+import { bossForms } from "./boss-forms.js";
 
 const CHAPTERS = [chapter1, chapter2, chapter3, chapter4, chapter5, endless];
 // 室內窄道地圖要用逐格掃掠的移動，否則會斜切牆角。
@@ -231,6 +232,13 @@ export async function installStages(engine) {
   engine.aliases = aliases.monsters;
   const plan = buildContent({ monsters, maps, aliases, engine });
   commit(plan, engine);
+  // 每隻頭目都有困難的那一招與惡夢的第二套打法；已經有專屬那一招的不換。
+  const kit = createKit(engine, engine.text);
+  for (const [id, def] of Object.entries(engine.monsters)) if (def.boss) {
+    const { extra, form } = bossForms(kit, id, engine.traits[id]);
+    engine.extraOf[id] ??= extra;
+    engine.formOf[id] = form;
+  }
   engine.allowParty(plan.entries.map(entry => entry.id));
   const visits = new WeakMap();
   return {
