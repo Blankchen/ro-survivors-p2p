@@ -128,6 +128,8 @@
           observer.observe({ type: "resource", buffered: true });
         } catch { /* The time limits still apply. */ }
         return {
+          language,
+          arrived: () => arrived.size,
           loaded() { waiting = false; if (!busy) clear(); },
           done() {
             finished = true;
@@ -369,6 +371,50 @@
     <link data-startup-pack rel="preload" as="fetch" fetchpriority="low" crossorigin href="./assets/packs/startup-708775fbdc6412e4.bin" />
   </head>
   <body>
+    <!-- 開站載入畫面：樣式、背景、翻譯和按鈕陸續到齊，先整片蓋住，標題完全準備好才一次切過去。錯誤提示的層級比它高。 -->
+    <style>
+      #boot-cover { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 18px; color: #24407c; background: linear-gradient(#8ec5f6, #dcedfb 62%, #b9d99a); font: 700 15px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; transition: opacity .25s ease-out; }
+      #boot-cover b { font: 900 34px/1.2 Georgia, serif; letter-spacing: .06em; }
+      #boot-cover div { width: min(260px, 64vw); height: 10px; border: 1px solid #5f86c9; border-radius: 6px; overflow: hidden; background: #fff9; }
+      #boot-cover i { display: block; height: 100%; background: #3a6fd0; transform: scaleX(.04); transform-origin: left; transition: transform .3s linear; }
+      #boot-cover.done { opacity: 0; pointer-events: none; }
+    </style>
+    <div id="boot-cover" role="status"><b>RO SURVIVORS</b><div><i></i></div><span></span></div>
+    <script>
+      (() => {
+        const cover = document.getElementById("boot-cover"), bar = cover.querySelector("i"), lang = window.roBoot?.language ?? "";
+        const words = { zh: "載入中…", pt: "Carregando…", ja: "読み込み中…", es: "Cargando…" };
+        cover.querySelector("span").textContent = words[lang.slice(0, 2).toLowerCase()] ?? "Loading…";
+        const limit = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
+        // 標題上看得到的圖都解碼完，換過去才不會一塊一塊補上。
+        const pictures = splash => {
+          const urls = new Set([...splash.querySelectorAll("img")].map(img => img.src));
+          for (const element of [splash, ...splash.querySelectorAll("*")]) for (const part of [null, "::before", "::after"]) {
+            for (const [, url] of getComputedStyle(element, part).backgroundImage.matchAll(/url\("([^"]+)"\)/g)) urls.add(url);
+          }
+          return Promise.allSettled([...urls].filter(Boolean).map(src => { const image = new Image(); image.src = src; return image.decode(); }));
+        };
+        const styled = async () => { while ([...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href.startsWith(location.origin) && !link.sheet)) await new Promise(done => setTimeout(done, 30)); };
+        let shown = 0;
+        const timer = setInterval(async () => {
+          const splash = document.getElementById("splash"), play = document.getElementById("sp-play");
+          if (!splash || !play) return;
+          const parts = document.querySelectorAll('link[rel="modulepreload"], script[type="module"][src]').length || 1;
+          const game = Number(/(\d+)\s*%/.exec(play.textContent)?.[1] ?? 0) / 100;
+          shown = Math.max(shown, Math.min(.8, (window.roBoot?.arrived?.() ?? 0) / parts * .8) + game * .2);
+          bar.style.transform = `scaleX(${Math.max(.04, shown)})`;
+          // 可以開始、載入失敗、正在更新，或已經直接進到別的畫面，都不再遮。
+          if (play.disabled && !["sp-updating", "menu", "hidden", "leaving"].some(name => splash.classList.contains(name))) return;
+          clearInterval(timer);
+          bar.style.transform = "scaleX(1)";
+          await limit(styled().then(() => Promise.allSettled([pictures(splash), document.fonts.ready])), 1500);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            cover.classList.add("done");
+            setTimeout(() => cover.remove(), 300);
+          }));
+        }, 50);
+      })();
+    </script>
     <!-- Cloudflare no cifra los correos de la página (su script no corre en la ventana del aviso legal del juego) -->
     <!--email_off-->
     <div id="stage"></div>
