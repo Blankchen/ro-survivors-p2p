@@ -1,10 +1,10 @@
-// 難度帶來的頭目打法：困難多一招、惡夢半血後換一套、地獄多一隻主王。招式沿用 kit.js 的元件，都有預警、都躲得開。
+// 頭目越晚越難纏：多一招、半血後換一套、第 3 波起多一隻主王。何時用上見 waves.js。招式沿用 kit.js 的元件，都有預警、都躲得開。
 // 用頭目 ID 決定拿到哪一組，所以同一隻頭目每次都一樣，可以記住打法。
 const hash = id => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h ^ h >>> 13) >>> 0; };
 const IMPACT = { fire: "fire", water: "water", wind: "thunder", holy: "holy", shadow: "dark", ghost: "dark", undead: "dark", poison: "jelly" };
 const SHARE = .3; // 固定比例傷害：最大生命的比例
 
-/** 困難：多一招。主程式已經替原版頭目準備了專屬的那一招，這裡補其他頭目。 */
+/** 多一招。主程式已經替原版頭目準備了專屬的那一招，這裡補其他頭目。 */
 function extras(kit, fx) {
   const rush = fx === "fire" || fx === "dark" ? fx : "dust";
   return [
@@ -16,7 +16,7 @@ function extras(kit, fx) {
     ["留一線", "One Way Out", 14, 650, kit.gap(620, 46, 1500, SHARE)],
   ];
 }
-/** 惡夢：半血後的四套打法，換上後原本的招只留第一招。 */
+/** 半血後的四套打法，換上後原本的招只留第一招。 */
 function forms(kit, fx, element) {
   const rush = fx === "fire" || fx === "dark" ? fx : "dust";
   return [
@@ -50,7 +50,7 @@ export function bossForms(kit, id, trait) {
 }
 
 /**
- * 地獄的第二隻主王：前一關的主王，沒有合適的就再往前找，都沒有才往後找。
+ * 第 3 波的第二隻主王：前一關的主王，沒有合適的就再往前找，都沒有才往後找。
  * order 是關卡順序，scripts、monsters 是主程式的資料；換場景才能打的、本來就是多隻一起的不找。
  */
 const ALONE = new Set(["dark_lord", "timeholder"]);
@@ -69,5 +69,10 @@ export function twinScript(script, twin, monsters) {
   const last = script.bosses.at(-1), { level, hp, damage, exp } = { ...monsters[last.id], ...script.bossStats?.[last.id] };
   const stats = { level, damage, exp, hp: script.bossStats?.[last.id] ? hp : Math.round((script.bossHp?.[last.id] ?? hp) * .95) };
   const out = { ...script, twin, bossStats: { ...script.bossStats, [twin]: stats }, bosses: [...script.bosses.slice(0, -1), { id: twin, t: last.t }, last] };
+  return Object.defineProperty(out, "base", { value: script.base ?? script });
+}
+/** 過關後才會來的第二隻主王：數值先算好，圖跟著關卡一起載入，但不排進出場表。 */
+export function waveTwinScript(script, twin, monsters) {
+  const out = { ...script, waveTwin: twin, bossStats: twinScript(script, twin, monsters).bossStats };
   return Object.defineProperty(out, "base", { value: script.base ?? script });
 }

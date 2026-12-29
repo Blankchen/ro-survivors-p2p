@@ -94,8 +94,27 @@ try {
   await Promise.all(people.map((p, i) => p.waitForFunction(n => { const w = lab.world(); if (w.state === "levelup" || w.state === "reveal") w.state = "playing"; return w.runLoot.filter(i => i.id === 1201 && i.quality === 2).length > n; }, had[i], { timeout: 15000, polling: 100 })));
   assert.deepEqual(await Promise.all(people.map(loot)), had.map(n => n + 1), "各得一件，不重複");
   say("打贏後遠處的裝備自動飛來，兩人各得一件");
+  // 過關後由隊長決定：只有隊長看到視窗，留下就一起進第 1 波，打完再離開。
+  const ask = async () => {
+    await both(p => p.evaluate(() => { const w = lab.world(); clearInterval(lab.keep); lab.keep = setInterval(() => { if (["levelup", "reveal"].includes(w.state)) w.state = "playing"; }, 100); }));
+    await host.locator("#npc-dialog:not(.hidden) .stay").waitFor();
+    assert.equal(await guest.locator("#npc-dialog:not(.hidden) .stay").count(), 0, "隊員不用選");
+  };
+  await ask();
+  await host.locator("#npc-options button.primary").click();
+  await both(p => p.waitForFunction(() => lab.world().waveNo === 1));
+  const wave = p => p.evaluate(() => { const w = lab.world(); return [w.difficulty.level, w.t3Boss, w.closeAt, w.script.bosses.map(b => b.id).join()]; });
+  assert.deepEqual(await wave(guest), await wave(host)); assert.equal((await wave(host))[0], 1);
+  await host.evaluate(() => { const w = lab.world(); w.time = w.script.bosses[0].t + w.hostLag - .3; });
+  await both(p => p.waitForFunction(() => lab.world().bosses.some(b => !b.dead && b.def.id === lab.world().script.bosses[0].id)));
+  await host.evaluate(() => { const w = lab.world(); for (const b of [...w.bosses]) if (!b.dead) w.killEnemy(b); });
+  await both(p => p.waitForFunction(() => lab.world().waves.cleared && lab.world().lootUntil >= 0));
+  await ask();
+  await host.locator("#npc-options button:not(.primary)").first().click();
+  say("隊長選留下，兩人一起打完第 1 波才離開");
   await both(p => p.waitForFunction(() => { const w = lab.world(); if (w?.state === "levelup") w.state = "playing"; return document.querySelector("#gameover:not(.hidden)"); }, null, { timeout: 90000, polling: 300 }));
   for (const p of people) assert.ok(await p.evaluate(id => lab.st("lab").mvpsDefeated.includes(lab.We.find(s => s.id === id).mvp.id), stageId), p.name + " 要記錄過關");
+  for (const p of people) assert.match(await p.locator("#go-stats").innerText(), /撐過 1 波/, p.name + " 要算撐過第 1 波");
   assert.deepEqual(errors, []);
   say("PASS 兩人都過關並留下紀錄");
 } catch (error) {

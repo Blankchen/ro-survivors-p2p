@@ -95,8 +95,8 @@ test("boss cards come from the Christmas balls at the Lantern Festival's odds", 
   // Bosses never drop cards in battle in a local festival; normal monsters still roll the usual rate.
   const from = main.indexOf("cardOdds(e){"), to = main.indexOf("// Each player counts their own kills.", from);
   assert.ok(from > 0 && to > from);
-  const odds = Function("levelOf", "levelMvpRate", "mvpCardRate", "Cu", "xn", "Dr", "kl", "Lk",
-    `return {${main.slice(from, to).replace("\nmvpCard(e){", ",\nmvpCard(e){")}}`)(() => null, () => .5, () => .5, () => 1, () => 4, () => 1, { mob: .001, boss: .01 }, .5);
+  const odds = Function("levelOf", "levelMvpRate", "mvpCardRate", "Cu", "xn", "Dr", "kl", "Lk", "callShare",
+    `return {${main.slice(from, to).replace("\nmvpCard(e){", ",\nmvpCard(e){")}}`)(() => null, () => .5, () => .5, () => 1, () => 4, () => 1, { mob: .001, boss: .01 }, .5, () => 1);
   const roll = (def, game) => odds.cardOdds.call({ ...odds, script: { season: true }, localStageLoot: true, bosses: [], difficulty: { easy: 0 }, stageId: "xmas", ...game }, { def });
   for (const boss of [true, "mini", "mvp"]) assert.equal(roll({ id: "stormy_knight", boss }), 0, `festival ${boss}`);
   assert.equal(roll({ id: "cookie" }), .001);

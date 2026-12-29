@@ -3,6 +3,7 @@ import { describeRule, skillsInRule } from "../jobs/rules.js";
 import { battleSkills, endOf } from "./chart.js";
 import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
+import { litGains } from "./light.js";
 import { give, linesOf } from "./styles.js";
 import { wheelArms } from "./wheel.js";
 import { wheelParts } from "./wheel-jewels.js";
@@ -54,7 +55,8 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
-  if (state.wheel) { const arms = Object.fromEntries(wheelArms(state.wheel)), gains = wheelParts(state.wheel, jewels); stats.push(s => { for (const gain of gains) give(s, gain); s.ext.arms = arms; }); }
+  if (state.wheel) { const arms = Object.fromEntries(wheelArms(state.wheel)), gains = wheelParts(state.wheel, jewels); stats.push(s => { for (const gain of litGains(gains, s.ext.light)) give(s, gain); s.ext.arms = arms; }); }
+  { const { spent, points } = state.wheel ?? state; stats.push(s => { s.ext.stars = { spent, points }; }); }
   // 沒帶但會被追加出來的招式，照它自己的底子算，不跟著出招的那一招放大。
   if (state.wheel) for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, fullPower(id, "a", graph.id) * (wheelPower(graph.id, id, endOf(state, id))));
   live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));

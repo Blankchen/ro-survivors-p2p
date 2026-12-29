@@ -14,7 +14,7 @@ const SEARCHING = "正在南門尋找選了相同地圖的隊友…";
 // Players pick only the map. Keep Normal difficulty and override only battle pace.
 export function quickPartyTrip(stage) {
   if (QUICK_PARTY_HIDDEN.has(stage)) return null;
-  return validatePartyTrip({stage, diff: {...PARTY_DEFAULT_TRIP.diff, pace: QUICK_PARTY_PACE}});
+  return validatePartyTrip({stage, diff: {...PARTY_DEFAULT_TRIP.diff, level: 0, waves: 1, pace: QUICK_PARTY_PACE}});
 }
 
 // Maps quick party does not offer for now. Ordinary parties can still pick them.

@@ -1,3 +1,4 @@
+import { callShare } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -14,7 +15,7 @@ function extract(start,end){
 }
 const native=vm.createContext({
   // Boss cards of a festival come from its balls, so no kill here may roll or count one.
-  levelOf,kl:{mob:.001,boss:.01},Dr:()=>1,Lk:.5,
+  levelOf,callShare,ge:Math.random,kl:{mob:.001,boss:.01},Dr:()=>1,Lk:.5,
   H:{play(){},music(){}},ns:{kill:[]},
   checkpointImportantRun(game){game.checkpoint=Array.from(game.runBalls);},
   jr:{zombie_prisoner:{race:"undead"},rybio:{race:"demon"}},

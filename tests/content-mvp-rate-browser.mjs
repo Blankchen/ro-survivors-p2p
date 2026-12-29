@@ -36,21 +36,10 @@ try {
   await page.evaluate(() => { lab.Yo({ ...lab.Pt(), levels: { labyrinth: 2 } }); lab.hide(); lab.Hg(lab.st("mvprate"), "labyrinth"); });
   const shown = page.locator('#npc-text [data-out="mvpcard"]');
   assert.equal(await shown.innerText(), "7%");
-  assert.deepEqual(await page.locator("#npc-text [data-level]").allTextContents(), ["簡單", "✓ 普通", "✓ 困難", "✓ 惡夢", "地獄"]);
-  assert.equal(await page.locator('#npc-text input[data-key], #npc-text input[data-t3]').count(), 0, "拉桿與挑戰勾選已拿掉");
-  for (const [level, card, loot] of [[1, "9.1%", "×1.3"], [2, "11%", "×1.6"], [3, "14%", "×2"]]) {
-    await page.locator(`#npc-text [data-level="${level}"]`).click();
-    assert.equal(await shown.innerText(), card, `第 ${level} 級`);
-    assert.equal((await page.locator('#npc-text [data-out="drop"]').innerText()).replace(/([.]\d)0$|[.]00$/, "$1"), loot);
-  }
-  assert.equal(await page.locator('#npc-text [data-out="foe"] li').count(), 4, "地獄列出三項頭目打法與倍率");
-  assert.equal(await page.locator('#npc-text [data-out="loot"] li').count(), 5, "地獄列出五項專屬戰利品");
+  assert.deepEqual(await page.locator("#npc-text [data-wave]").evaluateAll(list => list.map(li => li.className)), ["done", "done", "open"]);
+  assert.equal(await page.locator('#npc-text input[data-key], #npc-text input[data-t3], #npc-text [data-level]').count(), 0, "拉桿、挑戰勾選與難度已拿掉");
   await page.waitForTimeout(300);
   await page.screenshot({ path: fileURLToPath(new URL("mvp-rate.png", out)) });
-  await page.locator('#npc-text [data-easy="1"]').click();
-  assert.equal(await shown.innerText(), "不掉落");
-  await page.locator('#npc-text [data-easy="0"]').click();
-  assert.equal(await shown.innerText(), "7%");;
   assert.deepEqual(lab.errors, []);
   console.log("PASS content-mvp-rate", JSON.stringify(run));
 } catch (error) { await page.screenshot({ path: fileURLToPath(new URL("mvp-rate-failed.png", out)) }).catch(() => {}); throw error; } finally { await lab.close(); }

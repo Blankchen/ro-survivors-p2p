@@ -1,3 +1,4 @@
+import { settleWaves, waveRelic, waveShare } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -79,7 +80,7 @@ function fixture({ standalone = true } = {}) {
     standaloneReviveOffer: () => false,
     currentWorldBossRun: () => null,
     // Settlement rules that do not touch the job: the shipped modules, with storage stubbed out.
-    creditedMvps, guestsBeaten, thirdJobs, runPace, fillBuild, medals, orbs, levelOf,
+    creditedMvps, guestsBeaten, thirdJobs, runPace, fillBuild, medals, orbs, levelOf, settleWaves, waveShare, waveRelic, gi: () => false, ve() {},
     creditRun() {}, creditMedals: (count) => count, creditOrbs: () => null,
     beatenOn: () => -1, settleLevel() {}, xn: () => 1, Dr: () => 1, Ko: null,
     Te: () => ({ insertAdjacentHTML() {} }), medalBox: () => "", orbBox: () => "",

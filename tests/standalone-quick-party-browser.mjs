@@ -132,7 +132,7 @@ try{
   assert.deepEqual(await Promise.all([a,b,c].map(value=>value.page.evaluate(()=>window.__qpTest.world().stageId))),["prontera","prontera","prontera"]);
   // Normal mode, default details and 3x speed on every client.
   const difficulties=await Promise.all([a,b,c].map(value=>value.page.evaluate(()=>{const d=window.__qpTest.world().difficulty;return{count:d.count,damage:d.damage,hp:d.hp,speed:d.speed,events:d.events,easy:d.easy??0,bank:d.bank??0,pace:d.pace,challenges:["bossUp","revenge","totem","caster"].filter(key=>d[key]===1)};})));
-  for(const value of difficulties)assert.deepEqual(value,{count:1,damage:1,hp:1,speed:1,events:1,easy:0,bank:0,pace:3,challenges:[]});
+  for(const value of difficulties)assert.deepEqual(value,{count:1,damage:1,hp:1,speed:1,events:1,level:0,waves:1,easy:0,bank:0,pace:3,challenges:[]});
   for(const {page,name} of [a,b,c]){
     assert.equal(await page.evaluate(()=>window.__qpTest.battleSpeed()),3,`${name}: the battle runs at 3x`);
     assert.equal(await page.locator('[data-battle-control="speed"]').count(),0,`${name}: no manual speed control`);

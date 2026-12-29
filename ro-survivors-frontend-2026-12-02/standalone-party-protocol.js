@@ -4,7 +4,7 @@ export const PARTY_VERSION = 2;
 export const PARTY_LIMIT = 3;
 export const PARTY_MAX_PACKET = 262144;
 export const PARTY_DEFAULT_TRIP = Object.freeze({ stage: "prontera", diff: Object.freeze({count:1,damage:1,hp:1,speed:1,events:1,pace:1}) });
-export const PARTY_HOST_MESSAGES = new Set(["mobs", "cast", "t3", "chest", "bank", "win", "go", "roll", "rolled", "got", "over"]);
+export const PARTY_HOST_MESSAGES = new Set(["mobs", "cast", "t3", "chest", "bank", "win", "wave", "go", "roll", "rolled", "got", "over"]);
 export const PARTY_TO_HOST = new Set(["hits", "take", "rollPick"]);
 const kinds = new Set([...PARTY_HOST_MESSAGES, ...PARTY_TO_HOST, "me", "skills", "acts", "help", "inc", "bye"]);
 const jobs = new Set(["novice","swordsman","mage","archer","acolyte","thief","merchant","taekwon","ninja","gunslinger","knight","crusader","wizard","sage","hunter","bard","priest","monk","assassin","rogue","blacksmith","alchemist","star_gladiator","soul_linker"]);
@@ -156,7 +156,7 @@ export function validatePartyTrip(value) {
   if (record(value) && value.stage === PARTY_SHARED_BOSS_STAGE) return sharedBossTrip(value);
   if (!record(value) || !partyStageAllowed(value.stage) || !record(value.diff)) return null;
   const diff = {};
-  // 有難度級 0～3（普通、困難、惡夢、地獄）時只傳等級，怪物倍率由每台遊戲自己展開。
+  // 一般遠征都從 level 0 開始，waves: 1 是過關後可以留下來續打；怪物倍率由每台遊戲自己展開。
   const level = value.diff.level;
   if (level !== undefined) {
     if (![0,1,2,3].includes(level)) return null;
@@ -182,6 +182,10 @@ export function validatePartyTrip(value) {
     diff.pick = value.diff.pick;
   }
   if (level !== undefined) diff.level = diff.easy === 1 ? 0 : level;
+  if (value.diff.waves !== undefined) {
+    if (value.diff.waves !== 1 || level !== 0) return null;
+    diff.waves = 1;
+  }
   // The leader picks the battle speed for the whole party (same steps as solo).
   const pace = partyPace(value.diff.pace ?? 1);
   if (value.diff.pace === null || !PARTY_PACES.includes(pace)) return null;
@@ -250,6 +254,9 @@ export function validateBattleData(value) {
     case "rollPick": return finite(value.id) && ["need","greed","pass"].includes(value.c);
     case "rolled": return finite(value.id) && finite(value.win) && rows("r",3,3);
     case "go": case "win": return finite(value.secs) && value.secs >= 0;
+    // n 是開始第幾波；0 是隊長提早叫主王（called 是第幾秒），-1 是隊長正在決定要不要留下（secs 秒）。
+    case "wave": return Number.isInteger(value.n) && value.n >= -1 && value.n <= 999 && (value.called === undefined || finite(value.called) && value.called >= 0)
+      && (value.n !== -1 || finite(value.secs) && value.secs >= 0 && value.secs <= 60);
     case "chest": return finite(value.cost) && value.cost >= 0 && (value.pct===undefined || finite(value.pct)&&Number.isSafeInteger(value.pct)&&value.pct>0);
     case "over": return typeof value.win === "boolean";
     default: return true;

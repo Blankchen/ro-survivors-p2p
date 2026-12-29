@@ -1,3 +1,4 @@
+import { mobPool } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const prontera = Function(`return ${soul.match(/const rO=(\[\{from:0.*?\}\])[,;]
 
 // Runs the shipped spawn step and opening wave against a renderer-free stage.
 function fixture({ count = 1, openingDue = true, alive = 0, spawnable = () => true } = {}) {
-  const context = { rM, lM, openingMobs, openingDelay, openingReach, Xe: {}, ge: Math.random };
+  const context = { mobPool, rM, lM, openingMobs, openingDelay, openingReach, Xe: {}, ge: Math.random };
   vm.createContext(context);
   vm.runInContext("const methods={" + [
     extract(main, "spawn(e){var c,u;", "spawnAnchors(){"),
@@ -112,6 +113,6 @@ test("walls pull the opening monster closer, and fall back to a normal spawn poi
 });
 
 test("only fresh stage runs outside the tower, story and arenas get the opening wave", () => {
-  assert.match(main, /W\.storyRewards=\(\)=>R3\(a,s\),e\?W\.restore\(e\):W\.openingDue=!c&&!m\.story&&!W\.script\.arena,/);
+  assert.match(main, /W\.storyRewards=\(\)=>R3\(a,s\),e\?W\.restore\(e\):\(startWaves\(W,\{known:standalone&&beatenOn\(s\)>=0\}\),W\.recomputeStats\(\),W\.openingDue=!c&&!m\.story&&!W\.script\.arena\),/);
   assert.doesNotMatch(main, /openingDue:this\.openingDue/, "the flag is never saved, so a resume cannot replay it");
 });

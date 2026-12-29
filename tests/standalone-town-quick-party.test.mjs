@@ -4,7 +4,7 @@ import {createQuickParty, markQuickPartyClient, isQuickPartyClient, quickPartyKe
 import {validTownPartyMessage} from "../ro-survivors-frontend-2026-12-02/standalone-town-party-protocol.js";
 import {PARTY_DEFAULT_TRIP, PARTY_LIMIT, PARTY_STAGES} from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 
-const tripA = {stage:"prontera",diff:{count:1,damage:1,hp:1,speed:1,events:1,pace:3}};
+const tripA = {stage:"prontera",diff:{count:1,damage:1,hp:1,speed:1,events:1,level:0,waves:1,pace:3}};
 const tripB = {...tripA,stage:"payon"};
 
 // A small in-memory South Gate: Presence is each player's live quick.presence(),
@@ -255,18 +255,18 @@ test("quick party always uses Normal mode, default details and 3x speed", async 
   assert.equal(PARTY_DEFAULT_TRIP.diff.pace, 1, "ordinary parties still default to 1x");
   // Legacy seekers with omitted or 1x pace and other settings cannot match.
   const {pace,...noPace} = fixed.diff;
-  for (const diff of [noPace,PARTY_DEFAULT_TRIP.diff,{...fixed.diff,easy:1},{...fixed.diff,count:2},{...fixed.diff,bank:1}]) {
+  for (const diff of [noPace,PARTY_DEFAULT_TRIP.diff,{...fixed.diff,easy:1},{...fixed.diff,level:2,waves:undefined},{...fixed.diff,bank:1}]) {
     assert.equal(quickPartyKey({stage:"prontera",diff}), null, JSON.stringify(diff));
     assert.equal(validQuickSeek({trip:{stage:"prontera",diff},at:5}), null);
   }
   // The removed 2x is read as 3x, so it matches the same quick party.
   assert.equal(quickPartyKey({stage:"prontera",diff:{...fixed.diff,pace:2}}), quickPartyKey(fixed));
-  // Quick party leaves the tier 3+ challenge checks off.
+  // Quick party leaves the tier 3+ challenge checks off: level 0 folds them back into the plain trip.
   for (const stage of ["geffen","glast_heim","geffen_dungeon","gl_knt01","gl_prison1"]) {
     assert.ok(QUICK_PARTY_STAGES.includes(stage));
     assert.ok(quickPartyKey({stage,diff:fixed.diff}));
     for (const key of ["bossUp","revenge","totem","caster"])
-      assert.equal(quickPartyKey({stage,diff:{...fixed.diff,[key]:1}}), null, key);
+      assert.equal(quickPartyKey({stage,diff:{...fixed.diff,[key]:1}}), quickPartyKey({stage,diff:fixed.diff}), key);
   }
   assert.equal(QUICK_PARTY_STAGES.includes("abyss_03"), false, "large expeditions never match strangers");
   // Whatever settings a caller passes, only the map is kept: both players match.

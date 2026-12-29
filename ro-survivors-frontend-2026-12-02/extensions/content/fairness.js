@@ -75,11 +75,11 @@ const STAGE_BOSS_EASE = Object.freeze({ abyss_03: .5, clock_tower: .4, biolab_b1
 export const bossHpEase = (gsMin, stage, mini = false) => powerOf(stage)?.[mini ? "mini" : "mvp"] ?? STARTER[stage]?.hp ?? STAGE_BOSS_EASE[stage] ?? (gsMin >= 165 ? .9 : 1);
 
 /**
- * 第三章起，敵人的強度跟著難度與主線進度往上爬，配裝才有差。乘在上面那些原本的數值上。
+ * 第三章起，敵人的強度跟著打到第幾波與主線進度往上爬，配裝才有差。乘在上面那些原本的數值上。
  * 每一格是 [第三章第一關, 最後一關]，或 [第三章第一關, 第四章最後一關, 最後一關]，中間按關卡順序等比例推算，章節之間不會突然跳一段。
  *   mvp、mini 頭目血量；boss 頭目傷害；mobHp、mob 小怪的血量與傷害，各有 open 開場、late 第 9 分鐘兩組，中間慢慢上升。
- *   tough 首領韌性的秒數 [主王, 小頭目]：難度越高減傷越少，輸出高低的差距越看得出來。
- * 普通要讓只穿自己打到的裝備、照主線走的角色過得去；地獄要配好才過得去。用 tests/content-balance.mjs 與 tests/content-progression.mjs 量。
+ *   tough 首領韌性的秒數 [主王, 小頭目]：越後面的波減傷越少，輸出高低的差距越看得出來。
+ * 過關前要讓只穿自己打到的裝備、照主線走的角色過得去；第 3 波要配好才過得去。用 tests/content-balance.mjs 與 tests/content-progression.mjs 量。
  */
 export const PRESSURE = Object.freeze([
   { mvp: [1.5, 4], mini: [1.3, 2], boss: [1.05, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.4, 2], late: [1.65, 2.5] }, tough: [80, 30] },
@@ -109,12 +109,13 @@ const during = ({ open, late }, at, time) => { const from = climb(open, at); ret
 export function pressureOn(game, boss) {
   const now = pressureOf(game);
   if (!now) return { hp: 1, damage: 1 };
-  const { at, row } = now;
+  // 過關後的每一波都照最晚的時候算，提早叫主王也一樣。
+  const { at, row } = now, time = game.waveNo > 0 ? LATE : game.time;
   return boss ? { hp: climb(boss === "mvp" ? row.mvp : row.mini, at), damage: climb(row.boss, at) }
-    : { hp: during(row.mobHp, at, game.time), damage: during(row.mob, at, game.time) };
+    : { hp: during(row.mobHp, at, time), damage: during(row.mob, at, time) };
 }
 
-/** 難度視窗用：這一關打第 level 級時，各項比普通多幾倍（只算這張表的部分，小怪取第 9 分鐘）。第一、二章都是 1。 */
+/** 說明與測試用：這一關打到第 level 波時，各項比過關前多幾倍（只算這張表的部分，小怪取第 9 分鐘）。第一、二章都是 1。 */
 export function pressureVs(stage, level) {
   const at = pressureAt(stage), row = PRESSURE[level], base = PRESSURE[0];
   if (at === null || !row) return { mvp: 1, mini: 1, hp: 1, damage: 1 };
@@ -124,7 +125,7 @@ export function pressureVs(stage, level) {
 
 /**
  * 首領韌性：掉血速度超過「這麼多秒打完」的步調時開始減傷，打得越猛減得越多。輸出是步調的 4 倍時，大約快一倍打完。
- * 強的配裝還是比較快，但不會幾秒就結束。第三章起的四級難度看 PRESSURE 的 tough，其他依目前是幾轉的章節決定；對戰、討伐戰、無限塔與深淵有自己的規則，不套用。
+ * 強的配裝還是比較快，但不會幾秒就結束。第三章起的一般遠征看 PRESSURE 的 tough，其他依目前是幾轉的章節決定；對戰、討伐戰、無限塔與深淵有自己的規則，不套用。
  */
 export const TOUGH = Object.freeze({ 1: { mvp: 45, mini: 15 }, 2: { mvp: 75, mini: 25 }, 3: { mvp: 160, mini: 60 } });
 const WINDOW = 3, pressure = new WeakMap();

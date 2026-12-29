@@ -1,7 +1,7 @@
 // 配裝建議：依帶進場的 6 招算出最合的套卡、核心聖物與詞條，列出還缺什麼、去哪一關打，再挑一件當「下一個目標」。只看不改存檔。
 // 純邏輯；身上的卡、孔位、掉落關卡由主程式算好帶進來（gear）：
 //   gear = { worn 生效的卡, album 卡冊 { 卡: 張數 }, holes { 部位: 孔數 }, compound(卡) 插哪個部位, spots(卡) [{ stage, name, mob, gain 一場大約幾張 }]（只列打得到的關卡）,
-//            relic(聖物) { name, icon, worn, owned, spots [{ stage, name }], from [關卡名稱] }, affixes 身上的詞條代號（一條一筆）, next 下一個還沒打贏的關卡 { stage, name }，harder 關卡都打贏後下一個難度 { stage, name, level } }
+//            relic(聖物) { name, icon, worn, owned, spots [{ stage, name }], from [關卡名稱] }, affixes 身上的詞條代號（一條一筆）, next 下一個還沒打贏的關卡 { stage, name }，harder 關卡都打贏後，還沒撐過的下一波 { stage, name, level } }
 import { taggedCards, tagsOf } from "../data/card-tags.js";
 import { BONDS } from "./bonds.js";
 import { routeTags } from "./card-panel.js";
@@ -84,7 +84,7 @@ export function adviseKit({ job, kit, path }, gear) {
 
 /**
  * 下一個目標，只挑一件：{ kind, stage 要去的關卡, … }，都做完回傳 null。
- * 手上就有的先穿上，套卡湊到 2 張後先把關卡推完，再回頭刷核心聖物、套卡 4 張、副流派、6 張，最後挑戰更高的難度。
+ * 手上就有的先穿上，套卡湊到 2 張後先把關卡推完，再回頭刷核心聖物、套卡 4 張、副流派、6 張，最後留下來多撐幾波。
  */
 export function nextGoal(advice, gear) {
   const push = gear.next && { kind: "stage", ...gear.next }, harder = gear.harder && { kind: "level", ...gear.harder };

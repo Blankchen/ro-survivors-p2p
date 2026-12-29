@@ -19,7 +19,7 @@ export function sync(stash) {
   }
   return stash;
 }
-/** 打贏時的掉落率：這一關還有沒收集到的就高很多，收齊後回到一般機率。any 是惡夢以上每一關都有的機率。 */
+/** 打贏時的掉落率：這一關還有沒收集到的就高很多，收齊後回到一般機率。any 是過關後第 2 波起每一關都有的機率。 */
 export const dropChance = ({ win, stash, stage, loot = 1, base, any = 0 }) => win ? Math.max(base, any, missing(stash, relicsAt(stage)).length ? Math.min(.4, .12 * loot) : 0) : base;
 
 const one = (list, random) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];

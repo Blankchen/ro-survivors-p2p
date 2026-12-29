@@ -60,10 +60,10 @@ window.prog = {
   next() { const c = st("prog"), beaten = c.mvpsDefeated ?? []; if (${Number(option("jump", -1))} >= 0) return stageOrder.filter(id => (Number.parseInt(We.find(s => s.id === id)?.levels) || 1) <= c.level + ${Number(option("jump", 0))}).at(-1);
     return stageOrder.filter(id => !chapterSkips(id)).find(id => !chapterCleared(beaten)(id)) ?? null; },
   async run(stageId) {
-    await Zi(st("prog"), undefined, { ...Nr(), easy: 0, bank: 0, pace: 1 }, stageId);
+    await Zi(st("prog"), undefined, { ...Nr(), waves: 1, bank: 0, pace: 1 }, stageId);
     const g = W; await g.world3d.whenReady(); Es.ticker.stop();
     const range = RANGE, melee = MELEE.includes(ao(g.jobId ?? st("prog").job)[0]), dodge = true, before = this.info(), out = { stage: stageId, hits: {} };
-    let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; };
+    let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; }; g.events.onStay = () => g.leaveNow(); // 過關就走，只看過不過得了
     const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
     g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
     const hurt = g.hurtPlayer; g.hurtPlayer = function (n, from, ...rest) { const hp = this.hp; hurt.call(this, n, from, ...rest); const key = from?.def?.id ?? "ground"; if (hp > this.hp) { out.hits[key] = (out.hits[key] ?? 0) + Math.round((hp - this.hp) / this.stats.maxHp * 100); out.lost[from?.def?.boss ? "boss" : "mobs"] += (hp - this.hp) / this.stats.maxHp * 100; } };
