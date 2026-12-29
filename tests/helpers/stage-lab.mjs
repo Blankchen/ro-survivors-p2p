@@ -97,7 +97,8 @@ export async function runStage(page, stageId, { shot, bossUp = 0, edition } = {}
     return { gates, map: w.map.name, mood: !!w.gloom, start: { walkable: !inWall(p), room: [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, y]) => w.walk.walkable(p.x + x * 96, p.y + y * 96)).length },
       edition: w.script.edition, script: { pool: [...new Set((edition ? w.script : pt[stageId]).waves.flatMap(v => v.pool))], bosses: (edition ? w.script : pt[stageId]).bosses, guests: w.script.guests ?? [] } };
   }, { stageId, bossUp, edition });
-  await page.waitForFunction(() => lab.world().enemies.filter(e => !e.dead).length >= 5, null, { timeout: 30000 });
+  // 開場選卡（或升級）會暫停戰鬥；不略過的話怪物不再出現，就一直等不到。
+  await page.waitForFunction(() => { const w = lab.world(); if (w.state === "levelup") w.state = "playing"; return w.enemies.filter(e => !e.dead).length >= 5; }, null, { timeout: 30000 });
   await shot?.("start");
   // Natural waves for a moment, then one of every kind.
   const mobs = await page.evaluate(async pool => {
@@ -117,7 +118,7 @@ export async function runStage(page, stageId, { shot, bossUp = 0, edition } = {}
   const bosses = [];
   for (const [at, entry] of schedule.entries()) {
     await page.evaluate(t => { const w = lab.world(); if (w.time < t - .3) w.time = t - .3; }, entry.t);
-    await page.waitForFunction(id => lab.world().bosses.some(b => b.def.id === id && !b.dead), entry.id, { timeout: 20000 });
+    await page.waitForFunction(id => { const w = lab.world(); if (w.state === "levelup") w.state = "playing"; return w.bosses.some(b => b.def.id === id && !b.dead); }, entry.id, { timeout: 20000 });
     const inWall = await page.evaluate(id => { const w = lab.world(), b = w.bosses.find(b => b.def.id === id); return !w.walk.walkable(b.x, b.y); }, entry.id);
     const result = await page.evaluate(async id => {
       const w = lab.world(), wait = ms => new Promise(r => setTimeout(r, ms)), b = w.bosses.find(b => b.def.id === id), errors = [], names = [];
