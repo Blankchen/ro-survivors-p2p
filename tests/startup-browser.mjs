@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { CHROME_PATH, PYTHON, PYTHON_ENV } from "./helpers/environment.mjs";
 import { verifyStartupRecovery } from "./startup-recovery-browser.mjs";
 import { verifyExtensions } from "./extensions-browser.mjs";
 import { verifyCharacterPreviews } from "./character-previews-browser.mjs";
@@ -15,12 +16,12 @@ const runs = Number(process.env.RO_STARTUP_RUNS || 1);
 const mbps = Number(process.env.RO_STARTUP_MBPS || 0);
 assert.ok(Number.isSafeInteger(runs) && runs > 0, "RO_STARTUP_RUNS must be a positive integer");
 assert.ok(Number.isFinite(mbps) && mbps >= 0, "RO_STARTUP_MBPS must be a nonnegative number");
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root), stdio: ["ignore", "pipe", "inherit"] });
+const server = spawn(PYTHON, ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(root), env: PYTHON_ENV, stdio: ["ignore", "pipe", "inherit"] });
 let browser;
 try {
   const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(10000) });
   const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({ executablePath: CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
   const samples = [];
   for (let i = 0; i < runs; i++) {
     const context = await browser.newContext({ serviceWorkers, locale: "zh-TW" });

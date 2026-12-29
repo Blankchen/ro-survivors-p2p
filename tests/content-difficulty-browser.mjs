@@ -12,7 +12,10 @@ const fresh = async () => { await page.reload({ waitUntil: "domcontentloaded" })
 const read = () => page.evaluate(async () => {
   const w = lab.world(); await w.world3d.whenReady(); w.god = true;
   const at = { x: w.player.x + 160, y: w.player.y };
+  // 小怪血量從開場就隨時間成長，兩場載入快慢不同會讓倍率飄；固定在第 200 秒量，生完再把時鐘撥回去。
+  const time = w.time; w.time += 200 - w.waveTime;
   const mob = w.spawnEnemy(w.script.waves[0].pool[0], w.mobHp, false, at), boss = w.spawnEnemy(w.script.bosses.at(-1).id, w.mobHp, false, at);
+  w.time = time;
   return { level: w.difficulty.level, count: w.difficulty.count, flags: [w.t3Boss, w.t3Revenge, w.t3Totem, w.t3Caster], mob: mob.maxHp, hit: mob.damage, boss: boss.maxHp, bossHit: boss.damage };
 });
 try {
@@ -49,7 +52,7 @@ try {
     const hell = await enter(stage, 3);
     assert.deepEqual([normal.level, normal.count, normal.flags], [0, 1, [false, false, false, false]], stage);
     assert.deepEqual([hell.level, hell.count, hell.flags], [3, 1, [true, false, false, false]], stage);
-    assert.ok(Math.abs(hell.mob / normal.mob - 1.8) < .05, `${stage} 小怪血量 ${hell.mob / normal.mob}`);
+    assert.ok(Math.abs(hell.mob / normal.mob - 1.8) < .01, `${stage} 小怪血量 ${hell.mob / normal.mob}`);
     assert.ok(Math.abs(hell.hit - normal.hit * 2.2) <= 1.7, `${stage} 小怪傷害 ${hell.hit / normal.hit}`);
     assert.ok(Math.abs(hell.boss / normal.boss - 1.8 * 1.75 * LEVELS[3].boss.hp) < .1, `${stage} 頭目血量 ${hell.boss / normal.boss}`);
     assert.ok(hell.bossHit > normal.bossHit * 3, `${stage} 頭目傷害`);

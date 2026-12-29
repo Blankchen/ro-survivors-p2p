@@ -5,15 +5,15 @@
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { CHROME_PATH, PYTHON, PYTHON_ENV } from "./helpers/environment.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const results = new URL("../test-results/", import.meta.url);
 await mkdir(results, { recursive: true });
-const server = spawn("python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: repo });
+const server = spawn(PYTHON, ["serve_local.py", "--no-browser", "--port", "0"], { cwd: repo, env: PYTHON_ENV });
 const url = await new Promise((resolve, reject) => {
   let output = "";
   const timeout = setTimeout(() => reject(new Error("Local test server did not start")), 10000);
@@ -41,11 +41,10 @@ window.__antTest={st,io,OI,II,_e,An,Xe,Bc,kt,settle:Pc,
  hideSplash:()=>Gt.hide(),openSpecialDungeons,skills:id=>Ec[id],phases:id=>QF[id]
 };`;
 
-const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const banner = process.env.RO_ANT_HELL_BANNER === "1";
 let browser;
 try {
-  browser = await chromium.launch({ ...(existsSync(chrome) ? { executablePath: chrome } : {}), headless: true, args: ["--enable-unsafe-swiftshader"] });
+  browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"] });
   const context = await browser.newContext({ viewport: banner ? { width: 1376, height: 768 } : { width: 1280, height: 900 }, serviceWorkers: "block" });
   const page = await context.newPage();
   await page.addInitScript(() => localStorage.setItem("ro-survivors:settings", JSON.stringify({ lang: "zh-TW", muted: true })));
@@ -107,7 +106,10 @@ try {
   await page.locator("#sd-detail .sd-prize [data-card]").hover();
   await detailTip.waitFor({state:"visible"});
   assert.match(await detailTip.innerText(), /巴風特卡片.*獎品/);
-  await page.locator('#sd-list [data-stage="ant_nest"]').click();
+  // 整點王要連原站伺服器，這版由 extensions/serverless.css 隱藏卡片；內容仍在，直接觸發點擊來驗說明。
+  const antCard = page.locator('#sd-list [data-stage="ant_nest"]');
+  assert.equal(await antCard.isVisible(), false, "the ant queen needs the original server");
+  await antCard.evaluate(card => card.click());
   await detailTip.waitFor({state:"hidden"});
   for (const [id, name, effect] of [
     [9149, "蟻后寵物蛋", /孵化時.*\+1\.5 護甲.*忠誠時.*最大 HP \+8%.*\+8 HP\/秒/s],
@@ -141,8 +143,10 @@ try {
     if (w.map.name !== "anthell02" || !w.walk) throw Error("Ant Hell map did not load");
     for (const id of ["maya", "maya_enraged", "andre", "soldier_andre", "ant_egg", "giearth", "vitata"])
       if (!t.scene().sheets.get(id)) throw Error(id + " sprite was not preloaded");
-    for (let tick = 0; tick < 400; tick++) { w.state = "playing"; w.tick(.05); }
-    const ants = [...new Set(w.enemies.filter(e => !e.dead && !e.def.boss).map(e => e.def.id))];
+    // 記整段出過的怪，不只看最後一刻：角色會自動打怪，當下可能剛好一隻螞蟻都不剩。
+    const seen = new Set();
+    for (let tick = 0; tick < 400; tick++) { w.state = "playing"; w.tick(.05); for (const e of w.enemies) if (!e.def.boss) seen.add(e.def.id); }
+    const ants = [...seen];
     if (!ants.some(id => ["andre", "piere", "deniro"].includes(id))) throw Error("Ant Hell waves did not spawn ants");
     const [x, y] = w.walk.nearestWalkable(w.player.x + 120, w.player.y + 120);
     const maya = w.spawnBoss("maya", x, y);
@@ -154,11 +158,18 @@ try {
     maya.hp = maya.maxHp * .6;
     for (let tick = 0; tick < 40; tick++) { w.state = "playing"; w.tick(.05); }
     const eggs = w.enemies.filter(e => !e.dead && e.def.id === "ant_egg");
-    const soldiersBefore = w.enemies.filter(e => !e.dead && e.def.id === "soldier_andre").length;
+    // 角色會自動打怪，孵出來的兵可能馬上被打死，所以記「在蛋的位置生出兵蟻」而不是數活著的；其餘的蛋不讓角色打破。
+    const born = [], spawnEnemy = w.spawnEnemy;
+    w.spawnEnemy = function (id, hp, elite, at, ...rest) {
+      if (id === "soldier_andre" && at) born.push(at);
+      return spawnEnemy.call(this, id, hp, elite, at, ...rest);
+    };
+    for (const egg of eggs.slice(1)) egg.hp = egg.maxHp = 1e9;
     if (eggs.length < 1) throw Error("Maya laid no eggs at 60% HP");
     w.killEnemy(eggs[0]);
     for (let tick = 0; tick < 200; tick++) { w.state = "playing"; w.tick(.05); }
-    const hatched = w.enemies.filter(e => !e.dead && e.def.id === "soldier_andre").length - soldiersBefore;
+    w.spawnEnemy = spawnEnemy;
+    const hatched = eggs.slice(1).filter(egg => born.some(at => at.x === egg.x && at.y === egg.y)).length;
     const eggsLeft = w.enemies.filter(e => !e.dead && e.def.id === "ant_egg" && eggs.includes(e)).length;
     // Phase three: the darker queen, 30% stronger and faster.
     const damage = maya.damage, speed = maya.speedMult;
@@ -172,7 +183,7 @@ try {
     return { ants, eggs: eggs.length, hatched, eggsLeft, eggSkillAtFullHp: fullHp, enraged, bgm: w.script.bgm };
   });
   if (fight.eggSkillAtFullHp) throw Error("Egg laying was available before phase two");
-  if (fight.hatched < fight.eggs - 1 || fight.eggsLeft) throw Error("Eggs did not hatch: " + JSON.stringify(fight));
+  if (fight.hatched !== fight.eggs - 1 || fight.eggsLeft) throw Error("Eggs did not hatch: " + JSON.stringify(fight));
   console.log("Fight:", JSON.stringify(fight));
 
   if (banner) {

@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
+import { CHROME_PATH, PYTHON, PYTHON_ENV } from "./helpers/environment.mjs";
 
 const root = new URL("../", import.meta.url);
 const useWebkit = process.argv.includes("--webkit");
@@ -101,7 +102,7 @@ async function checkBattleDrags(page) {
   await client.detach();
 }
 
-const server = spawn("python3", ["serve_local.py","--no-browser","--port","0"], {cwd:fileURLToPath(root)});
+const server = spawn(PYTHON, ["serve_local.py","--no-browser","--port","0"], {cwd:fileURLToPath(root), env:PYTHON_ENV});
 let browser;
 try {
   const url = await new Promise((resolve,reject) => {
@@ -114,7 +115,7 @@ try {
   });
   const errors = [];
   const engine = useWebkit ? webkit : chromium;
-  browser = await engine.launch({headless:true, ...(engine===chromium ? {args:["--enable-unsafe-swiftshader","--mute-audio"]} : {})});
+  browser = await engine.launch({headless:true, ...(engine===chromium ? {executablePath:CHROME_PATH, args:["--enable-unsafe-swiftshader","--mute-audio"]} : {})});
   async function open(screen, touch, viewport=screen, full=false, muted=true) {
     const page = await browser.newPage({viewport,screen,locale:"zh-TW",hasTouch:touch,isMobile:touch,serviceWorkers:"block"});
     page.on("pageerror",error=>errors.push(error.message));
@@ -289,7 +290,9 @@ try {
   for (const size of [dims(320,568),dims(568,320),dims(844,390),dims(440,956),dims(390,844)]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(150);
-    await fit("#btn-play","#btn-vendor","#btn-town",".phone-next","#pb-exit",".phone-account",".phone-save",".phone-more",".phone-manage",".phone-hero");
+    await fit("#btn-play","#btn-vendor",".phone-next","#pb-exit",".phone-account",".phone-save",".phone-more",".phone-manage",".phone-hero");
+    // 南門要連原站伺服器，這版由 extensions/serverless.css 隱藏入口。
+    assert.equal(await page.locator("#btn-town").isVisible(),false);
     const back=await bounds("#pb-exit"), account=await bounds(".phone-account");
     assert.ok(back.width>=44 && back.height>=44 && back.x+back.width<=account.x && back.y===account.y);
     await shot("characters-"+size.width);
@@ -298,7 +301,8 @@ try {
   await page.locator("#lobby-ui:not(.hidden)").waitFor({timeout:60000});
   await page.locator("#loading").waitFor({state:"hidden",timeout:60000});
   assert.equal(await page.evaluate(()=>window.phoneFixture.track()),"prontera");
-  await fit("#chat-toggle","#lobby-town","#lobby-switch","#lobby-options","#lobby-quick");
+  await fit("#chat-toggle","#lobby-switch","#lobby-options");
+  for(const gone of ["#lobby-town","#lobby-quick"]) assert.equal(await page.locator(gone).isVisible(),false,gone);
   await shot("plaza");
   await tap("#chat-toggle");
   await page.locator("#lobby-chat:not(.collapsed)").waitFor();

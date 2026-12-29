@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
-import {existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
+import {CHROME_PATH,PYTHON,PYTHON_ENV} from "./helpers/environment.mjs";
 
 const repo=fileURLToPath(new URL("../",import.meta.url)),results=new URL("../test-results/",import.meta.url);
 await mkdir(results,{recursive:true});
-const server=spawn("python3",["serve_local.py","--no-browser","--port","0"],{cwd:repo});
+const server=spawn(PYTHON,["serve_local.py","--no-browser","--port","0"],{cwd:repo,env:PYTHON_ENV});
 const url=await new Promise((resolve,reject)=>{
   let output="";const timeout=setTimeout(()=>reject(Error("Test server did not start")),10000);
   server.stdout.on("data",data=>{output+=data;const match=output.match(/http:\/\/127\.0\.0\.1:\d+\//);if(match){clearTimeout(timeout);resolve(match[0]);}});
@@ -31,6 +31,8 @@ window.__towerTest={
  choose(){const n=W.endless;for(let guard=0;n.offer&&guard<100;guard++){rf();n.choose(0);}rf();},
  async clearThrough(target){
   const game=W,n=game.endless;
+  // 首領樓層會給裝備並跳出取得視窗，和染料共用同一個視窗；這裡只驗染料，裝備由 content-boss-loot-browser 驗。
+  game.events.onDrop=()=>{};
   // Exercise the real engine's completed-floor hooks at every supported floor.
   // This test seam is served only to the temporary browser, never shipped.
   for(let guard=0;n.wave.n<=target&&n.state!=='done'&&guard<100;guard++){
@@ -41,11 +43,10 @@ window.__towerTest={
   return {wave:n.wave.n,state:n.state,cleared:n.cleared,progress:standaloneTower.info('tower-browser')};
  }
 };`;
-const chrome=process.env.CHROME_PATH??"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 let browser;
 const report={};
 try{
-  browser=await chromium.launch({...(existsSync(chrome)?{executablePath:chrome}:{}),headless:true,args:["--enable-unsafe-swiftshader"]});
+  browser=await chromium.launch({executablePath:CHROME_PATH,headless:true,args:["--enable-unsafe-swiftshader"]});
   const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:"block"});
   const page=await context.newPage(),errors=[],requests=[];
   page.on("pageerror",e=>{errors.push(e.message);console.error("Page error:",e.stack);});
@@ -126,21 +127,22 @@ try{
   await page.evaluate(()=>window.__towerTest.suspend());
   await page.locator('#npc-options button').last().click();
   // Use a cold scene for each dependency, preserving the same saved run.
-  for (const [file, status] of [
-    ["maps/endless/map.json", 503], ["maps/endless/walk.bin", 503],
-    ["maps/endless/walk.bin", 200], ["sprites/lunatic.png", 503],
+  // 地圖檔失敗會自動重試兩次（standalone-map-assets.js 的 createAssetReader），三次都失敗才跳視窗；怪物圖不重試。
+  for (const [file, status, tries] of [
+    ["maps/endless/map.json", 503, 3], ["maps/endless/walk.bin", 503, 3],
+    ["maps/endless/walk.bin", 200, 3], ["sprites/lunatic.png", 503, 1],
   ]) {
     await page.reload({waitUntil:"domcontentloaded"});
     await ready();
-    let failed = false;
+    let failed = 0;
     await page.route("**/assets/" + file, route => {
-      failed = true;
+      failed++;
       return route.fulfill({status,body:"offline"});
-    }, {times:1});
+    }, {times:tries});
     await page.evaluate(()=>window.__towerTest.show());
     await page.locator('#tk-continue').click();
     await page.locator('#npc-dialog:not(.hidden) #npc-options button.primary').waitFor();
-    assert.ok(failed, file);
+    assert.equal(failed, tries, file);
     assert.equal(await page.locator('#loading').isVisible(), false);
     assert.equal(await page.evaluate(()=>window.__towerTest.store.info('tower-browser').suspended?.run), report.scoreCheckpoint.run);
     assert.equal(await page.evaluate(()=>!!window.__towerTest.world()), false);
@@ -195,7 +197,7 @@ try{
   assert.equal(await page.evaluate(()=>window.__towerTest.world().seed),report.floorOne.floors.seed);
 
   report.milestones=[];
-  for(const [floor,name] of [[30,'Bronze Sentry'],[50,'Blood Savage'],[60,'Black Guard']]){
+  for(const [floor,name] of [[30,'Bronze Sentry'],[50,'Blood Savage'],[55,'嗜血狂戰士頭盔'],[60,'Black Guard']]){
     const progress=await page.evaluate(floor=>window.__towerTest.clearThrough(floor),floor);
     assert.equal(progress.progress.progress.best,floor);
     await page.locator('#drop-reveal .dr-get').waitFor({state:'visible'});
@@ -203,7 +205,8 @@ try{
     await page.screenshot({path:fileURLToPath(new URL(`tower-reward-${floor}.png`,results))});
     await page.locator('#drop-reveal .dr-get').click();
     await page.locator('#drop-reveal').waitFor({state:'hidden'});
-    assert.equal(await page.evaluate(name=>window.__towerTest.e3(name),name),true);
+    // 第 55 層送的是頭盔外觀，不是染料。
+    if(floor!==55)assert.equal(await page.evaluate(name=>window.__towerTest.e3(name),name),true);
     report.milestones.push({floor,name});
   }
   await page.locator('#gameover').waitFor({state:'visible',timeout:10000});
@@ -228,6 +231,8 @@ try{
   const reset=await page.evaluate(async()=>{const t=window.__towerTest;const next=await t.resetFloors('tower-browser');return {next,progress:t.store.info('tower-browser').progress};});
   assert.equal(reset.next.floors.next,1);assert.equal(reset.progress.best,60);assert.equal(reset.progress.earned,234);
   report.upgrades={before,after,reset};
+  // 進度非同步寫進 IndexedDB，等寫完再重新整理，和其他存檔測試一樣。
+  await page.evaluate(async()=>{await (await import('./save-storage.js')).progressStorage.flush();});
   await page.reload({waitUntil:'domcontentloaded'});await ready();
   report.persisted=await page.evaluate(()=>{const t=window.__towerTest;t.syncDyes();return {info:t.store.info('tower-browser'),dyes:t.sC()};});
   assert.equal(report.persisted.info.progress.best,60);assert.equal(report.persisted.info.floors.next,1);

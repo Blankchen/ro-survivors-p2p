@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import { CHROME_PATH, PYTHON, PYTHON_ENV } from "./environment.mjs";
 
 export const LAB_HOOK = `
 window.lab = { We, stageMenu, stagePrerequisite, pt, Xe, qi, Ae, Ec, re, H, EG, Ff, YG, PARTY_STAGES, d, uu, Tt, st, io, Zi, An, hl,
@@ -17,8 +18,8 @@ window.lab = { We, stageMenu, stagePrerequisite, pt, Xe, qi, Ae, Ec, re, H, EG, 
 `;
 
 export async function serve() {
-  const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], {
-    cwd: new URL("../../", import.meta.url), stdio: ["ignore", "pipe", "ignore"],
+  const server = spawn(PYTHON, ["serve_local.py", "--no-browser", "--port", "0"], {
+    cwd: new URL("../../", import.meta.url), env: PYTHON_ENV, stdio: ["ignore", "pipe", "ignore"],
   });
   const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
   return { url: String(line).match(/http:\/\/127\.0\.0\.1:\d+\//)[0], close: () => server.kill() };
@@ -28,7 +29,7 @@ export async function serve() {
 export async function openStageHost() {
   const server = await serve();
   try {
-    const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
+    const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: CHROME_PATH });
     return { browser, url: server.url, async close() { await browser.close(); server.close(); } };
   } catch (error) { server.close(); throw error; }
 }

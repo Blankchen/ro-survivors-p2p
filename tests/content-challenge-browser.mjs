@@ -77,11 +77,14 @@ try {
         // 真的把時鐘推到最後首領出場，看期限並等到時間用完。
         const over = new Promise(r => { const old = w.events.onGameOver; w.events.onGameOver = v => { r(v); old(v); }; });
         w.nextBoss = script.bosses.length - 1; w.time = script.bosses.at(-1).t - .1;
+        // 這幾秒角色照常打怪，升級選卡、寶箱、掉落都會讓遊戲停下來等玩家選；測試不選就永遠等不到首領，先略過。
+        const skip = setInterval(() => { if (w.state === "levelup" || w.state === "reveal") { w.pendingLevelUps = 0; w.state = "playing"; } }, 50);
         while (w.mvpUntil < 0) await new Promise(r => setTimeout(r, 50));
         out.limit = w.mvpUntil - w.time;
         const normal = (script.mvpTime ?? 120) + 120; /* 主王時限一律多給兩分鐘 */ out.normal = normal;
         w.time = w.mvpUntil - .2;
         out.result = await over;
+        clearInterval(skip);
       }
       return out;
     }, rule);

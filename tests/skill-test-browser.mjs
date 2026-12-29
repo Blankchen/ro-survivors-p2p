@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {existsSync} from "node:fs";
 import {mkdir,readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
+import {CHROME_PATH,PYTHON,PYTHON_ENV} from "./helpers/environment.mjs";
 
 const repo = new URL("../",import.meta.url);
 const results = fileURLToPath(new URL("test-results/skill-test/",repo));
 await mkdir(results,{recursive:true});
 const main = await readFile(new URL("ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js",repo),"utf8");
-const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const server = spawn("python3",["serve_local.py","--no-browser","--port","0"],{cwd:repo});
+const server = spawn(PYTHON,["serve_local.py","--no-browser","--port","0"],{cwd:repo,env:PYTHON_ENV});
 let browser, page;
 try {
   const url = await new Promise((resolve,reject) => {
@@ -23,7 +22,7 @@ try {
     });
     server.once("error",reject);
   });
-  browser = await chromium.launch({...(existsSync(chrome)?{executablePath:chrome}:{}),headless:true,
+  browser = await chromium.launch({executablePath:CHROME_PATH,headless:true,
     args:["--enable-unsafe-swiftshader"]});
   const context = await browser.newContext({viewport:{width:1280,height:850},serviceWorkers:"block",locale:"zh-TW"});
   page = await context.newPage();
@@ -148,7 +147,7 @@ try {
     t.check(w);
     window.dispatchEvent(new Event("pagehide"));
     const alive = w.enemies.filter(e=>!e.dead);
-    return {targets:alive.length, peaceful:alive.every(e=>e.hp===12500 && !e.damage && !e.def.damage && !e.elite),
+    return {targets:alive.length, peaceful:alive.every(e=>e.hp===1250000 && !e.damage && !e.def.damage && !e.elite),
       hits, total, kills:w.kills, level:w.level, exp:w.exp, base:w.charExp.base, job:w.charExp.job,
       pickups:w.pickups.length, loot:w.runLoot.length, cards:w.runCards.length, eggs:w.runEggs.length,
       jewels:w.runJewels.length, choices:w.picks.length, rank:w.weapons[0].rank, chest:w.runItems.refine("potion"),
@@ -156,7 +155,8 @@ try {
   });
   console.log(actual);
   assert.ok(actual.hits>0);
-  assert.deepEqual({...actual,hits:0},{targets:40,peaceful:true,hits:0,total:500000,kills:40,level:1,exp:0,base:0,job:0,
+  // 木樁總血量是 standalone-skill-test.js 的 totalHp（五千萬，讓高輸出角色不會太快打完），40 隻平分。
+  assert.deepEqual({...actual,hits:0},{targets:40,peaceful:true,hits:0,total:50000000,kills:40,level:1,exp:0,base:0,job:0,
     pickups:0,loot:0,cards:0,eggs:0,jewels:0,choices:15,rank:16,chest:10,save:false,active:true});
   assert.deepEqual(await snapshot(),before);
   // Drive the remainder through the real simulation, across all ten bins.
@@ -174,7 +174,7 @@ try {
   await page.getByRole("button",{name:"複製結果"}).click();
   await page.getByRole("button",{name:"已複製"}).waitFor();
   const copied = await page.evaluate(()=>window.copiedResult);
-  assert.match(copied,/冰箭術.*500,000/);
+  assert.match(copied,/冰箭術.*50,000,000/);
   assert.match(copied,/DPS .*\n擊殺 .*\n每 30 秒傷害/);
   assert.doesNotMatch(copied,/測試角色|practice-test/);
   await page.getByRole("button",{name:"再測一次"}).click();
@@ -188,7 +188,7 @@ try {
   await card.waitFor();
   await choose();
   await page.evaluate(()=>window.practiceTest.tick(10));
-  assert.equal(await page.evaluate(()=>window.practiceTest.world().enemies[0].maxHp),500000);
+  assert.equal(await page.evaluate(()=>window.practiceTest.world().enemies[0].maxHp),50000000);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#btn-quit").innerText(),"結束測試並返回廣場");
   await page.locator("#btn-quit").click();
