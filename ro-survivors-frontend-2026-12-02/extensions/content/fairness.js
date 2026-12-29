@@ -82,10 +82,10 @@ export const bossHpEase = (gsMin, stage, mini = false) => powerOf(stage)?.[mini 
  * 普通要讓只穿自己打到的裝備、照主線走的角色過得去；地獄要配好才過得去。用 tests/content-balance.mjs 與 tests/content-progression.mjs 量。
  */
 export const PRESSURE = Object.freeze([
-  { mvp: [1.5, 4], mini: [1.3, 2], boss: [1.3, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.5, 2], late: [1.8, 2.5] }, tough: [80, 30] },
-  { mvp: [2.8, 8], mini: [2, 4], boss: [1.3, 1.6], mobHp: { open: [1.2, 1.3], late: [1.8, 2.7] }, mob: { open: [1.6, 2], late: [2, 2.5] }, tough: [60, 22] },
-  { mvp: [3.8, 15], mini: [2.5, 6.5], boss: [1.3, 1.7], mobHp: { open: [1.2, 1.4], late: [2, 3.3] }, mob: { open: [1.65, 2.1], late: [2.05, 2.7] }, tough: [50, 18] },
-  { mvp: [5, 12, 25], mini: [3, 6.5, 10], boss: [1.3, 1.65, 1.8], mobHp: { open: [1.2, 1.5, 1.5], late: [2.2, 3.4, 4.4] }, mob: { open: [1.7, 2.1, 2.2], late: [2.1, 2.7, 2.9] }, tough: [40, 15] },
+  { mvp: [1.5, 4], mini: [1.3, 2], boss: [1.05, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.4, 2], late: [1.65, 2.5] }, tough: [80, 30] },
+  { mvp: [2.8, 8], mini: [2, 4], boss: [1.08, 1.6], mobHp: { open: [1.2, 1.3], late: [1.8, 2.7] }, mob: { open: [1.45, 2], late: [1.72, 2.5] }, tough: [60, 22] },
+  { mvp: [3.8, 15], mini: [2.5, 6.5], boss: [1.1, 1.7], mobHp: { open: [1.2, 1.4], late: [2, 3.3] }, mob: { open: [1.48, 2.1], late: [1.76, 2.7] }, tough: [50, 18] },
+  { mvp: [5, 14, 25], mini: [3, 7, 10], boss: [1.1, 1.65, 1.8], mobHp: { open: [1.2, 1.5, 1.5], late: [2.1, 3.4, 4.4] }, mob: { open: [1.5, 2.1, 2.2], late: [1.8, 2.7, 2.9] }, tough: [40, 15] },
 ].map(Object.freeze));
 const FROM = ORDER.indexOf(CHAPTERS[2].stages[0]), LATE = 540;
 const TURNING = (ORDER.indexOf(CHAPTERS[3].stages.at(-1)) - FROM) / (ORDER.length - 1 - FROM);
