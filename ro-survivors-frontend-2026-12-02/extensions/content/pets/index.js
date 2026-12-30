@@ -1,7 +1,8 @@
 // 漢斯 wiki 有、本遊戲原本沒有的寵物、首領 200 殺成就與高塔頭飾。
 // 資料由 scripts/wiki/pets.mjs 產生；這裡只負責登錄到引擎的既有表格。
 import { HUNTS, PETS } from "../data/pets.js";
-import { LANTERN_STAGE } from "../lantern-end.js";
+import { EGG_HOSTS, LANTERN_STAGE } from "../lantern-end.js";
+import { RETIRED } from "../stages/editions.js";
 
 // 稀有寵物的蛋比一般的難掉。wiki 是 0.1 倍，本遊戲基礎機率只有 0.1%，改用 0.3 倍。
 export const RARE_EGG = .3;
@@ -62,6 +63,17 @@ export function tintPortrait(context, { tint }) {
 // definitions 怪物、stages 關卡、language/translate/placeName 是語系與名稱。
 export function createContentPets(engine) {
   const { list, byId, byEgg, counted, bonuses, definitions, stages } = engine;
+  // 活動已經結束的燈籠節不算出沒地點，頭目挑戰不掉蛋也不算；牠的寵物改由接手的怪物掉蛋。
+  const appears = id => Object.keys(stages).filter(stage => stage !== LANTERN_STAGE && !stages[stage].story && !stages[stage].arena && lives(stages[stage], id));
+  const sourcesOf = (id, wanted) => EGG_HOSTS[id] ? [EGG_HOSTS[id], ...monsterIds(wanted, definitions, stages).filter(source => appears(source).length)] : monsterIds(wanted, definitions, stages);
+  const eggHint = (text, sources, rare) => {
+    const names = [...new Set(sources.map(source => engine.translate(definitions[source].name)))].join(", ");
+    const places = [...new Set(sources.flatMap(appears).map(stage => engine.placeName(RETIRED[stage]?.into ?? stage)))].join(", ");
+    const where = places && ` (${places})`;
+    return text(`Su huevo cae de ${names}${where}.`, `Its egg drops from ${names}${where}.`,
+      `${names}會掉落寵物蛋${places && `（${places}）`}。${rare ? "這是稀有的蛋。" : ""}`,
+      `O ovo cai de ${names}${where}.`, `${names}がタマゴをドロップします${places && `（${places}）`}。`);
+  };
   const pets = PETS.map(({ id, egg, name, nameEn, monster, scale, tint, rare, festival, bonuses: rows }) => {
     const wanted = [...new Set([id, monster])];
     const label = () => engine.language() === "zh-TW" ? name : nameEn;
@@ -70,20 +82,12 @@ export function createContentPets(engine) {
       festivalStage: festival,
       bonuses: rows.map(([stat, value]) => bonuses[stat](value)),
       get petName() { return label(); },
-      // 怪物還沒登錄前、或活動已經結束的，不列在寵物清單；存檔裡已經有的照樣讀得到。
-      get secret() { return !pet.available || festival === LANTERN_STAGE; },
+      // 怪物還沒登錄前不列在寵物清單；存檔裡已經有的照樣讀得到。
+      get secret() { return !pet.available; },
       canDrop: () => !rare || Math.random() < RARE_EGG,
       hint(text) {
         if (!pet.available) return text("Todavía no se puede conseguir.", "Not obtainable yet.", "目前還沒有取得方式。", "Ainda não pode ser obtido.", "まだ入手できません。");
-        if (festival === LANTERN_STAGE) return text("Era del Festival de los Faroles, que ya ha terminado.", "From the Lantern Festival, which is over.", "燈籠節限定，活動已結束。", "Era do Festival das Lanternas, que já acabou.", "灯籠祭の限定品です。イベントは終了しました。");
-        const sources = monsterIds(wanted, definitions, stages);
-        const names = [...new Set(sources.map(source => engine.translate(definitions[source].name)))].join(", ");
-        const places = [...new Set(Object.keys(stages).filter(stage => !stages[stage].story &&
-          sources.some(source => lives(stages[stage], source))).map(engine.placeName))].join(", ");
-        const where = places && ` (${places})`;
-        return text(`Su huevo cae de ${names}${where}.`, `Its egg drops from ${names}${where}.`,
-          `${names}會掉落寵物蛋${places && `（${places}）`}。${rare ? "這是稀有的蛋。" : ""}`,
-          `O ovo cai de ${names}${where}.`, `${names}がタマゴをドロップします${places && `（${places}）`}。`);
+        return eggHint(text, sourcesOf(id, wanted), rare);
       },
     };
     if (byId[id] || byEgg[egg]) throw Error(`寵物重複：${id}`);
@@ -111,6 +115,16 @@ export function createContentPets(engine) {
         for (const source of sources) if (!byId[source]) Object.defineProperty(byId, source, { value: pet, configurable: true });
         pet.available = sources.length > 0;
         if (!pet.available) continue;
+        for (const target of [wiki, counted]) if (!target.includes(pet)) target.push(pet);
+      }
+      for (const [id, host] of Object.entries(EGG_HOSTS)) {
+        const pet = byId[id];
+        if (!pet || !definitions[host]) continue;
+        if (!byId[host]) Object.defineProperty(byId, host, { value: pet, configurable: true });
+        if (pet.content) continue;
+        // 蛇王是遊戲內建的隱藏寵物，現在和其他寵物一樣列出來。
+        pet.secret = false;
+        pet.hint = text => eggHint(text, sourcesOf(id, [id]), false);
         for (const target of [wiki, counted]) if (!target.includes(pet)) target.push(pet);
       }
       for (const [id, slot, tower] of TOWER_HATS) cosmetics[id] ??= { id, slot, tower };

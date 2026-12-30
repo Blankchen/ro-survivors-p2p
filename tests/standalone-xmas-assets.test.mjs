@@ -73,8 +73,8 @@ test("the Snow Festival keeps the Lantern Festival's seasonal rules and boss sch
   assert.match(data, /t!=="goblin_king_t"&&!XMAS_BOSS_IDS\.includes\(t\)&&/);
   // Keep the saved Snow Festival index immediately after Biolabs.
   assert.match(main, /sn\(BIOLAB_ID\)\},\{\.\.\.XMAS_STAGE_ENTRY,\.\.\.sn\(XMAS_STAGE\)\}/);
-  // The wiki lists each festival's ball cards under its own stage: the Lantern Festival's balls and the Christmas balls.
-  assert.match(main, /for\(const o of s\.id==="louyang"\?Xl:s\.id===XMAS_STAGE\?XMAS_BALL_IDS:\[\]\)for\(const i of oR\[o\]\)/);
+  // The wiki lists the Christmas balls' cards under the Snow Festival. The Lantern Festival is over and its cards drop in regular stages.
+  assert.match(main, /for\(const o of s\.id===XMAS_STAGE\?XMAS_BALL_IDS:\[\]\)for\(const i of oR\[o\]\)/);
 });
 
 test("the Snow Festival is a Lv 68–72 tier 4 stage, one step above the Biolab", () => {

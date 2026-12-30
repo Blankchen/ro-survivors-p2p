@@ -440,9 +440,9 @@ export function createWikiLibrary(data) {
       const snow = s.id==="xmas";
       const balls = s.balls.map(data.ball);
       const rareBoss = mob(s.rare.id).name;
-      if (!snow) return box(s.name, p(t("燈籠節已結束，不能再進場。已經拿到的造型、裝備、卡片與寵物照常能用。還有扭蛋、香或湊得滿一顆的碎片時，節慶主持人會留在廣場，可以打開扭蛋，也能把碎片（節慶 20、白素貞 10、蛇王 5）或 1 支香做回扭蛋；用完就不再出現。",
-        "The Lantern Festival is over and can no longer be entered. Cosmetics, gear, cards and pets you already have still work. While you have capsules, incense or enough fragments for a capsule, the Festival Host stays in the plaza to open them and to turn fragments (20 Festival, 10 White Lady, 5 Evil Snake Lord) or 1 incense back into capsules. Then she leaves.",
-          "O Festival das Lanternas acabou e não pode mais ser jogado. Visuais, equipamentos, cartas e mascotes que você já tem continuam valendo. Enquanto houver cápsulas, incenso ou fragmentos suficientes para uma cápsula, a Anfitriã fica na praça para abri-las e transformar fragmentos (20, 10 ou 5) ou 1 incenso em cápsulas. Depois ela vai embora.")));
+      if (!snow) return box(s.name, p(t("燈籠節已結束，不能再進場。原本的限定品都改到平常就能拿到的地方：裝備、卡片與寵物蛋由柏伊亞嵐島、斐揚森林、斐揚洞穴的魔物掉落，造型是擊殺頭目 200 次的成就獎勵，Shadow 染色通過高塔 40 層取得。還有扭蛋、香或湊得滿一顆的碎片時，節慶主持人會留在廣場，可以打開扭蛋，也能把碎片（節慶 20、白素貞 10、蛇王 5）或 1 支香做回扭蛋；用完就不再出現。",
+        "The Lantern Festival is over and can no longer be entered. Its rewards moved elsewhere: gear, cards and pet eggs drop from monsters on Byalan Island, in Payon Forest and in Payon Cave; cosmetics are rewards for defeating a boss 200 times; the Shadow dye comes from clearing Endless Tower floor 40. While you have capsules, incense or enough fragments for a capsule, the Festival Host stays in the plaza to open them and to turn fragments (20 Festival, 10 White Lady, 5 Evil Snake Lord) or 1 incense back into capsules. Then she leaves.",
+          "O Festival das Lanternas acabou e não pode mais ser jogado. As recompensas mudaram de lugar: equipamentos, cartas e ovos caem na Ilha de Byalan, na Floresta de Payon e na Caverna de Payon; os visuais são prêmios por derrotar um chefe 200 vezes; a tintura Shadow vem ao concluir o andar 40 da torre. Enquanto houver cápsulas, incenso ou fragmentos suficientes para uma cápsula, a Anfitriã fica na praça para abri-las e transformar fragmentos (20, 10 ou 5) ou 1 incenso em cápsulas. Depois ela vai embora.")));
       return box(s.name, p(snow ?
         t("找聖誕老人開禮物或掛上許願襪。遇到卡崙先處理會自爆的幼犬。冰面會延長滑行距離，提早轉向。","Open gifts and hang a wish stocking with Santa. Kill Garm’s exploding pups first. Turn early on ice.",
           "Abra presentes e pendure uma meia dos desejos com o Papai Noel. Derrote primeiro os filhotes explosivos de Garm. Antecipe as curvas no gelo.") :
@@ -479,8 +479,8 @@ export function createWikiLibrary(data) {
       t(`計分模式從一樓開始，存下進度後 ${STANDALONE_TOWER_RESUME_WINDOW/86400000} 天內可續玩一次。逐層模式會記住下一層與已選卡片，入場前可重選。從頭開始不會清除最佳樓層與塔點數。`,
         `Score mode starts on floor one. Resume once within ${STANDALONE_TOWER_RESUME_WINDOW/86400000} days of saving. Floor mode remembers your next floor and cards and allows reselecting them. Restarting preserves best floor and points.`,
           `O modo de pontuação começa no 1º andar. Continue uma vez em até ${STANDALONE_TOWER_RESUME_WINDOW/86400000} dias após salvar. O modo de andar lembra o próximo andar e as cartas e permite trocá-las. Reiniciar preserva o recorde e os pontos.`),
-      t("通過 50 層解鎖 Blood Savage 染色，55、60 層分別解鎖頭盔與眼罩。","Clear floors 50, 55 and 60 for the Blood Savage dye, helm and eyepatch.",
-        "Conclua os andares 50, 55 e 60 para obter a tintura, o elmo e o tapa-olho do Selvagem Sangrento.")) + links("deity","stages"));
+      t("通過 40 層解鎖 Shadow 染色，50 層解鎖 Blood Savage 染色，55、60 層分別解鎖頭盔與眼罩。","Clear floor 40 for the Shadow dye, and floors 50, 55 and 60 for the Blood Savage dye, helm and eyepatch.",
+        "Conclua o andar 40 para obter a tintura Shadow e os andares 50, 55 e 60 para obter a tintura, o elmo e o tapa-olho do Selvagem Sangrento.")) + links("deity","stages"));
 
   const thirds = [...thirdDefs.values()].filter(def=>def.ready);
   const routes = jobs.map(job=>{

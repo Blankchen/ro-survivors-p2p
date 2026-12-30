@@ -15,9 +15,9 @@ function fixture({best=0,reached=best+1,owned=[],standalone=true,dev=false,mvps=
   return {context,dyes,grants};
 }
 
-test("standalone milestones are cleared floors 30/50/60; live rewards stay unchanged",()=>{
+test("standalone milestones are cleared floors 30/40/50/60; live rewards stay unchanged",()=>{
   assert.equal(JSON.stringify(fixture().context.towerDyeRewards()),JSON.stringify([
-    {name:"Bronze Sentry",towerFloor:30},{name:"Blood Savage",towerFloor:50},{name:"Black Guard",towerFloor:60},
+    {name:"Bronze Sentry",towerFloor:30},{name:"Shadow",towerFloor:40},{name:"Blood Savage",towerFloor:50},{name:"Black Guard",towerFloor:60},
   ]));
   assert.equal(JSON.stringify(fixture({standalone:false}).context.towerDyeRewards()),JSON.stringify([{name:"Blood Savage",towerFloor:50}]));
 });
@@ -46,12 +46,13 @@ test("normal play reveals each earned milestone only once",()=>{
   const f=fixture();
   assert.equal(f.context._1(29),undefined);
   assert.equal(f.context._1(30).name,"Bronze Sentry");assert.equal(f.context._1(30),undefined);
-  assert.equal(f.context._1(50).name,"Blood Savage");
+  assert.equal(f.context._1(40).name,"Shadow");assert.equal(f.context._1(50).name,"Blood Savage");
   assert.equal(f.context._1(60).name,"Black Guard");assert.equal(f.context._1(60),undefined);
 });
 
-test("Shadow requires a normal-stage snake kill while previously owned dyes remain usable",()=>{
-  assert.equal(fixture({best:60}).context.e3("Shadow"),false);
+test("Shadow comes from floor 40 or an old snake kill, and previously owned dyes remain usable",()=>{
+  assert.equal(fixture({best:39}).context.e3("Shadow"),false);
+  assert.equal(fixture({best:40}).context.e3("Shadow"),true);
   assert.equal(fixture({mvps:["dark_snake_lord"]}).context.e3("Shadow"),true);
   assert.equal(fixture({best:0,owned:["Shadow","Black Guard"]}).context.e3("Shadow"),true);
   assert.equal(fixture({best:0,owned:["Black Guard"]}).context.e3("Black Guard"),true);

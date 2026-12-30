@@ -197,7 +197,7 @@ try{
   assert.equal(await page.evaluate(()=>window.__towerTest.world().seed),report.floorOne.floors.seed);
 
   report.milestones=[];
-  for(const [floor,name] of [[30,'Bronze Sentry'],[50,'Blood Savage'],[55,'嗜血狂戰士頭盔'],[60,'Black Guard']]){
+  for(const [floor,name] of [[30,'Bronze Sentry'],[40,'Shadow'],[50,'Blood Savage'],[55,'嗜血狂戰士頭盔'],[60,'Black Guard']]){
     const progress=await page.evaluate(floor=>window.__towerTest.clearThrough(floor),floor);
     assert.equal(progress.progress.progress.best,floor);
     await page.locator('#drop-reveal .dr-get').waitFor({state:'visible'});
@@ -214,8 +214,8 @@ try{
   assert.equal(report.completed.info.progress.best,60);
   assert.equal(report.completed.info.progress.earned,234);
   assert.equal(report.completed.info.floors.next,61);
-  assert.equal(report.completed.dyes.includes('Shadow'),false);
-  assert.equal(await page.evaluate(()=>window.__towerTest.e3('Shadow')),false);
+  assert.equal(report.completed.dyes.includes('Shadow'),true);
+  assert.equal(await page.evaluate(()=>window.__towerTest.e3('Shadow')),true);
 
   await page.evaluate(()=>{const t=window.__towerTest;t.close();t.hideOver();t.show();});
   await page.locator('#tk-nav [data-tab="ups"]').click();
@@ -236,7 +236,7 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});await ready();
   report.persisted=await page.evaluate(()=>{const t=window.__towerTest;t.syncDyes();return {info:t.store.info('tower-browser'),dyes:t.sC()};});
   assert.equal(report.persisted.info.progress.best,60);assert.equal(report.persisted.info.floors.next,1);
-  assert.deepEqual(report.persisted.dyes,['Bronze Sentry','Blood Savage','Black Guard']);
+  assert.deepEqual(report.persisted.dyes,['Bronze Sentry','Shadow','Blood Savage','Black Guard']);
 
   for(const job of ['ninja','gunslinger','star_gladiator','soul_linker']){
     const awakened=job==='ninja'||job==='gunslinger';

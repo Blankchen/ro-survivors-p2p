@@ -20,3 +20,56 @@ export function makeBalls(materials, row, count) {
   const [from, paid, to] = row === INCENSE_ROW ? [INCENSE, count, LANTERN_BALLS[2].ball] : [LANTERN_BALLS[row].fragment, LANTERN_BALLS[row].cost * count, LANTERN_BALLS[row].ball];
   return { ...materials, [from]: materials[from] - paid, [to]: have(materials, to) + count };
 }
+
+// 燈籠節結束後，限定品改在一般關卡取得，沒有絕版品。只用現有的管道：
+//   裝備、卡片、寵物蛋 → 由同階（第 2 階）一般關卡的怪物掉落；造型 → 擊殺 200 次成就；Shadow 染色 → 高塔樓層。
+// 掉落率沿用原本那幾列，不另外訂。純資料與登錄，不匯入主程式。
+
+/** 燈籠節怪物 → 接手牠掉落的怪物（柏伊亞嵐島、斐揚森林、斐揚洞穴）。小怪對小怪、小王對小王、主王對主王。 */
+export const HOSTS = Object.freeze({
+  leaf_cat: "smokie", the_paper: "sohee", kapha: "merman", chung_e: "bon_gun", stone_shooter: "elder_willow", iron_fist: "horong",
+  dancing_dragon: "hyegun", live_peach_tree: "angeling", wanderer: "vagabond_wolf", wooden_golem: "skeleton_general",
+  rice_cake_boy: "deviling", spring_rabbit: "cat_o_nine_tail",
+  bacsojin: "moonlight", dark_snake_lord: "eddga",
+});
+/** 頭目卡原本從扭蛋開出，不在怪物身上。 */
+export const BOSS_CARDS = Object.freeze({ live_peach_tree: 4217, wanderer: 4210, wooden_golem: 4259, spring_rabbit: 4227, bacsojin: 4372, dark_snake_lord: 4330 });
+/** 寵物 → 掉蛋的怪物。一隻怪只能掉一種蛋，所以挑本來沒有寵物的。 */
+export const EGG_HOSTS = Object.freeze({ green_maiden: "snake", wanderer: "vagabond_wolf", dark_snake_lord: "eddga" });
+/** 數值明顯高過同階的裝備，先不放進掉落：20813 生存斗篷固定多 40 HP 與每秒 0.3 回血，評分是同階披肩的 1.5 倍。 */
+export const HELD = Object.freeze([20813]);
+/** 造型 → 擊殺 200 次的頭目。節慶扭蛋的給小王，白素貞與蛇王扭蛋的給主王；5464 素貞娃娃頭飾本來就能靠打白素貞取得。 */
+export const HATS = Object.freeze({
+  2270: "leib_olmai", 5062: "gef_argiope", 5064: "kobold_axe", 5126: "kobold_hammer", 5177: "kobold_mace", 5213: "orc_village_kobold_leader",
+  5360: "sealed_cat_o_nine_tails", 5370: "evil_nymph_queen", 5451: "executioner", 5452: "mysteltainn", 5453: "ogretooth", 5531: "nightmare_lord",
+  5867: "mao_guai_lord", 5870: "labyrinth_deviling", 18691: "abysmal_knight", 18703: "tengu", 18707: "rybio_boss", 18718: "loli_ruri",
+  19040: "taoist_hermit", 19465: "tao_gunka", 19998: "high_orc", 20033: "fallen_bishop_hibram", 20081: "golem_king", 20450: "succubus_duchess",
+  31766: "medusa_queen", 31798: "sasquatch", 31799: "angry_clock", 400633: "lady_solace", 400745: "byorgue", 400919: "dark_priest", 410212: "salamander",
+  2206: "goblin_king", 5092: "zealotus", 5149: "kobold_leader", 5285: "timeholder", 5504: "dark_illusion", 20490: "lab_hunter", 31865: "c5f_lady_tanee", 400965: "valkyrie_b1",
+  5312: "bungisngis_king", 5364: "dark_lord", 5366: "amon_ra", 5411: "phreeoni", 5911: "memory_of_thanatos", 19103: "morocc_incarnation_true",
+  20110: "bakonawa", 400374: "c5f_hardrock_mammoth", 410229: "ungoliant_b1",
+});
+const KILLS = 200;
+
+/** 關卡與掉落都登錄後呼叫一次。gearDrops、cardDrops、extraCards、cosmetics、equipment、achievements 都是遊戲現有的表。 */
+export function installLanternDrops({ gearDrops, cardDrops, extraCards, cosmetics, equipment, monsters, achievements, kills }) {
+  for (const [from, host] of Object.entries(HOSTS)) {
+    const has = new Set((gearDrops[host] ?? []).map(row => row.id));
+    // 頭目用 extra：另外判定一次，不會稀釋牠原本的掉落。小怪每件本來就各自判定。moved：沒記階級的舊裝備推算階級時不看這幾列，數值才不會變。
+    const added = (gearDrops[from] ?? []).filter(row => !row.extra && !HELD.includes(row.id) && equipment[row.id]?.season && !has.has(row.id))
+      .map(({ id, rate }) => ({ id, rate, moved: true, ...monsters[host].boss ? { extra: true } : {} }));
+    gearDrops[host] = [...gearDrops[host] ?? [], ...added];
+    for (const { id } of added) if (cosmetics[id]?.drop && !cosmetics[id].drop.includes(host)) cosmetics[id].drop.push(host);
+    const card = BOSS_CARDS[from] ?? cardDrops[from], cards = extraCards.get(host) ?? [];
+    if (card && !cards.some(row => row.id === card)) extraCards.set(host, [...cards, { id: card }]);
+  }
+  for (const [id, host] of Object.entries(HATS)) {
+    if (cosmetics[id].kills) continue;
+    cosmetics[id].kills = [host];
+    achievements.push({ id: `cos_${id}`, cat: "bosses", name: "{m} ×{n}", desc: "Mata {n} veces a {m}. Premio: un cosmético para todos tus personajes.",
+      vars: { m: monsters[host].name, n: KILLS }, points: 1, goal: KILLS, progress: kills(host), reward: Number(id) });
+  }
+}
+
+/** 這隻怪現在會掉的燈籠節卡片，給圖鑑列來源用。 */
+export const lanternCards = (host, cardDrops) => Object.entries(HOSTS).filter(([, to]) => to === host).map(([from]) => BOSS_CARDS[from] ?? cardDrops[from]).filter(Boolean);
