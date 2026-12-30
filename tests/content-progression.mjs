@@ -4,6 +4,7 @@
 //   --auto 改用遊戲的自動配點（素質、天賦、星盤都照新角色的預設）
 //   --fresh=N 不連續打：每場都用全新的 Lv 1 角色打第一關，共 N 場，列出選卡次數、招式解鎖時間、存活時間
 //   --react=N 每 N 格才重新決定往哪走（預設 6 格＝0.1 秒；45 大約是手慢的新手）
+//   --kite=N 不看走位好壞，敵人進到 N 以內就直直後退，同時會被事件點和掉落物拉過去，沒事做才往怪走；--random-cards 升級隨便挑一張。兩個一起用很接近不會玩的新手
 //   --waves 過關後一直留下來打，看撐到第幾波
 //   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
 // 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
@@ -18,6 +19,7 @@ const job = option("job", "swordsman"), file = option("save"), until = option("u
 const hook = `
 const AUTO = ${args.includes("--auto")};
 const REACT = ${Number(option("react", 6))};
+const KITE = ${Number(option("kite", 0))}, RANDOM_CARDS = ${args.includes("--random-cards")};
 const WAVES = ${args.includes("--waves")};
 const RANGE = ${Number(option("range", 150))};
 import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
@@ -28,6 +30,7 @@ import { STAGED_SINCE } from "../extensions/content/progress.js";
 window.progressSaved = progressSaved;
 window.prog = {
   create(job) {
+    Yo({ inventory: [], cards: {}, kafra: 0, materials: {}, unlocks: [] }); // 背包是共用的，不清掉就會穿到前一場打到的裝備
     const c = { ...OI(job, false), id: "prog", slot: 0, name: "Prog", job, look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt: Math.max(Date.now(), STAGED_SINCE), ...AUTO ? { autoBuild: newAuto() } : {} };
     if (${args.includes("--second")}) { const first = { ...structuredClone(c), id: "first", slot: 1, name: "First", level: 90, jobLevel: 100 }; first.advancedJob = "rune_knight"; first.thirdJob = { id: "rune_knight", level: 1, exp: 0, stars: [] }; io(first); }
     io(c); js(); return this.info();
@@ -90,7 +93,26 @@ window.prog = {
     g.fx3d = function (x, y, item, ...rest) { if (typeof item?.toll === "function") { const bell = { x, y }, toll = item.toll; bells.add(bell); item.toll = function (...a) { bells.delete(bell); return toll.apply(this, a); }; } return place.call(this, x, y, item, ...rest); };
     const want = melee || ao(g.jobId ?? st("prog").job)[0] === "acolyte" ? 70 : range, /* 服事拿鈍器近戰 */ origin = { x: g.player.x, y: g.player.y };
     let think = 0;
+    // 新手走位：離太近的怪一起把人推開，事件點與掉落物把人拉過去，所以會自己穿過怪群。
+    const flee = () => {
+      const p = g.player; let x = 0, y = 0, near = 0, goal = null, reach = 900, pull = 1.3;
+      for (const e of g.enemies) {
+        if (e.dead) continue;
+        const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, r = e.def.boss ? KITE < 100 ? 200 : 240 : KITE;
+        if (d < r) { const push = (r - d) / r * (e.def.boss ? 3 : 1); x += dx / d * push; y += dy / d * push; near++; }
+      }
+      const closest = list => { for (const q of list) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < reach) { reach = d; goal = q; } } };
+      closest(eventPoints(g));
+      if (goal && reach < 40) pull = 0;
+      if (!goal) { reach = 600; pull = near ? .5 : 1; closest(g.pickups); }
+      if (!goal && !near) { goal = g.nearestEnemy?.(2000); if (goal) reach = Math.hypot(goal.x - p.x, goal.y - p.y); }
+      if (goal) { x += (goal.x - p.x) / (reach || 1) * pull; y += (goal.y - p.y) / (reach || 1) * pull; }
+      g.touchMove.x = g.touchMove.y = 0; if (Math.hypot(x, y) < .05) return;
+      const way = Math.atan2(y, x);
+      for (const turn of [0, .6, -.6, 1.2, -1.2, 2, -2]) { const X = Math.cos(way + turn), Y = Math.sin(way + turn); if (!g.walk || g.walk.walkable(p.x + X * 50, p.y + Y * 50)) { g.touchMove.x = X; g.touchMove.y = Y; return; } }
+    };
     const steer = () => {
+      if (KITE) return flee();
       const p = g.player, boss = g.bosses.filter(b => !b.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       const near = g.enemies.filter(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 260), goals = eventPoints(g), marks = new Set(goals.map(q => q.zone)), goal = goals.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], live = [...zones].filter(q => g.time - q.born > .25 && !marks.has(q.z));
       let best = 1e9, move = [0, 0];
@@ -114,7 +136,7 @@ window.prog = {
       if (g.state === "levelup" && g.hand?.chest?.length) g.chooseChest(g.hand.chest[0]); // 寶箱也要拿，跟真人一樣
     if (g.state === "levelup") {
         const cards = offer ?? g.rollChoices(); offer = null;
-        if (g.pendingLevelUps > 0) g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); else g.state = "playing";
+        if (g.pendingLevelUps > 0) g.choose(RANDOM_CARDS ? cards[Math.floor(Math.random() * cards.length)] : cards.reduce((a, b) => value(b) > value(a) ? b : a)); else g.state = "playing";
       } else if (g.state !== "playing" && g.state !== "over") g.state = "playing";
       if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
       if ((think -= 1) <= 0) { think = REACT; steer(); }
@@ -122,6 +144,8 @@ window.prog = {
       if (i % 30 === 0) { learned(); (out.levels ??= {})[g.level] ??= Math.round(g.time); }
       for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, g.time); out.bosses[b.def.id] = { mvp: b.def.boss === "mvp", hp: b.maxHp }; }
       for (const [b, at] of seen) if (b.dead && out.bosses[b.def.id].took === undefined) out.bosses[b.def.id].took = Math.round(g.time - at);
+      const minute = Math.floor(g.time / 60); out.trace ??= []; out.maxHp ??= g.stats.maxHp; out.worn ??= Object.keys(st("prog").equipped).length;
+      if (out.trace.length <= minute) out.trace.push([minute, "L" + g.level, "殺" + g.kills, "場上" + g.enemies.filter(e => !e.dead).length, "掉" + Math.round(out.lost.mobs + out.lost.boss) + "%", "血" + Math.round(g.hp / g.stats.maxHp * 100) + "%"].join(" "));
       if (i % 240 === 0) await new Promise(r => setTimeout(r));
       if (performance.now() - started > (WAVES ? 240000 : 90000)) { out.slow = true; break; }
     }
@@ -146,7 +170,7 @@ try {
     for (let run = 0; run < Number(option("fresh")); run++) {
       await lab.page.evaluate(job => { prog.create(job); prog.prepare(); }, job);
       const r = await lab.page.evaluate(async id => prog.run(id ?? prog.next()), option("stage"));
-      console.log("FRESH " + JSON.stringify({ job, win: r.win, time: r.time, level: r.runLevel, picks: r.picks, skills: r.skills, levels: r.levels, slow: r.slow, bosses: r.bosses, lost: r.lost, kills: r.kills, hits: r.hits, wave: r.wave, cleared: r.cleared, events: r.events, rage: r.rage }));
+      console.log("FRESH " + JSON.stringify({ job, win: r.win, time: r.time, level: r.runLevel, picks: r.picks, skills: r.skills, levels: r.levels, slow: r.slow, bosses: r.bosses, lost: r.lost, kills: r.kills, hits: r.hits, worn: r.worn, maxHp: r.maxHp, trace: r.trace, wave: r.wave, cleared: r.cleared, events: r.events, rage: r.rage }));
       if (r.slow) console.log("逾時"); await open();
     }
     process.exitCode = lab.errors.length ? 1 : 0; end = 0;
