@@ -454,7 +454,23 @@ html:not(.phone-ui) #minimap .ro-title {
 /* The run-stats window is opened on purpose, so it sits above the battle strip and the
    party loot feed (both z-index 6 in #hud) instead of being covered by them. */
 #run-stats { z-index: 7; }
-@media (max-width: 720px) { html:not(.phone-ui) #run-stats { min-width: 0; width: 240px; max-height: calc(50vh - 180px); } html:not(.phone-ui) #run-stats :is(.rs-note, .rs-base, .rs-h2, .rs-h:nth-child(2)) { display: none; } html:not(.phone-ui) #run-stats .rs-grid { grid-template-columns: minmax(6em, 1fr) auto auto; } } /* 窄視窗：開著也看得到角色 */
+/* 介面放大時 vh 也會跟著放大，要先除回來，面板才會留在畫面內、停在招式列上方。
+   能力分兩欄，一般視窗不用捲；左邊讓出聊天鈕的位置。 */
+@media (min-width: 721px) {
+  html:not(.phone-ui) #run-stats { left: calc(56px / var(--ui)); top: 112px; width: max-content; max-width: min(600px, calc((100vw - 68px) / var(--ui))); max-height: calc(100dvh / var(--ui) - 112px - 136px); }
+  html:not(.phone-ui) #run-stats .rs-grid { grid-template-columns: minmax(7em, 1fr) auto auto auto minmax(7em, 1fr) auto auto auto; }
+  html:not(.phone-ui) #run-stats .rs-grid > span { padding: 1px 5px; }
+  html:not(.phone-ui) #run-stats .rs-h2 { display: block; }
+  html:not(.phone-ui) #run-stats .rs-grid > .o { background: none; }
+  html:not(.phone-ui) #run-stats .rs-grid > .p { background: #6f8fd817; }
+  html:not(.phone-ui) #run-stats .rs-grid > :is(.rs-h2:nth-child(5), .rs-k.o) { border-left: 1px solid var(--ro-line); padding-left: 10px; }
+  html:not(.phone-ui) #run-stats .rs-over { width: 0; min-width: 100%; box-sizing: border-box; }
+}
+@media (min-width: 721px) { html:not(.phone-ui) body.in-standalone-party-battle #run-stats { max-height: calc((100dvh - 244px) / var(--ui) - 112px); } } /* 組隊時左下角是聊天框 */
+@media (min-width: 721px) and (max-height: 700px) { html:not(.phone-ui) #run-stats .rs-note { display: none; } }
+/* 放不下時，上下緣出現陰影，看得出還能捲。 */
+#run-stats .rs-body { background: linear-gradient(var(--ro-panel, #fff) 40%, transparent) top / 100% 28px local, linear-gradient(transparent, var(--ro-panel, #fff) 60%) bottom / 100% 28px local, linear-gradient(#2a457a66, transparent) top / 100% 9px scroll, linear-gradient(transparent, #2a457a66) bottom / 100% 9px scroll; background-repeat: no-repeat; scrollbar-width: thin; scrollbar-color: #6f8fd8 transparent; }
+@media (max-width: 720px) { html:not(.phone-ui) #run-stats { min-width: 0; width: 240px; max-height: calc(50vh / var(--ui) - 180px); } html:not(.phone-ui) #run-stats :is(.rs-note, .rs-base, .rs-h2, .rs-h:nth-child(2)) { display: none; } html:not(.phone-ui) #run-stats .rs-grid { grid-template-columns: minmax(6em, 1fr) auto auto; } } /* 窄視窗：開著也看得到角色 */
 /* 「本局傷害」：占比最醒目，數字靠右，總計固定在最下面（standalone-damage-view.js）。 */
 #dps, #dps.skills { width: 300px; overflow: hidden; }
 @media (min-width: 721px) and (max-width: 1250px) { html:not(.phone-ui) #hud #dps { top: 100px; max-height: calc(100vh - 380px); } } /* 視窗不夠寬就讓開上方的時間 */
