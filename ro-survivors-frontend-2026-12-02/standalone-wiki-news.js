@@ -1,5 +1,10 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["暴擊率堆太高，換到的傷害變少", "Stacking critical chance now gives less", "Acumular crítico agora rende menos"], lines: [
+    ["暴擊率超過 100% 的部分改成兩段：前 50% 每 1% 換 3% 暴擊傷害，再多的每 1% 換 1%。原本一律換 5%。例如暴擊率 200%，換到的暴擊傷害從 +500% 變成 +200%。對戰與公會戰一樣減半，雙重施放、穿透、不用等冷卻不變。",
+      "Critical chance above 100% now converts in two steps: the first 50% gives 3% critical damage per 1%, and anything beyond gives 1% per 1%. It used to be 5% throughout. At 200% critical chance you now get +200% critical damage instead of +500%. Still halved in duels and guild wars. Double cast, pierce and instant recharge are unchanged.",
+      "A chance crítica acima de 100% agora converte em duas etapas: os primeiros 50% dão 3% de dano crítico por 1%, e o resto dá 1% por 1%. Antes era sempre 5%. Com 200% de chance crítica, o bônus passa de +500% para +200%. Continua pela metade em duelos e guerras. Conjuração dupla, perfuração e recarga instantânea não mudam."],
+  ] },
   { date: "2026-12-30", title: ["多餘的卡片有兩種新用途", "Two new uses for spare cards", "Dois novos usos para cartas repetidas"], lines: [
     ["裝備商人的「卡片兌換」分頁改叫「卡片用途」，多了「召喚王」和「卡片轉蛋」。兩種都只收多餘的卡：每種卡會替你留一張，裝在裝備上的不會被用掉。",
       "The Gear Merchant's card exchange tab is now Use cards, with Summon a boss and Card draw added. Both only take spare cards: one copy of each is kept, and cards in your gear are never used.",

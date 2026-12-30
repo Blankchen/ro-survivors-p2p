@@ -15,8 +15,10 @@ test("沒超過上限的角色完全不受影響", () => {
   assert.equal(O.overflowMult(game({ doubleChance: 1, ext: { style: { castFree: .6 } } }), weapon({ pierceChance: () => .75 }), true), 1);
   assert.equal(O.overflowMult(game({ doubleChance: 3 }), undefined, true), 1);
 });
-test("暴擊率每超過 1% 換 5% 暴擊傷害，對戰與公會戰減半", () => {
-  near(O.critExtra(game(), 2.15), 5.75); near(O.critExtra(game({}, { pvp: {} }), 2.15), 2.875); near(O.critExtra(game({}, { guildWar: {} }), 2.15), 2.875);
+test("暴擊率溢出的前 50% 換 3 倍暴擊傷害，再多的換 1 倍；對戰與公會戰減半", () => {
+  near(O.critExtra(game(), 1.2), .6); near(O.critExtra(game(), 1.5), 1.5); near(O.critExtra(game(), 2.15), 2.15);
+  near(O.critExtra(game({}, { pvp: {} }), 2.15), 1.075); near(O.critExtra(game({}, { guildWar: {} }), 2.15), 1.075);
+  for (let c = 1; c < 4; c += .05) assert.ok(O.critExtra(game(), c + .05) > O.critExtra(game(), c), `暴擊率 ${c} 再加還是有好處`);
 });
 test("雙重施放、穿透、不用等冷卻各自換成傷害；一定連放兩次的效果不算溢出", () => {
   near(O.overflowMult(game({ doubleChance: 1.33 }), weapon(), true), 1.33);
@@ -42,13 +44,13 @@ test("減傷 60%、閃避 50% 滿了才拿掉只給這兩項的寶箱與被動",
   for (const id of ["divine_protection", "improve_dodge", "owls_eye"]) assert.equal(O.deadSkill(stats({ damageReduction: .6, flee: .5 }), id), false, id);
 });
 test("說明和實際換算用同一組數字，沒溢出就不寫", () => {
-  assert.equal(O.overflowText("crit", 2.15, zh), "溢出 115% → 暴擊傷害 +575%"); assert.equal(O.overflowText("crit", 1, zh), ""); assert.equal(O.overflowText("free", undefined, zh), "");
-  assert.deepEqual(O.overflowRows(stats({ critChance: 1.2, doubleChance: 1.33 }), {}, zh), ["暴擊率 120%（溢出 20% → 暴擊傷害 +100%）", "雙重施放 133%（溢出 33% → 傷害 +33%）"]);
+  assert.equal(O.overflowText("crit", 2.15, zh), "溢出 115% → 暴擊傷害 +215%"); assert.equal(O.overflowText("crit", 1, zh), ""); assert.equal(O.overflowText("free", undefined, zh), "");
+  assert.deepEqual(O.overflowRows(stats({ critChance: 1.2, doubleChance: 1.33 }), {}, zh), ["暴擊率 120%（溢出 20% → 暴擊傷害 +60%）", "雙重施放 133%（溢出 33% → 傷害 +33%）"]);
   assert.deepEqual(O.overflowRows(stats({ critChance: 1.2 }), { noCrit: true }, zh), []);
-  assert.equal(O.itemGainText(stats({ critChance: 1.1 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +20%。"); assert.equal(O.itemGainText(stats(), "e_crit", .04, zh), ""); assert.equal(O.itemGainText(stats({ critChance: 2 }), "p_hp", .1, zh), "");
-  assert.equal(O.itemGainText(stats({ critChance: .98 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +10%。"); // 只算超過 100% 的那 2%
-  assert.equal(O.skillGainText(stats({ critChance: 1 }), "owls_eye", 2, zh), "暴擊率已滿，轉成暴擊傷害 +40%。");
-  assert.deepEqual(O.partNotes(stats({ critChance: 1, damageReduction: .6 }), part({ critChance: .08, damageReduction: .04 }), zh), ["暴擊率已滿，轉成暴擊傷害 +40%。", "減傷已到上限，這部分不會再增加。"]);
+  assert.equal(O.itemGainText(stats({ critChance: 1.1 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +12%。"); assert.equal(O.itemGainText(stats({ critChance: 1.6 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +4%。"); assert.equal(O.itemGainText(stats({ critChance: 1.48 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +8%。"); /* 跨過 50% 那一段：2%×3＋2%×1 */ assert.equal(O.itemGainText(stats(), "e_crit", .04, zh), ""); assert.equal(O.itemGainText(stats({ critChance: 2 }), "p_hp", .1, zh), "");
+  assert.equal(O.itemGainText(stats({ critChance: .98 }), "e_crit", .04, zh), "暴擊率已滿，轉成暴擊傷害 +6%。"); // 只算超過 100% 的那 2%
+  assert.equal(O.skillGainText(stats({ critChance: 1 }), "owls_eye", 2, zh), "暴擊率已滿，轉成暴擊傷害 +24%。");
+  assert.deepEqual(O.partNotes(stats({ critChance: 1, damageReduction: .6 }), part({ critChance: .08, damageReduction: .04 }), zh), ["暴擊率已滿，轉成暴擊傷害 +24%。", "減傷已到上限，這部分不會再增加。"]);
   assert.deepEqual(O.partNotes(stats({ ext: { style: { castFree: .6 } } }), part({}, { castFree: .25 }), zh), ["不用等冷卻已滿，轉成傷害 +25%。"]); assert.deepEqual(O.partNotes(stats(), part({ critChance: .08 }), zh), []);
 });
 test("上限和主程式一致，被動招式的數值沒有寫錯", () => {

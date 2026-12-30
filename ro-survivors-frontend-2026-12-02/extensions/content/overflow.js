@@ -1,12 +1,13 @@
 // 溢出轉傷害：暴擊率、雙重施放、穿透、不用等冷卻超過上限的部分換成傷害，配裝與場內強化滿了也不會白費。
 // 傷害計算、角色頁、本局素質、戰場卡與寶箱的說明都讀這裡的同一組數字。純邏輯，不匯入主程式。
 export const CAP = Object.freeze({ crit: 1, double: 1, pierce: .75, free: .6, guard: .6, flee: .5 });
-/** 每超過 1 換成多少：crit 加在暴擊傷害上，其他乘在傷害上。 */
-export const RATE = Object.freeze({ crit: 5, double: 1, pierce: .5, free: 1 });
+/** 每超過 1 換成多少：crit 加在暴擊傷害上，其他乘在傷害上。crit 分兩段，溢出的前 50% 換得多，再多的換得少，堆滿暴擊的裝備才不會一路倍增。 */
+export const RATE = Object.freeze({ crit: 3, critMore: 1, double: 1, pierce: .5, free: 1 });
+export const CRIT_STEP = .5;
 /** 對戰與公會戰減半。 */
 export const VERSUS = .5;
 const EPS = 1e-9;
-export const extra = (kind, value) => { const over = (value ?? 0) - CAP[kind]; return over > EPS ? over * RATE[kind] : 0; };
+export const extra = (kind, value) => { const over = (value ?? 0) - CAP[kind]; return over <= EPS ? 0 : kind === "crit" ? Math.min(over, CRIT_STEP) * RATE.crit + Math.max(0, over - CRIT_STEP) * RATE.critMore : over * RATE[kind]; };
 const versus = game => game.pvp || game.guildWar ? VERSUS : 1;
 
 /** 暴擊時多加的暴擊傷害。chance 是這一下自己的暴擊率，「必定暴擊」不算在內。 */

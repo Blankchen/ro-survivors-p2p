@@ -9,7 +9,7 @@ for (const [size, options] of [["pc", { viewport: { width: 1280, height: 720 } }
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     // 角色頁：沒溢出就不寫，溢出才多一行
     const chips = async crit => { await page.evaluate(crit => { window.testCrit = crit; jobsLab.openCharacter(); [...document.querySelectorAll('[data-tab="stats"]')].find(b => b.offsetParent).click(); }, crit); await page.locator("#cp-stats .stat-chip").first().waitFor(); return page.locator("#cp-stats").innerText(); };
-    assert.doesNotMatch(await chips(0), /溢出/); assert.match(await chips(2.15), /215%\s*溢出 115% → 爆擊傷害 \+575%/); await page.locator("#cp-stats .stat-chip.over").first().scrollIntoViewIfNeeded(); await lab.shot(page, `overflow-${size}-character`);
+    assert.doesNotMatch(await chips(0), /溢出/); assert.match(await chips(2.15), /215%\s*溢出 115% → 爆擊傷害 \+215%/); await page.locator("#cp-stats .stat-chip.over").first().scrollIntoViewIfNeeded(); await lab.shot(page, `overflow-${size}-character`);
     await page.evaluate(() => { window.testCrit = 0; }); await page.locator(".cp-foot button:visible", { hasText: "返回" }).first().click(); await page.locator("#cp-stats").waitFor({ state: "hidden" });
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon")); await page.locator("#loading").waitFor({ state: "hidden" });
     await page.waitForFunction(() => { const g = jobsLab.world(); if (g.state !== "playing" && g.hand?.level) g.choose(g.hand.level[0]); g.hp = g.stats.maxHp; return g.enemies.some(e => !e.dead && !e.def.boss); }, null, { polling: 200 });
@@ -20,11 +20,11 @@ for (const [size, options] of [["pc", { viewport: { width: 1280, height: 720 } }
       g.buffValue = () => 0;
       const once = (stats, hit = {}) => { g.time += 1; g.stats = { ...base, critChance: 0, critMult: 2, doubleChance: 0, pierceChance: 0, flatDmg: 0, ...stats, ext: { ...base.ext, style: undefined, ...stats.ext } }; e.hp = e.maxHp = 1e12; e.dead = false; const random = Math.random; Math.random = () => .5; try { g.damageEnemy(e, 1e6, { src: w.id, ...hit }); } finally { Math.random = random; } return 1e12 - e.hp; };
       const dealt = (stats, hit) => { let sum = 0; for (let i = 0; i < 400; i++) sum += once(stats, hit); return sum / 400; }; // 每一下有 ±10% 浮動，取平均
-      const row = { none: dealt({}), full: dealt({ critChance: 1 }), over: dealt({ critChance: 2.15 }), same: dealt({ critChance: 1, critMult: 2 + 5.75 }), double: dealt({ doubleChance: 1.4 }), free: dealt({ ext: { style: { castFree: .9 } } }), final: dealt({ doubleChance: 1.4 }, { final: true }), finalNone: dealt({}, { final: true }) };
+      const row = { none: dealt({}), full: dealt({ critChance: 1 }), over: dealt({ critChance: 2.15 }), same: dealt({ critChance: 1, critMult: 2 + 2.15 }), double: dealt({ doubleChance: 1.4 }), free: dealt({ ext: { style: { castFree: .9 } } }), final: dealt({ doubleChance: 1.4 }, { final: true }), finalNone: dealt({}, { final: true }) };
       g.stats = base; g.buffValue = buffs; g.state = "playing"; return row;
     });
     const near = (a, b, why) => assert.ok(Math.abs(a / b - 1) < .02, `${size} ${why} ${a} ${b}`);
-    assert.ok(hits.full > hits.none * 1.5 && hits.over > hits.full * 3); near(hits.over, hits.same, "暴擊率 215% 等於暴擊傷害 +575%"); near(hits.double / hits.none, 1.4, "雙重施放 140%"); near(hits.free / hits.none, 1.3, "不用等冷卻 90%"); near(hits.final, hits.finalNone, "換算來的傷害不重複乘");
+    assert.ok(hits.full > hits.none * 1.5 && hits.over > hits.full * 1.8); near(hits.over, hits.same, "暴擊率 215% 等於暴擊傷害 +215%"); near(hits.double / hits.none, 1.4, "雙重施放 140%"); near(hits.free / hits.none, 1.3, "不用等冷卻 90%"); near(hits.final, hits.finalNone, "換算來的傷害不重複乘");
     // 能力滿了，寶箱不再給減傷與閃避的藥水
     const chest = await page.evaluate(() => { const g = jobsLab.world(), base = g.stats, seen = stats => { g.stats = { ...base, ...stats }; const ids = new Set(); for (let i = 0; i < 600; i++) for (const card of g.rollChest()) ids.add(card.item); return [ids.has("e_armor"), ids.has("e_dodge"), ids.has("e_crit")]; }; const out = [seen({ damageReduction: .1, flee: .1 }), seen({ damageReduction: .6, flee: .5 })]; g.stats = base; return out; });
     assert.deepEqual(chest, [[true, true, true], [false, false, true]]);
