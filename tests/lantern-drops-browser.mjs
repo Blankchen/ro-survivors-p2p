@@ -56,18 +56,20 @@ try {
   };
   const seen = await Promise.all(STAGES.map(kill));
 
-  // 造型：擊殺滿 200 次就到手，199 次不行；頭目都在現有關卡。
+  // 造型：小王 200 次、主王 30 次就到手，少一次不行；頭目都在現有關卡。
   const hats = await page.evaluate(HATS => {
     const { L } = lab, open = new Set(lab.We.filter(s => s.map && !s.season && !s.storyOnly && !L.isRetired(s.id)).flatMap(s => [...s.minis.map(m => m.id), s.mvp.id]));
     const balls = Object.values(L._a).filter(c => [0, 1, 2].includes(c.ball)), rows = [];
     for (const [id, boss] of Object.entries(HATS)) {
       const at = n => { const s = L.wa(); s.kills = { [boss]: n }; L.ad(s); L.oC(); return L.Jv().has(Number(id)); };
-      rows.push({ id: Number(id), name: L.kt(id), boss: lab.uu(boss), stage: lab.We.find(s => s.map && !s.season && !s.storyOnly && !L.isRetired(s.id) && [...s.minis.map(m => m.id), s.mvp.id].includes(boss))?.name, live: open.has(boss), early: at(199), got: at(200), achievements: L.Ga.filter(a => a.reward === Number(id)).length });
+      rows.push({ id: Number(id), name: L.kt(id), boss: lab.uu(boss), stage: lab.We.find(s => s.map && !s.season && !s.storyOnly && !L.isRetired(s.id) && [...s.minis.map(m => m.id), s.mvp.id].includes(boss))?.name, live: open.has(boss), ball: L._a[id].ball, goal: L._a[id].killGoal ?? 200, early: at((L._a[id].killGoal ?? 200) - 1), got: at(L._a[id].killGoal ?? 200), achievements: L.Ga.filter(a => a.reward === Number(id) && a.goal === (L._a[id].killGoal ?? 200) && a.vars.n === a.goal).length });
     }
-    return { rows, uncovered: balls.filter(c => !c.kills).map(c => c.id), total: balls.length, snake: L._a[5464].kills, ids: L.Ga.length - new Set(L.Ga.map(a => a.id)).size };
+    return { rows, uncovered: balls.filter(c => !c.kills).map(c => c.id), total: balls.length, snake: L._a[5464].kills, snakeGoal: L._a[5464].killGoal, ids: L.Ga.length - new Set(L.Ga.map(a => a.id)).size };
   }, HATS);
   assert.equal(hats.total, 49); assert.deepEqual(hats.uncovered, []); assert.equal(hats.ids, 0, "成就編號重複");
   assert.ok(hats.snake.includes("c4f_white_lady")); assert.equal(new Set(Object.values(HATS)).size, 48);
+  assert.equal(hats.rows.filter(r => r.goal === 30).length, 17); assert.equal(hats.rows.filter(r => r.goal === 200).length, 31); assert.equal(hats.snakeGoal, undefined, "素貞娃娃頭飾照舊 200 次");
+  for (const row of hats.rows) assert.equal(row.goal, row.ball === 0 ? 200 : 30, JSON.stringify(row));
   for (const row of hats.rows) assert.deepEqual([row.live, row.early, row.got, row.achievements], [true, false, true, 1], JSON.stringify(row));
 
   // 圖鑑、階級、入口、兌換
@@ -98,7 +100,7 @@ try {
 
   if (process.argv.includes("--table")) {
     for (const r of plan) console.log([r.kind, r.id, r.name, r.place.join("、"), r.mobName, (r.rate * 100).toFixed(3) + "%", "實打第 " + seen.map(([, x]) => x.found[`${r.kind}/${r.id}/${r.mob}`]).find(Boolean) + " 隻掉出"].join("｜"));
-    for (const r of hats.rows) console.log(["hat", r.id, r.name, r.stage, r.boss, "200 次"].join("｜"));
+    for (const r of hats.rows) console.log(["hat", r.id, r.name, r.stage, r.boss, `${r.goal} 次`].join("｜"));
   }
   console.log(`PASS 燈籠節限定品：裝備 33、卡片 11、寵物 3 都真的掉出來，造型 49、舊存檔正常`);
 } finally { for (const lab of labs) await lab.close().catch(() => {}); await host.close(); }

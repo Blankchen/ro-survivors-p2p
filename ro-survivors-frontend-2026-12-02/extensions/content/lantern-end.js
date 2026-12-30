@@ -22,7 +22,7 @@ export function makeBalls(materials, row, count) {
 }
 
 // 燈籠節結束後，限定品改在一般關卡取得，沒有絕版品。只用現有的管道：
-//   裝備、卡片、寵物蛋 → 由同階（第 2 階）一般關卡的怪物掉落，太強的一件放第 3 階；造型 → 擊殺 200 次成就；Shadow 染色 → 高塔樓層。
+//   裝備、卡片、寵物蛋 → 由同階（第 2 階）一般關卡的怪物掉落，太強的一件放第 3 階；造型 → 擊殺小王 200 次、主王 30 次的成就；Shadow 染色 → 高塔樓層。
 // 掉落率沿用原本那幾列，不另外訂。純資料與登錄，不匯入主程式。
 
 /** 燈籠節怪物 → 接手牠掉落的怪物（柏伊亞嵐島、斐揚森林、斐揚洞穴）。小怪對小怪、小王對小王、主王對主王。 */
@@ -38,7 +38,7 @@ export const BOSS_CARDS = Object.freeze({ live_peach_tree: 4217, wanderer: 4210,
 export const EGG_HOSTS = Object.freeze({ green_maiden: "snake", wanderer: "vagabond_wolf", dark_snake_lord: "eddga" });
 /** 數值明顯高過第 2 階的裝備改放第 3 階小王：20813 生存斗篷固定多 40 HP 與每秒 0.3 回血，評分是同階披肩的 1.5 倍。掉落率比照雪熊的伯爵斗篷。 */
 export const LATE = Object.freeze({ 20813: { host: "sasquatch", rate: 120 } });
-/** 造型 → 擊殺 200 次的頭目。節慶扭蛋的給小王，白素貞與蛇王扭蛋的給主王；5464 素貞娃娃頭飾本來就能靠打白素貞取得。 */
+/** 造型 → 要擊殺的頭目。節慶扭蛋的給小王（200 次），白素貞與蛇王扭蛋的給主王（30 次）；5464 素貞娃娃頭飾本來就能靠打白素貞取得。 */
 export const HATS = Object.freeze({
   2270: "leib_olmai", 5062: "gef_argiope", 5064: "kobold_axe", 5126: "kobold_hammer", 5177: "kobold_mace", 5213: "orc_village_kobold_leader",
   5360: "sealed_cat_o_nine_tails", 5370: "evil_nymph_queen", 5451: "executioner", 5452: "mysteltainn", 5453: "ogretooth", 5531: "nightmare_lord",
@@ -50,6 +50,8 @@ export const HATS = Object.freeze({
   20110: "bakonawa", 400374: "c5f_hardrock_mammoth", 410229: "ungoliant_b1",
 });
 const KILLS = 200;
+/** 主王一場只有一隻，給主王的那 17 件只要 30 次。 */
+export const MVP_KILLS = 30;
 
 /** 關卡與掉落都登錄後呼叫一次。gearDrops、cardDrops、extraCards、cosmetics、equipment、achievements 都是遊戲現有的表。 */
 export function installLanternDrops({ gearDrops, cardDrops, extraCards, cosmetics, equipment, monsters, achievements, kills }) {
@@ -69,9 +71,11 @@ export function installLanternDrops({ gearDrops, cardDrops, extraCards, cosmetic
   }
   for (const [id, host] of Object.entries(HATS)) {
     if (cosmetics[id].kills) continue;
+    const goal = cosmetics[id].ball === 0 ? KILLS : MVP_KILLS;
     cosmetics[id].kills = [host];
+    if (goal !== KILLS) cosmetics[id].killGoal = goal;
     achievements.push({ id: `cos_${id}`, cat: "bosses", name: "{m} ×{n}", desc: "Mata {n} veces a {m}. Premio: un cosmético para todos tus personajes.",
-      vars: { m: monsters[host].name, n: KILLS }, points: 1, goal: KILLS, progress: kills(host), reward: Number(id) });
+      vars: { m: monsters[host].name, n: goal }, points: 1, goal, progress: kills(host), reward: Number(id) });
   }
 }
 
