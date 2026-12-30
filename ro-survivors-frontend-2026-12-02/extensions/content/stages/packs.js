@@ -35,7 +35,7 @@ export function createPacks({ warn, random = Math.random }) {
     casting.add(cast);
     const stopped = () => enemy.dead || enemy.stopped(game.time);
     warn(game, enemy, shape, seconds * 1000,
-      () => { if (!stopped()) game.hurtPlayer(Math.round(enemy.damage * HEAVY.damage), enemy); },
+      () => { if (!stopped()) game.hurtPlayer(Math.round(enemy.damage * HEAVY.damage * (game.stats?.ext?.heavyTaken ?? 1)), enemy); },
       () => {
         casting.delete(cast);
         if (stopped()) return;

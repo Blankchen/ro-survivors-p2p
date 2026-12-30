@@ -27,7 +27,9 @@ export const PERKS = Object.freeze({
 
 /** 一轉盜賊要貼身打，血量卻和弓箭手差不多，新手期特別容易死，所以多一點底子。二轉有自己的血量，不再加。 */
 export const THIEF_HP = 25;
-export const starterHp = (stats, job) => { if (job === "thief") stats.maxHp += THIEF_HP; };
+/** 新手期八成五的傷害來自小怪的衝撞。盜賊身手靈活，被撞到只受一部分；會看預告閃開的人不受影響，也不佔迴避上限。 */
+export const THIEF_HEAVY = .5;
+export const starterHp = (stats, job) => { if (job === "thief") { stats.maxHp += THIEF_HP; stats.ext.heavyTaken = THIEF_HEAVY; } };
 
 /** 開到第幾個門檻：0～3。 */
 export const reached = points => STEPS.filter(step => (points ?? 0) >= step).length;

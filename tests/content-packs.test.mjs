@@ -107,3 +107,10 @@ test("近距離用圓形重擊，太近或太遠不出招", () => {
   assert.equal(at(30), null);
   assert.equal(at(500), null);
 });
+
+test("一轉盜賊被衝撞只受一半，其他人照舊", () => {
+  const { packs, casts, enemy, game } = setup(), full = enemy.damage * HEAVY.damage;
+  packs.update(game, 1); casts[0].hit();
+  game.stats = { ext: { heavyTaken: .5 } }; casts[0].hit();
+  assert.deepEqual(game.hits, [Math.round(full), Math.round(full * .5)]);
+});
