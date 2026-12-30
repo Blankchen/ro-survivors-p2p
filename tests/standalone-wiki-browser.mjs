@@ -67,11 +67,7 @@ try {
   const contents = new Map(), links = [];
   for (const id of ids) {
     await chapter(id);
-    if (id==="talents") {
-      await detail.locator("[data-pane-tab]").evaluateAll(buttons=>buttons.forEach(button=>button.click()));
-      const talentIds = await detail.locator(".wk-talent").evaluateAll(nodes=>nodes.map(el=>el.dataset.wkKey.split(":")[1]));
-      assert.equal(new Set(talentIds).size,1569);
-    }
+    if (id==="talents") { const words = await detail.innerText(); for (const name of ["以牙還牙","聖光滿溢","玻璃大砲","三導管"]) assert.ok(words.includes(name), name); }
     const result = await detail.evaluate(el=>({
       text:el.textContent,
       overflow:el.scrollWidth-el.clientWidth,
@@ -166,12 +162,6 @@ try {
     await search.press("Enter");
     const hit = detail.locator(`[data-pane="${tab}"].on .wk-found`);
     assert.equal(await hit.locator("mark").first().innerText(),query);
-    if (tab==="knight") {
-      await hit.locator('[data-wk-go="talents"]').click();
-      assert.match(await detail.locator(".wk-talent.wk-found").innerText(),/螺旋擊刺/);
-      await back();
-      assert.ok(await hit.isVisible());
-    }
     await back();
     assert.equal(await search.inputValue(),query);
     await back();

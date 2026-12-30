@@ -1,5 +1,19 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-31", title: ["天賦和星盤換成一張大星盤", "One big star chart for every job", "Um só mapa estelar para todas as classes"], lines: [
+    ["一轉到三轉改用同一張星盤，點數一路累積，最多 50 點。小點給固定數字，大點改變打法，基石最強但有代價。以前的天賦、舊星盤、輔助寶石和昇華都併進來了，不用再分好幾頁點。",
+      "First to third jobs now share one star chart, and points carry over up to 50. Small stars give fixed numbers, major stars change how you play, and keystones are strongest but have a price. The old talents, charts, support gems and ascendancy are all part of it.",
+      "Da primeira à terceira classe, todos usam o mesmo mapa e os pontos se acumulam até 50. Estrelas pequenas dão valores fixos, as maiores mudam o jeito de jogar e as pedras-chave são as mais fortes, com um custo. Talentos, mapas antigos, gemas de suporte e ascensão foram unidos nele."],
+    ["每個職業四條推薦路線，一鍵點好，升級自動往下點。自己點的話，按任何一顆星就會連路一起點亮，並先寫要花幾點；退點、重置、復原都免費，還可以搜尋。",
+      "Each job has four suggested builds that fill in with one tap and keep growing as you level. To choose your own, tap any star to light the whole way there, with the cost shown first. Refunds, resets and undo are free, and there is a search box.",
+      "Cada classe tem quatro rotas que se preenchem com um toque e crescem com o nível. Para escolher, toque numa estrela e acenda o caminho inteiro, com o custo mostrado antes. Devolver, reiniciar e desfazer é grátis, e há uma busca."],
+    ["招式到了職業等級就自動學會，不用花點數：一轉帶 4 招、二轉 5 招、三轉 6 招，每招選一種打法。",
+      "Skills are learned by job level at no cost: bring 4 at the first job, 5 at the second and 6 at the third, each in one of two styles.",
+      "As habilidades são aprendidas pelo nível de classe, sem custo: leve 4 na primeira classe, 5 na segunda e 6 na terceira, cada uma em um de dois estilos."],
+    ["你的舊點數全部退回，並照最像你原本玩法的推薦路線點好。等級、裝備、卡片、珠寶、通關紀錄和選好的招式都沒有動；預設組合和以前的流派代碼也照樣能用。",
+      "All your old points were returned and placed on the suggested build closest to how you played. Levels, gear, cards, jewels, cleared stages and chosen skills were not touched, and your presets and old build codes still work.",
+      "Seus pontos antigos voltaram e foram colocados na rota mais parecida com o seu jeito de jogar. Níveis, equipamento, cartas, joias, fases concluídas e habilidades escolhidas não mudaram, e seus presets e códigos antigos continuam funcionando."],
+  ] },
   { date: "2026-12-30", title: ["一轉服事的補血少一點", "First-class Acolytes heal a little less", "Acolytes da primeira classe curam um pouco menos"], lines: [
     ["一轉服事招式的補血量改為原本的 55%，仍然是最好上手的職業之一。藥水不變，轉職之後恢復原本的補血量，對戰與公會戰不受影響。",
       "Skill healing for first-class Acolytes is now 55% of what it was. They are still among the easiest classes to start with. Potions are unchanged, full healing returns when you change class, and duels and guild wars are not affected.",

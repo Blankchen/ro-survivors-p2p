@@ -7,13 +7,12 @@
 | 檔案 | 內容 |
 |---|---|
 | `<job>.js` | 一個職業：技能行為、天賦中文名、配色。`export default {}` 代表尚未完成，遊戲會略過 |
-| `state.js` | 資料定義、轉職條件、配點規則、經驗、外觀（純資料，可在 Node 測試） |
+| `state.js` | 資料定義、轉職條件、星盤的讀寫、經驗、外觀（純資料，可在 Node 測試） |
 | `effects.js` | 天賦種類 → 實際作用與說明 |
 | `skills.js` / `fx.js` | 技能元件與特效元件 |
-| `forms.js` | 職業星盤的「換一種打法」終點：招式代號 → `{ a, b }` 兩種施放方式 |
-| `panel.js` / `panel.css` | 天賦頁籤的三轉分頁 |
-| `rules.js` | 改變打法的規則（追加施放、反擊、分身…），昇華、職業星盤與聖物搭配共用 |
-| `ascend.js` | 昇華：每職業 4 個大點選 2 個，換回舊天賦時使用 |
+| `forms.js` | 招式的 a／b 兩種打法：招式代號 → `{ a, b }` |
+| `panel.js` / `panel.css` | 三轉轉職的條件與按鈕 |
+| `rules.js` | 改變打法的規則（追加施放、反擊、分身…），招式打法、基石與聖物搭配共用 |
 | `balance.js` | 各職業輸出的校正倍率 |
 | `index.js` | 主程式掛勾的唯一入口 |
 
@@ -88,42 +87,51 @@ export default {
 
 技能缺少欄位會讓節點沒有作用（例如有 `skillTime` 節點卻沒寫 `duration`），`content-jobs.test.mjs` 會列出來。
 
-## 職業星盤與流派
+## 大星盤與推薦路線
 
-每個三轉職業與超級初心者都有一張星盤，一轉到三轉的招式都在同一張圖上，取代天賦、昇華、能力星盤與輔助寶石。
-檔案在 `../tree/`：
+全部職業從一轉到三轉共用一張星盤，取代天賦、職業星盤、能力星盤、昇華與輔助寶石。檔案在 `../board/`：
 
 | 檔案 | 內容 |
 |---|---|
-| `data.js` | 格式說明、點數、十字斬首者與咒術士的星盤 |
-| `jobs/<job>.js` | 其他職業的星盤，一職業一檔 |
-| `classics.js` | 每個職業一條「經典流派」（參考 iRO Wiki 的常見打法），併進 `TREES` 的推薦路線；沒有核心聖物 |
-| `chart.js` | 圖與配點規則；存在 `thirdJob.tree = { v, on, nodes }`，讀取時重新檢查 |
-| `effects.js` | 點亮的星星 → 實際作用與說明 |
-| `power.js` | 每個終點的威力倍率，由量測產生，不要手改；好幾個職業共用的招式另存成 `職業:招式` |
-| `cores.js` | 核心星（每個職業共用八顆，咒術士與元素使在天賦星盤另有「三導管」「三箭齊發」，最多點兩顆、不花點數）與職業專屬機制 `TRAITS`；數值、說明與效果都在這裡，用 `node tests/tree-balance.mjs <job> --cores` 量輸出 |
-| `bonds.js` | 聖物搭配：每條推薦路線一件核心聖物，以及該找的詞條與卡片 |
-| `panel.js` / `panel.css` | 星盤畫面與流派卡 |
-| `wheel.js` | 天賦星盤（`WHEELS` 列出的職業才用）：六條風格分支、各流派推薦點法。存在 `thirdJob.tree.style = { nodes, path }`，舊的 `tree.nodes` 不動，`tree.classic` 為真時換回舊星盤 |
-| `styles.js` | 九種風格的數值與機制 `FX`，星星、套卡、MVP 核心共用。附帶傷害都以「你每秒對一隻敵人的傷害」為準，單發大小不影響；用 `node tests/style-balance.mjs <job> [流派]` 量 |
-| `wheel-jewels.js` | 星盤珠寶在天賦星盤的效果 `USES`、嵌的規則與自動嵌；存在 `tree.jewels = { 分支: 珠寶 }`。用 `tests/content-balance.mjs --jewels=all` 量 |
-| `card-panel.js` | 卡片頁的流派套卡 |
+| `board.js` | 星圖（12 主題、三圈、起點、基石、珠寶插槽）、連線與點數規則、`boardRoute` 推薦點法。大點與基石的數值都在 `THEMES`、`EDGES` |
+| `save.js` | 職業線、幾級學會哪招、舊資料換成大星盤。存在 `character.board = { v, nodes, path, kit?, kitTier?, start?, jewels? }`；舊的 `talents`、`starChart`、`thirdJob.tree`、`runSkills` 不動，刪掉 `board` 就會重新轉換 |
+| `tune.js` | 一二轉的成長曲線與各職業招式傷害的微調，由量測產生 |
+| `jewels.js` | 珠寶在星盤上的效果、嵌的規則與自動嵌 |
+| `panel.js` / `panel.css` | 星盤畫面，打開頁面才載入 |
+
+招式與流派的資料仍在 `../tree/`：
+
+| 檔案 | 內容 |
+|---|---|
+| `data.js`、`jobs/<job>.js`、`classics.js` | 每個職業的招式與四條推薦路線 |
+| `wheel.js` | 每條路線看重哪些主題、帶哪幾招 |
+| `power.js`、`wheel-power.js` | 招式的威力倍率 |
+| `styles.js` | 主題與套卡共用的數值與機制 `FX`。附帶傷害都以「你每秒對一隻敵人的傷害」為準，單發大小不影響 |
+| `cores.js` | 職業間基石與法師一系的箭術基石，以及職業專屬機制 `TRAITS` |
+| `effects.js` | 點亮的星與帶的招 → 實際作用與說明 |
+| `bonds.js` | 聖物搭配：核心聖物，以及該找的詞條與卡片 |
+| `card-panel.js`、`advice.js` | 卡片頁的流派套卡、「這組技能該配」 |
+
+決鬥用的角色副本固定 32 點、不算基石與外圈（`board.js` 的 `DUEL`）。
+
+調整數值後：
+
+```sh
+node tests/board-stars.mjs [主題…]                      # 每顆大點與基石，點與不點各差多少
+node tests/board-balance.mjs new.jsonl [t1,t2,t3] [職業…]  # 全職業每條路線在各階段的輸出與血量
+node tests/board-balance.mjs --compare old.jsonl new.jsonl   # 和改動前比，同一轉互相比
+```
 
 卡片標籤在 `../data/card-tags.js`（每張最多兩個，另列 MVP 卡與小王卡，其餘是小怪卡）。副官 `AIDE` 與群聚 `SWARM` 的數值在 `styles.js`；新增卡片時小王卡要加進 `MINI`。全由 MVP 卡組成的套裝在 `../sets/resolve.js` 改看卡冊。
 
-`WHEELS` 的職業帶 `KIT_SIZE` 招進場，存在 `style.kit`，沒選過就用流派的招；要讓其他職業也用，在 `WHEELS` 加一筆再量平衡。
-
-場內的技能格、重抽與放逐依星盤調整，寫在 `../run-skills.js`。
-
 場內升級是「戰場卡」，寫在 `../run-cards.js`：一般等級自動強化招式，到 `PICKS` 的等級停下來挑一張只在這一場有效的效果。開場只有一招，其餘由 `run-jobs.js` 的 `lockSkills` 鎖著，`LEARN` 的等級才給新招。卡片不綁招式：風格卡直接用 `tree/styles.js` 的分支，條件卡與保命卡加在 `CARDS`（圖示、名稱、三階數值、說明，`tags` 與 `stat` 決定和哪種配裝搭配），效果寫在同一檔最下面的掛鉤；`PACTS` 是場內事件的祭壇才拿得到的契約。隨機事件與異象在 `../run-events.js`。對戰、公會戰、世界王與無盡不使用。
 
-新增一張星盤：
+新增一個職業的路線：
 
-1. 照 `data.js` 開頭的格式寫 `tree/jobs/<job>.js`，在 `data.js` 匯入並加進 `TREES`。用到 `["form", …]` 的招式在 `forms.js` 寫兩種施放方式。
-2. 在 `index.html` 依字母順序補上 `modulepreload`。
-3. 跑 `node tests/tree-balance.mjs <job> --ends --write`，量出每個終點的威力。
-4. 在 `bonds.js` 為每條路線選一件核心聖物，用 `node tests/tree-balance.mjs <job> --relic` 確認沒有過強。
-5. 跑下面的星盤測試，並親眼看過手機截圖。
+1. 照 `data.js` 開頭的格式寫 `tree/jobs/<job>.js`，在 `data.js` 匯入並加進 `TREES`；`wheel.js` 的 `WHEELS` 寫每條路線看重的主題。用到 `["form", …]` 的招式在 `forms.js` 寫兩種施放方式。
+2. 在 `board.js` 的 `STARTS` 定起點，在 `index.html` 依字母順序補上 `modulepreload`。
+3. 在 `bonds.js` 為路線選核心聖物，再用上面的量測調 `tune.js`。
+4. 跑下面的星盤測試，並親眼看過手機截圖。
 
 ## 測試
 
@@ -133,8 +141,8 @@ node tests/jobs-lab.mjs <job>            # 真瀏覽器建立滿級角色，施�
 node tests/jobs-lab.mjs <job> --shots    # 另存每招畫面 test-results/jobs-<job>-<技能>.png，務必親眼看過
 node tests/jobs-lab.mjs <job> --damage   # 與停在進階二轉的同角色比較整體傷害
 node --test tests/content-jobs.test.mjs  # 資料、天賦有無作用
-node --test tests/tree.test.mjs          # 星盤資料、配點、聖物搭配
-node tests/tree-browser.mjs              # 星盤與流派卡（手機；加 desktop 是桌機）
+node --test tests/board.test.mjs tests/board-save.test.mjs tests/board-jewels.test.mjs tests/tree.test.mjs  # 星圖、舊存檔轉換、珠寶、路線
+node tests/board-browser.mjs             # 真的點一遍星盤（手機與桌機）
 ```
 
 `--damage` 分別用 1 隻與 12 隻木樁跑 60 秒，為兩個角色各挑最強的一組技能。目標是每個分支的平均倍率落在 1.3～1.6；

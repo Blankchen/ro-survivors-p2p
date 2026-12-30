@@ -13,13 +13,14 @@ import { OLDER_NEWS } from "./standalone-wiki-news-old.js";
 import { progress, CHANGE_JOB_LEVEL } from "./extensions/content/progress.js";
 import { CHAPTERS } from "./extensions/content/stages/chapters.js";
 import { thirdDefs } from "./extensions/content/jobs/state.js";
-import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/content/tree/data.js";
+import { TREES } from "./extensions/content/tree/data.js";
+import { boardGraph, CAPS, EDGES, GEM_LIMIT, KEY_LIMIT, THEMES, themeOf } from "./extensions/content/board/board.js";
+import { SLOTS } from "./extensions/content/board/save.js";
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, LEARN, MAX_RANK, PICKS } from "./extensions/content/run-cards.js";
 import { EVENTS } from "./extensions/content/run-events.js";
-import { KIT_SIZE } from "./extensions/content/tree/wheel.js";
-import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
+import { CORES, TRAITS } from "./extensions/content/tree/cores.js";
 import { AIDE, SWARM, STYLES, linesOf } from "./extensions/content/tree/styles.js";
 
 const percent = value => Math.round(value * 100) + "%";
@@ -259,12 +260,9 @@ export function createWikiLibrary(data) {
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
     article(t("招式在出發前配好","Set your skills before you leave","Escolha as habilidades antes de partir"),
-      t(`天賦頁最上面是「帶進場的技能」，三個階段都在同一個位置。三轉帶 ${KIT_SIZE} 招：按「更換技能」從這個職業一轉到三轉的全部技能裡挑，每招選一種打法。沒動過就用流派推薦的。開場先用第一招，其他在場內升級時學會。三轉招式底子最強，二轉次之，一轉最低；同一轉的招式，各職業強度接近。`,
-        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. A run starts with one of them and you learn the rest as you level. Third-class skills have the strongest base, then second-class, then first-class; skills of the same tier are close across jobs.`,
-          `No topo do mapa de estilo ficam as ${KIT_SIZE} habilidades que você leva: escolha entre todas as da classe e o modo de cada uma. A partida começa com uma e você aprende as outras ao subir de nível.`),
-      t("進階二轉也按「更換技能」挑；沒選滿的格子由系統推薦補上，畫面會標「系統推薦」或「你選的」。一轉、二轉會用的技能直接帶滿。切回舊版星盤的，點亮哪些就帶哪些。",
-        "Second jobs light the skills they want in the skill chart, and empty slots are filled for you when a run starts. First jobs simply bring what they know. On the old star chart you bring whatever is lit.",
-          "A segunda classe acende as habilidades no mapa de habilidades; espaços vazios são preenchidos ao começar. A primeira classe leva tudo o que sabe.")) +
+      t(`星盤頁最上面是「帶進場」：一轉帶 ${SLOTS[1]} 招、二轉 ${SLOTS[2]} 招、三轉 ${SLOTS[3]} 招，從這個職業學會的全部技能裡挑，每招選一種打法。沒動過就用推薦路線的。招式到了職業等級就自動學會，不花點數；換招也不用重點星盤。開場先用第一招，其他在場內升級時學會。三轉招式底子最強，二轉次之，一轉最低；同一轉的招式，各職業強度接近。`,
+        `The top of the chart page shows the skills you bring: ${SLOTS[1]} at the first job, ${SLOTS[2]} at the second and ${SLOTS[3]} at the third. Choose from every skill your job has learned and pick how each one plays. Skills are learned by job level at no cost, and changing them never means redoing the chart. Untouched, it uses your suggested build. A run starts with the first one and you learn the rest as you level. Third-class skills have the strongest base, then second-class, then first-class; skills of the same tier are close across jobs.`,
+          `No topo da página ficam as habilidades que você leva: ${SLOTS[1]}, ${SLOTS[2]} e ${SLOTS[3]} em cada classe. Escolha entre todas as aprendidas e o modo de cada uma. A partida começa com a primeira e você aprende as outras ao subir de nível.`)) +
     article(t("場內升級：戰場卡","Level-ups: battle cards","Melhorias: cartas de batalha"),
       t(`升級時招式自動強化，到第 ${PICKS.join("、")} 級會停下來讓你選，之後每 ${EVERY} 級一次。其中第 ${LEARN.join("、")} 級可以學一招你帶進場的招式，晚學的招會直接跟上其他招的強化；其他是「戰場卡」。先拿戰場卡也行，沒學的招之後還會再給。戰場卡不綁招式，看的是你怎麼打：站定、移動、貼身、拉開距離、滿血、殘血、剛受傷、打怕你屬性的敵人……條件成立就變強。每次三張各是一種方向：風格、條件、保命。同一張最多 ${MAX_RANK} 階，打完就消失。`,
         `Skills grow on their own as you level. You pick at levels ${PICKS.join(", ")}, then every ${EVERY} levels. Levels ${LEARN.join(", ")} offer a skill you brought, which catches up with your other skills; the others offer battle cards. A skill you pass on is offered again later. Cards are not tied to skills but to how you fight: standing still, moving, up close, far away, at full health, badly hurt, or striking a weak element. Each hand offers a style, a condition and a guard card. Cards have up to ${MAX_RANK} ranks and are gone when the run ends.`,
@@ -308,32 +306,39 @@ export function createWikiLibrary(data) {
       t("史詩以上的裝備掉落時，有 5% 機率其中一條詞條是標準值的 1.5 倍，名稱後面會有 ✦；惡夢與地獄是 15%。地獄還會掉雙極品 ✦✦，兩條都是 1.5 倍。只有掉落才有，通貨石做不出來。混沌石、神聖石、精髓石與剝離石都不會動到它，可以放心洗其他詞條。掉落時一定完整展示、自動保護，也不會被自動賣掉。",
         "Epic or better gear has a 5% chance to drop with one bonus at 1.5 times its normal value, marked ✦ after the name; on Nightmare and Hell it is 15%. Hell can also drop double primes ✦✦ with two such bonuses. Only drops have it; orbs can’t make one. Chaos, Divine, Essence and Annulment Orbs leave it alone, so you can reroll the rest. These drops are always shown in full, protected, and never auto-sold.",
           "Equipamentos épicos ou melhores têm 5% de chance de cair com um bônus de 1,5 vez o valor normal, marcado com ✦ após o nome; no Pesadelo e no Inferno são 15%. O Inferno também solta supremos duplos ✦✦, com dois desses bônus. Só vem de drops; os orbes não criam um. Orbes do Caos, Divino, da Essência e da Anulação não o alteram, então você pode sortear o resto. Esses drops são sempre mostrados, protegidos e nunca vendidos automaticamente.")) +
-    article(t("舊版星盤與推薦流派","Old job star charts and builds","Mapas antigos de classe e builds"),
-      t(`三轉預設用下一段的星盤。想用以前那張，到天賦頁的「進階設定」按「切回舊版星盤」。舊版星盤把一轉到三轉的所有招式放在同一張圖上，從起點往喜歡的方向點。點亮的招式就是進場帶的招式，最多 ${SKILL_LIMIT} 招；每招走到底有兩個終點，選一個決定打法。起始 ${BASE_POINTS} 點，三轉每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。`,
-        `Third jobs use the style chart described next. To choose your skills in advance, switch to the old chart under Advanced settings on the Talents tab: it holds every skill from first to third job, one chart per job. Light a path from the start in the direction you like. Lit skills are the ones you bring, up to ${SKILL_LIMIT}, and each ends in one of two play styles. You start with ${BASE_POINTS} points and gain 1 every ${LEVELS_PER_POINT} third job levels. Changing is always free.`,
-          `A terceira classe usa o mapa de estilo descrito a seguir. No fim da página de Talentos dá para voltar ao mapa antigo, com todas as habilidades da classe. Acenda um caminho a partir do início. As habilidades acesas são as que você leva, até ${SKILL_LIMIT}, e cada uma termina em um de dois estilos. São ${BASE_POINTS} pontos iniciais e mais 1 a cada ${LEVELS_PER_POINT} níveis da terceira classe. Mudar é sempre grátis.`),
-      t("「推薦流派」可以一鍵點好，每個職業四條，其中三條有核心聖物。流派卡會寫核心聖物有沒有、去哪一關打、詞條和卡片找什麼；最下面可以存下或切換整套流派。想用回以前的天賦，到「進階設定」按「切回舊版天賦」就好，兩邊的配點都會留著。",
-        "Suggested routes set the chart in one tap. Each build card shows its core relic, where to get it and which bonuses and cards to look for; save or switch whole builds at the bottom. You can go back to the old talents at any time and both setups are kept.",
-          "As rotas sugeridas montam o mapa com um toque. Cada build mostra a relíquia principal, onde consegui-la e quais bônus e cartas procurar; no fim dá para salvar ou trocar builds inteiras. Você pode voltar aos talentos antigos quando quiser."),
+    article(t("大星盤","The star chart","O mapa estelar"),
+      t(`從一轉到三轉都用同一張星盤，轉職後點數接著累積：一轉最多 ${CAPS[1]} 點、二轉 ${CAPS[2]} 點、三轉 ${CAPS[3]} 點。內圈一轉就能點，中圈要二轉，外圈要三轉。每個職業從自己的起點往外走，也可以繞到別的職業那一區；拳、忍者與槍手的起點在兩個職業中間，超級初心者自己選起點。`,
+        `One chart serves every job from first to third, and points carry over: up to ${CAPS[1]} at the first job, ${CAPS[2]} at the second and ${CAPS[3]} at the third. The inner ring is open from the first job, the middle ring from the second and the outer ring from the third. You start at your own job and may walk into any other region. Taekwons, Ninjas and Gunslingers start between two jobs, and Super Novices choose.`,
+          `Um só mapa serve da primeira à terceira classe e os pontos se acumulam: até ${CAPS[1]}, ${CAPS[2]} e ${CAPS[3]}. O anel interno abre na primeira classe, o do meio na segunda e o externo na terceira. Você começa na sua classe e pode entrar em qualquer região.`),
+      t(`小點是固定的數字，大點改變打法，菱形的基石最強但有代價：二轉可以點 ${KEY_LIMIT[2]} 顆，三轉 ${KEY_LIMIT[3]} 顆。方形是珠寶插槽。`,
+        `Small stars give a fixed number, major stars change how you play, and diamond keystones are the strongest but have a price: ${KEY_LIMIT[2]} at the second job and ${KEY_LIMIT[3]} at the third. Squares hold jewels.`,
+          `Estrelas pequenas dão um valor fixo, as maiores mudam o jeito de jogar e as pedras-chave, em losango, são as mais fortes mas têm um custo: ${KEY_LIMIT[2]} na segunda classe e ${KEY_LIMIT[3]} na terceira. Os quadrados recebem joias.`),
+      t("最簡單的玩法：打開「推薦路線」按「一鍵點好」，之後升級會自動往下點。想自己點，按任何一顆星就會看到效果和走過去要花幾點，再按一次連路一起點亮。點錯按「復原」，退點和重置都免費，下一場生效。上方可以搜尋，例如打「暴擊」就會標出相關的星。",
+        "The easy way: open Suggested builds and press Fill it for me, and new points follow that route by themselves. To choose your own, tap any star to see what it does and what the way there costs, then light the whole way at once. Undo, refunds and resets are free and apply from the next run. The search box marks matching stars, such as critical.",
+          "O jeito fácil: abra as rotas sugeridas e preencha com um toque; os pontos novos seguem a rota sozinhos. Para escolher, toque numa estrela para ver o efeito e o custo do caminho. Desfazer, devolver e reiniciar é grátis e vale na próxima partida."),
+      t("以前的天賦、三張舊星盤、輔助寶石和昇華都併進這張星盤。舊角色的點數全部退回，並照最像你原本玩法的推薦路線點好；等級、裝備、卡片、珠寶和選好的招式都沒有動。",
+        "The old talents, all three old charts, support gems and ascendancy are now part of this chart. Heroes made earlier had every point returned and placed on the suggested build closest to how they played. Levels, gear, cards, jewels and chosen skills were not touched.",
+          "Os talentos antigos, os três mapas antigos, as gemas de suporte e a ascensão agora fazem parte deste mapa. Heróis antigos receberam os pontos de volta, colocados na rota mais parecida. Níveis, equipamento, cartas, joias e habilidades escolhidas não mudaram."),
+      t("決鬥時大家的星盤一樣大：固定 32 點，不算基石與最外圈。","In duels every chart is the same size: 32 points, without keystones or the outer ring.","Nos duelos todos os mapas têm o mesmo tamanho: 32 pontos, sem pedras-chave nem o anel externo.")) +
+    article(t("推薦路線與核心聖物","Suggested builds and core relics","Rotas sugeridas e relíquias principais"),
+      t("每個職業有四條推薦路線，三轉的其中三條有核心聖物。路線卡會寫適合清怪還是打王、帶哪幾招、卡片找什麼，以及核心聖物有沒有、去哪一關打。",
+        "Every job has four suggested builds, and three of them have a core relic at the third job. Each card says whether it suits crowds or bosses, which skills it brings, which cards to look for and where the relic drops.",
+          "Cada classe tem quatro rotas, e três têm uma relíquia principal na terceira classe. O cartão mostra para que serve, as habilidades, as cartas e onde cai a relíquia."),
       ...thirds.filter(def=>TREES[def.id]).map(def=>`<b>${t(def.zh,def.en)}</b> · ${TREES[def.id].routes.map(route=>{ const bond = bondOf(def.id,route.key); return t(route.zh,route.en) + (bond ? `（${t(bond.zh,bond.en)}：${item(bond.item)}）` : ""); }).join(t("、",", "))}`),
-      t("括號裡是核心聖物：點亮那一招又穿上聖物時，那一招會多一個搭配效果，聖物原本的特效照樣有。",
-        "Core relics are in brackets: wear one with its skill lit and that skill gains an extra effect on top of the relic’s own power.",
-          "As relíquias principais estão entre parênteses: com a habilidade acesa e a relíquia equipada, a habilidade ganha um efeito extra além do poder da relíquia.")) +
-    article(t("星盤（全部三轉職業）","Star chart (all third jobs)","Mapa de estilo (todas as terceiras classes)"),
-      t("選好帶進場的 6 招後，「進階設定」裡的「這組技能該配」會列出適合的套卡、聖物和裝備詞條，也會寫去哪一關打。廣場上方的「下一個目標」一次只寫一件該做的事，點了就帶你過去。",
-        "Once you pick your six skills, Fits these skills under Advanced settings lists matching card sets, relics and gear bonuses and where to get them. The plaza shows one next goal at a time; tap it to go there.",
-          "Depois de escolher as seis habilidades, a linha de sugestões lista cartas, relíquias e bônus que combinam e onde consegui-los. A praça mostra um próximo objetivo por vez; toque para ir."),
-      t(`三轉的星盤不綁技能，六條分支各是一種施法風格，愈往外愈強，頂點多半有代價。一轉三轉就會照流派點好 ${BASE_POINTS} 點，之後每升 ${LEVELS_PER_POINT} 級多 1 點，隨時免費重點。舊版星盤有留著，在「進階設定」切換。`,
-        `This chart is not tied to skills. It starts filled in for your build with ${BASE_POINTS} points and gains 1 every ${LEVELS_PER_POINT} third job levels. Its six branches are casting styles that grow stronger outwards, and most end stars have a price. A build fills it in one tap. The old chart is kept and can be switched at the bottom of the Talents page.`,
-          `Este mapa não depende de habilidades: seis ramos de estilo, mais fortes nas pontas. Começa com ${BASE_POINTS} pontos já distribuídos e ganha 1 a cada ${LEVELS_PER_POINT} níveis. O mapa antigo continua guardado.`)) +
+      t("括號裡是核心聖物：帶著那一招又穿上聖物時，那一招會多一個搭配效果，聖物原本的特效照樣有。",
+        "Core relics are in brackets: wear one while you bring its skill and that skill gains an extra effect on top of the relic’s own power.",
+          "As relíquias principais estão entre parênteses: com a habilidade levada e a relíquia equipada, ela ganha um efeito extra além do poder da relíquia."),
+      t("星盤頁的「珠寶與裝備搭配」會列出這組招式適合的套卡、聖物和裝備詞條，也會寫去哪一關打。廣場上方的「下一個目標」一次只寫一件該做的事，點了就帶你過去。",
+        "Jewels, cards and gear on the chart page lists card sets, relics and gear bonuses that fit your skills and where to get them. The plaza shows one next goal at a time; tap it to go there.",
+          "A página do mapa lista cartas, relíquias e bônus que combinam e onde consegui-los. A praça mostra um próximo objetivo por vez; toque para ir.")) +
     article(t("素質門檻","Stat thresholds","Marcos de atributos"),
       t("自己點的 AGI、VIT、DEX、LUK 到 30、60、90 各開一個效果，素質頁每一項底下看得到內容，拿到的會亮起來。裝備與卡片加的不算，決鬥也不生效。STR 與 INT 負責傷害，沒有門檻。",
         "AGI, VIT, DEX and LUK each open an effect at 30, 60 and 90 points you spend; the Status page lists them and lights up the ones you have. Stats from gear and cards do not count, and none of it applies in duels. STR and INT are about damage and have none.",
           "AGI, VIT, DEX e LUK abrem um efeito com 30, 60 e 90 pontos distribuídos por você; a página de status mostra todos. Equipamentos e cartas não contam, e nada disso vale em duelos.")) +
     article(t("自動配點","Automatic points","Pontos automáticos"),
-      t("新角色升級或轉職拿到的素質、天賦與星盤點數會照推薦自動點好，二轉的專精也會先選一個。素質、天賦、星盤各有「自動配點」開關：自己改了哪一部分，那一部分就關掉，之後不會被蓋掉；想再交給系統，按一下就打開。改走另一套推薦流派不算手動。以前建立的角色預設是關的。",
-        "New heroes have stat, talent and star points spent for them as they level or change jobs, including a second job specialty. Each part has its own Auto points switch. Change a part yourself and its switch turns off, so nothing you set is overwritten; press it to turn it back on. Picking another suggested route keeps it on. Heroes made earlier start with it off.",
-          "Novos heróis têm os pontos de atributo, talento e estrela distribuídos sozinhos ao subir de nível ou mudar de classe. Cada parte tem seu botão: ao mudar algo à mão, ela desliga e nada é sobrescrito. Heróis antigos começam com isso desligado.")) +
+      t("新角色升級或轉職拿到的素質與星盤點數會照推薦路線自動點好。素質、星盤各有「自動配點」開關：自己改了哪一部分，那一部分就關掉，之後不會被蓋掉；想再交給系統，按一下就打開。改走另一條推薦路線不算手動。以前建立的角色，素質預設是關的，星盤是開的。",
+        "New heroes have stat and star points spent for them as they level or change jobs. Each part has its own Auto points switch. Change a part yourself and its switch turns off, so nothing you set is overwritten; press it to turn it back on. Picking another suggested build keeps it on. For heroes made earlier it starts off for stats and on for the chart.",
+          "Novos heróis têm os pontos de atributo e estrela distribuídos sozinhos ao subir de nível ou mudar de classe. Cada parte tem seu botão: ao mudar algo à mão, ela desliga e nada é sobrescrito. Nos heróis antigos, começa desligado nos atributos e ligado no mapa.")) +
     article(t("卡片標籤與流派套卡","Card tags and style sets","Etiquetas de cartas e conjuntos de estilo"),
       t("全部職業都能用。身上湊到 2、4、6 張同標籤的卡就有效果，同一種卡只算一張；主流派最多算 6 張，副流派最多算 4 張。主流派可以在卡片頁指定，沒指定就是張數最多的。",
         "For every job. Wearing 2, 4 or 6 cards with the same tag gives its effects; copies count once. The main style counts up to 6 cards and the second up to 4. Choose the main style on the card page, or the one with most cards is used.",
@@ -345,41 +350,17 @@ export function createWikiLibrary(data) {
       t("MVP 卡不限張數，全身都裝也可以，也照樣算進風格套卡。每種風格的核心效果各算一次；同風格 2 張起「共鳴」；任意 3、6、9 張不同的 MVP 卡起「王者套卡」。全由 MVP 卡組成的怪物套卡，裝一張、其餘放在卡冊就算湊到。這些效果在決鬥時不生效。",
         "There is no limit on MVP cards, and they count toward style sets too. Each style core works once, two cards of one style resonate, and any 3, 6 or 9 different MVP cards add the King set. For monster sets made only of MVP cards, wear one and keep the rest in the album. None of this applies in duels.",
           "Não há limite de cartas de MVP: cada estilo tem um núcleo, duas do mesmo estilo ressoam e 3, 6 ou 9 diferentes ativam o conjunto Rei. Nada disso vale em duelos.")) +
-    article(t("核心星與職業專屬機制","Core stars and job traits","Estrelas centrais e traços de classe"),
-      t(`星盤起點兩旁有 ${Object.values(CORES).filter(c => !c.jobs).length} 顆核心星，不花點數，最多點 ${CORE_LIMIT} 顆，每一顆都有大好處和大代價：`,`Around the start of the chart are ${Object.values(CORES).filter(c => !c.jobs).length} core stars. They are free, you may light ${CORE_LIMIT}, and each has a big gain and a big price:`,`Em volta do início há ${Object.values(CORES).filter(c => !c.jobs).length} estrelas centrais gratuitas; acenda até ${CORE_LIMIT}. Cada uma tem um grande ganho e um grande custo:`),
-      ...Object.values(CORES).map(c => t(`${c.jobs ? "（咒術士、元素使專屬）" : ""}${c.zh}：${c.gain[0]}代價：${c.loss[0]}`,`${c.jobs ? "(Warlock and Sorcerer only) " : ""}${c.en}: ${c.gain[1]} Price: ${c.loss[1]}`,`${c.jobs ? "(Warlock, Sorcerer) " : ""}${c.en}: ${c.gain[1]} ${c.loss[1]}`)),
-      ...Object.entries(TRAITS).map(([id, r]) => t(`${{ guillotine_cross: "十字斬首者", warlock: "咒術士" }[id]}專屬「${r.zh}」：${r.line[0]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]} trait, ${r.en}: ${r.line[1]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]}, ${r.en}: ${r.line[1]}`)),
-      t("換推薦流派時核心星會留著；決鬥時不生效。","Core stars stay when you switch routes. They do nothing in duels.","As estrelas centrais ficam ao trocar de rota e não valem em duelos.")) +
-    p(t("以下的更換技能、二轉星盤、輔助寶石與昇華，只給二轉，或三轉選了「切回舊版天賦」的人；三轉星盤已經包含這些功能，所以用三轉星盤時不生效，也不會被刪掉。珠寶兩邊都能嵌。新角色二轉先開放星盤，進階二轉再開放更換技能、輔助寶石與推薦流派。",
-      "Star jewels work on both charts. The Skill sky, Powers chart, support gems and ascendancy below are only for second jobs and for third jobs that switch back to the old talents. New heroes get the Powers chart at the second job and the rest at the advanced second job. The job star chart already covers what they do, so they are switched off, not deleted, while it is in use.",
-        "As joias funcionam nos dois mapas. O Céu de habilidades, o mapa de poderes, as gemas de suporte e a ascensão abaixo servem às segundas classes e aos talentos antigos. Novos heróis abrem o mapa de poderes na segunda classe e o resto na avançada. Ficam desligados, sem serem apagados, enquanto um mapa de classe está em uso.")) +
-    article(t("更換技能（進階二轉）","Changing skills (advanced second job)","Trocar habilidades (segunda classe avançada)"),
-      t("天賦頁最上面按「更換技能」：全部職業的主動技能都能選，選了就會帶進場，不限自己的職業。外職技能不需要對應的武器或盾牌，傷害用你最高的一種攻擊力計算。能帶幾招就是場內的技能格數。帶進場的任何一招都能設為主修技能，再用星盤加強。",
-        "Press Change skills at the top of the Talents tab: every active skill of every class is there. Pick one to bring it into a run, whatever your class. Skills of other classes need no matching weapon or shield and use your highest attack. You can carry as many as your skill slots. Any carried skill can be your main skill and be improved by the star chart.",
-          "A aba Mapa estelar inclui o Céu de habilidades: todas as habilidades ativas de todas as classes. Acenda uma para levá-la à partida, seja qual for sua classe. Habilidades de outras classes não exigem arma nem escudo e usam seu maior ataque. O limite é o número de espaços de habilidade. Qualquer uma pode ser a principal e ser melhorada no mapa de poderes.")) +
-    article(t("星盤與主修技能","Star chart and main skill","Mapa estelar e habilidade principal"),
-      t("角色的「天賦」頁有「星盤」分頁：120 顆星分成劍士、服事、法師、盜賊、弓箭手、商人六區，每個角色最多 30 點，從自己職業的起點連出去，也可以走到隔壁區。職業等級最多給 22 點，打倒不同的關卡頭目最多給 8 點。小點會跟著你的裝備、卡片、帶進場的技能或等級變強；大點多半加強你選的主修技能；基石威力最大但有代價，最多同時點 2 個。星位可以放一張卡冊裡的卡片，效果直接生效、卡片不會消耗，最多 2 個，和裝備上同名的卡不重複計算。點錯可以單獨退掉或按「復原」，重置星盤也免費，下一場開始生效。",
-        "The Talents page has a Star chart tab: 120 stars in six class regions. Each character has up to 30 points, starts from their own class and can walk into the neighbouring regions. Job levels give up to 22 points and defeating different stage bosses up to 8. Minor stars grow with your gear, cards, carried skills or level; major stars mostly improve your chosen main skill; keystones are the strongest but have a cost, 2 at most. A card star holds one card from your album without using it up, 2 at most, and a card already in your gear does not count twice. Refunding one star or resetting everything is free and applies from the next run.",
-          "A página de Talentos tem a aba Mapa estelar: 120 estrelas em seis regiões de classe. Cada personagem tem até 30 pontos, começa na própria classe e pode entrar nas regiões vizinhas. Níveis de job dão até 22 pontos e derrotar chefes diferentes até 8. Estrelas menores crescem com equipamento, cartas, habilidades levadas ou nível; as maiores melhoram a habilidade principal escolhida; as fundamentais são as mais fortes, mas têm um custo, no máximo 2. Uma estrela de carta usa uma carta do álbum sem consumi-la, no máximo 2, e uma carta já no equipamento não conta de novo. Devolver uma estrela ou reiniciar tudo é grátis e vale a partir da próxima partida.")) +
     article(t("珠寶","Star jewels","Joias estelares"),
-      t("打贏關卡頭目有機會掉珠寶，第一次打贏一定掉一顆；第 1 章約 20%，越後面的章節、撐過越多波機率越高，最多 80%。三轉用星盤時，在天賦頁「進階設定」的「嵌珠寶」把珠寶放到風格分支上：一條分支一顆、最多 3 顆，分支點到第一顆大星就能嵌，只影響那條分支，例如小星效果加倍、小星全部改成技能傷害、沒點亮的星也給傷害；按「自動嵌好」會幫你挑。二轉或舊版天賦則嵌在星盤點亮的星位上，改變同一區附近 12 顆星，例如讓小點加倍、全部改成主修傷害、沒點亮的星也給傷害，或不用連線就能點亮。同一種只能嵌一個，累積 3 顆升 2 階、6 顆升 3 階。珠寶全部角色共用，嵌著不會消耗，隨時免費更換，和星位的卡片可以同時放。",
-        "Beating a stage boss can drop a star jewel; your first win always drops one. The chance is about 20% in chapter 1 and rises with later chapters and more waves, up to 80%. On the third job star chart, choose Set jewels on the Talents page: one per style branch, 3 at most, and a branch opens at its first major star. A jewel only changes its own branch, such as doubling minor stars, turning them into damage, or gaining damage from unlit stars. Best fit picks for you. At the second job or with the old talents, set them in lit star sockets of the Powers chart to change the 12 stars around them: stronger minor stars, all of them turned into main skill damage, damage from unlit stars, or lighting stars without a path. One of each kind can be set; 3 copies reach rank 2 and 6 reach rank 3. All your characters share them, they are never used up, swapping is free, and a socket can hold a jewel and a card together.",
-          "Vencer o chefe de uma fase pode dar uma joia estelar; a primeira vitória sempre dá uma. A chance é de cerca de 20% no capítulo 1 e aumenta nos capítulos seguintes e com mais ondas, até 80%. No mapa da terceira classe, coloque uma joia por ramo de estilo, no máximo 3; o ramo abre na primeira estrela maior e a joia só muda esse ramo. Na segunda classe ou com os talentos antigos, encaixe joias nos soquetes acesos do mapa de poderes para mudar as 12 estrelas ao redor: estrelas menores mais fortes, todas viram dano da habilidade principal, dano por estrelas apagadas ou acender estrelas sem caminho. Só uma de cada tipo; 3 cópias dão nível 2 e 6 dão nível 3. Todos os personagens compartilham as joias, elas não são consumidas, trocar é grátis e um soquete aceita joia e carta juntas.")) +
-    article(t("輔助寶石","Support gems","Gemas de suporte"),
-      t("「星盤」頁的「輔助寶石」可以替主修技能嵌上輔助，改變那一招的打法，例如多重施放、連鎖、擴大範圍、蓄力重擊、擊殺爆炸。每顆幾乎都有代價。二轉以前 2 格，三轉後 3 格，隨時免費更換，下一場生效。對這招沒作用的會排在最後；換主修時不合用的會暫時停用，換回來就恢復。",
-        "Under Star chart, Support gems change how your main skill plays: more hits, chaining, wider area, heavy blows, exploding kills and more. Nearly all have a cost. You have 2 slots, or 3 after your third job. Swap them free at any time; changes apply from the next run. Supports that do nothing for a skill are listed last and switch off until you return to a skill they fit.",
-          "Em Mapa estelar, as Gemas de suporte mudam como sua habilidade principal funciona: mais golpes, corrente, área maior, golpes pesados, mortes explosivas e mais. Quase todas têm um custo. São 2 espaços, ou 3 após a terceira classe. Troque de graça quando quiser; vale a partir da próxima partida. Suportes sem efeito numa habilidade ficam no fim da lista e desligados até você voltar a uma compatível.")) +
-    article(t("三轉昇華","Ascendancy","Ascensão"),
-      t("三轉天賦頁最上面有「昇華」：每個三轉職業 4 個，最多選 2 個，三轉 Lv 20 與 Lv 50 各開一格。昇華把自己職業的招式串起來，例如施放一招後免費追加另一招、受傷時反擊、命中後彈向其他敵人。追加的招式不用帶著也會放。隨時免費更換，",
-        "Ascendancy sits at the top of your third job's talents: 4 choices per class, 2 at most, with slots opening at third job Lv 20 and Lv 50. They link your class's skills, such as casting one skill to trigger another free, striking back when hit, or bouncing hits to other enemies. Triggered skills work even if you do not carry them. Swap them free at any time.",
-          "A Ascensão fica no topo dos talentos da terceira classe: 4 opções por classe, no máximo 2, com espaços nos níveis 20 e 50 da terceira classe. Elas ligam as habilidades da classe, como lançar uma e ativar outra de graça, revidar ao ser atingido ou ricochetear golpes. As habilidades ativadas funcionam mesmo sem levá-las. Troque de graça quando quiser.")) +
+      t(`打贏關卡頭目有機會掉珠寶，第一次打贏一定掉一顆；第 1 章約 20%，越後面的章節、撐過越多波機率越高，最多 80%。嵌在星盤的方形插槽上，要先點亮插槽，最多 ${GEM_LIMIT} 顆，只影響同一區、同一圈的星，例如小點效果加倍、小點全部改成招式傷害、沒點亮的星也給傷害。按「自動嵌好」會幫你挑。同一種只能嵌一個，累積 3 顆升 2 階、6 顆升 3 階。珠寶全部角色共用，嵌著不會消耗，隨時免費更換。`,
+        `Beating a stage boss can drop a star jewel; your first win always drops one. The chance is about 20% in chapter 1 and rises with later chapters and more waves, up to 80%. Light a square socket on the chart to set one, ${GEM_LIMIT} at most. A jewel only changes the stars in the same part of the same ring, such as doubling small stars, turning them into damage, or gaining damage from unlit stars. Best fit picks for you. One of each kind can be set; 3 copies reach rank 2 and 6 reach rank 3. All your characters share them, they are never used up and swapping is free.`,
+          `Vencer o chefe de uma fase pode dar uma joia estelar; a primeira vitória sempre dá uma. A chance é de cerca de 20% no capítulo 1 e sobe até 80%. Acenda um soquete quadrado para encaixar, no máximo ${GEM_LIMIT}; a joia só muda as estrelas da mesma região e do mesmo anel. Só uma de cada tipo; 3 cópias dão nível 2 e 6 dão nível 3. Todos os personagens compartilham as joias, elas não são consumidas e trocar é grátis.`)) +
     article(t("聖物特效","Relic powers","Poderes de relíquia"),
       t("聖物只能靠打王、深淵與每週挑戰取得，通貨石做不出來；命運石可以把手上的聖物提升一階，最高到你打過的階級。詞條固定、不能洗，名稱與外框是青綠色；紅色的「神話」是隨機詞條，可以洗。每件聖物都有一個改變打法的特效，並附帶代價，例如施放技能時多召來一顆隕星、閃避後必定暴擊、每擊倒 20 名敵人降下金雨。裝備說明會寫出效果與代價，「裝備強化」的「詞條」頁可以看你能穿的全部聖物。不同的聖物可以同時生效，傷害加成彼此相加；同一件穿兩個只算一次。以前拿到的聖物也直接有特效。戰鬥中不能換裝。",
         "Relics only come from bosses, the Abyss and the weekly challenge; orbs cannot make one. A Fate Orb raises a relic you own by one tier, up to the best tier you have cleared. Relics have fixed bonuses that cannot be rerolled and are shown in teal; red Mythic gear has random bonuses you can reroll. Every relic has a power that changes how you play, with a cost: calling a falling star when you cast, critting after a dodge, raining gold every 20 kills and more. The item details show both, and the Bonuses tab of the upgrade window lists every relic you can wear. Different relics work together and their damage bonuses add up; two copies count once. Relics you already own have their power too.",
           "Relíquias só vêm de chefes, do Abismo e do desafio semanal; orbes não criam uma. Um Orbe do Destino sobe um tier de uma relíquia sua, até o maior tier que você venceu. Relíquias têm bônus fixos e aparecem em verde-azulado; itens míticos, em vermelho, têm bônus aleatórios. Cada relíquia tem um poder que muda seu jeito de jogar, com um custo. Os detalhes do item mostram os dois. Relíquias diferentes funcionam juntas e seus bônus de dano se somam; duas cópias contam uma vez.")) +
     article(t("流派存檔與代碼","Build presets and codes","Presets e códigos de build"),
-      t("預設組合可以存 5 套流派，一鍵換回素質、天賦、星盤、輔助寶石、昇華、帶進場的技能、裝備與卡片。找預設組合卡普拉，或在單人遠征視窗按「配裝」都能換；標著「有改過，還沒存」時記得再按一次儲存。按「分享」會產生一串流派代碼，同職業的朋友在空格按「貼上代碼」就能照著配；代碼只附裝備清單，不會送出裝備，也不會動到對方身上的裝備。等級或點數不夠的部分會略過並告訴你。",
-        "Presets hold 5 complete builds: stats, talents, star chart, support gems, ascendancy, carried skills, gear and cards. Open them at the preset Kafra or with the Build button in the solo expedition window; save again when one says it has changes. Share makes a build code that a friend with the same job can paste into an empty slot. Codes only list the gear; they never send items or change what your friend wears. Parts that need more levels or points are skipped and listed.",
+      t("預設組合可以存 5 套流派，一鍵換回素質、星盤、珠寶、帶進場的技能、裝備與卡片。改版前存的組合照樣能用，星盤會換成最像的推薦路線。找預設組合卡普拉，或在單人遠征視窗按「配裝」都能換；標著「有改過，還沒存」時記得再按一次儲存。按「分享」會產生一串流派代碼，同職業的朋友在空格按「貼上代碼」就能照著配；代碼只附裝備清單，不會送出裝備，也不會動到對方身上的裝備。等級或點數不夠的部分會略過並告訴你。",
+        "Presets hold 5 complete builds: stats, star chart, jewels, carried skills, gear and cards. Builds and codes made for the old chart still work and use the closest suggested build. Open them at the preset Kafra or with the Build button in the solo expedition window; save again when one says it has changes. Share makes a build code that a friend with the same job can paste into an empty slot. Codes only list the gear; they never send items or change what your friend wears. Parts that need more levels or points are skipped and listed.",
           "Os presets guardam 5 builds completas; abra-os na Kafra de presets ou no botão Build da expedição solo. Compartilhar cria um código que um amigo da mesma classe cola num espaço vazio. O código só lista o equipamento; nada é enviado nem trocado.")) +
     article(t("背包與外觀","Inventory and appearance", "Mochila e aparência"),
       t("使用「僅限新物品」時，選取裝備後仍能直接穿戴。舞孃可裝備鞭子並解鎖外觀。若想隱藏盾牌，在「外觀」選擇盾牌，再點預覽右上角的眼睛。",
@@ -518,9 +499,9 @@ export function createWikiLibrary(data) {
   const routeName = job => [job.base,job.name,job.next].filter(Boolean).join(" → ");
   add("jobs",t("職業與轉職","Jobs & promotion", "Classes e evolução"),t("二轉、進階二轉與三轉","Second, advanced and third jobs", "Segunda, avançada e terceira classe"),"npc_knight","prt_castle",()=>
     article(t("怎麼轉職","How to change jobs", "Como mudar de classe"),
-      t(`在角色的「天賦」頁直接轉職，不用打劇情。${progress.openAll ? "測試期間不看等級。" : `二轉與進階二轉需要 Job Lv ${CHANGE_JOB_LEVEL}，三轉要把職業等級練滿。`}創角可直接選跆拳少年、忍者或神槍手。二轉保留一轉技能與天賦，新增職業技能與一格技能欄。弓箭手轉職時，男性為吟遊詩人，女性為舞孃。`,
-        `Change jobs directly on the Talents page, with no story to clear.${progress.openAll ? " There is no level requirement while testing." : ` Second and advanced second jobs need Job Lv ${CHANGE_JOB_LEVEL}; the third job needs the maximum Job Lv.`} Taekwon, Ninja and Gunslinger are available at creation. Second jobs keep first-job skills and talents and gain an extra slot. Male performers become Bards and female performers become Dancers.`,
-          `Mude de classe na página de Talentos, sem história.${progress.openAll ? " Não há nível mínimo durante os testes." : ` A segunda classe e a avançada pedem Job Lv ${CHANGE_JOB_LEVEL}; a terceira pede o nível de classe máximo.`} Taekwon, Ninja e Justiceiro estão disponíveis na criação. A segunda classe mantém habilidades e talentos da primeira e ganha um espaço extra. Artistas homens tornam-se Bardos e mulheres, Odaliscas.`),
+      t(`在角色的「天賦」頁直接轉職，不用打劇情。${progress.openAll ? "測試期間不看等級。" : `二轉與進階二轉需要 Job Lv ${CHANGE_JOB_LEVEL}，三轉要把職業等級練滿。`}創角可直接選跆拳少年、忍者或神槍手。二轉、三轉保留前面學會的技能與星盤，新增職業技能、一格技能欄與外面一圈星盤。弓箭手轉職時，男性為吟遊詩人，女性為舞孃。`,
+        `Change jobs directly on the Talents page, with no story to clear.${progress.openAll ? " There is no level requirement while testing." : ` Second and advanced second jobs need Job Lv ${CHANGE_JOB_LEVEL}; the third job needs the maximum Job Lv.`} Taekwon, Ninja and Gunslinger are available at creation. Later jobs keep your skills and star chart and gain new skills, an extra slot and the next ring of the chart. Male performers become Bards and female performers become Dancers.`,
+          `Mude de classe na página de Talentos, sem história.${progress.openAll ? " Não há nível mínimo durante os testes." : ` A segunda classe e a avançada pedem Job Lv ${CHANGE_JOB_LEVEL}; a terceira pede o nível de classe máximo.`} Taekwon, Ninja e Justiceiro estão disponíveis na criação. As classes seguintes mantêm habilidades e mapa estelar e ganham habilidades, um espaço extra e o próximo anel do mapa. Artistas homens tornam-se Bardos e mulheres, Odaliscas.`),
       t(`忍者與神槍手改為覺醒：基礎 HP ×${AWAKENING.hpMult}，套用二轉威力成長，多一格技能欄，Job Lv 上限 ${AWAKENING.jobCap}。`,
         `Ninja and Gunslinger awaken instead, gaining ×${AWAKENING.hpMult} base HP, second-job power scaling, one skill slot and a Job Lv cap of ${AWAKENING.jobCap}.`,
           `Ninjas e Justiceiros despertam. Ganham HP base ×${AWAKENING.hpMult}, crescimento de poder da segunda classe, um espaço de habilidade e nível de classe máximo de ${AWAKENING.jobCap}.`),
@@ -614,14 +595,12 @@ export function createWikiLibrary(data) {
       <div class="wk-skill-head">${image(icon(skill.icon))}<div><b>${skill.name}</b><small>${info.join(" · ")}</small></div></div>
       <div class="wk-tags">${skill.tags.map(tag=>`<span class="wk-tag">${tag}</span>`).join("")}</div>
       <div class="wk-skill-desc">${description}</div>${skill.targets}
-      ${talent ? `<div class="wk-skill-tgt">${wikiLink("talents",data.branch(job.id,talent.branch) + " · " +
-        t(`第 ${talent.row+1} 層天賦`,`Talent row ${talent.row+1}`, `Linha de talento ${talent.row+1}`),job.key+":"+(mastery?id+".mastery":talent.id))}${mastery ? " · "+data.mastery(id) : ""}</div>` : ""}
       ${gems.length ? `<small>${t("技能寶石","Jewels", "Gemas")} · ${gems.join(" / ")}</small>`:""}</div>`;
   }
-  add("skills",t("技能圖鑑","Skill library", "Guia de habilidades"),t("技能效果、天賦與寶石配方","Effects, talents and jewel recipes", "Efeitos, talentos e receitas de gemas"),"npc_jeweler","geffen_dungeon",()=>
-    p(t("點選職業查看技能。二轉後仍能使用一轉技能。進階技能需先選專精，在紫色節點投入至少 1 點才會進入遠征升級卡池。退回最後 1 點後，新遠征不再抽到該招，續玩仍保留當局已取得的技能與強化。",
-      "Select a job to browse its skills. Second jobs keep first-job skills. Invest at least one point in a purple specialization node to add its advanced skill to the expedition pool. Refunding the last point removes it from new runs. Resuming preserves acquired skills and upgrades.",
-        "Selecione uma classe para ver as habilidades. A segunda classe mantém as da primeira. Invista pelo menos 1 ponto em um talento roxo de especialização para liberar a habilidade avançada nas expedições. Retirar o último ponto remove a habilidade das novas partidas. Ao continuar uma partida, você mantém as habilidades e melhorias já obtidas.")) +
+  add("skills",t("技能圖鑑","Skill library", "Guia de habilidades"),t("技能效果與寶石配方","Effects and jewel recipes", "Efeitos e receitas de gemas"),"npc_jeweler","geffen_dungeon",()=>
+    p(t("點選職業查看技能。招式到了職業等級就自動學會，不用點；二轉、三轉後仍能使用前面學的招。帶哪幾招、每招用哪一種打法，在角色的「天賦」頁最上面選。",
+      "Select a job to browse its skills. You learn each one at its job level without spending points, and keep earlier skills after changing jobs. Choose what to bring, and how each skill plays, at the top of the Talents page.",
+        "Selecione uma classe para ver as habilidades. Você aprende cada uma no nível de classe certo, sem gastar pontos, e mantém as anteriores. Escolha quais levar, e como cada uma funciona, no topo da página de Talentos.")) +
     `<div class="wk-links">${wikiLink("damage",upgradeTitle,"skill-upgrades")}${links("jobs","talents","jewels","deity")}</div>`);
   jobPanes("skills",job=>{
     const list = cards=>`<div class="wk-skill-list">${cards.join("")}</div>`;
@@ -632,40 +611,14 @@ export function createWikiLibrary(data) {
   const renderSkills = pages.get("skills").render;
   pages.get("skills").render = indexing=>renderSkills(indexing) + data.skillRules();
 
-  // Keep plain text in the index. Only build a tree's icons and rows when
-  // its tab opens. The two performer routes share a job ID, but not every node.
-  const talentRows = job => job.nodes ??= data.talents(job.id,job.advanced).map(node=>{
-    const label = [node.advanced ? job.next : job.name, node.tree,
-      t(`第 ${node.row} 層`,`Row ${node.row}`, `Linha ${node.row}`),node.path].filter(Boolean).join(" · ");
-    const conditions = [
-      node.advanced && t("進階二轉","Advanced job", "Classe avançada"),
-      node.required && t(`前幾層累計 ${node.required} 點`,`${node.required} points in earlier rows`, `${node.required} pontos nas linhas anteriores`),
-      node.parents.length && t("先點滿 ","Max first ", "Eleve ao máximo primeiro: ") + node.parents.join(" / "),
-      node.weapons?.join(" / "),node.shield && t("需盾牌","Requires shield", "Exige escudo"),
-    ].filter(Boolean).join(" · ");
-    const first = "Lv 1 · "+node.first;
-    const last = node.last && `Lv ${node.rank} · ${node.last}`;
-    return {...node,key:job.key+":"+node.id,label,conditions,first,last};
-  });
-  add("talents",t("天賦圖鑑","Talent library", "Guia de talentos"),t("分支、前置與滿級效果","Paths, requirements and max ranks", "Caminhos, requisitos e níveis máximos"),"npc_minister","payon",()=>
-    p(t("選擇職業查看各分支。先點滿列出的前置天賦，同分支較早層的點數達標後即可向下學習。同一技能的分歧路線只能擇一。武器或盾牌限定的效果，需裝備對應部位才會生效。",
-      "Choose a job to see each branch. Max the prerequisites and invest enough points in earlier rows. Paths for the same skill are mutually exclusive. Weapon and shield effects require the matching equipment.",
-        "Escolha uma classe para ver as ramificações. Maximize os pré-requisitos e invista os pontos necessários nas linhas anteriores. Caminhos da mesma habilidade são mutuamente exclusivos. Efeitos de arma e escudo exigem o equipamento correspondente.")) +
-    links("progress","skills","jobs"));
-  jobPanes("talents",job=>{
-    const nodes = talentRows(job);
-    return [...new Set(nodes.map(node=>node.branch))].map(branch=>{
-      const rows = nodes.filter(node=>node.branch===branch);
-      return box(rows[0].tree, rows.map(node=>
-        `<div class="wk-talent${node.advanced ? " wk-advanced" : ""}" data-wk-key="${node.key}" data-wk-entry>
-          <span>${image(icon(node.icon))}</span><div><b>${node.name}</b><small>${node.label}</small>
-          ${node.conditions ? `<small class="wk-requires">${node.conditions}</small>` : ""}
-          <div>${node.first}</div>${node.last ? `<div>${node.last}</div>` : ""}</div></div>`).join(""));
-    }).join("");
-  },true);
-  pages.get("talents").searchEntries = ()=>routes.flatMap(job=>talentRows(job).map(node=>({
-    title:node.name, body:[node.label,node.conditions,node.first,node.last].filter(Boolean).join(" "), target:node.key,
-  })));
+  add("talents",t("星盤圖鑑","Star chart library", "Guia do mapa estelar"),t("主題大點與基石","Themes and keystones", "Temas e pedras-chave"),"npc_minister","payon",()=>
+    article(t("星盤的主題與基石","Themes and keystones","Temas e pedras-chave"),
+      t(`整圈有 ${Object.keys(THEMES).length} 個主題，每個主題有三顆大點和一顆基石：`,`The chart has ${Object.keys(THEMES).length} themes, each with three major stars and one keystone:`,`O mapa tem ${Object.keys(THEMES).length} temas, cada um com três estrelas maiores e uma pedra-chave:`),
+      ...Object.keys(THEMES).map(id => { const say = (en, zh) => t(zh, en), { nodes } = boardGraph(), row = key => { const n = nodes.get(`${id}.${key}`); return `${key === "K" ? t("基石「","Keystone ") : t("「","")}${t(n.zh,n.en)}${t("」",": ")}${linesOf(n.gain, say).join(" ")}`; }; return `<b>${t(themeOf(id).zh,themeOf(id).en)}</b> · ${[..."ABCK"].map(row).join(" ")}`; }),
+      t(`職業之間還有 ${EDGES.length} 顆基石，咒術士與元素使另外多兩顆箭術基石，兩顆只能選一顆：`,`Between the jobs are ${EDGES.length} more keystones. Warlocks and Sorcerers also have two bolt keystones and may light one of them:`,`Entre as classes há mais ${EDGES.length} pedras-chave; Warlock e Sorcerer têm mais duas e só podem escolher uma:`),
+      ...Object.values(CORES).map(c => t(`${c.jobs ? "（咒術士、元素使專屬）" : ""}${c.zh}：${c.gain[0]}代價：${c.loss[0]}`,`${c.jobs ? "(Warlock and Sorcerer only) " : ""}${c.en}: ${c.gain[1]} Price: ${c.loss[1]}`,`${c.jobs ? "(Warlock, Sorcerer) " : ""}${c.en}: ${c.gain[1]} ${c.loss[1]}`)),
+      ...Object.entries(TRAITS).map(([id, r]) => t(`${{ guillotine_cross: "十字斬首者", warlock: "咒術士" }[id]}專屬「${r.zh}」，不用點就有：${r.line[0]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]} trait, always on, ${r.en}: ${r.line[1]}`,`${{ guillotine_cross: "Guillotine Cross", warlock: "Warlock" }[id]}, ${r.en}: ${r.line[1]}`))) +
+    links("gear","skills","jobs"));
 
   add("online",t("和別人一起玩","Playing together", "Jogar em grupo"),t("房號連線、世界頻道與交易","Rooms, world channel and trading", "Salas, canal mundial e trocas"),"npc_knight","byalan",()=>
     article(t("房號連線","Rooms", "Salas"),
