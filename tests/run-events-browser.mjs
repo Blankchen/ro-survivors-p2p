@@ -1,4 +1,4 @@
-// 真瀏覽器（手機與電腦）：場內事件提示列、祭壇跳契約、流星雨、續玩接著算、全身 MVP 卡。
+// 真瀏覽器（手機與電腦）：場內事件提示列、祭壇跳契約、續玩接著算、全身 MVP 卡。
 //   node tests/run-events-browser.mjs
 import { strict as assert } from "node:assert";
 import { mkdir } from "node:fs/promises";
@@ -38,9 +38,9 @@ window.ev={async start(auto){const c=lab.hero("early",[],{job:"swordsman",promot
     now = await state(); assert.equal(now.rage, now.omen === "restless" ? 2 : 1); await settle(); await page.waitForFunction(() => /魔氣/.test(document.querySelector("#run-event").innerText)); await shot("3-miasma");
     const kept = await page.evaluate(() => window.ev.resume()); assert.equal(kept.rage, now.rage); assert.deepEqual([(await state()).rage, (await state()).omen], [now.rage, now.omen]);
 
-    await page.evaluate(async () => { await window.ev.start(false); window.ev.begin("storm"); window.ev.run(2.4); }); await settle(); await shot("4-storm"); assert.match(await bar.innerText(), /流星雨/);
+    await page.evaluate(async () => { await window.ev.start(false); window.ev.begin("hold"); window.ev.run(2.4); }); await settle(); await shot("4-hold"); assert.match(await bar.innerText(), /守住陣地/);
     // 中間的大字只寫事件名稱，不和提示列疊在一起
-    const words = page.locator("#announce"); assert.equal((await words.textContent()).trim(), "流星雨"); { const [a, b] = [await words.boundingBox(), await bar.boundingBox()]; assert.ok(a.y >= b.y + b.height, `${size} 大字蓋到提示列 ${JSON.stringify([a, b])}`); }
+    const words = page.locator("#announce"); assert.equal((await words.textContent()).trim(), "守住陣地"); { const [a, b] = [await words.boundingBox(), await bar.boundingBox()]; assert.ok(a.y >= b.y + b.height, `${size} 大字蓋到提示列 ${JSON.stringify([a, b])}`); }
     // 設定成自動選契約：離開回血、或挑代價小的，都不停下來
     for (const mode of [1, 2]) {
       await page.evaluate(async mode => { window.ev.pref(mode); await window.ev.start(false); window.ev.begin("altar"); window.ev.run(.2); window.ev.go(); window.ev.run(1.3); }, mode); await page.waitForFunction(() => window.ev.state().pending === 0 && window.ev.state().state === "playing");

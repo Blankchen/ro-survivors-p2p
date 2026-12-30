@@ -11639,7 +11639,7 @@ async function LV(){var c;const offline=isStandaloneGame();if(offline)installPar
   await installStageContent();
   // A failure here only leaves the third jobs out; the rest of the game is unaffected.
   if (isStandaloneGame()) installLegends(ns, { basic: bn, ring: softRing(Kn), decal: battleDecal });
-  installRunEvents(ns, { text: glastText, ring: softRing(Kn), random: ge, gentle: game => stageOrder.indexOf(game.stageId) < 4, sound: name => H.play(name === "won" ? "bs_refinesuccess" : name === "shard" ? "pickup" : "ef_angelus", .4) });
+  installRunEvents(ns, { text: glastText, random: ge, sound: name => H.play(name === "won" ? "bs_refinesuccess" : name === "shard" ? "pickup" : "ef_angelus", .4) });
   installRunCards(ns, { skills: we, text: glastText, ring: softRing(Kn), icon: id => re.icons.get(id), random: ge });
   if (isStandaloneGame()) { installStatPerks(ns, { ring: softRing(Kn) }); installToughness(ns); }
   // 星盤跟著轉職開放：一轉只有天賦、二轉多能力星盤、進階二轉起全部開放；沒有進階二轉的職業，二轉（覺醒）就全開。

@@ -97,7 +97,7 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   await Zi(st("bal"), undefined, { ...An, bank: 0, ...(deep ? { abyss: deep } : {}), ...(grade === undefined ? {} : { level: grade }) }, stageId);
   const g = W; await g.world3d.whenReady();
   Es.ticker.stop();
-  if (calm) { restoreRunEvents(g, { omen: "meteors" }); eventState(g).next = 1e9; }
+  if (calm) { restoreRunEvents(g, { omen: "restless" }); eventState(g).next = 1e9; }
   if (packs === "off") g.monsterMerge = undefined; // 比較「怪少而強」前後
   let offer = null; g.events.onLevelUp = cards => { offer = cards; };
   // 升級挑卡：技能格沒滿先拿新的攻擊技能，之後挑稀有度最高的強化。

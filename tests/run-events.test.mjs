@@ -1,4 +1,4 @@
-// 場內隨機事件：排程、五種事件的完成與錯過、魔氣、每場異象、契約、存讀檔、哪些模式沒有。
+// 場內隨機事件：排程、四種事件的完成與錯過、魔氣、每場異象、契約、存讀檔、哪些模式沒有。
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import * as V from "../ro-survivors-frontend-2026-12-02/extensions/content/run-events.js";
@@ -6,7 +6,7 @@ import * as C from "../ro-survivors-frontend-2026-12-02/extensions/content/run-c
 
 const text = (en, zh) => zh, L = () => ({ damageMult: [], hit: [], cast: [], kill: [], tick: [], hurt: [] }), E = L(), D = L();
 let roll = null, seed = 7; const random = () => roll ?? (seed = seed * 16807 % 2147483647) / 2147483647;
-V.installRunEvents(E, { text, random, gentle: game => game.easy === true });
+V.installRunEvents(E, { text, random });
 C.installRunCards(D, { skills: new Proxy({}, { get: (_, id) => typeof id === "string" ? { name: id, icon: id, type: "nova", create() {} } : undefined }), text, icon: id => id, random });
 
 function make(extra = {}) {
@@ -39,23 +39,24 @@ test("祭壇：站一下就跳契約；守圈：離開圈子不算時間，守�
 test("星石撿齊四顆、打倒懸賞菁英：各兩個免費寶箱", () => {
   const s = ready(); V.startEvent(s, "shards"); for (let i = 4; i; i--) { assert.equal(V.eventPoints(s).length, i); stand(s); s.run(.1); } s.run(1); assert.deepEqual([s.boxes, s.zeny, V.eventState(s).done], [2, 60, 1]);
   const h = ready(); V.startEvent(h, "hunt"); assert.deepEqual([h.elite.maxHp, h.elite.speedMult], [60, 0]); h.run(3); h.elite.dead = true; h.run(1); assert.equal(h.boxes, 2);
-  const order = L(); order.hurt.push(() => 0); V.installRunEvents(order, { text, random, gentle: game => game.easy === true }); assert.equal(order.hurt.length, 2); assert.equal(order.hurt[1](), 0, "加傷要排在免死之前");
+  const order = L(); order.hurt.push(() => 0); V.installRunEvents(order, { text, random }); assert.equal(order.hurt.length, 2); assert.equal(order.hurt[1](), 0, "加傷要排在免死之前");
   const empty = ready({ enemies: [] }); assert.equal(V.startEvent(empty, "hunt"), false);
 });
-test("錯過就多一層魔氣，最多六層；完成少一層；流星雨沒躲好不罰魔氣", () => {
-  const g = ready(undefined, "meteors"); for (let i = 1; i <= 7; i++) { V.startEvent(g, "shards"); g.run(25); assert.equal(V.eventState(g).rage, Math.min(6, i)); V.eventState(g).next = 1e9; }
-  near(take(g), 172); near(take(g, null), 100); near(deal(g), .64); near(deal(g, { final: true }), 1); assert.match(V.eventView(g).miasma, /魔氣 6/); assert.match(V.omenLine(g), /怪物傷害 \+72%/);
+test("錯過就多一層魔氣，最多六層；完成少一層", () => {
+  const g = ready(undefined, "blood"); for (let i = 1; i <= 7; i++) { V.startEvent(g, "shards"); g.run(25); assert.equal(V.eventState(g).rage, Math.min(6, i)); V.eventState(g).next = 1e9; }
+  near(take(g), 172 * 1.2); near(take(g, null), 100); near(deal(g), .64 * 1.2); near(deal(g, { final: true }), 1); assert.match(V.eventView(g).miasma, /魔氣 6/); assert.match(V.omenLine(g), /怪物傷害 \+72%/);
   V.startEvent(g, "altar"); stand(g); g.run(1.2); assert.equal(V.eventState(g).rage, 5);
   const e = ready(); V.startEvent(e, "hunt"); e.run(35); assert.ok(e.elite.gone); assert.equal(V.eventState(e).rage, 1);
 });
-test("流星雨：站著不動一直被砸、沒獎勵；一直跑就躲得掉，拿戰場卡；前面的關卡傷害較低", () => {
-  roll = .9; const still = ready(); V.startEvent(still, "storm"); still.run(11); assert.ok(still.lost >= 100, `${still.lost}`); assert.deepEqual([still.pendingLevelUps, V.eventState(still).rage], [0, 0]);
-  const easy = ready({ easy: true }); V.startEvent(easy, "storm"); easy.run(11); assert.ok(easy.lost < still.lost / 2);
-  const run = ready(); V.startEvent(run, "storm"); for (let i = 0; i < 110; i++) { run.player.x += 18; run.run(.1); } assert.equal(run.lost, undefined); assert.equal(run.pendingLevelUps, 1); assert.ok(run.decals.every(z => z.gone)); roll = null;
+test("流星雨與流星夜拿掉了：抽不到，守陣地補上戰場卡的份；打到一半的舊存檔換成別的異象，魔氣照舊", () => {
+  assert.deepEqual(Object.keys(V.EVENTS), ["altar", "hold", "shards", "hunt"]); assert.ok(!Object.hasOwn(V.OMENS, "meteors"));
+  const g = ready(), seen = {}; for (let i = 0; i < 2000; i++) { const s = V.eventState(g); s.now = null; s.next = 0; g.run(.1); seen[s.now.kind] = (seen[s.now.kind] ?? 0) + 1; }
+  assert.ok(seen.hold / 2000 > .28 && Object.keys(seen).length === 4, JSON.stringify(seen));
+  const old = make(); V.restoreRunEvents(old, { omen: "meteors", rage: 3, done: 5, wait: 20 }); assert.deepEqual([V.eventState(old).omen, V.eventState(old).rage, V.eventState(old).done], ["gold", 3, 5]); old.run(6); assert.deepEqual(old.said, []);
 });
 test("異象的好處與代價；契約有得有失、只立一次；貪婪讓事件多一箱", () => {
   for (const omen of Object.keys(V.OMENS)) { const g = ready(undefined, omen); assert.ok(!/undefined|NaN/.test(V.omenLine(g))); near(deal(g), V.OMENS[omen].deal ?? 1); near(take(g), 100 * (V.OMENS[omen].take ?? 1)); }
-  near(ready(undefined, "thin").stats.haste, .15); const insight = make(); roll = .8; insight.run(5); assert.equal(V.eventState(insight).omen, "insight"); assert.equal(insight.pendingLevelUps, 1); roll = null;
+  near(ready(undefined, "thin").stats.haste, .15); const insight = make(); roll = .7; insight.run(5); assert.equal(V.eventState(insight).omen, "insight"); assert.equal(insight.pendingLevelUps, 1); roll = null;
   const g = ready(); C.offerPact(g); let hand = C.rollRunCards(g); assert.equal(hand.at(-1).id, "battle:pact/leave"); for (const c of hand) { const v = C.runCardView(g, c); assert.ok(v.icon && v.name && v.lines[0] && !/undefined|NaN/.test(JSON.stringify(v))); }
   C.takeRunCard(g, { id: "battle:pact/glass" }); near(g.stats.maxHpPct, -.35); near(g.stats.ext.style.power, .4); assert.ok(!C.rollRunCards(g, 99).some(C.isPactCard), "平常升級不會抽到契約");
   C.offerPact(g); hand = C.rollRunCards(g); assert.ok(!hand.some(c => c.id.endsWith("glass"))); C.takeRunCard(g, hand.at(-1)); assert.equal(g.healed, 30); assert.equal(C.runCardRanks(g).size, 1);
@@ -67,7 +68,7 @@ test("事蹟選項：開場多挑卡與寶箱、契約多一張、事件等更�
   const g = make({ perksMax: { opener: 2, supply: 2, altar: 1, linger: 3, calm: 2 } }); g.run(6); const first = V.eventState(g).omen === "insight" ? 3 : 2; assert.deepEqual([g.pendingLevelUps, g.boxes], [first, 2]); g.run(6); assert.equal(g.pendingLevelUps, first);
   const next = make({ perksMax: g.perksMax }); V.restoreRunEvents(next, V.captureRunEvents(g).runEvents); next.run(6); assert.deepEqual([next.pendingLevelUps, next.boxes], [0, 0]);
   const e = ready({ perksMax: g.perksMax }); C.offerPact(e); assert.equal(C.rollRunCards(e).length, 4);
-  V.startEvent(e, "altar"); near(V.eventState(e).now.until, 26 * 1.6); V.eventState(e).now = null; V.startEvent(e, "storm"); near(V.eventState(e).now.until, 10); V.eventState(e).now = null;
+  V.startEvent(e, "altar"); near(V.eventState(e).now.until, 26 * 1.6); V.eventState(e).now = null;
   for (let i = 0; i < 6; i++) { V.startEvent(e, "shards"); e.run(40); V.eventState(e).next = 1e9; } assert.equal(V.eventState(e).rage, 4);
 });
 test("存讀檔：異象、魔氣、契約都接著；壞資料與別的模式不受影響；MVP 出場時不冒事件", () => {
