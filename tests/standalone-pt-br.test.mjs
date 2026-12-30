@@ -7,6 +7,8 @@ import { partyErrorText } from "../ro-survivors-frontend-2026-12-02/standalone-p
 import { extensions } from "../ro-survivors-frontend-2026-12-02/extensions/index.js";
 
 const root = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
+// The page loads this file before the game when the player reads Portuguese.
+new Function("window", readFileSync(new URL("build/lang/pt-BR.js", root), "utf8"))(globalThis);
 const release = JSON.parse(readFileSync(new URL("release.json", root)));
 
 test("Brazilian release notes retain the original order, badges and item counts", async t => {

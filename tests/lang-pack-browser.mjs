@@ -52,10 +52,10 @@ try {
   stripped = true; ({ context, page, errors } = await visit("zh-TW")); await page.waitForFunction(text => document.querySelector("#splash").innerText.replace(/\s+/g, " ") === text, zh[2]); assert.deepEqual(asked, ["zh-TW"]); assert.deepEqual(errors, []); await context.close(); console.log("西班牙文、舊首頁配新檔：過");
 
   if (old) {
-    stripped = false; folder = old; ({ context, page, errors } = await visit("zh-TW", { serviceWorkers: "allow" })); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 }); assert.deepEqual(asked, [], "舊版沒有語言檔");
+    stripped = false; folder = old; ({ context, page, errors } = await visit("zh-TW", { serviceWorkers: "allow" })); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 }); const fresh = await readFile(join(root, GAME, "index.html"), "utf8"); assert.notEqual(await page.evaluate(() => fetch("./index.html").then(r => r.text())), fresh, "一開始是舊版");
     // 遊戲在標題畫面會自己裝新版並重新整理；等到換完。途中每次看到的畫面都不可以是原文。
     folder = join(root, GAME); await page.reload({ waitUntil: "domcontentloaded" }); let moved = false;
-    for (let i = 0; i < 240 && !moved; i++) { await page.waitForTimeout(250); const seen = await page.evaluate(() => ({ moved: !!window.roLang?.["zh-TW"] && !!navigator.serviceWorker.controller && !document.getElementById("boot-cover"), text: document.getElementById("boot-cover") ? "" : document.querySelector("#splash").innerText })).catch(() => null); if (seen) { assert.doesNotMatch(seen.text, SPANISH); moved = seen.moved; } }
+    for (let i = 0; i < 240 && !moved; i++) { await page.waitForTimeout(250); const seen = await page.evaluate(async fresh => ({ moved: await (await fetch("./index.html")).text() === fresh && !!window.roLang?.["zh-TW"] && !!navigator.serviceWorker.controller && !document.getElementById("boot-cover"), text: document.getElementById("boot-cover") ? "" : document.querySelector("#splash").innerText }), fresh).catch(() => null); if (seen) { assert.doesNotMatch(seen.text, SPANISH); moved = seen.moved; } }
     assert.ok(moved, "沒有自動換成新版"); await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return r.active?.state === "activated" && !r.installing && !r.waiting; }, null, { timeout: 60000 });
     await context.setOffline(true); await page.goto(url, { waitUntil: "domcontentloaded" }); await ready(page);
     assert.ok(await page.evaluate(() => !!window.roLang?.["zh-TW"]), "已經是新版"); assert.deepEqual(await words(page), zh);

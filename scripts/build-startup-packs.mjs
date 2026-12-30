@@ -113,7 +113,21 @@ function packFiles(entries) {
   return packs;
 }
 
+/** 首頁要下載的總表只留遊戲會讀的：拿掉沒有顯示的英文原始說明，共用同一張圖的武器與盾牌收成一列。可重複執行。 */
+export function slimManifest(manifest) {
+  for (const kind of ["items", "cards"]) for (const entry of Object.values(manifest[kind] ?? {})) delete entry.description;
+  for (const kind of ["weapons", "shields"]) for (const sexes of Object.values(manifest.equipment?.[kind] ?? {})) for (const [sex, table] of Object.entries(sexes)) {
+    if (Object.values(table).some(Array.isArray)) continue;
+    const files = {};
+    for (const [id, file] of Object.entries(table)) (files[file] ??= []).push(id);
+    sexes[sex] = files;
+  }
+  return manifest;
+}
+
 export async function buildStartupPacks(root = game) {
+  const list = path.join(root, "assets/manifest.json");
+  await writeFile(list, JSON.stringify(slimManifest(JSON.parse(await readFile(list, "utf8")))) + "\n");
   const { manifest, silentMaps, startup, battle } = await startupEntries(root);
   const assets = path.join(root, "assets"), directory = path.join(assets, "packs");
   await mkdir(directory, { recursive: true });

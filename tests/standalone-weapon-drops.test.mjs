@@ -1,3 +1,4 @@
+import { expandManifest } from "../ro-survivors-frontend-2026-12-02/standalone-startup-assets.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { STANDALONE_GEAR_IDS } from "../ro-survivors-frontend-2026-12-02/standal
 
 const game = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
 const soul = readFileSync(new URL("build/soul_linker-JI7_ZzFw.js", game), "utf8");
-const manifest = JSON.parse(readFileSync(new URL("assets/manifest.json", game), "utf8"));
+const manifest = expandManifest(JSON.parse(readFileSync(new URL("assets/manifest.json", game), "utf8")));
 
 // Run the actual job expansion, including inherited first-job gear and exceptions.
 const jobDefinitions = soul.slice(soul.indexOf("const kickJobs ="), soul.indexOf('ae(1803,"weapon"'));

@@ -6,7 +6,7 @@ import {
   KNIGHTS_ID, KNIGHTS_NAME, KNIGHTS_STAGE as stage, KNIGHTS_MONSTERS as monsters,
   ALICE_EGG, ALIZA_EGG, ALIZA_PET,
   hallClearIds, hallChronicle, resumeKnightsHall,
-  applyKnightsCardStats, knightsHpFactor, variableCastFactor,
+  applyKnightsCardStats, registerKnightsCards, knightsHpFactor, variableCastFactor,
   KNIGHTS_GEAR as gear, KNIGHTS_TRAITS as traits, lanceFormation, knightsText,
 } from "../ro-survivors-frontend-2026-12-02/standalone-glast-heim.js";
 import { BIOLAB_STAGE } from "../ro-survivors-frontend-2026-12-02/standalone-biolab.js";
@@ -192,6 +192,9 @@ test("Dark Illusion reduces cast time on its own and grants the Dark Lord HP bon
 });
 
 test("Raydric Archer advertises its two permanent bonuses without a consumable", () => {
-  assert.deepEqual(manifest.cards[4187].description.slice(0, 2), ["DEX +2.", "Basic attack speed +5%."]);
+  // 英文原始說明不再隨遊戲下載；改查遊戲真正套用與顯示的加成。
+  const shown = {};
+  registerKnightsCards((id, monster, slot, effects) => { shown[id] = effects; }, { neutral: String, flee: String, dex: amount => `DEX +${amount}.`, extra: (key, line) => amount => `${line(amount)}.`, text: (es, en) => en[0].toUpperCase() + en.slice(1) });
+  assert.deepEqual(shown[4187].slice(0, 2), ["DEX +2.", "+5% basic attack speed."]);
   assert.equal(manifest.items[12030], undefined);
 });

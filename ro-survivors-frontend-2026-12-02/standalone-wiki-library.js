@@ -9,6 +9,7 @@ import { TIME_STOP } from "./standalone-time-stop.js";
 import { FURY_SECONDS, BOSS_FURY_MULTIPLIER } from "./standalone-boss-fury.js";
 import { STANDALONE_TOWER_RESUME_WINDOW } from "./standalone-tower.js";
 import { ADVANCED_DAMAGE_NEWS, EDITION_NEWS } from "./standalone-wiki-news.js";
+import { OLDER_NEWS } from "./standalone-wiki-news-old.js";
 import { progress, CHANGE_JOB_LEVEL } from "./extensions/content/progress.js";
 import { CHAPTERS } from "./extensions/content/stages/chapters.js";
 import { thirdDefs } from "./extensions/content/jobs/state.js";
@@ -553,7 +554,7 @@ export function createWikiLibrary(data) {
   const change = (before,after) => before == null ? "—" : before === after ? figure(before.toFixed(1)) : `${figure(before.toFixed(1))} → <b>${figure(after.toFixed(1))}</b>`;
   add("news",t("平衡調整","Balance changes","Ajustes de equilíbrio"),t("最新改動與詳細數據","Latest changes in detail","Mudanças recentes em detalhes"),"npc_postman","glast_heim",()=>{
     const {date,title,raised,unchanged,strength} = advancedNews;
-    return EDITION_NEWS.map(entry=>article(`${entry.date}｜${t(...entry.title)}`,...entry.lines.map(line=>t(...line)))).join("") + `<div data-wk-key="advanced-damage">` + box(`${date}｜${title}`,
+    return [...EDITION_NEWS, ...OLDER_NEWS].map(entry=>article(`${entry.date}｜${t(...entry.title)}`,...entry.lines.map(line=>t(...line)))).join("") + `<div data-wk-key="advanced-damage">` + box(`${date}｜${title}`,
       p(t(`${raised.length} 招進階二轉攻擊技能的基礎傷害提高為原本的 1.5 倍以上，偏弱的技能提高更多，最高 3 倍。適用於單人與組隊遠征。`,
         `${raised.length} advanced attack skills now have at least 1.5 times their base damage. Weaker skills gained more, up to 3 times. This applies to solo and party expeditions.`,
           `${raised.length} habilidades de ataque avançadas agora têm pelo menos 1,5 vez o dano base. As mais fracas ganharam mais, até 3 vezes. Vale para expedições solo e em grupo.`)) +

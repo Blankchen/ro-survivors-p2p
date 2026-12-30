@@ -2,6 +2,7 @@
 import {writeFile, readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {advancedSkillsFor,registerAdvancedTalents} from "../ro-survivors-frontend-2026-12-02/standalone-advanced-skills.js";
+import {expandManifest} from "../ro-survivors-frontend-2026-12-02/standalone-startup-assets.js";
 import {glastAdvancement} from "../ro-survivors-frontend-2026-12-02/standalone-glast-heim-story.js";
 const root = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
 const target = new URL("standalone-guild-war-catalog.js",root);
@@ -55,7 +56,7 @@ for(const {id:job} of [...first,...second])for(const gender of ["m","f"]){
 }
 // Only renderable IDs cross the wire. A costume cannot change the issued
 // weapon's type. Some head sprites are cosmetics with no combat item at all.
-const {equipment,carts}=JSON.parse(await readFile(new URL("assets/manifest.json",root),"utf8"));
+const {equipment,carts}=expandManifest(JSON.parse(await readFile(new URL("assets/manifest.json",root),"utf8")));
 const skins=slot=>Object.values(costumes).filter(item=>item.slot===slot);
 const visuals={
   headgear:Object.keys(equipment.headgear).map(Number),

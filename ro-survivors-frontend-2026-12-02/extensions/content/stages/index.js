@@ -216,19 +216,40 @@ export function expandSheet({ f, a, s = {}, z = 1 }) {
     [name, { delay, dirs: [down, down, mirror(up), mirror(up), up, up, mirror(down), mirror(down)], sounds: s[name] ?? {} }])) };
 }
 
-// 官方外型的頭目圖集：只登記，圖檔等到真的要顯示時才下載。
-function installSheets(data, { sprites, sheets }) {
-  const Sheet = sheets.get("baphomet").constructor;
-  for (const [job, sheet] of Object.entries(data)) {
+// boss-sheets.json 裡有的編號；測試會核對。
+export const BOSS_SHEETS = Object.freeze("1040 1059 1098 1106 1119 1148 1157 1159 1165 1198 1203 1204 1205 1243 1259 1262 1268 1278 1283 1295 1306 1312 1315 1319 1320 1365 1366 1370 1372 1373 1374 1376 1388 1389 1405 1412 1416 1492 1504 1505 1507 1511 1513 1583 1585 1618 1623 1674 1681 1685 1688 1700 1703 1704 1705 1706 1707 1708 1734 1735 1736 1737 1751 1752 1754 1768 1778 1779 1815 1831 1832 1833 1839 1870 1871 1874 1916 1918 1919 1920 1921 1931 1956 1990 1991 1992 1993 2018 2022 2024 2068 2071 2131 2156 2194 2309 2310 2311 2312 2313 2315 2317 2319 2320 2476 2529 2959 2996 3029".split(" "));
+/** 標題的「開始」能按了才做，不和開站搶網路。 */
+function afterTitle(run) {
+  if (!globalThis.document?.getElementById) return;
+  const timer = setInterval(() => { if (document.getElementById("sp-play")?.disabled === false) { clearInterval(timer); run(); } }, 250);
+}
+// 官方外型的頭目圖集：先登記編號，格子資料等標題能按了才下載，圖檔等到真的要顯示才下載。
+// 出場前遊戲會先等 load()，所以資料一定比頭目早到；提早問到的是一格空白，不會出錯。
+const BLANK = { f: [[0, 0, 1, 1, 0, 0]], a: { idle: [100, [0], [0]] } };
+export function installSheets(ids, { sprites, sheets }, read = () => load("boss-sheets")) {
+  const Sheet = sheets.get("baphomet").constructor, made = [];
+  let wait = null;
+  const fill = () => wait ??= read().then(data => {
+    for (const { sheet, job } of made) {
+      const { frames, actions } = new Sheet(sheet.id, sheet.url, expandSheet(data[job]));
+      Object.assign(sheet, { frames, actions });
+    }
+  }).catch(error => { wait = null; throw error; });
+  for (const job of ids) {
     const id = `boss_${job}`, file = `sprites/bosses/${job}`;
+    const sheet = new Sheet(id, new URL(`../../../assets/${file}.png`, import.meta.url).href, expandSheet(BLANK));
+    sheet.load = () => fill().then(() => Sheet.prototype.load.call(sheet), error => console.warn(error));
     sprites[id] = `${file}.json`;
-    sheets.set(id, new Sheet(id, new URL(`../../../assets/${file}.png`, import.meta.url).href, expandSheet(sheet)));
+    made.push({ sheet, job });
+    sheets.set(id, sheet);
   }
+  return fill;
 }
 
 export async function installStages(engine) {
-  const [monsters, maps, aliases, sheets] = await Promise.all(["stages-monsters", "stages-maps", "aliases-stages", "boss-sheets"].map(load));
-  installSheets(sheets, engine);
+  const [monsters, maps, aliases] = await Promise.all(["stages-monsters", "stages-maps", "aliases-stages"].map(load));
+  const fillSheets = installSheets(BOSS_SHEETS, engine);
+  afterTitle(() => fillSheets().catch(() => {}));
   engine.aliases = aliases.monsters;
   const plan = buildContent({ monsters, maps, aliases, engine });
   commit(plan, engine);

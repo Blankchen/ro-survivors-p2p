@@ -4,11 +4,12 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import {PNG} from "pngjs";
+import { expandManifest } from "../ro-survivors-frontend-2026-12-02/standalone-startup-assets.js";
 import {advancedAppearance} from "../ro-survivors-frontend-2026-12-02/standalone-advanced-outfits.js";
 
 const assets = new URL("../ro-survivors-frontend-2026-12-02/assets/", import.meta.url);
 const read = path => readFileSync(new URL(path, assets));
-const {characters: {bodies}, equipment: {weapons, shields, dual}} = JSON.parse(read("manifest.json"));
+const {characters: {bodies}, equipment: {weapons, shields, dual}} = expandManifest(JSON.parse(read("manifest.json")));
 const catalog = JSON.parse(execFileSync(process.execPath, [
   fileURLToPath(new URL("../scripts/equipment-catalog.mjs", import.meta.url))
 ]));

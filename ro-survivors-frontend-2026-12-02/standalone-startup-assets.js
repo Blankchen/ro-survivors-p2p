@@ -29,6 +29,14 @@ async function forEachLimited(items, limit, run) {
   if (failure) throw failure.reason;
 }
 
+// 武器與盾牌的圖很多編號共用，總表裡存成「圖：[編號…]」，讀到後還原成「編號：圖」。
+export function expandManifest(manifest) {
+  for (const kind of ["weapons", "shields"]) for (const sexes of Object.values(manifest.equipment?.[kind] ?? {})) for (const [sex, table] of Object.entries(sexes)) {
+    if (Object.values(table).some(Array.isArray)) sexes[sex] = Object.fromEntries(Object.entries(table).flatMap(([file, ids]) => ids.map(id => [id, file])));
+  }
+  return manifest;
+}
+
 const manifestDigest = manifest => hash(new TextEncoder().encode(JSON.stringify(manifest)));
 
 function reader(fetcher, timeout) {
@@ -118,7 +126,7 @@ export async function prepareAssets(scene, { manifestUrl, loadTexture, createShe
   // Installed content adds its own cards and gear to this object later. Battle
   // packs must match the manifest as downloaded, not as extended by then.
   const manifestHash = await manifestDigest(manifest);
-  scene.manifest = manifest;
+  scene.manifest = expandManifest(manifest);
   for (const name of ["icons", "sounds", "bgm"]) {
     for (const [id, file] of Object.entries(manifest[name])) scene[name].set(id, "assets/" + file);
   }
