@@ -25,6 +25,10 @@ export const PERKS = Object.freeze({
   ],
 });
 
+/** 一轉盜賊要貼身打，血量卻和弓箭手差不多，新手期特別容易死，所以多一點底子。二轉有自己的血量，不再加。 */
+export const THIEF_HP = 25;
+export const starterHp = (stats, job) => { if (job === "thief") stats.maxHp += THIEF_HP; };
+
 /** 開到第幾個門檻：0～3。 */
 export const reached = points => STEPS.filter(step => (points ?? 0) >= step).length;
 /** 把點數達到的效果加進能力；觸發型的記在 ext.perks。 */

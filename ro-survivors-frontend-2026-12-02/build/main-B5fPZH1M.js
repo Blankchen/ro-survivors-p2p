@@ -21,7 +21,7 @@ import { createCardPanel } from "../extensions/content/tree/card-panel.js";
 import { adviseKit, nextGoal } from "../extensions/content/tree/advice.js";
 import { isMiniCard, isMvpCard, isSmallCard, tagsOf as cardTagsOf } from "../extensions/content/data/card-tags.js";
 import { CHAPTERS as stageChapters, chapterIndex, chapterProgress, lockedBy, recommendedScore, ORDER as stageOrder } from "../extensions/content/stages/chapters.js";import { RETIRED, isRetired, guestsOf, buildEdition, pickEdition, creditedMvps, guestsBeaten } from "../extensions/content/stages/editions.js";
-import { applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed } from "../extensions/content/stat-perks.js";
+import { applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, starterHp } from "../extensions/content/stat-perks.js";
 import { swing, afterGrace, waitsTurn, tookTurn, damageEase, bossHpEase, bossTime, jobPace, levelPace, jobRate, runPace, followPace, installToughness, pressureOn, pressureVs } from "../extensions/content/fairness.js";
 import { thirdJobFx } from "./soul_linker-JI7_ZzFw.js";
 import { createContentPets, tintPortrait } from "../extensions/content/pets/index.js";
@@ -575,7 +575,7 @@ const my={head_top:"headTop",head_mid:"headMid",head_low:"headLow"};function iI(
   o.push(stats => contentStats(stats, contentRules));
   const styled = a.pvpWeapon || !isStandaloneGame() ? null : cardStyles(wornCards(a), a.cardMain);
   if (styled) o.push(styled);
-  if (!a.pvpWeapon && isStandaloneGame()) o.push(stats => applyStatPerks(stats, a.stats));
+  if (!a.pvpWeapon && isStandaloneGame()) o.push(stats => { applyStatPerks(stats, a.stats); if (!a.warTalentIds) starterHp(stats, a.job); });
   let advancedCatalog = isStandaloneGame() ? advancedSkillsFor(a).map(skill=>skill.id) : [];
   // Selecting a specialization makes nodes available. Only invested nodes unlock cards.
   const advancedSkills = [...advancedTalents]
