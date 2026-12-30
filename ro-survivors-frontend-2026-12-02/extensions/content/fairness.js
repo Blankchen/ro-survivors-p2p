@@ -104,8 +104,8 @@ export function pressureOf(game) {
   if (at === null || easy === 1 || !PRESSURE[level] || game.coop || game.challenge || game.endless || game.isStory || game.glastStory || game.raid || game.pvp || game.script?.arena) return null;
   return { at, level, row: PRESSURE[level] };
 }
-/** 過關那次主王血量另外打折的關卡：天津常常是還沒三轉就要打，血量維持原樣；生體研究所一次有六隻主王。之後的波次照表。 */
-export const GATE = Object.freeze({ c3_amatsu: .345, biolab_b1: .6 });
+/** 過關那次主王血量另外打折的關卡：天津常常是還沒三轉就要打，血量維持原樣；生體研究所一次有六隻主王；第 7 章三關在暴擊溢出改少後降 15%。之後的波次照表。 */
+export const GATE = Object.freeze({ c3_amatsu: .345, biolab_b1: .6, bd1_ma_lake: .85, bd1_marsh_f1: .85, bd1_marsh_b: .85 });
 const mvpHp = (stage, level, at) => climb(PRESSURE[level].mvp, at) * (level ? 1 : GATE[stage] ?? 1);
 const during = ({ open, late }, at, time) => { const from = climb(open, at); return from + (climb(late, at) - from) * Math.min(1, time / LATE); };
 /** 這隻敵人現在出場的倍率：{ hp, damage }。 */

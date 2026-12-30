@@ -130,7 +130,9 @@ test("第三章起過關主王的血量；天津維持原樣，生體研究所�
   const hp = (stage, level = 0) => pressureOn(run(stage, level), "mvp").hp, near = (a, b) => assert.ok(Math.abs(a - b) < .05, `${a} ${b}`);
   near(hp("geffen_dungeon"), 3.7); near(hp("c3_thanatos"), 7); near(hp("bd1_relic_b"), 7);
   near(hp("c3_amatsu"), 1.96); near(hp("biolab_b1"), 2.56);
-  for (const stage of Object.keys(GATE)) assert.ok(hp(stage, 1) > hp(stage) * 1.9, stage);
+  // 第 7 章這三關降 15%：難度一不打折，所以差距比照表的 9／7 再除以 .85。
+  const eased = ["bd1_ma_lake", "bd1_marsh_f1", "bd1_marsh_b"]; for (const stage of eased) { near(hp(stage), 7 * .85); assert.ok(hp(stage, 1) > hp(stage) * 1.45, stage); }
+  for (const stage of Object.keys(GATE).filter(stage => !eased.includes(stage))) assert.ok(hp(stage, 1) > hp(stage) * 1.9, stage);
 });
 test("小怪在一場裡越後面越強，第 9 分鐘後不再加", () => {
   const at = time => pressureOn(run("bd1_relic_b", 3, { time }), null);
