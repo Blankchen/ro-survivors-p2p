@@ -8,7 +8,8 @@ import {
 import { validateBattleData } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 
 const root = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
-const linker = readFileSync(new URL("build/soul_linker-JI7_ZzFw.js", root), "utf8");
+// 各語言的文字分檔放，只看 text 那一段。
+const linker = [readFileSync(new URL("build/soul_linker-JI7_ZzFw.js", root), "utf8"), ...["en", "ja", "pt-BR", "zh-TW"].map(lang => readFileSync(new URL(`build/lang/${lang}.js`, root), "utf8").split("\nrest:")[0])].join("\n");
 const main = readFileSync(new URL("build/main-B5fPZH1M.js", root), "utf8");
 
 const enemy = (extra = {}) => ({ x: 0, y: 0, dead: false, def: { boss: false }, ...extra });

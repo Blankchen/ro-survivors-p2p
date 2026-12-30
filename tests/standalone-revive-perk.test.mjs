@@ -5,7 +5,8 @@ import vm from "node:vm";
 
 const build = new URL("../ro-survivors-frontend-2026-12-02/build/", import.meta.url);
 const main = readFileSync(new URL("main-B5fPZH1M.js", build), "utf8");
-const soul = readFileSync(new URL("soul_linker-JI7_ZzFw.js", build), "utf8");
+// 各語言的文字分檔放，只看 text 那一段。
+const soul = [readFileSync(new URL("soul_linker-JI7_ZzFw.js", build), "utf8"), ...["en", "ja", "pt-BR", "zh-TW"].map(lang => readFileSync(new URL(`lang/${lang}.js`, build), "utf8").split("\nrest:")[0])].join("\n");
 const DESC = "Al morir, aparece un botón en el resumen para levantarte con toda la vida y seguir la partida pagando 50 × (Base Lv + Job Lv) Puntos Kafra. Una vez por partida.";
 
 function slice(start, end) {

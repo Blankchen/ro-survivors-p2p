@@ -8,6 +8,7 @@ import {
 const build = new URL("../ro-survivors-frontend-2026-12-02/build/", import.meta.url);
 const main = readFileSync(new URL("main-B5fPZH1M.js", build), "utf8");
 const linker = readFileSync(new URL("soul_linker-JI7_ZzFw.js", build), "utf8");
+const texts = ["en", "ja", "pt-BR", "zh-TW"].map(lang => JSON.parse(/\{text:(\{.*\}),\nrest:/.exec(readFileSync(new URL(`lang/${lang}.js`, build), "utf8"))[1]));
 
 const ninja = (extra = {}) => ({ job: "ninja", stagesCleared: [], ...extra });
 
@@ -58,6 +59,6 @@ test("the game reads the awakening for job caps, stats, skill slots and the cast
   for (const line of ["Aun así, no irás a Geffen tal como estás. Deja que despierte lo que llevas dentro.",
     "Has despertado: más vida y más fuerza, un hueco de habilidad más, y tu Job Lv puede subir hasta 100."]) {
     assert.ok(main.includes(`d("${line}")`), line);
-    assert.equal(linker.split(`"${line}":`).length - 1, 4, `translated four times: ${line}`);
+    assert.equal(texts.filter(text => text[JSON.parse(`"${line}"`)]).length, 4, `translated four times: ${line}`);
   }
 });

@@ -141,6 +141,15 @@
         };
       })();
     </script>
+    <script>
+      // Only the player's language is downloaded. A parser-inserted defer script
+      // runs before every module, so the first text shown is already translated.
+      (() => {
+        const lang = String(window.roBoot?.language ?? "").toLowerCase();
+        const file = lang.startsWith("es") ? "" : lang.startsWith("zh") ? "zh-TW" : lang.startsWith("pt") ? "pt-BR" : lang.startsWith("ja") ? "ja" : "en";
+        if (file) document.write('<script defer fetchpriority="high" src="./build/lang/' + file + '.js"><\/script>');
+      })();
+    </script>
     <script type="module" src="./extensions/drive/auto.js"></script>
     <script type="module" src="./standalone-phone.js"></script>
     <script type="module" crossorigin src="./build/main-B5fPZH1M.js"></script>
@@ -280,6 +289,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/drive/redirect.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/gear.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/index.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/lang-pack.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/registry.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./official-account.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./save-code.js" />
@@ -376,6 +386,58 @@
     <link data-startup-pack rel="preload" as="fetch" fetchpriority="low" crossorigin href="./assets/packs/startup-af0de1b5169b8314.bin" />
     <link data-startup-pack rel="preload" as="fetch" fetchpriority="low" crossorigin href="./assets/packs/startup-07b9b77a3fd672e1.bin" />
     <link data-startup-pack rel="preload" as="fetch" fetchpriority="low" crossorigin href="./assets/packs/startup-708775fbdc6412e4.bin" />
+    <!-- 主程式跑起來才會依序去要的檔案，先一起下載，少等好幾趟來回 -->
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/Filter-CdgHYU0z.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/RenderTargetSystem-DFvhp5dt.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/WebGLRenderer-DjaZVPjM.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/browserAll-1QQsiAzG.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/getTexelRangeRects-D64FfTeT.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./build/webworkerAll-CKOPNNnV.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/arch_bishop.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/genetic.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/guillotine_cross.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/kagerou.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/mechanic.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/minstrel.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/ranger.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/rebellion.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/royal_guard.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/rune_knight.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/shadow_chaser.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/sorcerer.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/soul_reaper.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/star_emperor.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/super_novice.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/sura.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/jobs/warlock.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/sets/index.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/chapter1.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/chapter2.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/chapter3.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/chapter4.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/chapter5.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/endless.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/index.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/kit.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/content/stages/moods.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/drive/google.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/drive/index.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/drive/sync.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/local.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/mesh/index.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/mesh/version.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/p2p/index.js" />
+    <link data-startup-late rel="preload" as="script" fetchpriority="low" crossorigin href="./extensions/world/index.js" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/aliases-items.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/aliases-stages.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/boss-sheets.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/items-cards.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/items-drops.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/items-gear.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/items-sources.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/jobs.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/stages-maps.json" />
+    <link data-startup-late rel="preload" as="fetch" fetchpriority="low" crossorigin href="./extensions/content/data/stages-monsters.json" />
   </head>
   <body>
     <!-- 開站載入畫面：樣式、背景、翻譯和按鈕陸續到齊，先整片蓋住，標題完全準備好才一次切過去。錯誤提示的層級比它高。 -->

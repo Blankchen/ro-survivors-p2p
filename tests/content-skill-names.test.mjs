@@ -2,7 +2,8 @@ import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/soul_linker-JI7_ZzFw.js", import.meta.url), "utf8");
+// 中文在語言檔，其餘在共用檔。
+const source = (await Promise.all(["soul_linker-JI7_ZzFw.js", "lang/zh-TW.js"].map(name => readFile(new URL("../ro-survivors-frontend-2026-12-02/build/" + name, import.meta.url), "utf8")))).join("\n");
 const has = text => assert.ok(source.includes(text), text);
 
 test("the mage's lightning branch has its own name, apart from the archer's arcane branch", () => {
