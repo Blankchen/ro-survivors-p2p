@@ -1310,3 +1310,7 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
   #charpanel .cp-foot { padding-block: 4px; }
   #cp-tab-talents .sk-tip { display: none; }
 }
+/* 滿出來的能力換成什麼 */
+.stat-chip.over { flex-wrap: wrap; }
+.stat-chip.over > small { flex: 1 1 100%; font-size: 12px; line-height: 1.35; color: #8a4b08; }
+.rs-over { margin: 0 0 4px; padding: 4px 8px 6px; list-style: none; border-bottom: 1px solid var(--ro-line); font-size: 12px; line-height: 1.45; color: #8a4b08; }

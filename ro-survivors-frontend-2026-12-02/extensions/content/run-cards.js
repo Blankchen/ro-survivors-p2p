@@ -5,6 +5,7 @@ import { pickLevelCard } from "./run-skills.js";
 import { keyChoices, lockedSkills, ownSkills, restoreLocks } from "./run-jobs.js";
 import { runPerk } from "./run-perks.js";
 import { give, linesOf, STYLES, TAGS } from "./tree/styles.js";
+import { partNotes } from "./overflow.js";
 
 export const MAX_RANK = 3;
 /** 停下來挑卡的等級：前 3 分鐘（大約 16 級）最密，主王前一共 10 次；之後每 8 級一次。 */
@@ -212,6 +213,7 @@ const iconOf = card => kit.icon(kit.skills[card.icon]?.icon) ?? "";
 export function runCardView(game, card) {
   if (isPactCard(card)) { const key = card.id.slice(PREFIX.length); return { icon: iconOf(infoOf(key)), badge: say("這一場有效", "This run"), name: say(infoOf(key).zh, infoOf(key).en), sub: say("契約", "Pact"), lines: [lineOf(key, 1)] }; }
   const key = card.id.slice(PREFIX.length), info = infoOf(key), now = stateOf(game).ranks.get(key) ?? 0, match = matchOf(game, key), lines = [lineOf(key, card.rank, now)];
+  if (styleOf(key) && game.stats) lines.push(...partNotes(game.stats, merge(stepsOf(styleOf(key)).slice(now, card.rank)), kit.text).map(line => `<small>${line}</small>`));
   if (now && !styleOf(key)) lines.push(`<small>${say("目前：", "Now: ")}${lineOf(key, now)}</small>`);
   if (match) lines.push(`<small>${say("搭配你的", "Fits your ")}${match}${card.rank - now > 1 ? say("，一次升 2 階", ": two ranks at once") : ""}</small>`);
   return { icon: iconOf(info), badge: now ? `${ROMAN[now]} → ${ROMAN[card.rank]}` : say(`第 ${card.rank} 階`, `Rank ${ROMAN[card.rank]}`), name: say(info.zh, info.en), sub: `${say(...GROUPS[groupOf(key)])}${match ? say("・搭配", " · Match") : ""}`, lines };

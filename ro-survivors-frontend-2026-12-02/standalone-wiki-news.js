@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["滿出來的能力會變成傷害", "Stats past their cap now turn into damage", "Atributos acima do limite viram dano"], lines: [
+    ["暴擊率超過 100% 的部分，每 1% 換成 5% 暴擊傷害，場內加到的也算。寫明「必定暴擊」的效果不會拿來換。對戰與公會戰減半。",
+      "Every 1% of critical chance above 100% becomes 5% critical damage, including what you gain during a run. Effects that guarantee a critical hit are not converted. Halved in duels and guild wars.",
+      "Cada 1% de chance crítica acima de 100% vira 5% de dano crítico, inclusive o que você ganha na partida. Efeitos de crítico garantido não contam. Metade em duelos e guerras."],
+    ["雙重施放超過 100% 的部分，每 1% 換成 1% 傷害；穿透超過 75% 的部分，每 1% 換成 0.5% 傷害。「不用等冷卻」加總最多 60%，超過的每 1% 換成 1% 傷害。",
+      "Every 1% of double cast above 100% becomes 1% damage, and every 1% of pierce above 75% becomes 0.5% damage. Instant recharge is now capped at 60% in total, and every 1% beyond that becomes 1% damage.",
+      "Cada 1% de conjuração dupla acima de 100% vira 1% de dano, e cada 1% de perfuração acima de 75% vira 0,5%. A recarga instantânea vai até 60% no total, e cada 1% além disso vira 1% de dano."],
+    ["減傷、閃避到上限後，只加這兩項的場內強化不再出現。角色頁、本局素質（C 鍵）、戰場卡和寶箱會寫出滿出來的部分換成多少。",
+      "Once damage reduction or dodge is at its cap, run upgrades that only add those stop appearing. The character page, Run stats (C), battle cards and chests show what the excess turns into.",
+      "Com redução de dano ou esquiva no limite, melhorias que só dão isso deixam de aparecer. A página do personagem, as estatísticas (C), as cartas e os baús mostram em que o excesso se transforma."],
+  ] },
   { date: "2026-12-30", title: ["場內從一招開始，邊打邊學", "Start with one skill and learn the rest as you fight", "Comece com uma habilidade e aprenda as outras lutando"], lines: [
     ["一般遠征開場只有普攻和一招，其他帶進場的招式在升到第 2、5、11、17、24 級時一招一招學會。升級挑卡也從一場 4 次左右變成 10 次，前 3 分鐘最密。",
       "Expeditions now start with your basic attack and one skill. You learn the others at levels 2, 5, 11, 17 and 24. Level-up picks go from about 4 per run to 10, most of them in the first three minutes.",

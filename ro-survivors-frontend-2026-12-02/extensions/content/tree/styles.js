@@ -3,6 +3,7 @@
 //     每一格是 { stats: 加在能力上的數值, fx: 加在 stats.ext.style 的機制 }
 //   FX[機制]      數值越高越強；說明與效果讀同一個數字
 // 對戰與公會戰都不生效。純邏輯與掛鉤，不匯入主程式。
+import { freeChance, overflowMult } from "../overflow.js";
 import { isMiniCard, isMvpCard, isSmallCard, tagsOf } from "../data/card-tags.js";
 
 const pct = v => `${Math.round(Math.abs(v) * 100)}%`;
@@ -20,7 +21,7 @@ export const FX = Object.freeze({
   // 詠唱
   castRush: v => [`每放一招，接下來 4 秒冷卻快 ${pct(v)}，最多疊 5 次。`, `Each cast speeds up recharging by ${pct(v)} for 4 s, up to 5 stacks.`],
   castNova: v => [`每放 8 招，身邊炸開一圈，每隻敵人受到你每秒傷害的 ${pct(v)}。`, `Every 8 casts release a nova for ${pct(v)} of your damage per second to each enemy.`],
-  castFree: v => [`放完招有 ${pct(v)} 機率不用等冷卻。`, `${pct(v)} chance for a skill to recharge at once.`],
+  castFree: v => [`放完招有 ${pct(v)} 機率不用等冷卻（加總最多 60%，超過的轉成傷害）。`, `${pct(v)} chance for a skill to recharge at once (60% in total at most; the rest becomes damage).`],
   // 範圍
   crowd: v => [`身邊每多一隻敵人，招式傷害 +${times(v * 100)}%，最多算 10 隻。`, `+${times(v * 100)}% skill damage per enemy nearby, up to 10.`],
   lone: v => [`身邊少於 3 隻敵人時，招式傷害 −${pct(v)}（首領在場不算）。`, `−${pct(v)} skill damage with fewer than 3 enemies nearby (unless a boss is present).`],
@@ -195,7 +196,7 @@ export function styleCooldown(game, weapon) {
   const fx = styleOf(game);
   if (!fx || !attack(weapon)) return 1;
   const mind = mindOf(game);
-  if (fx.castFree && Math.random() < fx.castFree) return .05;
+  if (fx.castFree && Math.random() < freeChance(fx.castFree)) return .05; // 加總最多 60%，超過的換成傷害
   if (fx.castRush) mind.rush = mind.rush.filter(t => t > game.time - 4);
   return (1 + (fx.slow ?? 0)) / (1 + (fx.castRush ?? 0) * Math.min(5, mind.rush.length));
 }
@@ -241,6 +242,12 @@ export function installStyles(listeners, native) {
     if (fx.castWard && !mind.ward && mind.casts % fx.castWard === 0) { mind.ward = true; ring?.(game, { x: game.player.x, y: game.player.y }, 46, 0x7fd4ff, 420); }
     if (fx.castNova && mind.casts % 8 === 0) blast(game, game.player, 190 * game.stats.areaMult, mind.each * fx.castNova, 0x7fd4ff);
     if (fx.quake && mind.casts % 6 === 0) blast(game, game.player, 420, mind.each * fx.quake, 0xff9a5c);
+  });
+  // 雙重施放、穿透、不用等冷卻溢出的部分。final 是由另一次命中換算來的傷害，已經乘過了。
+  listeners.damageMult.push((game, _enemy, hit) => {
+    if (hit.final || !hit.src) return 1;
+    const weapon = game.weapons.find(w => w.id === hit.src);
+    return overflowMult(game, weapon, !!weapon && !["buff", "orbit"].includes(weapon.type));
   });
   listeners.damageMult.push((game, enemy, hit, crit) => {
     const fx = styleOf(game);
