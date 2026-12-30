@@ -6,10 +6,11 @@
 // 裝備限制、圖集、存檔驗證與連線協定因此照舊可用，沒有這一格的舊存檔也不受影響。
 import { glastAdvancement, hasGlastAdvancement } from "../../../standalone-glast-heim-story.js";
 import { progress } from "../progress.js";
-import { hasTree, makeState, routeNodes, routeOf, treeGraph, blocked, taken, dropped } from "../tree/chart.js";
-import { cleanKit, hasWheel, KIT_SIZE, kitNodes, packKit, pathKit, unpackKit, wheelGraph, wheelNodes } from "../tree/wheel.js";
-import { arrowKit } from "../tree/cores.js";
-import { LEVELS_PER_POINT, TREES, pointsAt } from "../tree/data.js";
+import { hasTree } from "../tree/chart.js";
+import { packKit } from "../tree/wheel.js";
+import { TREES } from "../tree/data.js";
+import { boardChart, convertBoard, followPath, lineOf, SLOTS, validBoard } from "../board/save.js";
+import { boardBlocked, boardDrop, boardList, boardTake, nextPoint, pointsAt } from "../board/board.js";
 
 export const LEVEL_CAP = 70, ROW_POINTS = 5, SKILL_PREFIX = "third_";
 // 進階二轉之後的第一張遠征；做到這裡的舊角色可以直接轉職。
@@ -79,89 +80,83 @@ export function thirdState(character) {
   const def = defs.get(saved.id);
   if (!def?.ready || !def.from.includes(character.job) || character.warTalentIds) return null;
   const level = Number.isInteger(saved.level) ? Math.max(1, Math.min(LEVEL_CAP, saved.level)) : 1;
-  const tree = !character.pvpWeapon && hasTree(def.id) && savedTree(saved, level) !== null;
+  const tree = !character.pvpWeapon && hasTree(def.id) && character.board !== false;
   const talents = tree ? {} : cleanTalents(def, level, saved.talents), spent = total(talents);
   return { def, level, exp: Number.isFinite(saved.exp) && saved.exp > 0 ? saved.exp : 0, talents, spent, points: tree ? 0 : level - spent, tree };
 }
 
-// ───── 職業星盤 ─────
-/** 存檔裡點亮的星星；沒有啟用是 null。之前選過流派、還沒存過星盤的角色，直接換成同名的推薦路線。 */
-function savedTree(saved, level) {
-  const { tree, style } = saved;
-  if (tree && typeof tree === "object") return tree.on === true ? tree.nodes : null;
-  return typeof style === "string" ? routeNodes(saved.id, style, level) : null;
-}
+// ───── 大星盤 ─────
+// 一轉到三轉共用同一張（../board/）。存檔裡的 board 是 false 時不用星盤，只給測試與對戰用的副本。
 const charts = new WeakMap();
-/** 使用中的職業星盤 { graph, owned, points, spent, left }，沒有是 null。 */
+/** 這個角色的職業路線 { id, tier, level }；對戰、公會戰與不能用星盤的職業是 null。 */
+export function boardLine(character) {
+  if (!character || character.board === false || character.pvpWeapon || character.warTalentIds) return null;
+  const third = thirdState(character);
+  const line = character.thirdJob && !third ? null : lineOf(character, third);
+  return line && character.pvpPets ? { ...line, duel: true } : line; // 決鬥用的角色副本帶著 pvpPets
+}
+/** 還沒有 board 的角色照舊資料算出來的那一份，存檔要等玩家動手或 openBoard 才寫。 */
+const boardOf = (character, line) => validBoard(character.board) ? character.board : convertBoard(character, line);
+/** 使用中的星盤 { graph, owned, points, spent, left, wheel, kit }，沒有是 null。owned 是帶進場的招，wheel 是玩家在點的那張。 */
 export function treeState(character) {
-  const state = thirdState(character);
-  if (!state?.tree) return null;
-  const nodes = savedTree(character.thirdJob, state.level), wheel = wheelSave(character.thirdJob, state.level), run = character.thirdJob.tree?.run, key = `${state.def.id} ${state.level} ${JSON.stringify([nodes, wheel, run])}`, kept = charts.get(character);
+  const line = boardLine(character);
+  if (!line) return null;
+  const { board, thirdJob, runSkills, starChart } = character, key = JSON.stringify([line, board ?? [thirdJob?.tree, runSkills, starChart?.main]]), kept = charts.get(character);
   if (kept?.key === key) return kept.chart;
-  const chart = wheel ? wheelChart(state.def.id, state.level, wheel, run) : makeState(state.def.id, state.level, nodes);
+  const chart = boardChart(line, boardOf(character, line), board?.run);
   charts.set(character, { key, chart });
   return chart;
 }
-/** 天賦星盤（../tree/wheel.js）的存檔；這個職業沒有、或玩家換回舊星盤時是 null。還沒點過的先照舊星盤走的那條流派點好，核心星照舊。 */
-function wheelSave(saved, level) {
-  const { id, tree } = saved;
-  if (!hasWheel(id) || tree?.classic === true) return null;
-  const own = tree?.style, routes = TREES[id].routes, path = routes.some(r => r.key === own?.path) ? own.path : null;
-  if (Array.isArray(own?.nodes) && path) return { nodes: own.nodes, path, kit: unpackKit(id, own.kit) };
-  const old = makeState(id, level, savedTree(saved, level));
-  const key = path ?? routeOf(old)?.key ?? routes[0].key;
-  return { nodes: Array.isArray(own?.nodes) ? own.nodes : [...[...old.owned].filter(id => id.startsWith("core.")), ...wheelNodes(id, key, level)], path: key };
-}
-/** 外觀和一般星盤一樣的狀態：owned 是帶進場的招式全部點滿，wheel 是玩家真正在點的那張。 */
-function wheelChart(id, level, { nodes, path, kit: own }, run) {
-  const wheel = { ...makeState(id, level, nodes, wheelGraph(id)), path }, graph = treeGraph(id), kit = arrowKit(Array.isArray(run) ? cleanKit(id, run) : own?.length ? own : pathKit(id, path), wheel.owned, KIT_SIZE);
-  return { graph, owned: new Set(["start", ...[...wheel.owned].filter(key => key.startsWith("core.")), ...kitNodes(kit)]), points: wheel.points, spent: wheel.spent, left: wheel.left, wheel, kit };
-}
 /** 玩家在畫面上點的那張星盤。 */
-export const chartState = character => { const state = treeState(character); return state?.wheel ?? state; };
-export const treeOn = character => !!thirdState(character)?.tree;
-// 換流派時招式跟著換成那條的；只改星星就留著自己選的招。
-const saveTree = (character, nodes, path, kit) => {
-  const { wheel } = treeState(character) ?? {}, old = character.thirdJob.tree, own = kit ?? (path === undefined ? old?.style?.kit : undefined);
-  edit(character, { tree: wheel ? { ...old, v: 1, on: true, nodes: old?.nodes ?? [], style: { nodes, path: path ?? wheel.path, ...own?.length ? { kit: own } : {} } } : { ...old, v: 1, on: true, nodes } });
-  delete character.thirdJob.style;
+export const chartState = character => treeState(character)?.wheel ?? null;
+export const treeOn = character => !!boardLine(character);
+/** 舊角色第一次換成大星盤：寫進存檔並記下要通知。舊的配點都留著。已經換過或不能用就回傳 false。 */
+export function openBoard(character, notice = true) {
+  const line = boardLine(character);
+  if (!line || validBoard(character.board)) return false;
+  const old = !!character.thirdJob || !!character.starChart || !!character.runSkills?.length || Object.keys(character.talents ?? {}).length > 0;
+  character.board = { ...convertBoard(character, line), ...(notice && old ? { news: true } : {}) };
+  character.autoBuild = { ...character.autoBuild, stars: true };
   return true;
-};
+}
+const saveBoard = (character, change) => { const line = boardLine(character), { run, ...old } = boardOf(character, line); character.board = { ...old, v: 1, ...change }; return true; };
 /** 點亮（連同路上的星星）、退掉、整張換掉。 */
-export function takeStar(character, id) { const state = chartState(character); return !!state && !blocked(state, id) && saveTree(character, taken(state, id)); }
-export function dropStar(character, id) { const state = chartState(character), gone = state ? dropped(state, id) : []; return !!gone.length && saveTree(character, [...state.owned].filter(key => key !== "start" && !gone.includes(key))); }
-export const setStars = (character, nodes, path) => treeOn(character) && saveTree(character, nodes, path);
-/** 天賦星盤帶進場的招：帶上（或換成另一種終點）、拿下；空的或超過上限不收。 */
-export function setKit(character, kit) {
-  const state = treeState(character);
-  if (!state?.wheel || !kit.length || kit.length > KIT_SIZE) return false;
-  return saveTree(character, [...state.wheel.owned].filter(id => id !== "start"), undefined, packKit(kit));
-}
-/** 換回舊的職業星盤，或再換成天賦星盤；兩邊點過的都留著。 */
-export function setClassic(character, on) {
-  if (!treeOn(character) || !hasWheel(character.thirdJob.id) || (character.thirdJob.tree?.classic === true) === on) return false;
-  const { classic, ...tree } = character.thirdJob.tree ?? { v: 1, on: true, nodes: savedTree(character.thirdJob, thirdState(character).level) };
-  edit(character, { tree: on ? { ...tree, classic: true } : tree });
+export function takeStar(character, id) { const state = chartState(character); return !!state && !boardBlocked(state, id) && saveBoard(character, { nodes: boardTake(state, id) }); }
+export function dropStar(character, id) { const state = chartState(character), gone = state ? boardDrop(state, id) : []; return !!gone.length && saveBoard(character, { nodes: boardList(state).filter(key => !gone.includes(key)) }); }
+/** 換流派時招式跟著換成那條的；只改星星就留著自己選的招。 */
+export function setStars(character, nodes, path) {
+  if (!treeOn(character)) return false;
+  saveBoard(character, { nodes: [...nodes], ...(path === undefined ? {} : { path }) });
+  if (path !== undefined) { delete character.board.kit; delete character.board.kitTier; }
   return true;
 }
-/** 第一次用星盤先照第一條推薦路線點好，不會空手進場。 */
-const starter = (id, level) => routeNodes(id, TREES[id].routes[0].key, level);
+/** 整條推薦路線一鍵點好。 */
+export function setPath(character, path) { const line = boardLine(character); return !!line && TREES[line.id].routes.some(r => r.key === path) && setStars(character, followPath(line, { path, start: character.board?.start }), path); }
+/** 照目前的推薦路線把剩下的點數往下點；沒有剩就不動。 */
+export function growBoard(character) {
+  const line = boardLine(character), state = line && chartState(character);
+  if (!state?.left) return false;
+  const nodes = followPath(line, { nodes: boardList(state), path: state.path, start: character.board?.start });
+  return nodes.length > state.spent && saveBoard(character, { nodes });
+}
+/** 超級初心者換起點：星星全退，照同一條推薦路線從新起點重點。 */
+export function setStart(character, start) { const line = boardLine(character); return !!line && line.id === "super_novice" && saveBoard(character, { start, nodes: followPath(line, { path: chartState(character).path, start }) }); }
+/** 帶進場的招：帶上（或換成另一種打法）、拿下；空的或超過格數不收。 */
+export function setKit(character, kit) { const state = treeState(character); return !!state && !!kit.length && kit.length <= state.size && saveBoard(character, { kit: packKit(kit), kitTier: state.line.tier }); }
+export const setJewels = (character, jewels) => treeOn(character) && saveBoard(character, { jewels: { ...jewels } });
+/** 改版通知看過了。 */
+export function boardSeen(character) { if (!character?.board?.news) return false; const { news, ...board } = character.board; character.board = board; return true; }
 /** 升了 levels 級之後多了幾點星。 */
-export const gainedStars = (character, levels) => { const { level } = thirdState(character); return pointsAt(level) - pointsAt(level - levels); };
-/** 再升幾級多 1 點星；滿級是 0。 */
-export const nextStar = character => { const { level } = thirdState(character), next = LEVELS_PER_POINT - level % LEVELS_PER_POINT; return level + next <= LEVEL_CAP ? next : 0; };
-/** 開關職業星盤。原本的天賦、星盤、帶著的技能都不動，關掉就全部回來；星盤點過的也會記住。 */
+export const gainedStars = (character, levels) => { const { tier, level } = boardLine(character); return pointsAt(tier, level) - pointsAt(tier, level - levels); };
+/** 再升幾級多 1 點星；這一轉拿滿是 0。 */
+export const nextStar = character => { const line = boardLine(character); return line ? nextPoint(line.tier, line.level) : 0; };
+/** 測試用：關掉星盤改用三轉原本的天賦，再打開就回來。 */
 export function switchTree(character, on) {
-  const state = thirdState(character);
-  if (!state || character.pvpWeapon || !hasTree(state.def.id) || state.tree === on) return false;
-  const nodes = state.tree && !treeState(character).wheel ? [...treeState(character).owned].filter(id => id !== "start") : Array.isArray(character.thirdJob.tree?.nodes) ? character.thirdJob.tree.nodes : starter(state.def.id, state.level);
-  const old = character.thirdJob.kept?.old;
-  edit(character, { tree: { ...character.thirdJob.tree, v: 1, on, nodes } });
-  delete character.thirdJob.style; delete character.thirdJob.kept;
-  // 之前選流派時換掉的技能與技能星圖，在這裡還給原本的配點。
-  if (old) { character.runSkills = [...old.run ?? []]; character.starChart = { ...character.starChart, v: 1, skills: [...old.sky ?? []] }; }
+  if (!thirdState(character) || character.pvpWeapon || (character.board !== false) === on) return false;
+  if (on) delete character.board; else character.board = false;
   return true;
 }
+export { SLOTS };
 
 const total = talents => Object.values(talents).reduce((sum, rank) => sum + rank, 0);
 const above = (branch, row, talents) => branch.nodes.reduce((sum, n) => n.row < row ? sum + (talents[n.id] ?? 0) : sum, 0);
@@ -214,7 +209,7 @@ export function thirdRequirements(character, def, adapter) {
 export function changeToThird(character, def, adapter) {
   if (thirdState(character) || !def.ready || !def.from.includes(character.job)) return false;
   if (!thirdRequirements(character, def, adapter).every(r => r.met)) return false;
-  character.thirdJob = { id: def.id, level: 1, exp: 0, talents: {}, ...(hasTree(def.id) ? { tree: { v: 1, on: true, nodes: starter(def.id, 1), ...(hasWheel(def.id) ? { style: { nodes: wheelNodes(def.id, TREES[def.id].routes[0].key, 1), path: TREES[def.id].routes[0].key } } : {}) } } : {}) };
+  character.thirdJob = { id: def.id, level: 1, exp: 0, talents: {} };
   return true;
 }
 
@@ -224,7 +219,6 @@ export const edit = (character, change) => {
   // 用職業星盤時原本的配點原封不動留著，換回去才接得上。
   character.thirdJob = { id: def.id, level, exp, talents: on ? old ?? {} : talents, ...(ascend ? { ascend } : {}), ...(tree ? { tree } : {}), ...(style ? { style } : {}), ...(kept ? { kept } : {}), ...change };
 };
-export const setAscend = (character, ascend) => edit(character, { ascend });
 export function addTalent(character, node, delta) {
   const state = thirdState(character);
   if (!state || !(delta > 0 ? canAdd(state, node) : canRemove(state, node))) return false;

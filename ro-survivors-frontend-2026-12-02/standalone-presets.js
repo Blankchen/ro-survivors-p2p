@@ -15,8 +15,8 @@ export function standalonePresetHelp(tr, unreadable = false) {
   const n = STANDALONE_PRESET_SLOTS;
   return tr(
     `Guarda hasta ${n} presets por personaje en este navegador. Recupera con un clic tus atributos, talentos, mapa estelar, habilidades, equipo con cartas, cosméticos, tinte y mascota.`,
-    `Save up to ${n} presets per character in this browser. Restore stats, talents, star chart, support gems, ascendancy, carried skills, gear with cards, cosmetics, dye and pet in one click. Presets saved before this update only hold the older parts; save them again.`,
-    `每個角色可在此瀏覽器儲存 ${n} 組預設組合，一鍵換回整套流派：素質、天賦、星盤、輔助寶石、昇華、帶進場的技能、裝備與卡片、外觀、染色及寵物。更新前存的沒有星盤等資料，重存一次就有。`,
+    `Save up to ${n} presets per character in this browser. Restore stats, star chart, jewels, carried skills, gear with cards, cosmetics, dye and pet in one click. Presets made for the old star chart use the closest suggested build.`,
+    `每個角色可在此瀏覽器儲存 ${n} 組預設組合，一鍵換回整套流派：素質、星盤、珠寶、帶進場的技能、裝備與卡片、外觀、染色及寵物。改版前存的照樣能用，星盤會換成最像的推薦路線。`,
     `Salve até ${n} presets por personagem neste navegador. Restaure atributos, talentos, mapa estelar, habilidades, equipamento com cartas, cosméticos, tintura e mascote com um clique.`,
     `このブラウザーにキャラクターごとに${n}つのプリセットを保存できます。ステータス、タレント、星図、スキル、カード付き装備、コスチューム、染料、ペットをワンクリックで戻せます。`
   );

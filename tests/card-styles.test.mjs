@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const at = name => import(`../ro-survivors-frontend-2026-12-02/extensions/content/${name}`);
-const Y = await at("tree/styles.js"), K = await at("data/card-tags.js"), W = await at("tree/wheel.js"), G = await at("tree/chart.js"), S = await at("jobs/state.js"), { TREES, pointsAt } = await at("tree/data.js"), { planEquipment, planTagCards, applyPlan } = await at("auto-equip.js"), { exchangeCards } = await at("items/card-exchange.js");
+const Y = await at("tree/styles.js"), K = await at("data/card-tags.js"), S = await at("jobs/state.js"), { planEquipment, planTagCards, applyPlan } = await at("auto-equip.js"), { exchangeCards } = await at("items/card-exchange.js");
 const data = JSON.parse(readFileSync(new URL("../ro-survivors-frontend-2026-12-02/extensions/content/data/jobs.json", import.meta.url), "utf8")), jobs = ["guillotine_cross", "warlock"];
 for (const id of jobs) S.registerJob(S.defineJob(id, data.jobs[id], data.layout, (await at(`jobs/${id}.js`)).default));
 const zh = (en, tw) => tw, all = [...new Set(Y.TAGS.flatMap(K.taggedCards))];
@@ -30,27 +30,6 @@ test("套卡門檻 2／4／6，同名卡只算一張，副流派最多到 4，�
 test("每種風格的星星、套卡、核心都有說明，6 張一定有代價或大改變", () => {
   for (const tag of Y.TAGS) { const style = Y.STYLES[tag];
     for (const part of [style.a, style.b, style.k, style.set[2], style.set[4], style.set[6], style.core, style.pair]) for (const text of [zh, en => en]) { const lines = Y.linesOf(part, text); assert.ok(lines.length && lines.every(l => l && !/undefined|NaN/.test(l)), `${tag}: ${lines}`); } }
-});
-
-test("天賦星盤：每顆星都走得到、不重疊，各流派推薦點法剛好用完點數", () => {
-  const size = { start: 30, core: 20, mote: 11, big: 18, key: 22 };
-  for (const id of jobs) {
-    const graph = W.wheelGraph(id), seen = new Set(["start"]), todo = ["start"], nodes = [...graph.nodes.values()];
-    while (todo.length) for (const next of graph.links.get(todo.pop())) if (!seen.has(next)) { seen.add(next); todo.push(next); }
-    assert.equal(seen.size, nodes.length);
-    for (const [i, a] of nodes.entries()) { assert.ok(a.x > 20 && a.y > 20 && a.x < graph.width - 20 && a.y < graph.height - 20); for (const b of nodes.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > size[a.type] + size[b.type], `${a.id} 疊到 ${b.id}`); }
-    for (const { key } of TREES[id].routes) for (const level of [1, 35, 70]) { const s = G.makeState(id, level, W.wheelNodes(id, key, level), graph); assert.equal(s.spent, pointsAt(level), `${id} ${key} ${level}`); }
-  }
-  assert.equal(W.wheelGraph("no_such_job"), null);
-});
-
-test("改用天賦星盤不動舊配點，換回去原封不動，兩邊各記各的", () => {
-  const old = G.routeNodes("guillotine_cross", "execute", 70), c = hero({ v: 1, on: true, nodes: old });
-  assert.ok(S.treeState(c).wheel); assert.deepEqual(c.thirdJob.tree.nodes, old);
-  assert.ok(S.setStars(c, W.wheelNodes("guillotine_cross", "venom", 70), "venom")); const mine = [...S.chartState(c).owned].sort();
-  assert.deepEqual(c.thirdJob.tree.nodes, old);
-  assert.ok(S.setClassic(c, true)); assert.ok(!S.treeState(c).wheel); assert.deepEqual([...S.treeState(c).owned].filter(id => id !== "start").sort(), [...old].sort());
-  assert.equal(S.setClassic(c, true), false); assert.ok(S.setClassic(c, false)); assert.deepEqual([...S.chartState(c).owned].sort(), mine); assert.equal(S.chartState(c).path, "venom");
 });
 
 const slots = ["weapon", "armor", "shoes"], kit = { slots, define: id => ({ slot: id, wtype: "x" }), usable: () => true, fits: (slot, def) => def.slot === slot, twoHanded: () => false, score: item => item.cards.filter(Boolean).length, cardFits: () => true, cardScore: () => 1, unique: () => false, tagsOf: K.tagsOf };

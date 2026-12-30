@@ -8,11 +8,11 @@ const LONG = 1e7;
 
 /** 先拿掉哪一種搭配再打，用來看它出了多少力。 */
 export const WITHOUT = ["", "cards", "affixes", "tree"];
-/** 角色副本：拿掉卡片、裝備詞條或天賦星盤的星星（帶的招式不變）。不碰存檔。 */
+/** 角色副本：拿掉卡片、裝備詞條或星盤的星星（帶的招式不變）。不碰存檔。 */
 export function stripped(hero, what) {
   if (what === "cards") return { ...hero, cards: {}, inventory: hero.inventory.map(item => ({ ...item, cards: (item.cards ?? []).map(() => null) })) };
   if (what === "affixes") return { ...hero, inventory: hero.inventory.map(item => ({ ...item, affixes: [] })) };
-  if (what === "tree" && hero.thirdJob?.tree) return { ...hero, thirdJob: { ...hero.thirdJob, tree: { ...hero.thirdJob.tree, style: { ...hero.thirdJob.tree.style, nodes: [] } } } };
+  if (what === "tree" && hero.board) return { ...hero, board: { ...hero.board, nodes: [] } };
   return hero;
 }
 /** 全部帶著時的平均每秒傷害，招式、目標與升級卡都一樣才比。 */

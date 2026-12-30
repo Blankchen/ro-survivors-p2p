@@ -22,16 +22,17 @@ test("每條流派都配滿、每招都有打法，存檔格式來回不變", ()
   assert.deepEqual(W.unpackKit("warlock", ["nope.a", 5, "third_comet", null]), []); assert.deepEqual(W.unpackKit("warlock", undefined), []);
 });
 test("星盤頁換招：存起來、星星不動、換流派才換成那條的招、分享碼帶得走", () => {
-  const id = "warlock", hero = { job: "wizard", level: 99, jobLevel: 100, talents: {}, thirdJob: { id, level: 70, exp: 0, talents: {}, tree: { v: 1, on: true, nodes: [], style: { nodes: W.wheelNodes(id, "comet", 70), path: "comet" } } } };
-  const state = () => S.treeState(hero), lit = () => battleSkills(state()), stars = JSON.stringify(hero.thirdJob.tree.style.nodes.toSorted());
+  const id = "warlock", hero = { job: "wizard", level: 99, jobLevel: 100, talents: {}, thirdJob: { id, level: 70, exp: 0, talents: {}, tree: { v: 1, on: true, nodes: [], style: { nodes: [], path: "comet" } } } };
+  S.openBoard(hero);
+  const state = () => S.treeState(hero), lit = () => battleSkills(state()), stars = JSON.stringify(hero.board.nodes.toSorted());
   assert.deepEqual(state().kit, W.pathKit(id, "comet"));
   const other = TREES[id].skills.map(row => row[2]).find(skill => !lit().includes(skill)), kit = [...state().kit.slice(1), [other, "b"]];
   assert.equal(S.setKit(hero, []), false); assert.equal(S.setKit(hero, [...kit, ["x", "a"]]), false); assert.equal(S.setKit(hero, kit), true);
-  assert.ok(lit().includes(other)); assert.equal(lit().length, W.KIT_SIZE); assert.equal(endOf(state(), other), "b"); assert.equal(JSON.stringify(hero.thirdJob.tree.style.nodes.toSorted()), stars);
+  assert.ok(lit().includes(other)); assert.equal(lit().length, W.KIT_SIZE); assert.equal(endOf(state(), other), "b"); assert.equal(JSON.stringify(hero.board.nodes.toSorted()), stars);
   S.dropStar(hero, [...S.chartState(hero).owned].at(-1)); assert.ok(lit().includes(other), "改星星不影響帶的招");
-  const saved = JSON.parse(JSON.stringify(snapshotBuild(hero))); S.setStars(hero, W.wheelNodes(id, "frost", 70), "frost"); assert.deepEqual(state().kit, W.pathKit(id, "frost"));
+  const saved = JSON.parse(JSON.stringify(snapshotBuild(hero))); S.setPath(hero, "frost"); assert.deepEqual(state().kit, W.pathKit(id, "frost"));
   restoreBuild(hero, saved, (en, zh) => zh); assert.ok(lit().includes(other)); assert.equal(state().wheel.path, "comet");
-  const code = cleanBuild({ v: 1, j: "mage", s: [1, 1, 1, 1, 1, 1], t: {}, g: {}, k: saved }); assert.deepEqual(code.k.third.kit, saved.third.kit);
+  const code = cleanBuild({ v: 1, j: "mage", s: [1, 1, 1, 1, 1, 1], t: {}, g: {}, k: saved }); assert.deepEqual(code.k.board.kit, saved.board.kit);
 });
 test("沒有星盤的職業進場就帶滿：自己選的、推薦的、會攻擊的，用不了的不補", () => {
   const plan = { pool: ["a", "b", "buff", "c", "bow"], equipped: ["c"], max: 4 }, parts = { recommended: ["b", "gone"], attack: id => id !== "buff", tier: id => id === "a" ? 1 : 2, usable: id => id !== "bow" };

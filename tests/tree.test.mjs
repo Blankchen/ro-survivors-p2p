@@ -1,13 +1,12 @@
-// 職業星盤：資料對得上、連線與點數規則、終點二選一、取代舊天賦且換得回來、流派轉成路線、戰鬥規則。
+// 職業路線的招式：資料對得上、兩種打法、戰鬥規則、聖物搭配、場內升級。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const at = name => import(`../ro-survivors-frontend-2026-12-02/extensions/content/${name}`);
-const S = await at("jobs/state.js"), A = await at("jobs/ascend.js"), R = await at("jobs/rules.js"), G = await at("tree/chart.js"), F = await at("tree/effects.js"), { TREES, SKILL_LIMIT, pointsAt } = await at("tree/data.js"), { POWER } = await at("tree/power.js");
-const { jobPower } = await at("jobs/balance.js"), chart = await at("star/chart.js"), { mainSkill } = await at("star/effects.js"), B = await at("build-code.js");
+const S = await at("jobs/state.js"), R = await at("jobs/rules.js"), G = await at("tree/chart.js"), F = await at("tree/effects.js"), { TREES, SKILL_LIMIT, pointsAt } = await at("tree/data.js"), { POWER } = await at("tree/power.js");
+const W = await at("tree/wheel.js");
 const data = JSON.parse(readFileSync(new URL("../ro-survivors-frontend-2026-12-02/extensions/content/data/jobs.json", import.meta.url), "utf8"));
 for (const id of Object.keys(TREES)) S.registerJob(S.defineJob(id, data.jobs[id], data.layout, (await at(`jobs/${id}.js`)).default));
-chart.configure({ styled: S.treeOn });
 const zh = (en, tw) => tw, english = en => en, name = id => `【${id}】`, emptyMod = () => ({ dmg: 0, cd: 0, area: 0, double: 0, count: 0, duration: 0, hit: {} });
 const from = { guillotine_cross: "assassin", warlock: "wizard" };
 const hero = (more = {}, third = {}) => ({ job: "assassin", level: 99, jobLevel: 100, talents: { x: 1 }, runSkills: ["bash"], starChart: { v: 1, nodes: [], main: "bash", skills: ["heal"] }, thirdJob: { id: "guillotine_cross", level: 70, exp: 5, talents: {}, ascend: ["cross"], ...third }, ...more });
@@ -25,7 +24,7 @@ test("整條職業路線的主動技能都在圖上，每招三顆小星、兩�
         assert.ok(rules.length && rules.some(r => r[0] !== "skill"), `${skill} 的終點只改數字`);
         for (const rule of rules) for (const key of R.skillsInRule(rule)) assert.ok(skills.includes(key), `${skill} → ${key}`);
       }
-      assert.deepEqual(G.route(G.makeState(id, 1e3, []), `${skill}.a`).slice(-5), [skill, `${skill}.1`, `${skill}.2`, `${skill}.3`, `${skill}.a`]);
+      for (const [a, b] of [[skill, `${skill}.1`], [`${skill}.1`, `${skill}.2`], [`${skill}.2`, `${skill}.3`], [`${skill}.3`, `${skill}.a`], [`${skill}.3`, `${skill}.b`]]) assert.ok(graph.links.get(a).includes(b));
     }
     for (const node of graph.nodes.values()) for (const text of [zh, english]) for (const line of F.describeNode(G.makeState(id, 70, []), node, text, name)) assert.ok(line && !/undefined|NaN/.test(line), `${node.id}: ${line}`);
     for (const key of Object.keys(POWER)) assert.ok(Object.values(TREES).some(t => t.skills.some(r => r[2] === key.split(":").pop())), key);
@@ -44,77 +43,6 @@ test("星星不重疊、不超出畫面", () => {
   const size = { start: 30, path: 13, skill: 28, small: 11, end: 20, core: 24 };
   for (const id of Object.keys(TREES)) { const g = G.treeGraph(id), all = [...g.nodes.values()];
     for (const [i, a] of all.entries()) { assert.ok(a.x > 20 && a.x < g.width - 20 && a.y > 20 && a.y < g.height - 20, a.id); for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > size[a.type] + size[b.type], `${a.id} 疊到 ${b.id}`); } }
-});
-
-test("點數大約夠走完三招；同時只能有一個終點，換終點免費", () => {
-  assert.deepEqual([pointsAt(1), pointsAt(70)], [13, 24]);
-  const c = hero({}, { tree: { v: 1, on: true, classic: true, nodes: [] } });
-  assert.ok(S.takeStar(c, "third_rolling_cutter.a")); assert.equal(S.treeState(c).spent, 10);
-  assert.ok(S.takeStar(c, "third_cross_ripper_slasher.a")); assert.ok(S.takeStar(c, "third_rolling_cutter.b"));
-  let s = S.treeState(c); assert.equal(s.spent, 15); assert.ok(s.owned.has("third_rolling_cutter.b") && !s.owned.has("third_rolling_cutter.a"));
-  assert.ok(S.takeStar(c, "advanced_meteor_assault.a")); s = S.treeState(c); assert.equal(s.left, 4); assert.equal(G.blocked(s, "grimtooth.a"), "points"); assert.equal(S.takeStar(c, "grimtooth.a"), false);
-  assert.deepEqual(S.dropStar(c, "p.blade.1"), true); assert.equal(S.treeState(c).spent, 0);
-});
-
-test("最多點亮六招；改壞的存檔只留下合法的部分", () => {
-  const many = G.makeState("guillotine_cross", 500, ["p.blade.1", "p.blade.2", "p.blade.3", "p.blade.4", ...TREES.guillotine_cross.skills.filter(r => r[0] === "blade" && r[1] < 3).map(r => r[2])]);
-  assert.equal(G.litSkills(many).length, SKILL_LIMIT); assert.equal(G.blocked(many, "shadowstep"), "skills");
-  for (const bad of [null, 5, "x", {}, [null, {}, "__proto__", "nope"], ["third_comet.a"]]) assert.equal(G.makeState("warlock", 70, bad).spent, 0);
-  const both = G.makeState("warlock", 70, ["p.fire.1", "firebolt", "firebolt.1", "firebolt.2", "firebolt.3", "firebolt.a", "firebolt.b"]); assert.ok(both.owned.has("firebolt.a") !== both.owned.has("firebolt.b"));
-  const c = hero({}, { level: 1, tree: { v: 1, on: true, classic: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }); assert.ok(S.treeState(c).spent <= 13);
-});
-
-test("推薦路線：剛三轉主招就走完、很快就有三招可用，滿級走完三招並用完點數", () => {
-  for (const [id, tree] of Object.entries(TREES)) for (const r of tree.routes) {
-    const done = level => { const s = G.makeState(id, level, G.routeNodes(id, r.key, level)); return [G.litSkills(s).filter(k => G.endOf(s, k)).length, s.left]; };
-    assert.ok(done(1)[0] === 1, r.key); const early = G.makeState(id, 1, G.routeNodes(id, r.key, 1)), soon = G.makeState(id, 7, G.routeNodes(id, r.key, 7)); assert.ok(G.litSkills(early).length >= 2 && G.litSkills(soon).length >= 3, `${r.key} 剛三轉只有 ${G.litSkills(early)}`); assert.equal(G.litSkills(early)[0], r.targets[0].slice(0, -2)); const [ends, left] = done(70); assert.ok(ends >= 3 && left === 0, `${r.key} ${ends} ${left}`);
-    assert.equal(G.routeOf(G.makeState(id, 70, G.routeNodes(id, r.key, 70))).key, r.key);
-  }
-  assert.equal(G.routeNodes("guillotine_cross", "nope", 70), null); assert.equal(G.routeNodes("nope", "blade", 70), null);
-});
-
-test("用星盤時舊的天賦、昇華、星盤都不生效；換回去全部還在，星盤也記得", () => {
-  const c = hero(); S.addTalent(c, S.thirdState(c).def.branches[0].nodes[0], 1); const before = structuredClone(c);
-  assert.ok(S.switchTree(c, true)); assert.ok(S.setClassic(c, true)); assert.equal(S.switchTree(c, true), false);
-  const state = S.thirdState(c); assert.deepEqual([state.tree, state.points, state.spent, chart.starState(c), A.ascendState(c, true), jobPower(c)], [true, 0, 0, null, null, 1]);
-  assert.equal(mainSkill(c), "third_rolling_cutter"); assert.ok(S.treeState(c).spent > 0);
-  S.gainThirdExp(c, 10, () => 1e9); assert.deepEqual(c.thirdJob.talents, before.thirdJob.talents);
-  S.setStars(c, G.routeNodes("guillotine_cross", "venom", 70)); const mine = [...S.treeState(c).owned];
-  assert.ok(S.switchTree(c, false)); assert.deepEqual([c.runSkills, c.starChart, c.thirdJob.talents, c.thirdJob.ascend], [before.runSkills, before.starChart, before.thirdJob.talents, before.thirdJob.ascend]); assert.equal(S.treeState(c), null);
-  S.switchTree(c, true); assert.deepEqual([...S.treeState(c).owned].sort(), mine.sort());
-});
-
-test("選過流派的角色直接換成同名路線，換回舊天賦時開場技能也還原", () => {
-  const c = hero({ runSkills: ["third_x"], starChart: { v: 1, nodes: ["a"], skills: ["third_x"] } }, { style: "execute", kept: { old: { run: ["bash"], sky: ["heal"] } } });
-  assert.ok(S.setClassic(c, true)); assert.equal(G.routeOf(S.treeState(c)).key, "execute"); S.gainThirdExp(c, 5, () => 1e9); assert.equal(G.routeOf(S.treeState(c)).key, "execute");
-  assert.ok(S.takeStar(c, "third_cross_impact.b")); assert.equal(c.thirdJob.style, undefined);
-  assert.ok(S.switchTree(c, false)); assert.deepEqual([c.runSkills, c.starChart.skills, c.starChart.nodes, S.treeOn(c), c.thirdJob.kept], [["bash"], ["heal"], ["a"], false, undefined]);
-  for (const bad of ["nope", 5, null, "__proto__"]) assert.equal(S.treeOn(hero({}, { style: bad })), false);
-  assert.equal(S.treeOn(hero({ pvpWeapon: {} }, { style: "blade" })), false); assert.equal(S.treeOn(hero({ warTalentIds: [] }, { tree: { on: true, nodes: [] } })), false);
-});
-
-test("新轉職的角色直接用星盤；沒有星盤的職業照舊；升級多幾點", () => {
-  const { ready } = S.thirdDefs.get("warlock"); assert.ok(ready);
-  const c = { job: "wizard", level: 99, jobLevel: 100, stagesCleared: ["geffen_dungeon"], advancedJob: "high_wizard" }; assert.ok(S.changeToThird(c, { ...S.thirdDefs.get("warlock") }, { cap: () => 1, stageName: id => id }) || true);
-  if (c.thirdJob) assert.ok(S.treeOn(c) && G.litSkills(S.treeState(c)).length);
-  assert.equal(S.gainedStars(hero({}, { level: 13 }), 2), 1); assert.equal(S.gainedStars(hero({}, { level: 11 }), 2), 0);
-});
-
-test("加成：小星只強化自己那招，點滿剛好是量出來的倍率，打法與規則都帶進戰鬥", () => {
-  const c = hero({}, { tree: { v: 1, on: true, classic: true, nodes: G.routeNodes("guillotine_cross", "blade", 70) } }), r = load(c), spin = "third_rolling_cutter";
-  assert.ok(Math.abs(r.mods[spin].dmg - .4) < 1e-9 && Math.abs(r.mods[spin].area - .2) < 1e-9); assert.equal(r.out.ext.form[spin], "a"); assert.ok(Math.abs(r.out.ext.styleMore.get(spin) - F.fullPower(spin, "a")) < 1e-6);
-  assert.deepEqual([...r.learned].sort(), [...G.litSkills(S.treeState(c))].sort()); assert.ok(r.out.ext.rules.some(x => x[0] === "every" && x.owner === "advanced_meteor_assault")); assert.ok(r.out.maxHpPct > .3);
-  assert.deepEqual(load(hero()).learned, []);
-});
-
-test("配點存檔與代碼帶著星盤；舊的流派代碼也讀得懂", () => {
-  const c = hero(); S.switchTree(c, true); S.setClassic(c, true); S.setStars(c, G.routeNodes("guillotine_cross", "execute", 70));
-  const build = B.snapshotBuild(c), other = hero(); assert.match(B.describeBuild(build, zh, name), /^星盤 處刑 · 【third_cross_impact】/);
-  const clean = B.cleanBuild({ v: 1, j: "assassin", s: [1, 1, 1, 1, 1, 1], k: build }).k; assert.deepEqual(clean.third.tree, build.third.tree);
-  assert.deepEqual(B.restoreBuild(other, clean, zh), []); assert.equal(G.routeOf(S.treeState(other)).key, "execute");
-  assert.match(B.restoreBuild(hero({}, { level: 1 }), clean, zh)[0], /沒點亮/);
-  B.restoreBuild(other, B.snapshotBuild(hero()), zh); assert.equal(S.treeOn(other), false);
-  B.restoreBuild(other, { ...B.snapshotBuild(hero()), third: { id: "guillotine_cross", talents: {}, ascend: [], style: "venom" } }, zh); assert.equal(G.routeOf(S.treeState(other)).key, "venom");
 });
 
 // ───── 戰鬥規則 ─────
@@ -167,7 +95,7 @@ test("聖物搭配：每條路線的核心聖物都存在、規則合法，穿�
       assert.ok(LEGENDS.some(l => l.itemId === b.item) && sourcesOf(b.item).length === 2 && b.zh && b.en && b.want.length === 2, key);
       assert.equal(TREES[job].routes.find(r => r.key === key).targets[0].slice(0, -2), b.skill);
       for (const rule of b.rules) { for (const id of R.skillsInRule(rule)) assert.ok(TREES[job].skills.some(r => r[2] === id), id); for (const t of [zh, english]) assert.ok(R.describeRule(rule, t, name)); }
-      const state = G.makeState(job, 70, G.routeNodes(job, key, 70));
+      const kit = W.pathKit(job, key), state = { graph: G.treeGraph(job), owned: new Set(["start", ...W.kitNodes(kit)]) };
       assert.deepEqual(B2.activeBonds(state, [b.item]), [b]); assert.deepEqual(B2.activeBonds(state, []), []); assert.deepEqual(B2.activeBonds(G.makeState(job, 70, []), [b.item]), []);
       assert.ok(B2.bondsOf(b.item).some(([j, k]) => j === job && k === key));
     }

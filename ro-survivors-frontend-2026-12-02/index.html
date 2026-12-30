@@ -286,6 +286,10 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/builtins.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-build.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/auto-equip.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/board/board.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/board/jewels.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/board/save.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/board/tune.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/build-code.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/challenge/abyss.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/challenge/view.js" />
@@ -313,7 +317,6 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/summon-battle.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/upgrade.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/items/wiki.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/ascend.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/balance.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/effects.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/jobs/forms.js" />
@@ -346,15 +349,8 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/stages/pace.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/stages/packs.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/stages/waves.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/art.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/chart.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/effects.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/index.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/jewels.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/panel.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/recommended.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/sky.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/star/supports.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/stat-perks.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/advice.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/bonds.js" />
@@ -380,10 +376,8 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/jobs/super_novice.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/jobs/sura.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/light.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/panel.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/power.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/styles.js" />
-    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/wheel-jewels.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/wheel-power.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/tree/wheel.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/drive/redirect.js" />
@@ -1518,7 +1512,6 @@
       <div class="sp-links sp-top-links"><a class="discord" target="_blank" rel="noopener">Discord</a></div>
       <!-- la wiki del Bibliotecario (wiki.ts), también sin entrar en la plaza -->
       <button class="sp-news-btn" id="wiki-btn" type="button">Wiki</button>
-      <a class="sp-news-btn sp-dl-btn" id="talents-btn" href="talents.html" target="_blank" rel="noopener">Talentos</a>
       <button class="sp-news-btn" id="news-btn">Novedades</button>
       <div class="sp-lang" id="sp-lang">
         <button class="sp-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Idioma"><b></b><i class="sp-caret"></i></button>

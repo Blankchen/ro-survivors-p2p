@@ -1,5 +1,5 @@
-// 核心星：改變整個角色打法的大星，好處大、代價也大，最多點兩顆，不花點數。每個職業都有同樣八顆；有 jobs 的是職業專屬，只出現在天賦星盤。
-// 職業專屬機制（TRAITS）也在這裡：用星盤就一直有，不必點。對戰與公會戰都不生效。
+// 核心：改變整個角色打法，好處大、代價也大，由大星盤的職業間基石與外圈的箭術基石給（../board/board.js）；有 jobs 的只有那些職業點得到。
+// 職業專屬機制（TRAITS）也在這裡：三轉就一直有，不必點。對戰與公會戰都不生效。
 import { shade } from "../jobs/shade.js";
 import { styleCooldown } from "./styles.js";
 
@@ -8,8 +8,6 @@ export const CORE_LIMIT = 2;
 export const CORES = Object.freeze({
   blood: { icon: "fury", color: "#ff5a6e", zh: "血祭", en: "Blood Rite", more: 1.4, pay: .03, floor: .5,
     gain: ["招式傷害 +40%。", "+40% skill damage."], loss: ["放攻擊招式要付 3% 最大 HP（扣到剩一半為止），而且無法吸血。", "Attack skills cost 3% max HP until you are at half, and you cannot steal life."] },
-  solo: { icon: "asura_strike", color: "#ffb347", zh: "獨奏", en: "Solo", more: 2.8, cd: .8,
-    gain: ["主招傷害 +180%、冷卻時間 −20%。", "Your main skill deals 180% more damage and recharges 20% faster."], loss: ["只帶投入最多星星的那一招進場，其他點亮的招都不帶。", "Only the skill with the most stars comes into battle; the other lit skills stay behind."] },
   phantom: { icon: "mirror_image", color: "#b98cff", zh: "幻影", en: "Phantom", power: .75, hp: .8,
     gain: ["攻擊招式改由兩個分身接連施放，每次威力 75%。", "Two phantoms cast your attack skills one after the other at 75% power each."], loss: ["本尊不再出招，傷害會晚一拍；最大 HP −20%。", "You no longer cast them yourself, so damage lands later; −20% max HP."] },
   still: { icon: "sight", color: "#7fd4ff", zh: "靜止", en: "Stillness", after: .5, more: 1.45, less: .6, area: 1.4,
@@ -18,18 +16,16 @@ export const CORES = Object.freeze({
     gain: ["招式傷害 +100%、範圍 +20%。", "+100% skill damage and +20% area."], loss: ["攻擊招式冷卻時間 +80%。", "Attack skills take 80% longer to recharge."] },
   glass: { icon: "soul_strike", color: "#c9f2ff", zh: "玻璃大砲", en: "Glass Cannon", more: 1.45, hp: .5,
     gain: ["招式傷害 +45%。", "+45% skill damage."], loss: ["最大 HP 減半。", "Max HP is halved."] },
-  thorns: { icon: "auto_guard", color: "#9fe08a", zh: "以守為攻", en: "Living Fortress", more: .7, taken: .7, power: 2, every: 1,
-    gain: ["受到的傷害 −30%；挨打時免費反擊一次主招，威力 200%（每秒最多一次）。", "−30% damage taken; being hit casts your main skill free at 200% power (once a second at most)."], loss: ["招式傷害 −30%，要站進怪堆才划算。", "−30% skill damage: you have to stand in the crowd."] },
   chaos: { icon: "abracadabra", color: "#ff9be2", zh: "混沌", en: "Chaos", cd: 1.25, power: 1.2,
     gain: ["每放一招攻擊技能，就隨機再放另一招帶著的攻擊技能，威力 120%。", "Every attack skill also casts another of your attack skills at random at 120% power."], loss: ["攻擊招式冷卻時間 +25%，至少要點亮兩招攻擊技能。", "Attack skills take 25% longer to recharge; you need at least two of them."] },
   // 箭術核心：arrows 是三種箭的傷害倍率，rest 是其他攻擊招式的。共用強化由主程式的 boltConduit／allColdBolt 處理。
   conduit: { icon: "firebolt", color: "#ffc46b", zh: "三導管", en: "Triple Conduit", jobs: ["warlock", "sorcerer"], arrows: 1.15, rest: .5,
     gain: ["自動帶齊火箭術、冰箭術、雷擊術，三招共用小星、場內強化與神祇，傷害 +15%。", "Always brings Fire, Cold and Lightning Bolt, and the three share small stars, run upgrades and deities and deal 15% more damage."], loss: ["其他攻擊招式傷害 −50%；帶滿時會換下排在最後面的招。", "Your other attack skills deal 50% less damage; with a full set, the last ones make room."] },
-  trio: { icon: "coldbolt", color: "#8fdcff", zh: "三箭齊發", en: "Frozen Trio", jobs: ["warlock", "sorcerer"], arrows: 1.25, rest: .5,
-    gain: ["火箭術與雷擊術都變成冰箭術，自動帶齊，每招都射出三招加起來的箭數，還會緩速敵人，傷害 +25%。", "Fire and Lightning Bolt become Cold Bolt. You always bring all three, each firing the bolts of all three together, slowing enemies and dealing 25% more damage."], loss: ["三招都變成水屬性，其他攻擊招式傷害 −50%；帶滿時會換下排在最後面的招。", "All three are water element, and your other attack skills deal 50% less damage; with a full set, the last ones make room."] },
+  trio: { icon: "coldbolt", color: "#8fdcff", zh: "三箭齊發", en: "Frozen Trio", jobs: ["warlock", "sorcerer"], arrows: 1.75, rest: .5,
+    gain: ["火箭術與雷擊術都變成冰箭術，自動帶齊，每招都射出三招加起來的箭數，還會緩速敵人，傷害 +75%。", "Fire and Lightning Bolt become Cold Bolt. You always bring all three, each firing the bolts of all three together, slowing enemies and dealing 75% more damage."], loss: ["三招都變成水屬性，其他攻擊招式傷害 −50%；帶滿時會換下排在最後面的招。", "All three are water element, and your other attack skills deal 50% less damage; with a full set, the last ones make room."] },
 });
 export const ARROWS = Object.freeze(["firebolt", "coldbolt", "lightning"]);
-/** 這個職業的天賦星盤有哪些核心星；shared 只要每個職業共用的八顆。 */
+/** 這個職業點得到哪些核心；shared 只要每個職業共用的六顆。 */
 export const coresFor = (job, shared = false) => Object.keys(CORES).filter(key => !CORES[key].jobs || !shared && CORES[key].jobs.includes(job));
 /** 點了箭術核心：三種箭一定帶著，超過格數就從後面換下別招。 */
 export const isArrowCore = owned => coresIn(owned).some(key => CORES[key]?.arrows);
@@ -40,7 +36,7 @@ export function arrowKit(kit, owned, size) {
   return full;
 }
 /** 不能同時點的組合。 */
-const CLASH = [["solo", "chaos"], ["solo", "conduit"], ["solo", "trio"], ["conduit", "trio"]];
+const CLASH = [["conduit", "trio"]];
 /** 已經點的星裡面，和這顆衝突的那一顆。 */
 export const clashWith = (owned, key) => coresIn(owned).find(on => CLASH.some(pair => pair.includes(on) && pair.includes(key) && on !== key)) ?? null;
 export const coreKey = id => typeof id === "string" && id.startsWith("core.") ? id.slice(5) : null;
@@ -80,13 +76,8 @@ export function coreCooldown(game, weapon) {
   return x * styleCooldown(game, weapon);
 }
 export const coreNoLeech = game => !!coresOf(game)?.has("blood");
-/** 規則引擎看得懂的部分：反擊與連放。main 是投入最多的攻擊招式。 */
-export function coreRules(cores, main) {
-  const rules = [];
-  if (cores.has("thorns") && main) rules.push(Object.assign(["hurt", CORES.thorns.every, main, CORES.thorns.power], { owner: main, core: true }));
-  if (cores.has("chaos")) rules.push(["chain", 1, CORES.chaos.power]);
-  return rules;
-}
+/** 規則引擎看得懂的部分：連放。 */
+export const coreRules = cores => cores.has("chaos") ? [["chain", 1, CORES.chaos.power]] : [];
 
 // ───── 元素融合 ─────
 const FUSE = { "fire+water": "steam", "fire+wind": "wildfire", "water+wind": "shock" };
@@ -138,7 +129,6 @@ export function installCores(listeners, native, trees = []) {
     game.recomputeStats();
     if (now) ring?.(game, { x: game.player.x, y: game.player.y }, 90, 0x7fd4ff, 360);
   });
-  listeners.hurt.unshift((game, damage) => damage > 0 && coresOf(game)?.has("thorns") ? damage * CORES.thorns.taken : damage);
   listeners.damageMult.push((game, enemy, hit) => {
     if (hit.final) return 1;
     let x = 1;

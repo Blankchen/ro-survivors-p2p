@@ -45,6 +45,18 @@ function inspectThirdJob(value) {
   return { thirdJob: { id: value.id, level, exp: 0, ...(spec === undefined ? {} : { spec }), talents } };
 }
 
+/** The star chart: stars, build and skills. The viewer drops stars that break the rules (extensions/content/board/). */
+function inspectBoard(value) {
+  if (!record(value) || !Array.isArray(value.nodes)) return {};
+  const id = key => typeof key === "string" && /^[a-z_]{1,32}(\.[\w]{1,12}){0,2}$/.test(key), board = { v: 1, nodes: value.nodes.slice(0, 60).filter(id) };
+  if (id(value.path)) board.path = value.path;
+  if (id(value.start)) board.start = value.start;
+  if (Array.isArray(value.kit)) board.kit = value.kit.slice(0, 6).filter(id);
+  if (int(value.kitTier, 1, 3)) board.kitTier = value.kitTier;
+  if (record(value.jewels)) board.jewels = Object.fromEntries(Object.entries(value.jewels).slice(0, 3).filter(([gem, jewel]) => /^gem\.\d\.\d$/.test(gem) && id(jewel)));
+  return { board };
+}
+
 export function sanitizeInspectProfile(value) {
   if (!record(value) || !record(value.stats) || !record(value.talents) || !Array.isArray(value.gear) || value.gear.length > INSPECT_SLOTS.length) return null;
   const level = int(value.level, 1, 999), jobLevel = int(value.jobLevel, 1, 999);
@@ -67,6 +79,7 @@ export function sanitizeInspectProfile(value) {
     record:{stage:int(source.stage, 0, 999) ?? 0, bestLevel:count(source.bestLevel), wins:count(source.wins), runs:count(source.runs), totalKills:count(source.totalKills), mvps:count(source.mvps), ...(int(source.abyss, 1, 999) ? {abyss:source.abyss} : {})},
     ...(advancedJob ? {advancedJob} : {}),
     ...inspectThirdJob(value.thirdJob),
+    ...inspectBoard(value.board),
     ...(typeof value.gs === "number" && Number.isFinite(value.gs) && value.gs >= 0 ? {gs:Math.min(Math.round(value.gs), 1e9)} : {})};
   return JSON.stringify(profile).length <= MAX_INSPECT_JSON ? profile : null;
 }

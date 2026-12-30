@@ -263,7 +263,7 @@ export function openPractice(catalog, launch) {
     row.append(element("b",null,label),select,effect);
     right.append(row);
   }
-  right.append(element("p","practice-note",uiText("沿用角色裝備與天賦。選擇 15 張普通升級卡後，對不攻擊的波利測試 5 分鐘。有專屬神祇的技能自動獲得神祇 +2。")));
+  right.append(element("p","practice-note",uiText("沿用角色裝備與星盤。選擇 15 張普通升級卡後，對不攻擊的波利測試 5 分鐘。有專屬神祇的技能自動獲得神祇 +2。")));
   columns.append(left,right);
   // 自由練習的入口放在最上面（extensions/content/practice.js）。
   const extra = catalog.extra?.(close);

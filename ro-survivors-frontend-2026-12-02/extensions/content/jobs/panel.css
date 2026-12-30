@@ -12,8 +12,6 @@
 .third-exp { flex: 1 1 80px; height: 8px; border-radius: 4px; background: #c9d3e4; overflow: hidden; }
 .third-exp i { display: block; height: 100%; background: #4f8fe0; }
 .third-mix { grid-column: 1 / -1; margin: 0 0 6px; }
-.third-ascend { grid-column: 1 / -1; width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 10px; border: 1px solid #b08a3e; border-radius: 8px; background: linear-gradient(#24305a, #131b38); color: #e8edfb; }
-.third-ascend p { margin: 4px 0 8px; color: #b9c5e6; }
 .asc-title { display: flex; justify-content: space-between; align-items: baseline; }
 .asc-title b { color: #f0cd7c; font-size: 1.15em; }
 .asc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }

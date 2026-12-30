@@ -66,10 +66,33 @@ export const FX = Object.freeze({
   critMend: v => [`暴擊回復 ${times(v * 100)}% 最大 HP（每秒最多一次）。`, `Critical hits restore ${times(v * 100)}% max HP (once a second at most).`],
   lastStand: v => [`受到致命傷時撐住，並回復 35% HP（每 ${v} 秒一次）。`, `Survive a killing blow and restore 35% HP (every ${v} s).`],
   spiritGuard: v => [`亡靈替你擋下一次傷害，之後休息 ${v} 秒。`, `A spirit takes a hit for you, then rests for ${v} s.`],
+  // 只有大星盤有
+  brace: v => [`HP 低於一半時，受到的傷害 −${pct(v)}。`, `Take ${pct(v)} less damage while below half HP.`],
+  sweep: v => [`每放 5 招往四周橫掃，震暈身邊敵人，每隻受到你每秒傷害的 ${pct(v)}。`, `Every 5 casts sweep around you, stunning enemies nearby for ${pct(v)} of your damage per second each.`],
+  killBurst: v => [`擊倒敵人時爆炸，旁邊的敵人受到牠最大 HP ${pct(v)} 的傷害。`, `Slain enemies explode for ${pct(v)} of their max HP.`],
+  ally: v => [`召喚、陷阱、砲台類招式傷害 +${pct(v)}。`, `+${pct(v)} damage from summons, traps and turrets.`],
+  cull: v => [`HP 低於 35% 的敵人受到的招式傷害 +${pct(v)}，首領也算。`, `Enemies below 35% HP, bosses included, take ${pct(v)} more skill damage.`],
+  bounce: v => [`招式命中時彈向另外 2 名敵人，各造成 ${pct(v)} 傷害（每 0.15 秒最多一次）。`, `Skill hits bounce to 2 more enemies for ${pct(v)} damage each (every 0.15 s at most).`],
+  far: v => [`距離 150 以上的敵人受到的招式傷害 +${pct(v)}。`, `+${pct(v)} skill damage to enemies at least 150 away.`],
+  mark: v => [`招式打中的敵人被標記 4 秒，期間受到的招式傷害 +${pct(v)}。`, `Skill hits mark enemies for 4 s; marked enemies take ${pct(v)} more skill damage.`],
+  snipe: v => [`離敵人越遠傷害越高，距離 240 以上招式傷害 +${pct(v)}；貼身時 −${pct(v / 2)}。`, `Up to +${pct(v)} skill damage at 240 range, down to −${pct(v / 2)} up close.`],
+  refresh: v => [`擊倒敵人時主招立刻冷卻完成（每 ${v} 秒最多一次）。`, `Kills recharge your main skill at once (every ${v} s at most).`],
+  charge: v => [`身上每有一種招式給的增益，招式傷害 +${pct(v)}，最多算 3 種。`, `+${pct(v)} skill damage per skill buff on you, up to 3.`],
+  special: v => [`主招（帶進場的第一招）傷害 +${pct(v)}。`, `Your main skill, the first one you bring, deals ${pct(v)} more damage.`],
+  free: v => [`普通攻擊命中有 ${pct(v)} 機率免費放一次主招，威力 50%（每 0.5 秒最多一次）。`, `Basic hits have a ${pct(v)} chance to cast your main skill free at 50% power (every 0.5 s at most).`],
+  encore: v => [`招式給自己的增益時間加倍，每種增益讓招式傷害 +${pct(v)}，最多算 4 種。`, `Your skill buffs last twice as long, and each gives +${pct(v)} skill damage, up to 4.`],
+  grace: v => [`受到的治療 +${pct(v)}。`, `+${pct(v)} healing received.`],
+  drain: v => [`招式傷害的 ${times(v * 100)}% 轉為 HP（和吸血共用每秒上限）。`, `Skills heal ${times(v * 100)}% of their damage (shares the lifesteal cap).`],
+  hallow: v => [`每 6 秒在腳下展開聖域 4 秒：裡面的敵人每秒受到你每秒傷害的 ${pct(v)}，你每秒回復 1% 最大 HP。`, `Every 6 s, hallowed ground lasts 4 s: enemies in it take ${pct(v)} of your damage per second, and you restore 1% max HP a second.`],
+  overflow: v => [`滿血時多出來的治療會存起來，存滿 5% 最大 HP 就爆發聖光，造成你每秒傷害的 ${pct(v)}（每 2 秒最多一次）。`, `Healing past full HP is stored; at 5% max HP it bursts for ${pct(v)} of your damage per second (every 2 s at most).`],
   spiritRise: v => [`擊倒敵人有 ${pct(v)} 機率讓亡靈立刻多攻擊一次。`, `${pct(v)} chance on kill for your spirits to strike again at once.`],
 });
 const STAT = { damageMult: ["招式傷害", "damage"], maxHpPct: ["最大 HP", "max HP"], critChance: ["暴擊率", "critical chance"], critMult: ["暴擊傷害", "critical damage"], damageReduction: ["減傷", "damage reduction"],
-  areaMult: ["範圍", "area"], doubleChance: ["雙重施放", "double cast"], castHaste: ["詠唱速度", "casting speed"], haste: ["冷卻加速", "haste"], stunChance: ["命中暈眩", "stun on hit"], dotDmg: ["持續傷害", "damage over time"] };
+  areaMult: ["範圍", "area"], doubleChance: ["雙重施放", "double cast"], castHaste: ["詠唱速度", "casting speed"], haste: ["冷卻加速", "haste"], stunChance: ["命中暈眩", "stun on hit"], dotDmg: ["持續傷害", "damage over time"], pierceChance: ["貫穿率", "pierce chance"], speedMult: ["移動速度", "movement speed"] };
+/** 召喚、陷阱、砲台類技能。 */
+export const COMPANIONS = new Set(["claymore_trap", "blitz_beat", "summon_flora", "call_homunculus", "call_spirits", "marine_sphere", "advanced_sphere_mine",
+  "advanced_falcon_assault", "advanced_freezing_trap", "advanced_ankle_snare", "advanced_cultivation", "third_hells_plant", "third_elemental_spirit", "third_summon_spheres",
+  "third_cluster_bomb", "third_warg_strike", "third_silver_sniper", "third_shadow_warrior", "third_howling_mine"]);
 
 export const part = (stats, fx = {}) => Object.freeze({ stats, fx });
 const big = (zh, en, stats, fx) => Object.freeze({ zh, en, stats, fx });
@@ -156,7 +179,7 @@ export const swarmBonus = cards => Math.min(SWARM.max, Math.max(0, new Set(cards
 /** 小王卡「副官」：同風格的小王卡讓身上那個風格的 MVP 核心變強。沒有那個風格的 MVP 卡就沒有作用。 */
 export const AIDE = Object.freeze({ each: .25, max: 3 });
 export const aidesOf = (cards, tag) => Math.min(AIDE.max, new Set(cards.filter(id => id && isMiniCard(id) && tagsOf(id).includes(tag))).size);
-const WHOLE = new Set(["spirit"]), FLAG = new Set(["stunWave", "critFourth", "echoMend", "castWard", "crowdGuard", "stunGuard", "coldShell", "rotLeech", "critMend", "lastStand", "spiritGuard"]), PRICE = new Set(["slow", "taken", "lone"]), LIMIT = { castFree: .5, coldCull: .3 };
+const WHOLE = new Set(["spirit"]), FLAG = new Set(["stunWave", "critFourth", "echoMend", "castWard", "crowdGuard", "stunGuard", "coldShell", "rotLeech", "critMend", "lastStand", "spiritGuard", "refresh"]), PRICE = new Set(["slow", "taken", "lone"]), LIMIT = { castFree: .5, coldCull: .3, brace: .5 };
 /** 一格的好處放大成 x 倍：代價不變，有或沒有的那種也不變。 */
 export function boosted(gain, x) {
   const up = (k, v) => v < 0 || FLAG.has(k) || PRICE.has(k) ? v : WHOLE.has(k) ? Math.round(v * x) : Math.min(LIMIT[k] ?? Infinity, v * x);
@@ -181,7 +204,7 @@ export function cardTagHtml(id, text) {
 
 // ───── 戰鬥中 ─────
 const minds = new WeakMap();
-const mindOf = game => { if (!minds.has(game)) minds.set(game, { each: 0, sum: 0, seen: new Set(), casts: 0, hits: 0, rush: [], next: {}, rot: new Map(), angry: -1, near: 0, boss: false, crit: null, ward: false, shell: -1 }); return minds.get(game); };
+const mindOf = game => { if (!minds.has(game)) minds.set(game, { each: 0, sum: 0, seen: new Set(), casts: 0, hits: 0, rush: [], next: {}, rot: new Map(), angry: -1, near: 0, boss: false, crit: null, ward: false, shell: -1, marks: new WeakMap(), pool: 0 }); return minds.get(game); };
 const styleOf = game => !game || game.pvp || game.guildWar ? null : game.stats?.ext.style ?? null;
 const due = (game, mind, key, seconds) => { if (game.time < (mind.next[key] ?? 0)) return false; mind.next[key] = game.time + seconds; return true; };
 const stunned = (game, e) => e.stunUntil > game.time || e.shakenUntil > game.time;
@@ -218,6 +241,19 @@ export function styleEcho(game, weapon, aim) {
   return power;
 }
 
+/** 招式給自己的增益有幾種。 */
+const ownBuffs = game => { const found = new Set(); for (const buff of game.buffs.values()) if (buff.skill && buff.until > game.time && game.weapons.some(w => w.id === buff.skill)) found.add(buff.skill); return found.size; };
+/** 增益時間：安可只算自己的招式給自己的正面效果。 */
+export const styleBuffTime = (game, effect, value, seconds, skill) => styleOf(game)?.encore && value > 0 && effect !== "slow" && effect !== "silence" && game.weapons.some(w => w.id === skill) ? seconds * 2 : seconds;
+/** 治療量：祝禱放大，滿血多出來的交給聖光滿溢。 */
+export function styleHeal(game, value) {
+  const fx = styleOf(game);
+  if (!fx || !(value > 0)) return value;
+  const healed = value * (1 + (fx.grace ?? 0));
+  if (fx.overflow) mindOf(game).pool += Math.max(0, game.hp + healed - game.stats.maxHp);
+  return healed;
+}
+
 export function installStyles(listeners, native) {
   kit = native;
   const { ring } = native, near = (game, at, r) => game.enemiesInRadius(at.x, at.y, r).filter(e => !e.dead);
@@ -241,6 +277,7 @@ export function installStyles(listeners, native) {
     if (fx.castRush) mind.rush.push(game.time);
     if (fx.castWard && !mind.ward && mind.casts % fx.castWard === 0) { mind.ward = true; ring?.(game, { x: game.player.x, y: game.player.y }, 46, 0x7fd4ff, 420); }
     if (fx.castNova && mind.casts % 8 === 0) blast(game, game.player, 190 * game.stats.areaMult, mind.each * fx.castNova, 0x7fd4ff);
+    if (fx.sweep && mind.casts % 5 === 0) { const at = { x: game.player.x, y: game.player.y }; blast(game, at, 210 * game.stats.areaMult, mind.each * fx.sweep, 0xffd76a); for (const e of near(game, at, 210 * game.stats.areaMult)) stun(game, e, fx, .6); }
     if (fx.quake && mind.casts % 6 === 0) blast(game, game.player, 420, mind.each * fx.quake, 0xff9a5c);
   });
   // 雙重施放、穿透、不用等冷卻溢出的部分。final 是由另一次命中換算來的傷害，已經乘過了。
@@ -259,13 +296,23 @@ export function installStyles(listeners, native) {
     if (fx.coldHurt && cold(game, enemy)) more += fx.coldHurt; else if (fx.coldOnly && !cold(game, enemy)) x *= 1 - fx.coldOnly;
     if (fx.rotHurt && ailing(game, enemy, mind)) more += fx.rotHurt;
     if (mind.angry > game.time) more += fx.rage ?? 0;
+    if (fx.cull && enemy.hp < enemy.maxHp * .35) more += fx.cull;
+    if (fx.mark) { if (mind.marks.get(enemy) > game.time) more += fx.mark; mind.marks.set(enemy, game.time + 4); }
+    if (fx.special && hit.src === main(game)) more += fx.special;
+    if (fx.ally && COMPANIONS.has(hit.src)) more += fx.ally;
+    if (fx.charge || fx.encore) { const n = ownBuffs(game); more += (fx.charge ?? 0) * Math.min(3, n) + (fx.encore ?? 0) * Math.min(4, n); }
+    if (fx.far || fx.snipe) { const far = Math.hypot(enemy.x - game.player.x, enemy.y - game.player.y); if (far >= 150) more += fx.far ?? 0; if (fx.snipe) more += fx.snipe * Math.max(-.5, Math.min(1, (far - 120) / 120)); }
     if (fx.critOnly && !crit) x *= 1 - fx.critOnly;
     if (fx.lone && mind.near < 3 && !mind.boss) x *= 1 - fx.lone;
     return more * Math.max(.2, x);
   });
   listeners.hit.push((game, enemy, dealt, hit) => {
     const fx = styleOf(game);
-    if (!fx || hit.final || !(dealt > 0) || !hit.src || kit.basic(hit.src)) return;
+    if (!fx || hit.final || !(dealt > 0) || !hit.src) return;
+    if (kit.basic(hit.src)) {
+      if (fx.free && !hit.part && Math.random() < fx.free && due(game, mindOf(game), "free", .5)) { const weapon = game.weapons.find(attack), aim = weapon && !weapon.isCasting() ? weapon.aim(game) : null; if (aim) weapon.fireBoosted(game, aim, .5); }
+      return;
+    }
     const mind = mindOf(game), crit = mind.crit === hit, boss = !!enemy.def?.boss;
     mind.sum += dealt; mind.seen.add(enemy);
     mind.hits++;
@@ -277,6 +324,8 @@ export function installStyles(listeners, native) {
       const old = mind.rot.get(enemy), left = old ? old.left : 0;
       mind.rot.set(enemy, { left: left + dealt * fx.rot * (1 + game.stats.dotDmg), until: game.time + 3, src: hit.src });
     }
+    if (fx.drain) game.stealLife(dealt * fx.drain);
+    if (fx.bounce && due(game, mind, "bounce", .15)) { const side = near(game, enemy, 240).filter(e => e !== enemy).slice(0, 2); if (side.length) game.schedule(.1, () => { for (const e of side) strike(game, e, dealt * fx.bounce, hit.src); }); }
     if (!crit) return;
     if (fx.critMend) mend(game, mind, fx.critMend);
     if (fx.rotCrit && mind.rot.has(enemy) && due(game, mind, "detonate", .15)) {
@@ -296,7 +345,7 @@ export function installStyles(listeners, native) {
     if (!fx) return;
     const mind = mindOf(game), rot = mind.rot.get(enemy), spot = { x: enemy.x, y: enemy.y };
     mind.rot.delete(enemy);
-    if (rot && fx.rotSpread) for (const e of near(game, spot, 130).filter(e => e !== enemy).slice(0, 4)) { const old = mind.rot.get(e); mind.rot.set(e, { left: (old?.left ?? 0) + rot.left * fx.rotSpread, until: game.time + 3, src: rot.src }); }
+    if (rot && fx.rotSpread) for (const e of near(game, spot, 130).filter(e => e !== enemy).slice(0, 4)) { const old = mind.rot.get(e); mind.rot.set(e, { left: Math.max(old?.left ?? 0, Math.min((old?.left ?? 0) + rot.left * fx.rotSpread, mind.each * 8)), until: game.time + 3, src: rot.src }); } // 一路擴散不能越滾越大
     // 爆炸擊倒的敵人也會再爆，間隔拉開才不會一瞬間清光整張圖。
     const burst = (v, key, color, apply) => {
       if (!v || !due(game, mind, key, .15)) return;
@@ -304,6 +353,8 @@ export function installStyles(listeners, native) {
       const side = near(game, spot, 120).filter(e => e !== enemy), damage = enemy.maxHp * v, src = main(game);
       game.schedule(.06, () => { for (const e of side) if (!e.dead) { apply(e); strike(game, e, damage, src); } });
     };
+    burst(fx.killBurst, "killBurst", 0xff9a5c, () => {});
+    if (fx.refresh && due(game, mind, "refresh", 2)) { const weapon = game.weapons.find(attack); if (weapon) game.schedule(.02, () => { weapon.timer = Math.min(weapon.timer, .3); }); }
     if (stunned(game, enemy)) burst(fx.stunBurst, "stunBurst", 0xffd76a, e => stun(game, e, fx));
     if (cold(game, enemy)) burst(fx.coldBurst, "coldBurst", 0x8fdcff, e => freeze(game, e, fx));
     if (fx.spiritRise && fx.spirit && Math.random() < fx.spiritRise && due(game, mind, "rise", .2)) haunt(game, mind, fx.spirit);
@@ -322,6 +373,12 @@ export function installStyles(listeners, native) {
       if (fx.rotLeech) mend(game, mind, fx.rotLeech);
     }
     if (fx.spirit && due(game, mind, "spirit", 1)) haunt(game, mind, fx.spirit);
+    if (fx.hallow && mind.each && due(game, mind, "hallow", 6)) {
+      const at = { x: game.player.x, y: game.player.y }, r = 170 * game.stats.areaMult;
+      kit.decal?.(game, { kind: "circle", ...at, r }, 0xffe9a0, 4);
+      for (let s = 1; s <= 4; s++) game.schedule(s, () => { for (const e of near(game, at, r)) strike(game, e, mind.each * fx.hallow, main(game)); if (!game.player.dead && Math.hypot(game.player.x - at.x, game.player.y - at.y) < r) game.healPlayer(game.stats.maxHp * .01); });
+    }
+    if (fx.overflow && mind.pool >= game.stats.maxHp * .05 && due(game, mind, "overflow", 2)) { mind.pool = 0; blast(game, game.player, 170 * game.stats.areaMult, mind.each * fx.overflow, 0xffe9a0); }
     if (fx.royal && due(game, mind, "royal", 12)) { for (const e of near(game, game.player, 300)) stun(game, e, fx, 1); blast(game, game.player, 300, mind.each * fx.royal, 0xffcf5a); }
     if (fx.stunWave && due(game, mind, "wave", 5)) { ring?.(game, { x: game.player.x, y: game.player.y }, 260, 0xffd76a, 420); for (const e of near(game, game.player, 260)) stun(game, e, fx, 1.2); }
   });
@@ -334,6 +391,7 @@ export function installStyles(listeners, native) {
     if (mind.shell > game.time) return 0;
     if (mind.ward) { mind.ward = false; ring?.(game, { x: game.player.x, y: game.player.y }, 60, 0x7fd4ff, 300); return 0; }
     if (fx.spiritGuard && due(game, mind, "guard", fx.spiritGuard)) { ring?.(game, { x: game.player.x, y: game.player.y }, 60, 0xd0b8ff, 300); return 0; }
+    if (fx.brace && game.hp < game.stats.maxHp * .5) damage *= 1 - Math.min(.5, fx.brace);
     if (fx.crowdGuard) damage *= 1 - fx.crowdGuard * Math.min(10, mind.near);
     if (fx.stunGuard && from && stunned(game, from)) damage *= 1 - fx.stunGuard;
     if (fx.rage) mind.angry = game.time + 4;

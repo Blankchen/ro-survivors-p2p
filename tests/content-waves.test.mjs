@@ -4,7 +4,7 @@ import test from "node:test";
 import { applyLevel } from "../ro-survivors-frontend-2026-12-02/extensions/content/items/difficulty.js";
 import { validateBattleData } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 import { pressureOf, pressureOn } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
-import { growthOf, lightOf, litGains, lightView, powerOf, FULL, FLOOR } from "../ro-survivors-frontend-2026-12-02/extensions/content/tree/light.js";
+import { growthOf, powerOf, FULL, FLOOR } from "../ro-survivors-frontend-2026-12-02/extensions/content/tree/light.js";
 import { atRisk, bossMoves, callBoss, callShare, canCall, canStay, captureWaves, clearedNow, eliteGap, enterWave, GAP, hasWaves, mobPool, restoreWaves, settleSaved, settleWaves, startWaves, waveLines, waveRelic, waveScale, waveShare } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/waves.js";
 
 const LATE_STAGE = "clock_tower", EARLY_STAGE = "payon";
@@ -105,14 +105,12 @@ test("放棄存檔裡的對局：過關後照過關入帳，正在打的那一�
   const old = { difficulty: { level: 3 }, runLoot: [1] }; assert.deepEqual(settleSaved(old), { run: old, win: false });
   assert.equal(settleSaved(JSON.parse(JSON.stringify({ difficulty: run().difficulty, runLoot: [1], ...captureWaves(run()) }))).win, false);
 });
-test("星盤第三章起在場內依序點亮，沒點星的升級幾乎不變強", () => {
+test("第三章起沒點星的升級幾乎不變強", () => {
   const game = run(), full = { spent: 30, points: 30 }, none = { spent: 0, points: 30 };
-  assert.equal(lightOf(game), 0); game.level = FULL; assert.equal(lightOf(game), 1);
-  assert.deepEqual([litGains([1, 2, 3, 4], 0), litGains([1, 2, 3, 4], .5), litGains([1, 2, 3, 4], 1)], [[], [1, 2], [1, 2, 3, 4]]);
+  game.level = FULL;
   assert.deepEqual([growthOf(game, full), growthOf(game, none), growthOf(game, undefined)], [1, FLOOR, 1]);
   assert.deepEqual([powerOf(run(), none), +powerOf(game, none).toFixed(6), powerOf(game, full)], [1, FLOOR, 1], "沒點星的越後面打折越多");
-  assert.deepEqual(lightView(game, full), { lit: 30, all: 30 });
-  for (const extra of [{ stageId: EARLY_STAGE }, { challenge: {} }, { difficulty: applyLevel({ level: 2 }) }]) assert.deepEqual([lightOf(run(extra)), growthOf(run(extra), none)], [1, 1]);
+  for (const extra of [{ stageId: EARLY_STAGE }, { challenge: {} }, { difficulty: applyLevel({ level: 2 }) }]) assert.equal(growthOf(run(extra), none), 1);
 });
 test("組隊的波次訊息只收合理的內容", () => {
   for (const ok of [{ n: 1 }, { n: 0, called: 240 }, { n: -1, secs: 20 }]) assert.ok(validateBattleData({ k: "wave", ...ok }), JSON.stringify(ok));

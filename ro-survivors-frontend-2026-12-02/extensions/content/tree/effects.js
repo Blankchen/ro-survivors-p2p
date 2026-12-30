@@ -3,10 +3,10 @@ import { describeRule, skillsInRule } from "../jobs/rules.js";
 import { battleSkills, endOf } from "./chart.js";
 import { CORES, coreRules, coresIn, TRAITS } from "./cores.js";
 import { POWER } from "./power.js";
-import { litGains } from "./light.js";
 import { give, linesOf } from "./styles.js";
-import { wheelArms } from "./wheel.js";
-import { wheelParts } from "./wheel-jewels.js";
+import { boardThemes } from "../board/board.js";
+import { boardParts } from "../board/jewels.js";
+import { tuneOf } from "../board/tune.js";
 import { WHEEL_POWER } from "./wheel-power.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
@@ -37,16 +37,17 @@ export function describeNode(state, node, text, name) {
 
 export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }, name, jewels) {
   if (!state) return;
-  const { graph, owned } = state, live = [], more = new Map(), form = {}, add = values => stats.push(s => { for (const [k, v] of Object.entries(values)) s[k] += v; });
-  add(graph.data.base);
+  // 一二轉借用同一份招式資料：底子、小星與倍率照職業等級打折（grow），三轉是 1。
+  const { graph, owned, grow } = state, tune = tuneOf(state.line), live = [], more = new Map(), form = {}, add = values => stats.push(s => { for (const [k, v] of Object.entries(values)) s[k] += v; });
+  add(Object.fromEntries(Object.entries(graph.data.base).map(([k, v]) => [k, v * grow])));
   const skills = battleSkills(state), cores = new Set(coresIn(owned));
   learned.push(...skills);
-  for (const id of skills) more.set(id, powerOf(state, id) * (state.wheel ? wheelPower(graph.id, id, endOf(state, id)) : 1));
+  for (const id of skills) more.set(id, (powerOf(state, id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune);
   for (const id of owned) {
     const node = graph.nodes.get(id);
     if (!node) continue; // 天賦星盤專屬的核心星
     if (node.type === "path") add(node.stats);
-    if (node.type === "small") { const [field, v] = SMALL[node.kind]; (mods[node.skill] ??= emptyMod())[field] += v; }
+    if (node.type === "small") { const [field, v] = SMALL[node.kind]; (mods[node.skill] ??= emptyMod())[field] += field === "count" ? grow < .5 ? 0 : v : v * grow; }
     if (node.type === "end") for (const rule of node.rules) {
       if (rule[0] === "skill") for (const [k, v] of Object.entries(rule[2])) (mods[rule[1]] ??= emptyMod())[k] += v;
       else if (rule[0] === "form") form[rule[1]] = rule[2];
@@ -55,11 +56,10 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
       for (const key of new Set([node.skill, ...skillsInRule(rule)])) (texts[key] ??= []).push({ name: text(node.en, node.zh), text: describeRule(rule, text, name) });
     }
   }
-  if (state.wheel) { const arms = Object.fromEntries(wheelArms(state.wheel)), gains = wheelParts(state.wheel, jewels); stats.push(s => { for (const gain of litGains(gains, s.ext.light)) give(s, gain); s.ext.arms = arms; }); }
-  { const { spent, points } = state.wheel ?? state; stats.push(s => { s.ext.stars = { spent, points }; }); }
+  { const { wheel } = state, { spent, points } = wheel, arms = Object.fromEntries(boardThemes(wheel)), gains = boardParts(wheel, jewels); stats.push(s => { for (const gain of gains) give(s, gain); s.ext.arms = arms; s.ext.stars = { spent, points }; }); }
   // 沒帶但會被追加出來的招式，照它自己的底子算，不跟著出招的那一招放大。
-  if (state.wheel) for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, fullPower(id, "a", graph.id) * (wheelPower(graph.id, id, endOf(state, id))));
-  live.push(...coreRules(cores, skills.find(id => /d/.test(graph.data.skills.find(row => row[2] === id)[3]))));
+  for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, (fullPower(id, "a", graph.id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune);
+  live.push(...coreRules(cores));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }
   stats.push(s => { s.ext.rules = [...s.ext.rules ?? [], ...live]; s.ext.styleMore = more; s.ext.form = form; s.ext.cores = cores; s.ext.trait = graph.id; });

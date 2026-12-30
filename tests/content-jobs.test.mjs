@@ -91,9 +91,9 @@ test("changing job needs the capped second job and the stage when stories are pl
 });
 
 test("characters that were already raised to full level keep it, and older specialization saves keep their points", () => {
-  const full = { ...knight(), thirdJob: { id: "rune_knight", level: 70, talents: { "rune_knight.0.p0": 1 } } };
+  const full = { ...knight(), board: false, thirdJob: { id: "rune_knight", level: 70, talents: { "rune_knight.0.p0": 1 } } };
   assert.deepEqual([jobs.thirdState(full).level, jobs.thirdState(full).points], [70, 69]);
-  const older = { ...knight(), thirdJob: { id: "rune_knight", level: 12, exp: 34, spec: 1, talents: { "rune_knight.1.p0": 2 } } };
+  const older = { ...knight(), board: false, thirdJob: { id: "rune_knight", level: 12, exp: 34, spec: 1, talents: { "rune_knight.1.p0": 2 } } };
   assert.deepEqual([jobs.thirdState(older).level, jobs.thirdState(older).exp, jobs.thirdState(older).spent], [12, 34, 2]);
   jobs.addTalent(older, node(0, "p0"), 1);
   assert.deepEqual([older.thirdJob.level, older.thirdJob.exp], [12, 34], "spending a point keeps level and progress");
@@ -124,7 +124,7 @@ test("talents mix across the trees, follow rows, requirements and exclusive path
 });
 
 test("edited saves keep only legal points and old saves are untouched", () => {
-  const c = { ...knight(), thirdJob: { id: "rune_knight", level: 9999, exp: -4, spec: 0,
+  const c = { ...knight(), board: false, thirdJob: { id: "rune_knight", level: 9999, exp: -4, spec: 0,
     talents: { "rune_knight.0.s1bf": 1, "rune_knight.0.p0": 99, "rune_knight.1.p0": 5, "rune_knight.1.s2bf": 1, "x": 3 } } };
   const state = jobs.thirdState(c);
   assert.equal(state.level, jobs.LEVEL_CAP);

@@ -96,10 +96,10 @@ test("unknown settings fall back to the defaults", () => {
 });
 
 test("taking a source off never touches the hero, and only like-for-like runs are compared", () => {
-  const hero = { cards: { 4001: 2 }, inventory: [{ uid: "a", cards: [4001, null], affixes: [{ stat: "crit", value: 1 }] }], thirdJob: { tree: { style: { nodes: ["crit.1"], kit: ["x.a"] } } } }, before = JSON.stringify(hero);
+  const hero = { cards: { 4001: 2 }, inventory: [{ uid: "a", cards: [4001, null], affixes: [{ stat: "crit", value: 1 }] }], board: { v: 1, nodes: ["crit.1"], kit: ["x.a"] } }, before = JSON.stringify(hero);
   assert.deepEqual(stripped(hero, "cards").inventory[0].cards, [null, null]);
   assert.deepEqual(stripped(hero, "affixes").inventory[0].affixes, []);
-  assert.deepEqual(stripped(hero, "tree").thirdJob.tree.style, { nodes: [], kit: ["x.a"] });
+  assert.deepEqual(stripped(hero, "tree").board, { v: 1, nodes: [], kit: ["x.a"] });
   assert.equal(stripped(hero, ""), hero);
   assert.equal(JSON.stringify(hero), before);
   const all = freeConfig(["a"], {}), bare = freeConfig(["a"], { without: "cards" });

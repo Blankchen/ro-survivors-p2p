@@ -49,7 +49,7 @@ test("converts jobs, gear, lap cards and reports what is missing", () => {
   assert.equal(out.characters.length, 3);
   assert.deepEqual([a.job, a.promotion, a.advancedJob, a.jobLevel, a.spec], ["knight", "knight", "lord_knight", 50, 1]);
   assert.equal(thirdState(a).level, 40);
-  assert.equal(thirdState(a).talents[root], 1);
+  assert.equal(a.thirdJob.talents[root], 1);
   assert.deepEqual(a.talents, { "swordsman.0.x": 2, "knight.1.y": 3 });
   assert.deepEqual([a.equipped, a.mvpsDefeated, a.stagesCleared], [{ weapon: "x_w1" }, ["garm"], ["prt_fild"]]);
   assert.deepEqual([b.job, b.jobLevel, b.spec, b.thirdJob], ["knight", 40, 2, undefined]);
