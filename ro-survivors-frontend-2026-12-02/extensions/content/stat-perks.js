@@ -28,14 +28,15 @@ export const PERKS = Object.freeze({
 /**
  * 一轉新手期的底子：hp 是多的血量，heavy 是被小怪衝撞時受傷的比例（新手期八成五的傷害來自衝撞），
  * boss 是被小王與主王打到時受傷的比例（法師撐到主王時，兩三下就倒）。
- * 盜賊要貼身打、法師血最少，所以特別容易死；其他職業照舊。會看預告閃開的人不受影響，也不佔迴避上限。
+ * 盜賊要貼身打、法師血最少，所以特別容易死；服事反過來，靠治癒術幾乎不會死，所以 healing 讓招式補血少一點（藥水不變）。其他職業照舊。會看預告閃開的人不受影響，也不佔迴避上限。
  * 二轉有自己的血量，不再加；對戰與公會戰不套用。
  */
 export const STARTER_GUARD = Object.freeze({
   thief: Object.freeze({ hp: 25, heavy: .5 }),
   mage: Object.freeze({ hp: 40, heavy: .5, boss: .7 }),
+  acolyte: Object.freeze({ healing: .55 }),
 });
-export const starterHp = (stats, job) => { const guard = STARTER_GUARD[job]; if (guard) { stats.maxHp += guard.hp; stats.ext.heavyTaken = guard.heavy; if (guard.boss) stats.ext.bossTaken = guard.boss; } };
+export const starterHp = (stats, job) => { const guard = STARTER_GUARD[job]; if (guard) { if (guard.hp) stats.maxHp += guard.hp; if (guard.heavy) stats.ext.heavyTaken = guard.heavy; if (guard.boss) stats.ext.bossTaken = guard.boss; if (guard.healing) stats.skillHealMult = (stats.skillHealMult ?? 1) * guard.healing; } };
 
 /** AGI 每點的迴避。對戰與公會戰沒有套用，那邊維持原本的 0.2%。 */
 export const AGI_FLEE = .0035;

@@ -37,9 +37,13 @@ test("素質頁列出三個門檻，拿到的亮起來；STR、INT 沒有", () =
   assert.equal(perkHtml("str", 99, (en, zh) => zh), "");
 });
 test("只有一轉盜賊與法師多一點開局血量、被小怪衝撞只受一半", () => {
-  for (const job of ["swordsman", "archer", "merchant", "acolyte", "assassin", "rogue", "wizard", "sage"]) { const stats = base(); starterHp(stats, job); assert.deepEqual(stats, base()); }
-  assert.deepEqual(Object.keys(STARTER_GUARD), ["thief", "mage"]);
+  for (const job of ["swordsman", "archer", "merchant", "priest", "monk", "assassin", "rogue", "wizard", "sage"]) { const stats = base(); starterHp(stats, job); assert.deepEqual(stats, base()); }
+  assert.deepEqual(Object.keys(STARTER_GUARD), ["thief", "mage", "acolyte"]);
   for (const [job, hp] of [["thief", 25], ["mage", 40]]) { const stats = base(); starterHp(stats, job); assert.equal(stats.maxHp, base().maxHp + hp); assert.equal(stats.ext.heavyTaken, .5); }
+});
+test("一轉服事的招式補血打五五折，血量與受傷照舊；原本的補血加成照乘", () => {
+  const stats = base(); starterHp(stats, "acolyte"); assert.deepEqual(stats, { ...base(), skillHealMult: .55 });
+  const more = { ...base(), skillHealMult: 1.2 }; starterHp(more, "acolyte"); assert.ok(Math.abs(more.skillHealMult - .66) < 1e-9);
 });
 test("AGI 每點 0.35% 迴避；紫色招式迴避成功減半，對戰、公會戰與即死招不算", () => {
   assert.equal(AGI_FLEE, .0035);

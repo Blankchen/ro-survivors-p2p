@@ -1,5 +1,10 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["一轉服事的補血少一點", "First-class Acolytes heal a little less", "Acolytes da primeira classe curam um pouco menos"], lines: [
+    ["一轉服事招式的補血量改為原本的 55%，仍然是最好上手的職業之一。藥水不變，轉職之後恢復原本的補血量，對戰與公會戰不受影響。",
+      "Skill healing for first-class Acolytes is now 55% of what it was. They are still among the easiest classes to start with. Potions are unchanged, full healing returns when you change class, and duels and guild wars are not affected.",
+      "A cura das habilidades dos Acolytes da primeira classe agora é 55% da original. Ainda é uma das classes mais fáceis para começar. Poções não mudam, a cura total volta ao mudar de classe e duelos e a Guerra de Clãs não são afetados."],
+  ] },
   { date: "2026-12-30", title: ["燈籠節的東西都還拿得到", "Lantern Festival rewards are back", "As recompensas do Festival das Lanternas voltaram"], lines: [
     ["裝備、卡片與寵物蛋（小青、邪骸浪人、蛇王）改由柏伊亞嵐島、斐揚森林與斐揚洞穴的魔物掉落，數值較高的生存斗篷由迷宮森林的雪熊掉落。每件在哪裡掉可以查圖鑑。",
       "Gear, cards and pet eggs (Green Maiden, Wanderer, Evil Snake Lord) now drop from monsters on Byalan Island, in Payon Forest and in Payon Cave. The stronger Manteau of Survival drops from Sasquatch in the Labyrinth Forest. The wiki lists where each one drops.",
