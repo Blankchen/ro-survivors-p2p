@@ -97,8 +97,9 @@ export async function runStage(page, stageId, { shot, bossUp = 0, edition } = {}
     return { gates, map: w.map.name, mood: !!w.gloom, start: { walkable: !inWall(p), room: [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, y]) => w.walk.walkable(p.x + x * 96, p.y + y * 96)).length },
       edition: w.script.edition, script: { pool: [...new Set((edition ? w.script : pt[stageId]).waves.flatMap(v => v.pool))], bosses: (edition ? w.script : pt[stageId]).bosses, guests: w.script.guests ?? [] } };
   }, { stageId, bossUp, edition });
+  // 滿級角色在前面的關卡一出現就打掉，所以連打倒的一起算。
   // 開場選卡（或升級）會暫停戰鬥；不略過的話怪物不再出現，就一直等不到。
-  await page.waitForFunction(() => { const w = lab.world(); if (w.state === "levelup") w.state = "playing"; return w.enemies.filter(e => !e.dead).length >= 5; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const w = lab.world(); if (w.state === "levelup") w.state = "playing"; return w.enemies.filter(e => !e.dead).length + w.kills >= 8; }, null, { timeout: 30000 });
   await shot?.("start");
   // Natural waves for a moment, then one of every kind.
   const mobs = await page.evaluate(async pool => {
