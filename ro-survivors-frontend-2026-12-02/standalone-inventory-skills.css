@@ -253,3 +253,26 @@
 .ref-pity i { display: block; height: 6px; overflow: hidden; background: #cfe6d5; border-radius: 3px; }
 .ref-pity u { display: block; height: 100%; background: #2f7d45; }
 .ref-pity small { font-weight: 600; }
+
+/* 卡片用途：召喚王與轉蛋 */
+#shop-swap .cu-modes { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0 0 8px; }
+#shop-swap .cu-stage { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#shop-swap .cu-stage img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+#shop-swap .cu-stage select { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; font-size: 16px; color: var(--ro-text); background: #fff; border: 1px solid var(--ro-line); border-radius: 10px; }
+#shop-swap .cu-wagers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+#shop-swap .cu-wager { display: grid; align-content: start; gap: 3px; padding: 8px 10px; font: inherit; text-align: left; color: var(--ro-text); background: #fff; border: 1px solid var(--ro-line); border-radius: 10px; cursor: pointer; }
+#shop-swap .cu-wager.active { border-color: #b9893b; box-shadow: inset 0 0 0 1px #b9893b; background: #fdf6e6; }
+#shop-swap .cu-wager small { color: var(--ro-muted); font-size: var(--fs-sm); }
+#shop-swap .cu-kind { position: absolute; top: 1px; left: 1px; padding: 0 3px; font-size: 10px; line-height: 14px; color: #fff; background: #5b7fa8; border-radius: 4px; }
+#shop-swap .cu-kind.mvp { background: #a8573d; }
+#shop-swap .cu-off { opacity: .35; }
+#shop-swap .cu-odds { margin: 0 0 8px; }
+#shop-swap .cx-tools { flex-wrap: wrap; }
+.cu-warn { color: #992b22; }
+#shop-swap .cu-won { display: flex; align-items: center; gap: 10px; }
+#shop-swap .cu-won img { width: 36px; }
+#shop-swap .cu-won small { display: block; }
+.cu-loot { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.cu-loot li { display: flex; align-items: center; gap: 8px; }
+.cu-loot img { width: 24px; height: 24px; object-fit: contain; }
+@media (max-width: 660px) { #shop-swap .cu-wagers { grid-template-columns: 1fr; } }

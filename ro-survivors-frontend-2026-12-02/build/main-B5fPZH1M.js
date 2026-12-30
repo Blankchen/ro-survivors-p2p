@@ -114,7 +114,7 @@ import { growthOf, lightOf, lightView, powerOf } from "../extensions/content/tre
 import { atRisk, bossMoves, callBoss, callShare, canCall, canStay, captureWaves, clearedNow, DECIDE, eliteGap, enterWave, hasWaves, mobPool, restoreWaves, settleSaved, settleWaves, startWaves, waveLines, waveName, waveRelic, waveScale, waveShare } from "../extensions/content/stages/waves.js";
 import { LEVELS, HELL, applyLevel, beatenLevel, checksOf, chosenLevel, dropLines, playLines, levelMvpRate, levelOf, lootStep, primeOdds, recordLevel, topGear } from "../extensions/content/items/difficulty.js"; import { twinOf, twinScript, waveTwinScript } from "../extensions/content/stages/boss-forms.js";
 import { createRunPity, limitOf, pickCard, settlePity } from "../extensions/content/items/card-pity.js";
-import { createCardExchange } from "../extensions/content/items/card-exchange.js";
+import { createCardExchange } from "../extensions/content/items/card-exchange.js"; import { jewelChance, settleSummon, wagerOf } from "../extensions/content/items/card-uses.js"; import { createCardUses } from "../extensions/content/items/card-uses-ui.js"; import { summonBattle, summonScript } from "../extensions/content/items/summon-battle.js";
 import { bossTilt, pickBossGear, towerLoot } from "../extensions/content/items/boss-loot.js";
 import { THRONE_PHASES } from "../extensions/content/stages/pace.js";
 import { createPacks } from "../extensions/content/stages/packs.js";
@@ -5303,7 +5303,17 @@ function KU(onClose,e){
       if (item.jewels?.some(Boolean)) k++;
     }
     const M=x?`<br><span class="warn-note">${d(x===1?"Incluye {n} pieza épica o legendaria.":"Incluye {n} piezas épicas o legendarias.",{n:x})}</span>`:"",E=k?`<br><span class="warn-note">${d(k===1?"{n} pieza lleva gemas: se pierden al venderla.":"{n} piezas llevan gemas: se pierden al venderlas.",{n:k})}</span>`:"";ga(d("Vendedor de minerales"),d(v===1?"¿Me vendes {n} objeto por {price}?":"¿Me vendes {n} objetos por {price}?",{n:v,price:`<b>${fs(r())} ${d("Puntos Kafra")}</b>`})+hidden+M+E,d("Vender"),()=>m(v))};
-  const exchange=createCardExchange(Xt("shop-swap"),{
+  Xt("shop-swap").innerHTML=`<div class="btn-row cu-modes" role="group" aria-label="${glastText("Ways to use cards","卡片用途","Usos das cartas")}"></div><div class="cu-swap"></div><div class="cu-root" hidden></div>`;
+  document.querySelector('#shop [data-shop="swap"]').textContent=glastText("Use cards","卡片用途","Usar cartas");
+  const swapBox=Xt("shop-swap").querySelector(".cu-swap");
+  const cardUses=createCardUses(Xt("shop-swap").querySelector(".cu-root"),Xt("shop-swap").querySelector(".cu-modes"),{
+    text:glastText, escape:Fn, readStash:Pt, writeStash:Yo, name:jt, image:menuCard, confirm:ga, ready:()=>!en(), sound:()=>H.ui("bs_refinesuccess",.5),
+    info:id=>({boss:zU(id),tier:HU(id)}), effects:id=>R7(Zt[id].bonuses),
+    stages:()=>summonStages(e), canSummon:()=>e?summonBlocked():glastText("Pick a character first.","請先進入廣場，再來召喚。"),
+    launch:plan=>{p();void startSummon(e,plan)}, pools:()=>drawPools(e), skipped:skippedCards, saveSkipped:saveSkippedCards,
+    showSwap:on=>{swapBox.hidden=!on;on&&exchange.open()},
+  });
+  const exchange=createCardExchange(swapBox,{
     S, escape:Fn, readStash:Pt, writeStash:Yo, name:jt, image:menuCard, confirm:ga, ready:()=>!en(), done:()=>H.ui("bs_refinesuccess",.5),
     info:id=>({boss:zU(id),tier:HU(id)}), effects:id=>R7(Zt[id].bonuses)+cardInfoHtml(id),
     targets:exchangeTargets(), usable:id=>!!Zt[id]&&!iq[id]&&!rq[id], tagsOf:cardTagsOf, tags:Object.entries(STYLES).map(([key,style])=>[key,glastText(...[style.en, style.zh])]),
@@ -5315,7 +5325,7 @@ function KU(onClose,e){
       c();
       return;
     }
-    if(en()){CB([...o],[...i]).then(E=>h(v,E)).catch(E=>{n=Fn(E.message),c()});return}const x=Pt(),k=Zm();let M=0;x.inventory=x.inventory.filter(E=>{if(!o.has(E.uid)||k.has(E.uid)||E.safe)return!0;M+=Kd(E);for(const $ of E.cards)$&&(x.cards[$]=(x.cards[$]??0)+1);return!1});for(const[E,$]of i){const C=Math.min($,x.cards[E]??0);M+=Vd(E)*C,x.cards[E]-=C,x.cards[E]<=0&&delete x.cards[E]}x.kafra+=M,Yo(x),h(v,M)};let f="";const g=()=>{const v=Pt();Xt("shop-kafra").innerHTML=Xc(v.kafra,fs);const x=(en()?UU:[]).map(k=>{const M=hb[k],E=v.materials[k]??0,$=C=>`<button class="ro-btn small" data-ore="${k}" data-n="${C}"${v.kafra>=M*C?"":" disabled"}>×${C} · ${fs(M*C)}</button>`;return`<div class="ore-row"><img src="${Ee(k)}"><div class="cand-info"><b>${Fn(kt(k))}</b><small>${d(mb[k])}</small></div><span class="qty-tag">${d("tienes {n}",{n:fs(E)})}</span><div class="ore-buy">${$(1)}${$(10)}</div></div>`}).join("");Xt("shop-buy").innerHTML=`${x?`<div class="ore-list">${x}</div>`:""}${e&&isStandaloneGame()?`<div class="btn-row"><button class="ro-btn" type="button" data-starter-shop>${starterShopName()}</button></div>`:""}<div class="info-panel">${f||`<span class="muted">${glastText("Medals and orbs are not sold; every run drops both. Medals upgrade gear and orbs change its bonuses.","勳章和通貨石不賣，每場遠征都會拿到：勳章用來強化，通貨石用來改詞條。","Melhorias usam Medalhas de Expedição e os bônus usam orbes. Toda partida rende ambos.")}</span>`}</div>`,Xt("shop-buy").querySelector("[data-starter-shop]")?.addEventListener("click",()=>VU(e,g)),Xt("shop-buy").querySelectorAll("[data-ore]").forEach(k=>{k.onclick=()=>{const M=Number(k.dataset.ore),E=Number(k.dataset.n),$=Pt(),C=hb[M]*E;if($.kafra<C)return;const L=()=>{H.ui("ef_coin",.5),f=d("Has comprado {n} {what} por {price}.",{n:E,what:`<b>${Fn(kt(M))}</b>`,price:`<b>${fs(C)} ${d("Puntos Kafra")}</b>`}),g()};if(en()){k.disabled=!0,TB(M,E).then(L).catch(T=>{f=Fn(T.message),g()});return}$.kafra-=C,$.materials[M]=($.materials[M]??0)+E,Yo($),L()}})},y=v=>{shopSkills.close();v==="buy"?g():v==="swap"?exchange.open():c(),Xt("shop-swap").classList.toggle("hidden",v!=="swap"),document.querySelectorAll("#shop .tab-btn").forEach(x=>x.classList.toggle("active",x.dataset.shop===v)),Xt("shop-sell").classList.toggle("hidden",v!=="sell"),Xt("shop-buy").classList.toggle("hidden",v!=="buy"),Xt("shop-sell-btn").classList.toggle("hidden",v!=="sell"),Xt("shop-total").classList.toggle("hidden",v!=="sell")};document.querySelectorAll("#shop .tab-btn").forEach(v=>v.onclick=()=>y(v.dataset.shop));const p=()=>{shopSkills.close();window.removeEventListener("keydown",b),ll(),ve("shop"),onClose()},b=v=>{v.key==="Escape"&&document.getElementById("npc-dialog").classList.contains("hidden")&&p()};window.addEventListener("keydown",b),Xt("shop-close").onclick=p,Xt("shop-sell-btn").onclick=u,y("sell"),gt("shop")}const Rl=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),Wd=a=>a.toLocaleString(d("es-ES")),starterShopName=()=>glastText("Starter weapons & Collection","初始武器與收藏商店","Armas iniciais e Coleção");const collectionAdapters = {
+    if(en()){CB([...o],[...i]).then(E=>h(v,E)).catch(E=>{n=Fn(E.message),c()});return}const x=Pt(),k=Zm();let M=0;x.inventory=x.inventory.filter(E=>{if(!o.has(E.uid)||k.has(E.uid)||E.safe)return!0;M+=Kd(E);for(const $ of E.cards)$&&(x.cards[$]=(x.cards[$]??0)+1);return!1});for(const[E,$]of i){const C=Math.min($,x.cards[E]??0);M+=Vd(E)*C,x.cards[E]-=C,x.cards[E]<=0&&delete x.cards[E]}x.kafra+=M,Yo(x),h(v,M)};let f="";const g=()=>{const v=Pt();Xt("shop-kafra").innerHTML=Xc(v.kafra,fs);const x=(en()?UU:[]).map(k=>{const M=hb[k],E=v.materials[k]??0,$=C=>`<button class="ro-btn small" data-ore="${k}" data-n="${C}"${v.kafra>=M*C?"":" disabled"}>×${C} · ${fs(M*C)}</button>`;return`<div class="ore-row"><img src="${Ee(k)}"><div class="cand-info"><b>${Fn(kt(k))}</b><small>${d(mb[k])}</small></div><span class="qty-tag">${d("tienes {n}",{n:fs(E)})}</span><div class="ore-buy">${$(1)}${$(10)}</div></div>`}).join("");Xt("shop-buy").innerHTML=`${x?`<div class="ore-list">${x}</div>`:""}${e&&isStandaloneGame()?`<div class="btn-row"><button class="ro-btn" type="button" data-starter-shop>${starterShopName()}</button></div>`:""}<div class="info-panel">${f||`<span class="muted">${glastText("Medals and orbs are not sold; every run drops both. Medals upgrade gear and orbs change its bonuses.","勳章和通貨石不賣，每場遠征都會拿到：勳章用來強化，通貨石用來改詞條。","Melhorias usam Medalhas de Expedição e os bônus usam orbes. Toda partida rende ambos.")}</span>`}</div>`,Xt("shop-buy").querySelector("[data-starter-shop]")?.addEventListener("click",()=>VU(e,g)),Xt("shop-buy").querySelectorAll("[data-ore]").forEach(k=>{k.onclick=()=>{const M=Number(k.dataset.ore),E=Number(k.dataset.n),$=Pt(),C=hb[M]*E;if($.kafra<C)return;const L=()=>{H.ui("ef_coin",.5),f=d("Has comprado {n} {what} por {price}.",{n:E,what:`<b>${Fn(kt(M))}</b>`,price:`<b>${fs(C)} ${d("Puntos Kafra")}</b>`}),g()};if(en()){k.disabled=!0,TB(M,E).then(L).catch(T=>{f=Fn(T.message),g()});return}$.kafra-=C,$.materials[M]=($.materials[M]??0)+E,Yo($),L()}})},y=v=>{shopSkills.close();v==="buy"?g():v==="swap"?cardUses.open():c(),Xt("shop-swap").classList.toggle("hidden",v!=="swap"),document.querySelectorAll("#shop .tab-btn").forEach(x=>x.classList.toggle("active",x.dataset.shop===v)),Xt("shop-sell").classList.toggle("hidden",v!=="sell"),Xt("shop-buy").classList.toggle("hidden",v!=="buy"),Xt("shop-sell-btn").classList.toggle("hidden",v!=="sell"),Xt("shop-total").classList.toggle("hidden",v!=="sell")};document.querySelectorAll("#shop .tab-btn").forEach(v=>v.onclick=()=>y(v.dataset.shop));const p=()=>{shopSkills.close();window.removeEventListener("keydown",b),ll(),ve("shop"),onClose()},b=v=>{v.key==="Escape"&&document.getElementById("npc-dialog").classList.contains("hidden")&&p()};window.addEventListener("keydown",b),Xt("shop-close").onclick=p,Xt("shop-sell-btn").onclick=u,y("sell"),gt("shop")}const Rl=a=>a.replace(/[&<>"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[e]),Wd=a=>a.toLocaleString(d("es-ES")),starterShopName=()=>glastText("Starter weapons & Collection","初始武器與收藏商店","Armas iniciais e Coleção");const collectionAdapters = {
   isStandalone: isStandaloneGame,
   getCharacter: st,
   getStash: Pt,
@@ -11424,6 +11434,143 @@ async function startTowerDefense(module, squad, back) {
 
 // A separate scene keeps the expedition admission, progress, extensions and
 // settlement paths out of practice, including retries and failed asset loads.
+// 卡片用途：召喚王與轉蛋。規則在 extensions/content/items/card-uses.js，戰場在 summon-battle.js。
+const SummonBattle = summonBattle(Is);
+/** 前兩階的召喚王血量打折：進場時沒有一路升級上來的加成，一轉角色差很多；後面的角色靠裝備與卡片，不用折。 */
+const summonEase = tier => tier <= 1 ? .5 : tier === 2 ? .7 : 1;
+const cardRank = id => ({ mvp: 200, mini: 100 }[zU(id)] ?? 0) + HU(id);
+/** 進場帶的招式：選好的配招；格子沒放滿（一轉、二轉常見）就用推薦的補滿，和無限塔一樣。 */
+function summonSkills(hero) { const plan = practicePlan(hero); return plan.lit ? plan.equipped : fillSkills(hero, plan); }
+/** 這個角色打過、而且會掉卡的關卡。 */
+function summonStages(characterId) {
+  const hero = st(characterId);
+  if (!hero) return [];
+  const won = chapterCleared(hero.mvpsDefeated ?? []), pool = new Map();
+  for (const [card, rows] of cardSpots()) for (const { stage } of rows) (pool.get(stage) ?? pool.set(stage, new Set()).get(stage)).add(Number(card));
+  return stageOrder.filter(id => pool.has(id) && won(id)).map(id => {
+    const boss = We.find(row => row.id === id).mvp.id;
+    return { id, name: Th(id), tier: xn(id), ease: summonEase(xn(id)), boss: uu(boss), bossId: boss, icon: Tt(boss) ?? "", cards: pool.get(id) };
+  });
+}
+/** 轉蛋內容：關卡會掉的卡，階級不超過這個帳號打過的最高關卡。 */
+function drawPools() {
+  const top = Math.max(1, ...js().map(hero => clearedTier(hero.id))), pools = { small: [], mini: [], mvp: [] };
+  for (const id of exchangeTargets()) if (HU(id) <= top) pools[zU(id) ?? "small"].push(Number(id));
+  return pools;
+}
+const SKIPPED_CARDS = "ro-survivors.card-draw-skip.v1";
+const skippedCards = () => { try { const list = JSON.parse(localStorage.getItem(saveKey(SKIPPED_CARDS))); return Array.isArray(list) ? list.filter(Number.isInteger) : []; } catch { return []; } };
+const saveSkippedCards = list => { try { localStorage.setItem(saveKey(SKIPPED_CARDS), JSON.stringify(list)); } catch { /* 沒存到只是下次要重選 */ } };
+const summonBlocked = () => W || X0 || cloudPlayBlocked ? glastText("You can't summon right now.", "現在不能召喚。") : !ce ? glastText("Enter the plaza first.", "請先進入廣場，再來召喚。")
+  : ce.inParty() || standalonePartyLaunch ? glastText("Leave the party first.", "請先離開隊伍，召喚王只能單人打。") : "";
+
+/** 結算召喚：扣卡、退還與獎勵一次寫入。卡已經不夠就什麼都不給。 */
+function creditSummon(game, hero, stage, wager, picked, why) {
+  const stash = Pt(), win = why === "win", paid = settleSummon(stash, wager, picked, win, id => stage.cards.has(id), cardRank);
+  if (!paid) return null;
+  const out = { why, spent: paid.spent, back: picked.length - paid.spent.length, gear: [], orbs: {}, jewel: null, card: null, look: null };
+  stash.cards = paid.cards;
+  if (win) {
+    const others = We.find(row => row.id === stage.id).minis.flatMap(mini => qi[mini.id] ?? []), tier = stage.tier, ilvl = Ch(stage.id);
+    for (let i = 0; i < wager.gear; i++) {
+      const id = pickBossGear(qi[stage.bossId], others, Math.random, ry);
+      if (id == null) break;
+      const quality = game.t3Loot ? game.rollT3GearQuality(Fr) : game.rollGearQuality(Fr), affixes = prime.rollPrime(Sh(quality, tier, id, hero.job), quality, tier);
+      const item = { ...prime.primeIndex(affixes, tier) >= 0 ? { safe: true } : {}, ...Lh(id, ig(id, quality)), quality, affixes, ilvl, tier, src: stage.bossId, isNew: true };
+      stash.inventory.push(item);
+      out.gear.push(item);
+    }
+    out.orbs = orbs.rollOrbs({ share: wager.orbs, tier });
+    if (!Object.keys(out.orbs).length) out.orbs = { orb_chaos: 1 };
+    orbs.add(stash, out.orbs);
+    if (Math.random() < jewelChance(wager, tier)) {
+      out.jewel = f_({ color: "g", what: fw.g[Math.floor(Math.random() * fw.g.length)], quality: jk(Math.random(), GS, Fr, game.stats.discovery, false) });
+      stash.jewels = { ...stash.jewels, [out.jewel]: (stash.jewels?.[out.jewel] ?? 0) + 1 };
+    }
+    // 不給剛花掉的那幾種，免得同一張卡繞回來。
+    if (Math.random() < wager.mini) {
+      const own = [...stage.cards].filter(id => zU(id) === "mini" && !picked.includes(id)), pool = own.length ? own : drawPools().mini.filter(id => !picked.includes(id));
+      if (pool.length) { out.card = pool[Math.floor(Math.random() * pool.length)]; stash.cards[out.card] = (stash.cards[out.card] ?? 0) + 1; }
+    }
+  }
+  Yo(stash);
+  if (win && Math.random() < wager.look) {
+    const known = Jv(), looks = [...qi[stage.bossId] ?? []].map(row => row.id).filter(id => !known.has(+id) && !Du(id));
+    if (looks.length) { out.look = looks[Math.floor(Math.random() * looks.length)]; KP([{ itemId: out.look }]); }
+  }
+  notifyCloudCheckpoint();
+  return out;
+}
+function showSummonResult(stage, out) {
+  if (!out) return qe(glastText("Summon a boss", "召喚王"), glastText("Those cards were already used elsewhere, so this fight gave nothing and cost nothing.", "這幾張卡已經在別的地方用掉了，這場不算：沒有獎勵，也沒有再扣卡。"), [{ label: d("Vale"), primary: true }]);
+  const names = ids => [...new Set(ids)].map(id => { const n = ids.filter(other => other === id).length; return `<b>${jo(jt(id))}</b>${n > 1 ? ` ×${n}` : ""}`; }).join("、"), rows = [];
+  const title = { win: glastText(`${stage.boss} defeated!`, `打倒${stage.boss}了！`), dead: glastText("You were defeated", "被打倒了"), time: glastText("Time's up", "時間到"), quit: glastText("You gave up", "放棄了這場") }[out.why];
+  if (out.why === "win") {
+    for (const item of out.gear) rows.push(`<li><img src="${Ee(item.itemId)}" alt=""> <b style="color:${ia(item.quality)}">${Tc(ea(item))}</b></li>`);
+    for (const [id, n] of Object.entries(out.orbs)) rows.push(`<li><img src="${orbs.icon(id)}" alt=""> ${orbName(id)} ×${n}</li>`);
+    if (out.jewel) rows.push(`<li><img src="${pu("g")}" alt=""> ${jo(Yn(na(out.jewel)))}</li>`);
+    if (out.card) rows.push(`<li><img src="${menuCard(out.card)}" alt=""> <b>${jo(jt(out.card))}</b></li>`);
+    if (out.look) rows.push(`<li><img src="${Ee(out.look)}" alt=""> ${glastText("New look", "新外觀")}：<b>${jo(kt(out.look))}</b></li>`);
+  }
+  qe(title, `${rows.length ? `<ul class="cu-loot">${rows.join("")}</ul>` : ""}<p>${glastText("Cards used: ", "花掉的卡：")}${names(out.spent)}${out.back ? glastText(`<br>${out.back} cards came back.`, `<br>退回 ${out.back} 張。`) : ""}</p>`, [{ label: d("Vale"), primary: true }]);
+}
+async function startSummon(characterId, { stage: stageId, wager: key, picked }) {
+  if (!isStandaloneGame() || summonBlocked() || towerDefense) return;
+  const hero = structuredClone(st(characterId)), stage = summonStages(characterId).find(row => row.id === stageId), wager = wagerOf(key);
+  if (!hero || !stage || !wager) return;
+  const script = summonScript(pt[stageId], stage.bossId);
+  X0 = loadingPractice = true;
+  let game;
+  try {
+    H.unlock(); Ws(); Gt.hide(); r5(); W1();
+    document.querySelector("#loading .loading-text").textContent = glastText(`Summoning ${stage.boss}…`, `正在召喚${stage.boss}…`);
+    gt("loading");
+    await contentReady();
+    re.releaseScene([script.map, Hf]);
+    re.parkMap(Hf);
+    void collisionLoader.preload();
+    const look = characterSpriteLook(hero), equip = Qs(hero), loadout = { ...yg(hero), starts: [], missingWeapon: null }, sheets = eW({ ...script, waves: [], bosses: [{ id: stage.bossId }] });
+    if (loadout.pet) sheets.add(Wo(loadout.petLook ?? oo(loadout.pet)));
+    const [parts] = await Promise.all([Ta(Cn(hero), look, equip), re.loadMap(script.map), re.loadBattle(), requireSheets(re, [...sheets, "fx_angelwing", "fx_angelfeather"])]);
+    if (stageId === CLOCK_TOWER_ID) re.str("str_stonecurse");
+    if (stageId === BIOLAB_ID) re.str("str_lightning");
+    const ignore = () => {};
+    const events = { onLevelUp: ignore, onChest: ignore, onDrop: ignore, onBanhammer: ignore, onLoot: (text, quality) => yt?.toast(text, quality),
+      onBosses: bosses => yt?.bosses(bosses), onAnnounce: text => yt?.announce(text), onGameOver: () => game.finish("dead") };
+    sw(Gk());
+    game = W = new SummonBattle(Es, Oc(hero), parts, loadout, events, stageId, script);
+    // 結算當下就把扣卡與獎勵寫進存檔，之後回廣場的途中關頁也不會重算。
+    game.onFinish = why => {
+      const out = creditSummon(game, hero, stage, wager, picked, why);
+      queueMicrotask(async () => { if (W !== game) return; cl(); await os(characterId); showSummonResult(stage, out); });
+    };
+    game.exitPractice = () => game.finish("quit");
+    game.quitLabel = glastText(`Give up (${wager.refund} cards come back)`, `放棄（退回 ${wager.refund} 張卡）`);
+    game.state = "levelup";
+    Ht = hero;
+    Js = false;
+    game.look = { look, equip, promotion: hero.promotion, awakened: awakened$(hero) };
+    game.charExp = new Iw(hero, { charExp: 0, jobExp: 0 });
+    game.jobLabel = Ju(hero);
+    game.setDifficulty({ ...An, pace: 1 });
+    game.prepare({ boss: stage.bossId, wager, skills: summonSkills(hero), ease: stage.ease });
+    yt = new J6(game, hero.name, parts);
+    await game.world3d.whenReady();
+    if (W !== game) return;
+    ve("loading");
+    game.releaseKeys();
+    game.state = "playing";
+    H.music("boss");
+  } catch (error) {
+    console.error("Summon failed", error);
+    if (game && W === game) cl();
+    ve("loading");
+    await os(characterId);
+    qe(glastText("Summon a boss", "召喚王"), glastText("Couldn't load the fight. No cards were used.", "戰場載入失敗，沒有扣卡。"), [{ label: d("Vale"), primary: true }]);
+  } finally {
+    X0 = loadingPractice = false;
+  }
+}
 async function startPractice(characterId, config) {
   if (!isStandaloneGame() || W || X0 || towerDefense || standalonePartyLaunch) return;
   let hero = structuredClone(st(characterId));
@@ -12734,4 +12881,4 @@ function cW(a){return d({auth:"Tu sesión ha caducado: vuelve a entrar en tu cue
     gi("pause")?ve("pause"):gt("pause");
     return;
   }
-  if(Ko)return Ko.toggle();if(Ot){W.standaloneParty&&(document.getElementById("btn-quit").textContent=W.standaloneParty.fromPlaza?uiText("離開戰鬥並返回噴泉廣場"):uiText("離開戰鬥並返回南門"));document.getElementById("pause").classList.contains("hidden")?gt("pause"):ve("pause");return}if(W.state==="playing"){W.state="paused";const e=!!W.endless&&!!Qt,t=!!((a=W.endless)!=null&&a.floors);document.getElementById("btn-quit").textContent=e?t?d("Salir (sigues en este piso)"):yh?d("Terminar y salir"):d("Guardar y salir (solo una vez)"):W.raid?W.raid.rewards?uiText("結束大型遠征"):uiText("結束大型遠征測試"):W.isSkillTest?uiText("結束測試並返回廣場"):W.southGateReturn?W.story?uiText("結束遠征並返回南門"):uiText("儲存並返回南門"):d("Salir al menú"),document.getElementById("btn-endrun").classList.toggle("hidden",!W.endless||t),gt("pause")}else W.state==="paused"&&(W.state="playing",ve("pause"))}}LV().catch(a=>{console.error(a),Gt==null||Gt.fail(d("No se pudo cargar el juego. Pulsa para reintentar."))});export{u5 as A,t_ as B,l5 as C,Iq as R,Lq as S,h5 as V,fm as a,Dq as b,gW as l,Aq as u};
+  if(Ko)return Ko.toggle();if(Ot){W.standaloneParty&&(document.getElementById("btn-quit").textContent=W.standaloneParty.fromPlaza?uiText("離開戰鬥並返回噴泉廣場"):uiText("離開戰鬥並返回南門"));document.getElementById("pause").classList.contains("hidden")?gt("pause"):ve("pause");return}if(W.state==="playing"){W.state="paused";const e=!!W.endless&&!!Qt,t=!!((a=W.endless)!=null&&a.floors);document.getElementById("btn-quit").textContent=e?t?d("Salir (sigues en este piso)"):yh?d("Terminar y salir"):d("Guardar y salir (solo una vez)"):W.raid?W.raid.rewards?uiText("結束大型遠征"):uiText("結束大型遠征測試"):W.quitLabel?W.quitLabel:W.isSkillTest?uiText("結束測試並返回廣場"):W.southGateReturn?W.story?uiText("結束遠征並返回南門"):uiText("儲存並返回南門"):d("Salir al menú"),document.getElementById("btn-endrun").classList.toggle("hidden",!W.endless||t),gt("pause")}else W.state==="paused"&&(W.state="playing",ve("pause"))}}LV().catch(a=>{console.error(a),Gt==null||Gt.fail(d("No se pudo cargar el juego. Pulsa para reintentar."))});export{u5 as A,t_ as B,l5 as C,Iq as R,Lq as S,h5 as V,fm as a,Dq as b,gW as l,Aq as u};

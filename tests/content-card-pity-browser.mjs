@@ -81,7 +81,7 @@ try {
   });
   assert.ok(setup.targets > 100);
   await page.locator('#shop [data-shop="swap"]').click();
-  assert.equal(await page.locator('#shop [data-shop="swap"]').innerText(), "卡片兌換");
+  assert.equal(await page.locator('#shop [data-shop="swap"]').innerText(), "卡片用途");
   assert.equal(await page.locator("#shop-swap [data-card]").count(), 2, "只有一張的卡不能拿來換");
   const cell = id => page.locator(`#shop-swap [data-card="${id}"]`);
   await cell(setup.low[0]).click();

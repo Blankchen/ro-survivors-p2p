@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["多餘的卡片有兩種新用途", "Two new uses for spare cards", "Dois novos usos para cartas repetidas"], lines: [
+    ["裝備商人的「卡片兌換」分頁改叫「卡片用途」，多了「召喚王」和「卡片轉蛋」。兩種都只收多餘的卡：每種卡會替你留一張，裝在裝備上的不會被用掉。",
+      "The Gear Merchant's card exchange tab is now Use cards, with Summon a boss and Card draw added. Both only take spare cards: one copy of each is kept, and cards in your gear are never used.",
+      "A aba de troca de cartas do Mercador agora é Usar cartas, com Invocar chefe e Sorteio de cartas. Só valem cartas repetidas: uma cópia de cada é guardada e as do equipamento nunca são usadas."],
+    ["召喚王：放 3、5 或 8 張同一關會掉的卡（可以混搭），單人限時 3 分鐘打那一關的王，贏了拿裝備、通貨石，級別高的還有珠寶、小頭目卡和外觀。打輸或放棄退 1、2 或 4 張；斷線或關掉頁面就當沒打過，卡片都還在。只能召喚打過的關卡。",
+      "Summon a boss: use 3, 5 or 8 cards from one stage, in any mix, to fight its boss alone for 3 minutes. Winning gives gear and orbs, plus jewels, a mini boss card or a new look at higher levels. If you lose or give up, 1, 2 or 4 cards come back. If the page closes, nothing is spent. You must have cleared the stage.",
+      "Invocar chefe: use 3, 5 ou 8 cartas de uma fase, misturadas, para enfrentar o chefe dela sozinho por 3 minutos. A vitória dá equipamento e orbes, e níveis altos dão joias, carta de minichefe ou visual novo. Se perder ou desistir, 1, 2 ou 4 cartas voltam. Se a página fechar, nada é gasto. É preciso ter vencido a fase."],
+    ["卡片轉蛋：10 張換 1 張隨機卡，小怪卡 80%、小頭目卡 15%、王卡 5%，沒有保底，只會抽到不超過你打過的最高階的卡。可以自動放入多餘的小怪卡，也能排除不想用掉的卡；小頭目卡和王卡要自己點選。",
+      "Card draw: 10 cards for 1 random card. Monster cards 80%, mini boss cards 15%, MVP cards 5%, with no guarantee, up to the highest tier you have cleared. Spare monster cards can be added automatically and you can exclude cards you want to keep. Boss cards are only used if you pick them.",
+      "Sorteio: 10 cartas por 1 aleatória. Comuns 80%, minichefe 15%, MVP 5%, sem garantia, até o maior nível que você venceu. As comuns repetidas podem ser adicionadas automaticamente e você pode excluir cartas. As de chefe só entram se você escolher."],
+  ] },
   { date: "2026-12-30", title: ["滿出來的能力會變成傷害", "Stats past their cap now turn into damage", "Atributos acima do limite viram dano"], lines: [
     ["暴擊率超過 100% 的部分，每 1% 換成 5% 暴擊傷害，場內加到的也算。寫明「必定暴擊」的效果不會拿來換。對戰與公會戰減半。",
       "Every 1% of critical chance above 100% becomes 5% critical damage, including what you gain during a run. Effects that guarantee a critical hit are not converted. Halved in duels and guild wars.",
