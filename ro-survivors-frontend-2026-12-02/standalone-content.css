@@ -1330,3 +1330,19 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 .stat-chip.over { flex-wrap: wrap; }
 .stat-chip.over > small { flex: 1 1 100%; font-size: 12px; line-height: 1.35; color: #8a4b08; }
 .rs-over { margin: 0 0 4px; padding: 4px 8px 6px; list-style: none; border-bottom: 1px solid var(--ro-line); font-size: 12px; line-height: 1.45; color: #8a4b08; }
+/* 手機：城裡各頁與角色頁的按鈕至少 36px 高，勾選框連文字一起可以按。雷達圖的數字和素質列重複，小螢幕收起來，空間留給素質列。 */
+@media (pointer: coarse), (max-width: 720px) {
+  .tab-btn, .inv-chip, .wk-jump, .ro-btn:where(:not(#hud *)) { min-height: 36px; }
+  .inv-chip { padding-inline: 11px; }
+  .inv-mine { min-height: 36px; padding-inline: 4px; gap: 7px; }
+  .inv-mine input { width: 18px; height: 18px; }
+  .practice-item select, #jw-qty { min-height: 36px; }
+  .festival-splash #festival-close, #festival-close { min-width: 36px; min-height: 36px; }
+  #festival-inc { min-height: 36px; }
+  #cp-radar { display: none; }
+  .status-layout > :first-child { display: block; }
+  #cp-prim .prim-row { grid-template-columns: 38px 1fr 40px 40px 52px; }
+  #cp-prim .prim-btn { width: 40px; height: 36px; }
+}
+/* 清單是空的時候，說明文字占滿整行，不要擠在一格裡。 */
+.item-grid > :is(p, .muted) { grid-column: 1 / -1; }
