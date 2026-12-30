@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { PERKS, STEPS, applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, purpleDodge, reached, starterHp, AGI_FLEE, THIEF_HEAVY, THIEF_HP } from "../ro-survivors-frontend-2026-12-02/extensions/content/stat-perks.js";
+import { PERKS, STEPS, applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, purpleDodge, reached, starterHp, AGI_FLEE, STARTER_GUARD } from "../ro-survivors-frontend-2026-12-02/extensions/content/stat-perks.js";
 const base = () => ({ maxHp: 1000, speedMult: 1, flee: 0, damageReduction: 0, reachMult: 1, areaMult: 1, projSpeedMult: 1, pierceChance: 0, doubleChance: 0, critMult: 1.6, discovery: 0, ext: {} });
 const none = { str: 99, agi: 29, vit: 29, int: 99, dex: 29, luk: 29 };
 const stand = (points, random = () => 1) => { const stats = base(), listeners = { hurt: [], tick: [] }; applyStatPerks(stats, { ...none, ...points }); installStatPerks(listeners, { random }); return { game: { time: 0, hp: 1000, stats, player: { x: 0, y: 0 } }, ...listeners }; };
@@ -36,9 +36,10 @@ test("素質頁列出三個門檻，拿到的亮起來；STR、INT 沒有", () =
   const html = perkHtml("vit", 60, (en, zh) => zh); assert.equal(html.match(/class="on"/g).length, 2); assert.match(html, /減傷 6%/);
   assert.equal(perkHtml("str", 99, (en, zh) => zh), "");
 });
-test("只有一轉盜賊多一點開局血量、被小怪衝撞只受一半", () => {
-  for (const job of ["swordsman", "archer", "assassin", "rogue"]) { const stats = base(); starterHp(stats, job); assert.deepEqual(stats, base()); }
-  const stats = base(); starterHp(stats, "thief"); assert.equal(stats.maxHp, base().maxHp + THIEF_HP); assert.equal(stats.ext.heavyTaken, THIEF_HEAVY); assert.equal(THIEF_HEAVY, .5);
+test("只有一轉盜賊與法師多一點開局血量、被小怪衝撞只受一半", () => {
+  for (const job of ["swordsman", "archer", "merchant", "acolyte", "assassin", "rogue", "wizard", "sage"]) { const stats = base(); starterHp(stats, job); assert.deepEqual(stats, base()); }
+  assert.deepEqual(Object.keys(STARTER_GUARD), ["thief", "mage"]);
+  for (const [job, hp] of [["thief", 25], ["mage", 40]]) { const stats = base(); starterHp(stats, job); assert.equal(stats.maxHp, base().maxHp + hp); assert.equal(stats.ext.heavyTaken, .5); }
 });
 test("AGI 每點 0.35% 迴避；紫色招式迴避成功減半，對戰、公會戰與即死招不算", () => {
   assert.equal(AGI_FLEE, .0035);
@@ -47,4 +48,10 @@ test("AGI 每點 0.35% 迴避；紫色招式迴避成功減半，對戰、公會
   assert.equal(purpleDodge(game({ buffValue: () => .5 }), .3, high), true, "招式給的迴避也算");
   for (const more of [{ pvp: true }, { guildWar: {} }, { player: { dead: true } }, { stats: { flee: 0 } }]) assert.equal(purpleDodge(game(more), .3, () => 0), false);
   assert.equal(purpleDodge(game(), 1, () => 0), false);
+});
+test("一轉法師被小王與主王打到只受七成；小怪、即死招、對戰與其他職業照舊", () => {
+  const stats = base(), listeners = { hurt: [], tick: [] }; starterHp(stats, "mage"); assert.equal(stats.ext.bossTaken, .7); installStatPerks(listeners);
+  const hit = (damage, enemy, more = {}) => listeners.hurt[0]({ time: 0, hp: 1000, stats, player: {}, ...more }, damage, enemy), boss = { def: { boss: "mvp" } };
+  assert.deepEqual([hit(100, boss), hit(100, { def: {} }), hit(100, undefined), hit(stats.maxHp, boss), hit(100, boss, { pvp: true })], [70, 100, 100, stats.maxHp, 100]);
+  const thief = base(); starterHp(thief, "thief"); assert.equal(thief.ext.bossTaken, undefined);
 });

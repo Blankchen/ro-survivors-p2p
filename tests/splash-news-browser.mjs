@@ -172,6 +172,8 @@ try {
   const chooseLanguage = async name => {
     await page.locator(".sp-lang-btn").click();
     await page.locator(".sp-lang-list").getByText(name).click();
+    // 語言檔是選了才下載，等畫面換好再檢查。
+    await page.waitForFunction(lang => document.querySelector("#sp-today").getAttribute("lang") === lang, name === "繁體中文" ? "zh-Hant" : "pt-BR");
   };
   await chooseLanguage("Português (BR)");
   assert.equal(await page.locator("#sp-today").getAttribute("lang"), "pt-BR");

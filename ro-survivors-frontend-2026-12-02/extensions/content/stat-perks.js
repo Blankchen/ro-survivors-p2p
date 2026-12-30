@@ -25,11 +25,17 @@ export const PERKS = Object.freeze({
   ],
 });
 
-/** 一轉盜賊要貼身打，血量卻和弓箭手差不多，新手期特別容易死，所以多一點底子。二轉有自己的血量，不再加。 */
-export const THIEF_HP = 25;
-/** 新手期八成五的傷害來自小怪的衝撞。盜賊身手靈活，被撞到只受一部分；會看預告閃開的人不受影響，也不佔迴避上限。 */
-export const THIEF_HEAVY = .5;
-export const starterHp = (stats, job) => { if (job === "thief") { stats.maxHp += THIEF_HP; stats.ext.heavyTaken = THIEF_HEAVY; } };
+/**
+ * 一轉新手期的底子：hp 是多的血量，heavy 是被小怪衝撞時受傷的比例（新手期八成五的傷害來自衝撞），
+ * boss 是被小王與主王打到時受傷的比例（法師撐到主王時，兩三下就倒）。
+ * 盜賊要貼身打、法師血最少，所以特別容易死；其他職業照舊。會看預告閃開的人不受影響，也不佔迴避上限。
+ * 二轉有自己的血量，不再加；對戰與公會戰不套用。
+ */
+export const STARTER_GUARD = Object.freeze({
+  thief: Object.freeze({ hp: 25, heavy: .5 }),
+  mage: Object.freeze({ hp: 40, heavy: .5, boss: .7 }),
+});
+export const starterHp = (stats, job) => { const guard = STARTER_GUARD[job]; if (guard) { stats.maxHp += guard.hp; stats.ext.heavyTaken = guard.heavy; if (guard.boss) stats.ext.bossTaken = guard.boss; } };
 
 /** AGI 每點的迴避。對戰與公會戰沒有套用，那邊維持原本的 0.2%。 */
 export const AGI_FLEE = .0035;
@@ -59,8 +65,10 @@ export const perkSpeed = game => 1 + windy(game);
 export const perkCooldown = game => 1 / (1 + windy(game));
 
 export function installStatPerks(listeners, { ring, random = Math.random } = {}) {
-  listeners.hurt.push((game, damage) => {
+  listeners.hurt.push((game, damage, enemy) => {
     if (!(damage > 0)) return damage;
+    const guard = enemy?.def?.boss && !game.pvp && damage < game.stats.maxHp ? game.stats.ext?.bossTaken : 0; // 一下就倒的即死招不減
+    if (guard) damage = Math.max(1, Math.round(damage * guard));
     const lucky = perkOf(game, "lucky"), sturdy = perkOf(game, "sturdy");
     if (lucky && random() < lucky) { ring?.(game, game.player, 55, 0xffe58a, 260); return 0; }
     return sturdy ? Math.min(damage, Math.max(1, Math.round(game.stats.maxHp * sturdy))) : damage;

@@ -1,5 +1,10 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["一轉法師的新手期好過一點", "Early game is kinder to first-class Mages", "Início mais tranquilo para Magos"], lines: [
+    ["一轉法師最大 HP +40，被小怪衝撞只受一半傷害，被小王與主王打到只受七成。轉職之後恢復原本的數值，對戰與公會戰不受影響。",
+      "First-class Mages get +40 max HP, take half damage from monster charges and 70% damage from minibosses and MVPs. This ends when you change class, and does not apply to duels or guild wars.",
+      "Magos da primeira classe recebem +40 de HP máximo, metade do dano das investidas de monstros e 70% do dano de minichefes e MVPs. Isso termina ao mudar de classe e não vale em duelos nem na Guerra de Clãs."],
+  ] },
   { date: "2026-12-30", title: ["燈籠節結束了", "The Lantern Festival is over", "O Festival das Lanternas acabou"], lines: [
     ["不能再進燈籠節。已經拿到的造型、裝備、卡片與寵物都留著，照常能用。",
       "You can no longer enter the Lantern Festival. Cosmetics, gear, cards and pets you already have are yours to keep and still work.",
