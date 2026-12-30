@@ -49,7 +49,7 @@ export const starChart = Object.freeze({
   /** 出發前還缺什麼：沒點完的星盤、沒選主修、空的輔助寶石格。都配好就是空陣列。 */
   missing(character) {
     const state = chart.starState(character), tree = treeState(character);
-    if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`), jewelSpare(character) && text("a star jewel is not set", "有星盤珠寶還沒嵌")].filter(Boolean);
+    if (tree) return [!litSkills(tree).length ? text("no skill is lit on the star chart", "星盤還沒點亮任何技能") : tree.left > 0 && text(`${tree.left} star points unspent`, `星盤還有 ${tree.left} 點沒點`), jewelSpare(character) && text("a star jewel is not set", "有珠寶還沒嵌")].filter(Boolean);
     if (!state || stage(character) < 2) return [];
     const jewels = Object.keys(state.jewels), bare = [...state.owned].filter(id => chart.NODES.get(id).type === "socket").length - jewels.length;
     const spare = bare > 0 && chart.ownedJewels().filter(row => row.count).length > jewels.length;
@@ -58,6 +58,8 @@ export const starChart = Object.freeze({
       spare && text("a star socket has no jewel", "星位還沒嵌珠寶"),
       free > 0 && stage(character) > 2 && text(`${free} empty support gem slots`, `輔助寶石還有 ${free} 格空著`)].filter(Boolean);
   },
+  /** 最上面那一列的「更換技能」按鈕；這個角色不能挑時是 null。用三轉星盤的角色由 thirdJobs 處理。 */
+  picker: (character, active) => panel && !treeOn(character) ? panel.picker(character, active) : null,
   hasTab: tab => tab === STAR_TAB,
   tabs: (character, active, html) => panel ? panel.tabs(character, active, html) : html,
   render: options => !!panel && options.job === STAR_TAB && panel.render(options),

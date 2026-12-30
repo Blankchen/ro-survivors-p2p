@@ -1,9 +1,9 @@
-// 手機與電腦：天賦星盤嵌珠寶（自動嵌、換分支、拿下）、事蹟新選項、四張契約的版面。
+// 手機與電腦：星盤嵌珠寶（自動嵌、換分支、拿下）、事蹟新選項、四張契約的版面。
 //   node tests/wheel-jewels-browser.mjs
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { openLab } from "./helpers/jobs-lab.mjs";
+import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
 await mkdir(new URL("../test-results/", import.meta.url), { recursive: true });
@@ -19,7 +19,7 @@ async function chart([size, viewport]) {
       jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click();
     });
     const row = page.locator(".tm-jewel-row"), worn = () => page.evaluate(() => jobsLab.read().thirdJob.tree.jewels ?? {});
-    assert.match(await row.innerText(), /0\/3/); await row.locator('[data-do="jewels"]').last().click();
+    await openMore(page); assert.match(await row.innerText(), /0\/3/); await row.locator('[data-do="jewels"]').last().click();
     await page.locator('[data-do="fit"]').click(); assert.equal(Object.keys(await worn()).length, 3); assert.match(await row.innerText(), /3\/3/); assert.equal(await page.locator(".tm-gem").count(), 3);
     await page.locator(".tm-jewels").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await lab.shot(page, `jewels-${size}`);
     const on = page.locator(".tm-jewels [data-jewel].on").first(), id = await on.getAttribute("data-jewel"); await on.click(); assert.ok(!Object.values(await worn()).includes(id));
@@ -39,7 +39,7 @@ window.pk={async start(){const c=lab.hero("perk",[],{job:"swordsman",promotion:u
     // 卡片、契約、風格與核心星的圖示都對得到招式
     const icons = (await Promise.all(["run-cards", "tree/styles", "tree/cores"].map(f => readFile(new URL(`../ro-survivors-frontend-2026-12-02/extensions/content/${f}.js`, import.meta.url), "utf8")))).join().match(/(?<=icon: ")\w+(?=")/g);
     assert.ok(icons.length > 30); assert.deepEqual(await page.evaluate(ids => pk.missing(ids), icons), []);
-    await page.evaluate(() => { lab.hide(); pk.perks(); }); await page.locator("#chr-perks").waitFor(); assert.match(await page.locator("#chr-perks").innerText(), /舌燦蓮花/); await page.locator("#chr-perks").screenshot({ path: fileURLToPath(new URL(`../test-results/perks-${size}-list.png`, import.meta.url)) }); assert.ok(await flat(page)); await page.locator("#chr-perks").getByText("淨化護符").scrollIntoViewIfNeeded(); await shot("new"); await page.locator("#chr-close").click();
+    await page.evaluate(() => { lab.hide(); pk.perks(); }); await page.locator("#chr-perks").waitFor(); assert.match(await page.locator("#chr-perks").innerText(), /舌燦蓮花/); await page.locator("#chr-perks").screenshot({ path: fileURLToPath(new URL(`../test-results/perks-${size}-list.png`, import.meta.url)) }); assert.ok(await flat(page)); await page.locator("#chr-perks").getByText("靈動護符").scrollIntoViewIfNeeded(); await shot("new"); await page.locator("#chr-close").click();
     await page.evaluate(async () => { window.cards = await import(new URL("extensions/content/run-cards.js", document.baseURI)); await pk.start(); pk.run(6); });
     const now = await page.evaluate(() => pk.state()); assert.ok(now.pending >= 2 && now.max.altar === 1, JSON.stringify(now)); await page.locator(CARD).first().waitFor();
     for (let i = 0; i < 25 && (await page.evaluate(() => pk.state())).pending; i++) { await page.keyboard.press("1"); await page.waitForTimeout(300); }

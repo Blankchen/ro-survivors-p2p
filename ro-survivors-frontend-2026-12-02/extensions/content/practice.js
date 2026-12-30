@@ -125,7 +125,7 @@ function settings(t, choice, paths, changed, wheel) {
   const kind = group(t("Target type", "目標類型", "Tipo"), [[true, t("Elite", "菁英", "Elite")], [false, t("Normal", "一般", "Normal")]], choice.elite, on => { choice.elite = on; });
   const cards = group(t("Upgrade cards per skill", "每招升級卡", "Cartas por habilidade"), CARDS.map(n => [n, String(n)]), choice.cards, n => { choice.cards = n; });
   targets.dataset.free = "count"; kind.dataset.free = "elite"; cards.dataset.free = "cards";
-  const names = { "": t("Nothing", "都帶著", "Nada"), cards: t("Cards", "卡片", "Cartas"), affixes: t("Gear affixes", "裝備詞條", "Afixos"), tree: t("Star chart", "天賦星盤", "Mapa estelar") };
+  const names = { "": t("Nothing", "都帶著", "Nada"), cards: t("Cards", "卡片", "Cartas"), affixes: t("Gear affixes", "裝備詞條", "Afixos"), tree: t("Star chart", "星盤", "Mapa estelar") };
   const without = group(t("Take off to compare", "拿掉什麼比比看", "Remover para comparar"), WITHOUT.filter(key => wheel || key !== "tree").map(key => [key, names[key]]), choice.without ?? "", key => { choice.without = key; });
   without.dataset.free = "without";
   box.append(targets, kind, cards, without);
@@ -171,7 +171,7 @@ export function mountFree(game, kit, exit) {
     const now = game.meter.read(game.time), clock = `${Math.floor(now.secs / 60)}:${String(Math.floor(now.secs % 60)).padStart(2, "0")}`;
     text.textContent = `DPS ${short(now.recent)}　${t("Average", "平均", "Média")} ${short(now.average)}　${t("Total", "總傷害", "Total")} ${short(now.total)}　${clock}`;
     // 打滿 WINDOW 秒才記下來比，剛開打的數字不準。
-    const gap = now.secs >= WINDOW ? compared(game.config, now.average) : null, off = { cards: t("cards", "卡片", "cartas"), affixes: t("gear affixes", "裝備詞條", "afixos"), tree: t("star chart", "天賦星盤", "mapa estelar") }[game.config.without];
+    const gap = now.secs >= WINDOW ? compared(game.config, now.average) : null, off = { cards: t("cards", "卡片", "cartas"), affixes: t("gear affixes", "裝備詞條", "afixos"), tree: t("star chart", "星盤", "mapa estelar") }[game.config.without];
     note.hidden = !off;
     if (off) note.textContent = gap === null ? t(`Without ${off}. Practice once with everything on to compare.`, `已拿掉${off}。用同樣設定先打一場「都帶著」滿 ${WINDOW} 秒，就會顯示差多少。`, `Sem ${off}. Treine uma vez com tudo para comparar.`)
       : t(`Without ${off}: ${gap < 0 ? "−" : "+"}${Math.round(Math.abs(gap) * 100)}% damage`, `拿掉${off}後，傷害 ${gap < 0 ? "−" : "+"}${Math.round(Math.abs(gap) * 100)}%`, `Sem ${off}: ${gap < 0 ? "−" : "+"}${Math.round(Math.abs(gap) * 100)}% de dano`);

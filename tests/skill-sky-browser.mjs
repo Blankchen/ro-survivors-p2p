@@ -1,4 +1,4 @@
-// 技能星圖：手機上讓騎士點亮法師、三轉外職技能，設主修，重新整理後還在，真的進場時一開始就帶著並打得出傷害。
+// 更換技能（進階二轉）：手機上讓騎士點亮法師、三轉外職技能，設主修，重新整理後還在，真的進場時一開始就帶著並打得出傷害。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 const lab = await openLab({ viewport: { width: 390, height: 844 } });
@@ -8,7 +8,7 @@ try {
     await page.evaluate(() => jobsLab.enter(jobsLab.read() ?? Object.assign(jobsLab.hero("rune_knight", { third: 0 }), { equipped: {} })));
     await page.waitForFunction(() => jobsLab.plaza());
     await page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]')?.click(); });
-    await page.locator(".star-tab").click(); await page.locator('[data-mode="sky"]').click(); await page.waitForTimeout(300);
+    await page.locator(".star-tab").click(); await page.locator('#cp-opening [data-pick]').click(); await page.waitForTimeout(300);
   };
   const read = () => page.evaluate(() => { const c = jobsLab.read(); return { run: c.runSkills, star: c.starChart?.skills, main: c.starChart?.main }; });
   const pick = async id => {
@@ -17,7 +17,7 @@ try {
     await page.locator(`[data-line="${row.line}"]`).click();
     const tab = page.locator(`[data-skyjob="${row.job}"]`); if (await tab.count()) await tab.click();
     await page.locator(`.sky-node[data-skill="${id}"]`).click({ timeout: 8000 });
-    return page.locator(".star-detail").innerText();
+    return page.locator(".sk-pick .star-detail").innerText();
   };
   await open();
   assert.equal(await page.locator("[data-line]").count(), 10);
@@ -41,7 +41,7 @@ try {
   await page.locator(".star-panel").evaluate(e => e.scrollIntoView()); await lab.shot(page, "sky-lit");
 
   // 帶滿之後點不了，拿下一招又可以。
-  const count = async () => [Number(await page.locator(".star-head b").innerText()), Number((await page.locator(".star-head small").innerText()).slice(1))];
+  const count = async () => [Number(await page.locator(".sky-head b").innerText()), Number((await page.locator(".sky-head small").innerText()).slice(1))];
   const [start, max] = await count(), added = ["firebolt", "coldbolt", "lightning", "napalm"].slice(0, max - start);
   for (const id of added) { await pick(id); assert.ok(await page.locator('[data-act="light"]').isEnabled(), `${id} 點得了`); await page.locator('[data-act="light"]').click(); }
   assert.deepEqual(await count(), [max, max]);

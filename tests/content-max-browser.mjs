@@ -1,6 +1,6 @@
 // 真瀏覽器（電腦與手機尺寸）：新角色從 Lv 1 開始，打關卡升級，依序二轉、三轉；早先補滿等的角色不會被降級。
 import { strict as assert } from "node:assert";
-import { openLab } from "./helpers/jobs-lab.mjs";
+import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 
 await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone: { width: 390, height: 844 } }).map(async ([size, viewport]) => {
   const lab = await openLab({ viewport, rules: { openAll: false } });
@@ -54,7 +54,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
     // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
-    await page.locator('[data-do="old"]').click();
+    await openMore(page); await page.locator('[data-do="old"]').click();
     if (!await page.locator(".third-head").count()) await page.click(".third-tab");
     await page.locator(".third-head").waitFor();
     assert.match(await page.innerText(".third-head"), /Lv 1\/70/);

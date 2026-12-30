@@ -1,6 +1,6 @@
-// 真瀏覽器：在星盤挑核心星（免費、最多兩顆）、換推薦路線還留著、獨奏只帶一招、進場真的有效。加 desktop 用電腦版寬度。
+// 真瀏覽器：在星盤挑核心星（免費、最多兩顆）、換推薦流派還留著、獨奏只帶一招、進場真的有效。加 desktop 用電腦版寬度。
 import { strict as assert } from "node:assert";
-import { openLab } from "./helpers/jobs-lab.mjs";
+import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 const phone = !process.argv.includes("desktop"), tag = phone ? "phone" : "desktop", lab = await openLab({ viewport: phone ? { width: 390, height: 844 } : { width: 1180, height: 800 } });
 try {
   await Promise.all([["guillotine_cross", "blade"], ["warlock", "comet"]].map(async ([job, key]) => {
@@ -10,7 +10,7 @@ try {
     await talents(); await page.locator("#loading").waitFor({ state: "hidden" });
     const nodes = () => page.evaluate(() => [...jobsLab.tree.chartState(jobsLab.read()).owned].filter(id => id.startsWith("core."))), core = k => page.locator(`.tm-cores [data-core="${k}"]`);
     await lab.shot(page, `cores-${job}-1-page-${tag}`);
-    await page.locator('[data-core-go=""]').click(); assert.equal(await page.locator(".tm-cores article").count(), job === "warlock" ? 10 : 8); assert.match(await page.locator(".tm-trait").innerText(), /職業專屬/); assert.ok(await page.locator(".tm-cores img").evaluateAll(list => list.every(i => i.naturalWidth > 0)));
+    await openMore(page); await page.locator('[data-core-go=""]').click(); assert.equal(await page.locator(".tm-cores article").count(), job === "warlock" ? 10 : 8); assert.match(await page.locator(".tm-trait").innerText(), /職業專屬/); assert.ok(await page.locator(".tm-cores img").evaluateAll(list => list.every(i => i.naturalWidth > 0)));
     await page.waitForTimeout(300); await lab.shot(page, `cores-${job}-2-list-${tag}`);
     await core("still").locator("[data-on]").click(); await core("giant").locator("[data-on]").click(); assert.deepEqual(await nodes(), ["core.still", "core.giant"]);
     assert.ok(await core("glass").locator("[data-on]").isDisabled()); assert.match(await core("glass").innerText(), /最多 2 顆/);

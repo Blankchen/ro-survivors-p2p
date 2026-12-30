@@ -83,6 +83,9 @@ export const thirdJobs = Object.freeze({
   },
   /** 天賦星盤的職業臨時換一組招 [[技能, 終點]…]，傳回角色副本。 */
   tryRun: (character, run) => ({ ...character, thirdJob: { ...character.thirdJob, tree: { ...character.thirdJob.tree, v: 1, on: true, run } } }),
+  /** 最上面那一列的「更換技能」按鈕與玩家自己換過的招；沒用三轉星盤時是 null／空的。 */
+  picker(character) { const own = tree && state.treeOn(character) ? tree.picker(character) : null; return own && { open: own.open, toggle: () => { own.toggle(); return THIRD_TAB; } }; },
+  chosen: character => tree && state.treeOn(character) ? tree.chosen(character) : [],
   hasTab: tab => tab === THIRD_TAB,
   tabs: (character, active, html) => state.treeOn(character) ? "" : panel ? panel.tabs(character, active, html) : html,
   /** 用職業星盤時整個天賦頁只有這一張圖。 */

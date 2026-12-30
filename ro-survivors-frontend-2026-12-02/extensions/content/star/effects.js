@@ -12,7 +12,7 @@ export const SOURCES = {
   refine: ["武器強化每 +1", "per weapon upgrade level"], armorRefine: ["防具與飾品強化每 +1（加總）", "per upgrade level of your other gear"],
   stars: ["全身強化每 +1（加總）", "per upgrade level of all gear"], cards: ["裝備上每張卡片", "per card in your gear"],
   sets: ["每個生效的套裝階段", "per active set tier"], rare: ["每件聖物或極品裝備", "per relic or prime item"],
-  bans: ["每招帶著的技能", "per carried skill"], level: ["每 10 級角色等級", "per 10 base levels"],
+  bans: ["每招帶進場的技能", "per carried skill"], level: ["每 10 級角色等級", "per 10 base levels"],
   skill: ["主修技能場內每 1 級", "per main skill level in the run"],
 };
 /** 作用：[中文, 英文, stats 欄位或 null, 主修技能欄位]。 */
@@ -73,7 +73,7 @@ export const COMPANIONS = new Set(["claymore_trap", "blitz_beat", "summon_flora"
 /** 節點說明：{ lines, now, bad }。sources 是目前角色的來源數量。 */
 export function describeStar(node, sources, text) {
   if (node.type === "start") return { lines: [`${text(...[GAINS[node.to][1], GAINS[node.to][0]])} ${amount(node.to, node.value)}`] };
-  if (node.type === "socket") return { lines: [text("Holds one star jewel, which changes the stars around it, and one card from your album. Neither is used up.", "可以嵌一顆珠寶，改變附近星點的效果；另外再放一張卡冊裡的卡片。兩種都不會消耗。同名卡片已經插在裝備上時不重複計算。")] };
+  if (node.type === "socket") return { lines: [text("Holds one star jewel, which changes the stars around it, and one card from your album. Neither is used up.", "可以嵌一顆珠寶，改變附近星星的效果；另外再放一張卡冊裡的卡片。兩種都不會消耗。同名卡片已經插在裝備上時不重複計算。")] };
   if (node.type !== "small") {
     const row = BIG[node.effect];
     return { lines: [text(row.en, row.zh)], bad: row.badZh && text(row.badEn, row.badZh) };

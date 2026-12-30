@@ -1,6 +1,6 @@
 // 星盤：手機上真的點節點、選主修、放卡片、退點、重置，重新整理後還在，進場與冷卻、暴擊、治療都照星盤算。
 import { strict as assert } from "node:assert";
-import { openLab } from "./helpers/jobs-lab.mjs";
+import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 
 const lab = await openLab({ viewport: { width: 390, height: 844 } });
 try {
@@ -11,10 +11,9 @@ try {
     await page.evaluate(() => { window.jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]')?.click(); });
     await page.waitForSelector(".star-tab", { state: "visible" });
     await page.locator(".star-tab").click();
-    await page.locator('[data-mode="chart"]').click();
     await page.waitForTimeout(300);
   };
-  const saved = () => page.evaluate(() => window.jobsLab.read().starChart ?? null), left = () => page.locator(".star-head b").innerText();
+  const saved = () => page.evaluate(() => window.jobsLab.read().starChart ?? null), left = () => page.locator(".star-head.sk-bar b").innerText();
   const node = async id => { await page.locator(`[data-node="${id}"]`).click(); return page.locator(".star-detail").innerText(); };
   const act = name => page.locator(`[data-act="${name}"]`).click();
   await tab();
@@ -43,7 +42,7 @@ try {
   assert.equal(await left(), "23");
 
   // 換主修
-  await page.locator('[data-open="main"]').click();
+  await openMore(page); await page.locator('[data-open="main"]').click();
   await lab.shot(page, "star-main");
   const pick = await page.locator("[data-main]").evaluateAll(all => all.map(b => b.dataset.main).find(id => id === "bash") ?? all.at(-1).dataset.main);
   await page.locator(`[data-main="${pick}"]`).click();
@@ -63,7 +62,7 @@ try {
   assert.equal(await page.evaluate(id => window.jobsLab.read().cards[id], card), 1);
   await lab.shot(page, "star-card");
 
-  // 推薦路線、換區、重置
+  // 推薦點法、換區、重置
   await page.locator('[data-open="plans"]').click();
   await lab.shot(page, "star-plans");
   await page.locator("[data-plan]").nth(1).click();

@@ -184,7 +184,7 @@ try {
   assert.equal(await page.locator(".advanced-talent-legend").count(),0);
   for(const branch of [0,1]) {
     for(const id of await page.locator(`.tree-col.t${branch} .talent.advanced`).evaluateAll(nodes=>nodes.map(node=>node.dataset.t))) {
-      await page.locator(`[data-t="${id}"]`).click();
+      await page.locator(`[data-t="${id}"]`).click({modifiers:["Shift"]});
       assert.equal(await page.locator(`[data-t="${id}"] .rank`).textContent(),"1/5");
     }
   }
@@ -212,7 +212,7 @@ try {
   }));
   for(const a of rects.filter(node=>node.advanced))for(const b of rects.filter(node=>!node.advanced))
     assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,"Mobile nodes overlap "+a.id);
-  await page.locator('[data-t="advanced_soul_rend.mastery"]').click();
+  await page.locator('[data-t="advanced_soul_rend.mastery"]').click({modifiers:["Shift"]});
   assert.equal(await page.locator('[data-t="advanced_soul_rend.mastery"] .rank').textContent(),"2/5");
   await page.mouse.move(0,0);
   const mobile=await page.locator("#cp-trees").boundingBox();
@@ -222,7 +222,7 @@ try {
   await page.evaluate(()=>window.openSixAdvancedTalents("crusader"));
   await page.locator('#charpanel [data-tab="talents"]').click();
   const martyr=page.locator('[data-t="advanced_martyr.mastery"]');
-  for(let rank=0;rank<5;rank++)await martyr.click();
+  for(let rank=0;rank<5;rank++)await martyr.click({modifiers:["Shift"]});
   await martyr.hover();
   const tooltip=page.locator(".tooltip:visible");
   assert.match(await tooltip.locator(".advanced-skill-description").textContent(),/每消耗 1 HP，追加 2 點基礎傷害，無上限/);

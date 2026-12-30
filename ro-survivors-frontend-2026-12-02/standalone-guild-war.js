@@ -489,12 +489,12 @@ export function openGuildWar({profile,guild,member,native,current,emblem,ticket,
       step("talents");
     });
     load.dataset.warImport="";
-    row.insertBefore(load,specReset);
+    specReset.before(load);
     reset.onclick=()=>{
       const next=native.trees.resetTalents(hero,treeJob);
       if(Object.keys(next).length===Object.keys(hero.talents).length)return;
       confirm(reset.textContent,"重置公會戰的"+native.jobName(treeJob,gender)+"天賦並取回點數？角色本身的配點不會改變。","重置",()=>{
-        hero.talents=next;
+        panel.remember();hero.talents=next;
         update();
       });
     };

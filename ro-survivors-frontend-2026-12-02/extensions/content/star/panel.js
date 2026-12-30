@@ -1,4 +1,5 @@
 // 天賦頁籤裡的星盤分頁。手機優先：一次看一區，點節點先看說明與要花幾點，再按按鈕確定。
+// 三個階段的版面順序相同：帶進場的技能（最上面那一列，挑技能時在這裡展開）→ 加強 → 進階設定（收合）。
 import { NODES, EDGES, REGIONS, KEYSTONE_LIMIT, SOCKET_LIMIT, MAX_POINTS, LEVEL_POINTS, BOSS_POINTS, starState, regionNodes, route, blocked, dropped, take, drop, reset, restore, setMain, setCard, setJewel, setStart, picksStart, plans, applyPlan, jewelAt, jewelRange, ownedJewels } from "./chart.js";
 import { RANKS, describeJewel, jewelIcon, jewelRank, nextRank } from "./jewels.js";
 import { allowed, light, unlight } from "./sky.js";
@@ -18,7 +19,7 @@ const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "
 
 export function createPanel(ui) {
   const { text } = ui, name = row => text(row.en, row.zh), regionOf = id => REGIONS.find(r => r.id === id);
-  const view = { mode: "sky", line: null, job: null, skill: null, hero: null, region: null, node: null, open: null, undo: null };
+  const view = { mode: "chart", more: false, line: null, job: null, skill: null, hero: null, region: null, node: null, open: null, undo: null };
 
   function tabs(hero, active, html) {
     const state = starState(hero);
@@ -37,7 +38,7 @@ export function createPanel(ui) {
     const missing = id && saved.length && !saved.includes(id);
     return `<section class="star-main"><div class="star-main-now">${id ? `<img src="${ui.icon(ui.skills[id].icon)}" alt="">` : ""}<span><small>${text("Main skill", "主修技能")}</small><b>${id ? escape(skillName(id)) : text("Not chosen", "還沒選")}</b></span>
       <button class="ro-btn small" data-open="main">${view.open === "main" ? text("Close", "收起") : text("Choose", "更換")}</button></div>
-      ${missing ? `<p class="req">${text("You are not carrying this skill.", "這招還沒帶上，到「技能星圖」點亮才會生效。")}</p>` : ""}
+      ${missing ? `<p class="req">${text("You are not carrying this skill.", "這招還沒帶進場，按最上面的「更換技能」帶上才會生效。")}</p>` : ""}
       ${view.open === "main" ? `<div class="star-skills">${pool.map(key => `<button data-main="${key}" class="${key === id ? "on" : ""}"><img src="${ui.icon(ui.skills[key].icon)}" alt=""><span>${escape(skillName(key))}${COMPANIONS.has(key) ? `<small>${text("companion", "夥伴")}</small>` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
   }
 
@@ -83,7 +84,7 @@ export function createPanel(ui) {
     const stars = rank => "★".repeat(rank) + "☆".repeat(RANKS.length - rank);
     const lit = jewelRange(node.id).filter(id => state.owned.has(id)).length;
     const head = `<div class="star-jewel">${now ? `<img src="${jewelIcon(now.jewel)}" alt="">` : ""}<span>${now ? `<b>${name(now.jewel)} ${stars(now.rank)}</b><small>${info.line}</small>${info.bad ? `<small class="req">${text("Cost: ", "代價：")}${info.bad}</small>` : ""}` : `<b>${text("No jewel", "還沒嵌珠寶")}</b>`}
-      <small>${text(`${lit} of ${jewelRange(node.id).length} stars in range are lit`, `範圍（圈起來的星點）點亮 ${lit}/${jewelRange(node.id).length}`)}</small></span><button class="ro-btn small" data-open="jewels">${open ? text("Close", "收起") : now ? text("Change", "更換") : text("Set jewel", "嵌珠寶")}</button></div>`;
+      <small>${text(`${lit} of ${jewelRange(node.id).length} stars in range are lit`, `範圍（圈起來的星）點亮 ${lit}/${jewelRange(node.id).length}`)}</small></span><button class="ro-btn small" data-open="jewels">${open ? text("Close", "收起") : now ? text("Change", "更換") : text("Set jewel", "嵌珠寶")}</button></div>`;
     if (!open) return head;
     const rows = ownedJewels().sort((a, b) => !!b.count - !!a.count);
     return `${head}${rows.some(row => row.count) ? "" : `<p class="muted">${text("Beat stage bosses to find star jewels. Your first win always drops one.", "打贏關卡頭目會掉珠寶，第一次打贏一定掉一顆。")}</p>`}<div class="star-jewels">${now ? `<button data-jewel="">${text("Take it out", "拿下珠寶")}</button>` : ""}${rows.map(({ jewel, count }) => {
@@ -151,8 +152,8 @@ export function createPanel(ui) {
           return `<button class="star-node big sky-node${lit(id) ? " on" : ""}${view.skill === id ? " picked" : ""}" data-skill="${id}" style="left:${x}%;top:${y}px"><i><img src="${ui.icon(ui.skills[id].icon)}" alt=""></i><em>${escape(skillName(id))}</em></button>`; }).join("")}</div>`;
     }).join("");
     const slots = Array.from({ length: plan.max }, (_, i) => { const id = plan.equipped[i]; return id ? `<button class="on" data-skill="${id}" aria-label="${escape(skillName(id))}"><img src="${ui.icon(ui.skills[id].icon)}" alt=""></button>` : "<span></span>"; }).join("");
-    return `<div class="star-head"><span>${text("Carried", "帶著的技能")} <b>${plan.equipped.length}</b><small>/${plan.max}</small></span></div><div class="sky-slots">${slots}</div>
-      <p class="muted">${text("Light any skill of any class; it is ready from the start of the next run.", "所有職業的技能都能點亮，不限自己的職業，下一場一開始就帶著。")}</p>
+    return `<div class="star-head sky-head"><span>${text("You chose", "你選了")} <b>${plan.equipped.length}</b><small>/${plan.max}</small></span><button class="ro-btn small primary" data-act="picked">${text("Done", "選好了")}</button></div><div class="sky-slots">${slots}</div>
+      <p class="muted">${text("Bring any skill of any class. Empty slots are filled with suggested skills when a run starts.", "所有職業的技能都能帶，不限自己的職業。沒選滿的格子，進場時由系統推薦補滿。")}</p>
       <div class="sky-lines">${lines.map(line => `<button data-line="${line}" class="${line === view.line ? "on" : ""}"><b>${escape(lineName(line))}</b>${badge(sum(rows.filter(row => row.line === line)))}</button>`).join("")}</div>
       ${jobs.length > 1 ? `<div class="sky-jobs">${jobs.map(job => `<button data-skyjob="${job}" class="${job === view.job ? "on" : ""}">${escape(title(job))}${badge(sum(inLine.filter(row => row.job === job)))}</button>`).join("")}</div>` : ""}
       <div class="star-board sky-board" style="--star:${regionOf(LINES[view.line]).color};--scene:url('${regionScene(LINES[view.line])}')">${sections}</div>
@@ -165,8 +166,8 @@ export function createPanel(ui) {
     return `<div class="star-title"><img src="${ui.icon(skill.icon)}" alt=""><b>${escape(skillName(id))}</b><small>${escape(row.name)}${type ? `・${text(type[1], type[0])}` : ""}</small></div>
       <p>${escape(stripped(skill.desc?.(1)))}</p>
       ${own ? "" : `<p class="muted">${text("From another class: no weapon or shield needed, and it uses your highest attack.", "外職技能：不用換武器或盾牌，用你最高的攻擊力計算。")}</p>`}
-      ${fixed ? `<p class="muted">${text("Granted by a talent, always carried.", "天賦給的技能，固定帶著。")}</p>` : !on && !open ? `<p class="req">${text("Reach this job tier first.", "自己也要轉到這一階才能點亮。")}</p>` : !on && full ? `<p class="req">${text(`All ${plan.max} slots are used. Remove one first.`, `已經帶滿 ${plan.max} 招，先拿下一招。`)}</p>` : ""}
-      <div class="btn-row">${fixed ? "" : on ? `<button class="ro-btn" data-act="unlight">${text("Remove", "拿下這招")}</button>` : `<button class="ro-btn primary" data-act="light"${full || !open ? " disabled" : ""}>${text("Light it", "點亮帶上")}</button>`}
+      ${fixed ? `<p class="muted">${text("Granted by a talent, always carried.", "天賦給的技能，固定帶進場。")}</p>` : !on && !open ? `<p class="req">${text("Reach this job tier first.", "自己也要轉到這一階才能帶。")}</p>` : !on && full ? `<p class="req">${text(`All ${plan.max} slots are used. Remove one first.`, `已經帶滿 ${plan.max} 招，先拿下一招。`)}</p>` : ""}
+      <div class="btn-row">${fixed ? "" : on ? `<button class="ro-btn" data-act="unlight">${text("Remove", "拿下這招")}</button>` : `<button class="ro-btn primary" data-act="light"${full || !open ? " disabled" : ""}>${text("Bring it", "帶進場")}</button>`}
       ${on ? `<button class="ro-btn" data-act="main"${main ? " disabled" : ""}>${main ? text("Main skill", "✓ 主修中") : text("Set as main", "設為主修")}</button>` : ""}</div>`;
   }
 
@@ -183,7 +184,7 @@ export function createPanel(ui) {
 
   // ───── 推薦流派 ─────
   const USE = { boss: ["打王", "Bosses"], clear: ["清怪", "Crowds"], alt: ["另一種打法", "Another style"] };
-  /** 目前就是這一套：主修、輔助、帶著的技能與昇華都一樣。 */
+  /** 目前就是這一套：主修、輔助、帶進場的技能與昇華都一樣。 */
   function using(hero, build) {
     const same = (a, b) => a?.length === b.length && b.every(id => a.includes(id));
     return hero.starChart?.main === build.main && same(hero.starChart.supports, build.supports) && same(hero.runSkills, build.skills) && (build.branch < 0 || same(hero.thirdJob?.ascend, build.ascend));
@@ -191,7 +192,7 @@ export function createPanel(ui) {
   function buildCards(hero) {
     const list = recommendedBuilds(hero), power = Math.round((jobPower(hero) - 1) * 100);
     if (!list.length) return `<p class="muted">${text("Change to a second job to see suggested builds.", "轉職到二轉後，這裡會有推薦流派可以一鍵套用。")}</p>`;
-    return `<p class="muted">${text("Tested setups for your job. One tap sets the talents, ascendancy, stars, supports and carried skills. Your gear is never touched.", "實測過的搭配，按一下就配好三轉天賦、昇華、星盤、輔助寶石和帶著的技能，不會動到裝備。之後可以自己再改。")}</p>
+    return `<p class="muted">${text("Tested setups for your job. One tap sets the talents, ascendancy, stars, supports and carried skills. Your gear is never touched.", "實測過的搭配，按一下就配好三轉天賦、昇華、星盤、輔助寶石和帶進場的技能，不會動到裝備。之後可以自己再改。")}</p>
       ${view.before ? `<div class="build-undo"><span>${text("Applied. Changes start next run.", "已套用，下一場生效。")}</span><button class="ro-btn small" data-act="unbuild">${text("Undo", "復原成原本的")}</button></div>` : ""}
       <div class="build-list">${list.map((b, i) => {
         const on = using(hero, b), star = NODES.get(b.plan), gems = b.supports.map(id => SUPPORTS.find(s => s.id === id)).filter(Boolean);
@@ -205,12 +206,25 @@ export function createPanel(ui) {
       ${power ? `<p class="muted">${text(`Job balance: damage ${power > 0 ? "+" : ""}${power}%.`, `職業平衡：這個職業目前傷害 ${power > 0 ? "+" : "−"}${Math.abs(power)}%。`)}</p>` : ""}`;
   }
 
+  const enter = hero => { if (view.hero !== hero.id) Object.assign(view, { mode: "chart", more: false, line: null, job: null, skill: null, hero: hero.id, region: null, node: null, open: null, undo: null, before: null }); };
+  /** 最上面那一列的「更換技能」：進階二轉起才能挑；傳回現在是不是開著與切換的方法。 */
+  function picker(hero, active) {
+    if (!starState(hero) || ui.stage(hero) < 3) return null;
+    return { open: active === STAR_TAB && view.hero === hero.id && view.mode === "sky", toggle() { const open = this.open; enter(hero); view.mode = open ? "chart" : "sky"; return STAR_TAB; } };
+  }
+
+  /** 進階設定那一行：不用打開就知道目前配了什麼、哪裡還空著。 */
+  function moreNote(hero, state, pool, stage) {
+    const main = currentMain(hero, pool), max = slotsOf(hero), on = activeSupports(hero).length;
+    return `${text("Main", "主修")}：${main ? escape(skillName(main)) : `<em>${text("not chosen", "還沒選")}</em>`}${stage < 3 ? "" : `・${text("supports", "輔助寶石")} ${on < max ? `<em>${on}/${max}</em>` : `${on}/${max}`}`}`;
+  }
+
   function render(options) {
     const { board: root, hero: read, reset: resetButton, tabs: tabHtml, onChange, onJob, close, locked } = options;
     const hero = read(), state = starState(hero);
     if (!state) return false;
     ensureStyle();
-    if (view.hero !== hero.id) Object.assign(view, { line: null, job: null, skill: null, hero: hero.id, region: null, node: null, open: null, undo: null, before: null });
+    enter(hero);
     const start = NODES.get(state.start), region = regionOf(view.region ?? start.region ?? start.from);
     view.region = region.id;
     const pool = ui.pool(hero), sources = ui.sources(hero), { points } = state, count = id => [...state.owned].filter(n => NODES.get(n).region === id).length;
@@ -218,20 +232,24 @@ export function createPanel(ui) {
       : text(`Job levels ${points.fromLevel}/${LEVEL_POINTS}, bosses ${points.fromBoss}/${BOSS_POINTS}.`, `職業等級給 ${points.fromLevel}/${LEVEL_POINTS} 點，打倒不同頭目給 ${points.fromBoss}/${BOSS_POINTS} 點。`);
     resetButton.closest(".cp-reset-row").classList.add("hidden");
     const stage = ui.stage(hero);
-    if (stage < 3) view.mode = "chart";
-    const modes = stage < 3 ? `<p class="muted">${text("Your advanced second job opens the skill sky, support gems and tested builds.", "進階二轉後會開放技能星圖、輔助寶石與推薦流派。")}</p>` : `<div class="star-modes"><button data-mode="sky" class="${view.mode === "sky" ? "on" : ""}">${text("Skills", "技能星圖")}</button><button data-mode="chart" class="${view.mode === "chart" ? "on" : ""}">${text("Powers", "能力星盤")}${state.left ? ` <small>${state.left}</small>` : ""}</button><button data-mode="gems" class="${view.mode === "gems" ? "on" : ""}">${text("Supports", "輔助寶石")}</button><button data-mode="builds" class="${view.mode === "builds" ? "on" : ""}">${text("Builds", "推薦流派")}</button></div>`;
-    root.innerHTML = view.mode === "builds" ? `${tabHtml}<div class="star-panel">${modes}${buildCards(hero)}</div>` : view.mode === "gems" ? `${tabHtml}<div class="star-panel">${modes}${supports(hero, pool)}</div>` : view.mode === "sky" ? `${tabHtml}<div class="star-panel">${modes}${sky(hero)}</div>` : `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">${modes}
-      <div class="star-head"><span>${text("Points left", "剩餘點數")} <b>${state.left}</b><small>/${points.total}</small></span>
-        <button class="ro-btn small" data-open="plans">${text("Suggested", "推薦路線")}</button>
+    if (stage < 3 && view.mode !== "chart") view.mode = "chart";
+    if (view.mode === "gems") view.more = true;
+    const tool = (mode, label) => stage < 3 ? "" : `<button class="ro-btn small${view.mode === mode ? " active" : ""}" data-mode="${mode}">${label}</button>`;
+    root.innerHTML = `${tabHtml}<div class="star-panel${locked ? " locked" : ""}">
+      ${view.mode === "sky" ? `<section class="sk-pick">${sky(hero)}</section>` : ""}
+      <div class="star-head sk-bar"><h3 class="sk-h"><u>2</u>${text("Boost: star chart", "加強：星盤")}</h3><span>${text("Star points left", "剩餘星盤點數")} <b>${state.left}</b><small>/${points.total}</small></span>
+        ${tool("builds", text("Suggested builds", "推薦流派"))}<button class="ro-btn small${view.open === "plans" ? " active" : ""}" data-open="plans">${text("Suggested points", "推薦點法")}</button>
         <button class="ro-btn small${autoOn(hero, "stars") ? " active" : ""}" data-act="auto">${autoLabel(hero, "stars")}</button>
-        ${view.undo ? `<button class="ro-btn small" data-act="undo">${text("Undo", "復原")}</button>` : ""}
-        <button class="ro-btn small" data-act="reset"${state.spent ? "" : " disabled"}>${text("Reset", "全部重置")}</button></div>
-      <p class="muted">${where}${text(" Resetting is always free. Changes apply from the next run.", "隨時免費重置，下一場開始生效。")}</p>
-      ${view.open === "plans" ? planRow(hero) : ""}
-      ${picksStart(hero) ? `<div class="star-start"><small>${text("Start from (resets the chart)", "起點（更換會重置星盤）")}</small>${REGIONS.map(r => `<button data-start="${r.id}" class="${state.start === `${r.id}.s` ? "on" : ""}">${name(r)}</button>`).join("")}</div>` : ""}
-      ${mainRow(hero, pool)}
+        <button class="ro-btn small" data-act="undo"${view.undo ? "" : " disabled"}>${text("Undo", "復原")}</button>
+        <button class="ro-btn small" data-act="reset"${state.spent ? "" : " disabled"}>${text("Reset star chart", "重置星盤")}</button></div>
+      ${view.mode === "builds" ? `<section class="sk-pick">${buildCards(hero)}</section>` : ""}${view.open === "plans" ? planRow(hero) : ""}
+      <p class="muted sk-tip">${where}${text(" Resetting is always free. Changes apply from the next run.", "隨時免費重置，下一場開始生效。")}</p>
       <div class="star-regions">${REGIONS.map(r => `<button data-region="${r.id}" class="${r === region ? "on" : ""}" style="--star:${r.color}"><img src="${ui.icon(regionIcon(r.id))}" alt=""><b>${name(r)}</b><small>${count(r.id)}/18</small></button>`).join("")}</div>
-      ${board(state, region)}<div class="star-detail">${detail(hero, state, sources)}</div>${summary(state, sources)}</div>`;
+      <div class="sk-split">${board(state, region)}<div class="star-detail">${detail(hero, state, sources)}</div></div>
+      <details class="sk-more"${view.more ? " open" : ""}><summary><u>3</u><b>${text("Advanced settings", "進階設定")}</b><small>${moreNote(hero, state, pool, stage)}</small></summary>
+        ${stage < 3 ? `${mainRow(hero, pool)}<p class="muted">${text("Your advanced second job opens skill choice, support gems and suggested builds.", "進階二轉後會開放更換技能、輔助寶石與推薦流派。")}</p>` : supports(hero, pool)}
+        ${picksStart(hero) ? `<div class="star-start"><small>${text("Start from (resets the chart)", "星盤起點（更換會重置星盤）")}</small>${REGIONS.map(r => `<button data-start="${r.id}" class="${state.start === `${r.id}.s` ? "on" : ""}">${name(r)}</button>`).join("")}</div>` : ""}
+        ${summary(state, sources)}</details></div>`;
 
     const again = () => render({ ...options, tabs: tabs(read(), STAR_TAB, tabHtml.replace(/<button class="ro-btn small tree-job star-tab.*?<\/button>/s, "")) });
     // 改動前先記住目前的節點，按錯可以復原一次。
@@ -248,7 +266,8 @@ export function createPanel(ui) {
     };
     const on = (selector, run) => { for (const el of root.querySelectorAll(selector)) el.onclick = () => run(el.dataset, el); };
     on(".tree-job", data => { close(); onJob(data.job); });
-    on("[data-mode]", data => { view.mode = data.mode; again(); });
+    on("[data-mode]", data => { view.mode = view.mode === data.mode ? "chart" : data.mode; again(); });
+    on("[data-act=picked]", () => { view.mode = "chart"; close(); onJob(STAR_TAB); });
     on("[data-build]", data => { const target = read(), before = snapshotBuild(target); view.node = null; change(own => { const build = recommendedBuilds(own)[data.build]; if (build) followRoute(own, build.plan); return !!build && applyRecommended(own, build, hero => ui.plan(hero).pool); }, before); });
     on("[data-act=unbuild]", () => { const { before } = view; change(target => { restoreBuild(target, before, text); }); });
     on("[data-gem]", data => change(target => { if (!starState(target).main && currentMain(target, pool)) setMain(target, currentMain(target, pool)); return toggleSupport(target, data.gem); }));
@@ -270,14 +289,16 @@ export function createPanel(ui) {
     on("[data-act=reset]", () => { view.node = null; change(target => { delete target.runOrder; return reset(target); }); });
     on("[data-act=undo]", () => { const { nodes, jewels } = view.undo; change(target => restore(target, nodes, jewels)); });
     on("[data-jewel]", data => { view.open = null; change(target => setJewel(target, view.node, data.jewel || null)); });
+    const more = root.querySelector(".sk-more");
+    more.ontoggle = event => { if (event.target === more) { view.more = more.open; if (!more.open && view.mode === "gems") view.mode = "chart"; } };
     const sum = root.querySelector(".star-sum");
     if (sum) sum.ontoggle = () => { view.open = sum.open ? "sum" : view.open === "sum" ? null : view.open; };
     const card = root.querySelector(".star-card");
     if (card) card.onchange = () => change(target => setCard(target, view.node, card.value ? Number(card.value) : null));
-    if (locked) for (const el of root.querySelectorAll("[data-act], [data-build], [data-plan], [data-main], [data-start], [data-gem], [data-jewel], .star-card")) el.disabled = true;
+    if (locked) for (const el of root.querySelectorAll("[data-act]:not([data-act=picked]), [data-build], [data-plan], [data-main], [data-start], [data-gem], [data-jewel], .star-card")) el.disabled = true;
     return true;
   }
-  return { tabs, render };
+  return { tabs, render, picker };
 }
 
 /** 說明在星盤下方，螢幕看不到時捲過去。 */

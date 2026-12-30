@@ -641,7 +641,7 @@ try {
   await page.locator("#npc-options button.primary").click();
   assert.equal(await page.locator("#cp-trees .tree-col.t2.off-spec").count(), 1);
   assert.equal(await page.locator("#cp-trees .spec-btn").count(), 0);
-  await page.locator(`#cp-trees .talent[data-t="${nodes[1].id}"]`).click();
+  await page.locator(`#cp-trees .talent[data-t="${nodes[1].id}"]`).click({ modifiers: ["Shift"] });
   const dualSpec = await readSpec();
   assert.deepEqual(dualSpec.talents, { [nodes[0].id]: 1, [nodes[1].id]: 1 });
   assert.equal(dualSpec.primary, 0);
@@ -659,7 +659,7 @@ try {
   assert.equal(await page.locator("#cp-trees .tree-col.t1 .spec-tag").textContent(), "第二專精");
   const mastery = page.locator('.tree-col.t1 [data-t="advanced_spiral.mastery"]');
   assert.equal(await mastery.locator(".rank").textContent(), "0/5");
-  await mastery.click();
+  await mastery.click({ modifiers: ["Shift"] });
   const withMastery = await readSpec();
   assert.equal(withMastery.available, dualSpec.available - 1);
   assert.equal(withMastery.masteryDamage, 0.08);
@@ -677,8 +677,8 @@ try {
   // Integrated advanced nodes reset with their branch and unlock again when that branch is selected.
   await page.locator('#cp-trees .tree-col.t1 .spec-btn').click();
   await page.locator("#npc-options button.primary").click();
-  await mastery.click();
-  await mastery.click();
+  await mastery.click({ modifiers: ["Shift"] });
+  await mastery.click({ modifiers: ["Shift"] });
   assert.equal(await mastery.locator(".rank").textContent(), "2/5");
   assert.equal((await readSpec()).masteryDamage, 0.16);
   await page.locator("#cp-back").click();

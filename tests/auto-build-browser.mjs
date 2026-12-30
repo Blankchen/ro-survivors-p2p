@@ -51,22 +51,22 @@ try {
   const before = now.talents; await page.locator("#cp-reset-auto").click(); now = await read();
   assert.ok(now.auto.talents && now.talents > before);
 
-  // 二轉：只有能力星盤，點數已經點好。
+  // 二轉：只有星盤，點數已經點好。
   await page.evaluate(() => auto.set({ job: "knight", promotion: "knight", jobLevel: 40, level: 60 }));
   now = await read(); assert.ok(now.spent > 5 && now.left === 0 && now.main, JSON.stringify(now));
   await open(); await tab.click();
-  assert.equal(await page.locator(".star-modes").count(), 0);
+  assert.equal(await page.locator("[data-mode]").count(), 0); assert.equal(await page.locator("#cp-opening [data-pick]").count(), 0);
   assert.ok(await page.locator(".star-board").isVisible());
-  // 換一條推薦路線，自動仍然開著。
+  // 換一條推薦點法，自動仍然開著。
   await page.locator('[data-open="plans"]').click(); await page.locator("[data-plan]").last().click();
   assert.equal((await read()).auto.stars, true);
   await page.locator(".star-node.on:not(.start)").first().click(); await page.locator('[data-act="drop"]').click();
   assert.equal((await read()).auto.stars, false);
 
-  // 進階二轉：四個分頁都開。
+  // 進階二轉：多了更換技能與推薦流派。
   await page.evaluate(() => auto.set({ advancedJob: "lord_knight", glastRescued: true, jobLevel: 100, level: 90 }));
   await open(); await tab.click();
-  assert.equal(await page.locator(".star-modes button").count(), 4);
+  assert.equal(await page.locator('[data-mode="builds"]').count(), 1); assert.equal(await page.locator("#cp-opening [data-pick]").count(), 1);
 
   // 三轉：星盤已經點好、占滿整個寬度；升級繼續補。
   assert.equal(await page.evaluate(() => auto.third()), true);

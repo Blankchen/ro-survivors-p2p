@@ -63,7 +63,7 @@ export function restoreBuild(character, build, text) {
   const missing = [...want].filter(id => !state?.owned.has(id)).length;
   if (missing) notes.push(text(`${missing} stars could not be lit.`, `星盤有 ${missing} 點沒點亮（點數不夠或連不到）。`));
   const jewels = Object.keys(build.star?.jewels ?? {}).length - Object.keys(state?.jewels ?? {}).length;
-  if (jewels > 0) notes.push(text(`${jewels} star jewels are missing.`, `少了 ${jewels} 顆星盤珠寶。`));
+  if (jewels > 0) notes.push(text(`${jewels} star jewels are missing.`, `少了 ${jewels} 顆珠寶。`));
   return notes;
 }
 
@@ -74,7 +74,7 @@ export function describeBuild(build, text, skillName) {
   if (build.third?.tree && TREES[build.third.id]) {
     if (build.third.path && hasWheel(build.third.id)) {
       const route = TREES[build.third.id].routes.find(r => r.key === build.third.path), arms = wheelArms(makeState(build.third.id, 1e3, build.third.tree, wheelGraph(build.third.id)));
-      return `${text("Style chart", "天賦星盤")} ${route ? `${name(route)} · ` : ""}${arms.slice(0, 3).map(([tag]) => name(STYLES[tag])).join(text(", ", "、"))}`;
+      return `${text("Style chart", "星盤")} ${route ? `${name(route)} · ` : ""}${arms.slice(0, 3).map(([tag]) => name(STYLES[tag])).join(text(", ", "、"))}`;
     }
     const tree = makeState(build.third.id, 1e3, build.third.tree), route = routeOf(tree);
     return `${text("Star chart", "星盤")} ${route ? `${name(route)} · ` : ""}${litSkills(tree).map(skillName).filter(Boolean).join(text(", ", "、"))}`;

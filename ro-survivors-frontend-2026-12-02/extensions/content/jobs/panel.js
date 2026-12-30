@@ -7,8 +7,8 @@ import { ASCEND_LEVELS } from "./ascend.js";
 
 export const THIRD_TAB = "@third";
 /** 轉職前就說清楚：星盤會換一張，之前點的不是白點。 */
-const CHANGE_NOTE = [`You get a new style chart, already filled with ${BASE_POINTS} points, plus 1 more every ${LEVELS_PER_POINT} third-job levels (up to Lv ${LEVEL_CAP}). Your current talents and star chart stop working but are kept; “Back to the old talents” restores them any time. Gear stays.`,
-  `會換成新的天賦星盤，先照推薦點好 ${BASE_POINTS} 點，之後三轉每升 ${LEVELS_PER_POINT} 級多 1 點（最高 ${LEVEL_CAP} 級）。之前點的天賦與星盤先停用，但都會留著，隨時可以按「換回舊的天賦」。裝備不變。`];
+const CHANGE_NOTE = [`You get a new style chart, already filled with ${BASE_POINTS} points, plus 1 more every ${LEVELS_PER_POINT} third-job levels (up to Lv ${LEVEL_CAP}). Your current talents and star chart stop working but are kept; “Switch to the old talents” under Advanced settings restores them any time. Gear stays.`,
+  `會換成三轉的星盤，先照推薦點好 ${BASE_POINTS} 點，之後三轉每升 ${LEVELS_PER_POINT} 級多 1 點（最高 ${LEVEL_CAP} 級）。之前點的天賦與星盤先停用，但都會留著，隨時可以到「進階設定」按「切回舊版天賦」。裝備不變。`];
 const ROWS = 12, COLS = 5, HEIGHT = 58;
 
 /** ui：主程式傳入的 { text, icon, cap, stageName, expNeeded, confirm, dialog, chime, touch, scale, skills }。 */
@@ -17,6 +17,7 @@ export function createPanel(ui) {
   const name = thing => text(thing.en, thing.zh);
   const title = (hero, def) => name(jobTitle(def, hero.look?.gender));
   const adapter = { cap: ui.cap, stageName: ui.stageName };
+  const view = { hero: null, undo: null, more: false };
   const eligible = (hero, def) => thirdRequirements(hero, def, adapter).every(r => r.met);
 
   function tabs(hero, active, html) {
@@ -109,29 +110,36 @@ export function createPanel(ui) {
     } else {
       const { def, spent, level, exp, points } = state, active = def.branches[branch] ? branch : 0;
       const need = level < LEVEL_CAP ? ui.expNeeded(level + 30) : 0;
+      if (view.hero !== hero.id) Object.assign(view, { hero: hero.id, undo: null });
       const head = `<div class="third-head"><b>${title(hero, def)} Lv ${level}/${LEVEL_CAP}</b>
-        <span class="third-exp" title="${need ? `${Math.floor(exp)} / ${need}` : "MAX"}"><i style="width:${need ? Math.min(100, exp / need * 100) : 100}%"></i></span>
-        <span>${text("Points left", "剩餘天賦點")} <b>${points}</b></span>
-        <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset points", "重置配點")}</button>
-        <button class="ro-btn small third-auto"${points ? "" : " disabled"}>${text("Suggested build", "推薦配點")}</button></div>`;
-      board.innerHTML = tabHtml + ui.offer.html(def) + head + `
-        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}${points || level >= LEVEL_CAP ? "" : ` <b>${text("Points used up. Finish an expedition to level up; each level gives one point.", "點數用完了，打一場遠征就會升級，每升一級多 1 點。")}</b>`}</p>${ascendancy(hero)}
+        <span class="third-exp" title="${need ? `${Math.floor(exp)} / ${need}` : "MAX"}"><i style="width:${need ? Math.min(100, exp / need * 100) : 100}%"></i></span></div>
+        <div class="sk-bar"><h3 class="sk-h"><u>2</u>${text("Boost: talents", "加強：天賦")}</h3><span>${text("Talent points left", "剩餘天賦點數")} <b>${points}</b></span>
+        <button class="ro-btn small third-auto"${points ? "" : " disabled"}>${text("Suggested points", "推薦點法")}</button>
+        <button class="ro-btn small third-undo"${view.undo ? "" : " disabled"}>${text("Undo", "復原")}</button>
+        <button class="ro-btn small third-reset"${spent ? "" : " disabled"}>${text("Reset talents", "重置天賦")}</button></div>`;
+      board.innerHTML = tabHtml + head + `
+        <p class="muted third-mix">${text("Mix all three trees freely. Resetting is always free.", "三個分支可以自由混搭，隨時免費重置。")}${points || level >= LEVEL_CAP ? "" : ` <b>${text("Points used up. Finish an expedition to level up; each level gives one point.", "點數用完了，打一場遠征就會升級，每升一級多 1 點。")}</b>`}</p>
         <div class="tree-tabs">${def.branches.map((b, i) => `<button class="tree-tab${i === active ? " active" : ""}" data-b="${i}"><img src="${ui.icon(b.skills[0].icon)}" alt=""><span>${name(b)}</span></button>`).join("")}</div>` +
-        def.branches.map((_, i) => tree(hero, state, i, i === active)).join("");
+        def.branches.map((_, i) => tree(hero, state, i, i === active)).join("") + `<details class="sk-more"${view.more ? " open" : ""}><summary><u>3</u><b>${text("Advanced settings", "進階設定")}</b><small>${text("Ascendancy, new star chart", "昇華、改用新版星盤")}</small></summary>${ascendancy(hero)}${ui.offer.html(def)}</details>`;
+      const more = board.querySelector(".sk-more"); more.ontoggle = () => { view.more = more.open; };
+      board.querySelector(".third-undo").onclick = () => { if (locked || !view.undo) return; const hero = read(); hero.thirdJob = { ...hero.thirdJob, talents: view.undo }; view.undo = null; again(); };
       reset.closest(".cp-reset-row").classList.add("hidden");
       for (const card of board.querySelectorAll("[data-ascend]")) card.onclick = () => { if (!locked && ui.ascend.toggle(read(), card.dataset.ascend)) { ui.chime(); again(); } };
       ui.offer.wire(board, read, again, locked);
-      board.querySelector(".third-reset").onclick = () => ui.confirm(text("Reset talents", "重置配點"), text("All third job points are refunded for free.", "免費返還所有三轉天賦點。"), text("Reset", "重置"), () => { resetTalents(read()); again(); });
+      board.querySelector(".third-reset").onclick = () => ui.confirm(text("Reset talents", "重置天賦"), text("All third job points are refunded for free.", "免費返還所有三轉天賦點。"), text("Reset", "重置"), () => { remember(read()); resetTalents(read()); again(); });
       // 電腦版三個分支並排、沒有「目前分支」，所以優先補玩家投最多點的分支。
       const invested = b => b.nodes.reduce((sum, n) => sum + (state.talents[n.id] ?? 0), 0), most = Math.max(...def.branches.map(invested));
       const focus = most ? def.branches.findIndex(b => invested(b) === most) : active;
-      board.querySelector(".third-auto").onclick = () => { if (!locked && recommend(read(), focus)) { ui.chime(); again(); } };
+      board.querySelector(".third-auto").onclick = () => { remember(read()); if (!locked && recommend(read(), focus)) { ui.chime(); again(); } };
       for (const icon of board.querySelectorAll(".talent")) wire(icon, thirdNode(icon.dataset.t), { read, tooltip, again, locked, close, board });
       for (const tab of board.querySelectorAll(".tree-tab")) tab.onclick = () => { close(); onBranch(Number(tab.dataset.b)); };
     }
     for (const tab of board.querySelectorAll(".tree-job")) tab.onclick = () => { close(); onJob(tab.dataset.job); };
     return true;
   }
+
+  /** 改動前記住目前的配點，按錯可以復原一次。 */
+  const remember = hero => { view.undo = { ...hero.thirdJob.talents ?? thirdState(hero).talents }; };
 
   function place(tooltip, left, top) {
     const scale = ui.scale();
@@ -142,18 +150,18 @@ export function createPanel(ui) {
 
   function wire(icon, node, { read, tooltip, again, locked, close, board }) {
     const step = delta => {
-      if (locked || !addTalent(read(), node, delta)) return false;
+      const before = view.undo; remember(read());
+      if (locked || !addTalent(read(), node, delta)) { view.undo = before; return false; }
       if (delta > 0) ui.chime();
       again();
       return true;
     };
     if (!ui.touch) {
       const show = event => { tooltip.innerHTML = tip(read(), node); place(tooltip, event.clientX + 14, event.clientY + 14); };
-      icon.onmousemove = show;
-      icon.onmouseleave = close;
-      icon.onclick = event => { step(1); show(event); };
-      icon.oncontextmenu = event => { event.preventDefault(); if (step(-1)) show(event); };
-      return;
+      const popped = () => tooltip.classList.contains("talent-pop");
+      icon.onmousemove = event => { if (!popped()) show(event); };
+      icon.onmouseleave = () => { if (!popped()) close(); };
+      icon.oncontextmenu = event => { event.preventDefault(); close(); if (step(-1)) show(event); };
     }
     const pop = () => {
       const state = thirdState(read()), rect = board.querySelector(`.talent[data-t="${node.id}"]`)?.getBoundingClientRect();
@@ -162,10 +170,14 @@ export function createPanel(ui) {
       tooltip.classList.add("talent-pop");
       place(tooltip, rect.left + rect.width / 2 - tooltip.offsetWidth / 2, rect.bottom + 8);
       for (const button of tooltip.querySelectorAll(".tp-btns button")) button.onclick = () => { if (step(Number(button.dataset.d))) pop(); };
-      const outside = event => { if (!tooltip.contains(event.target)) { document.removeEventListener("pointerdown", outside); if (!event.target.closest?.(".talent")) close(); } };
-      document.addEventListener("pointerdown", outside);
+      const done = () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("keydown", escape, true); };
+      const outside = event => { if (!tooltip.contains(event.target)) { done(); if (!event.target.closest?.(".talent")) close(); } };
+      // Esc 只關說明，不要連角色視窗一起關掉。
+      const escape = event => { if (event.key !== "Escape") return; done(); if (tooltip.classList.contains("hidden")) return; event.stopPropagation(); event.preventDefault(); close(); };
+      document.addEventListener("pointerdown", outside); window.addEventListener("keydown", escape, true);
     };
-    icon.onclick = pop;
+    // 點一下先看說明再按＋；按住 Shift 點（或手把）直接加點。
+    icon.onclick = event => { if (ui.touch || event.detail && !event.shiftKey) return pop(); step(1); };
   }
 
   return { tabs, render };

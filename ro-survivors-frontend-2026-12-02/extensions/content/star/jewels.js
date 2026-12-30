@@ -39,8 +39,8 @@ export function describeJewel(jewel, rank, text) {
       return { line: text(`Each lit minor star in range gives +${v} ${en}`, `範圍內每個點亮的小點，改成${zh} +${v}`), bad: text("those stars lose their own effect", "這些小點原本的效果消失") };
     }
     case "facet": return { line: text(`Each lit major star in range also gives +${v} critical chance and +${pct(jewel.crit[i])} critical damage`, `範圍內每個點亮的大點，再給暴擊率 +${v}、暴擊傷害 +${pct(jewel.crit[i])}`) };
-    case "empty": return { line: text(`+${v} damage for each unlit star in range`, `範圍內每個沒點亮的星點，所有傷害 +${v}`) };
-    default: return { line: text("Stars in range can be lit without a path", "範圍內的星點不用連線就能直接點亮"), bad: text(`+${v} damage taken`, `受到的傷害 +${v}`) };
+    case "empty": return { line: text(`+${v} damage for each unlit star in range`, `範圍內每顆沒點亮的星，所有傷害 +${v}`) };
+    default: return { line: text("Stars in range can be lit without a path", "範圍內的星不用連線就能直接點亮"), bad: text(`+${v} damage taken`, `受到的傷害 +${v}`) };
   }
 }
 /** 圖示：切面寶石，顏色跟著種類。 */

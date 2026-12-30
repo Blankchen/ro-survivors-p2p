@@ -27,7 +27,7 @@ try {
   assert.match(await hint.innerText(), /打一場遠征就會升級/);
   await page.evaluate(() => { document.querySelector("#third-host").remove(); window.third.settle("t50true", 0); window.third.open("t50true"); });
   assert.equal(await hint.count(), 0);
-  await node.click();
+  await node.click({ modifiers: ["Shift"] });
   assert.equal(await node.locator(".rank").innerText(), "1/5");
   await page.screenshot({ path: fileURLToPath(new URL("../test-results/third-level.png", import.meta.url)) });
   await page.evaluate(async () => { document.querySelector("#third-host").remove(); await window.third.over(window.third.make(52)); });

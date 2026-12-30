@@ -3,7 +3,7 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { startRelay } from "./fixtures/nostr-relay.mjs";
-import { openLab } from "./helpers/jobs-lab.mjs";
+import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 
 const relay = await startRelay(), begun = Date.now();
 const say = (...text) => console.log(`[${((Date.now() - begun) / 1000).toFixed(1)}s]`, ...text);
@@ -38,7 +38,7 @@ try {
   await page.click(".third-change");
   await yes(page);
   // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
-  await page.locator('[data-do="old"]').click();
+  await openMore(page); await page.locator('[data-do="old"]').click();
   if (!await page.locator(".third-head").count()) await page.click(".third-tab");
   await page.locator(".third-head").waitFor();
   assert.match(await page.innerText("#cp-title"), /盧恩騎士/);
@@ -54,16 +54,16 @@ try {
 
   // ── 配點 ──
   const at = key => page.locator(`.talent[data-t="rune_knight.0.${key}"]`);
-  await at("s1").click();
-  await at("s1b1").click();
+  await at("s1").click(); assert.equal(await page.locator('.talent-pop [data-d="1"]').count(), 1, "點一下先看說明，不直接加點"); await page.keyboard.press("Escape"); await at("s1").click({ modifiers: ["Shift"] });
+  await at("s1b1").click({ modifiers: ["Shift"] });
   assert.match(await at("s1b1").innerText(), /^0\//, "row is still closed");
-  for (let i = 0; i < 5; i++) await at("p0").click();
+  for (let i = 0; i < 5; i++) await at("p0").click({ modifiers: ["Shift"] });
   const power = () => page.evaluate(async () => {
     const c = jobsLab.read(), l = jobsLab.loadout(c), stats = { ext: {}, haste: 0 };
     return { learned: l.learned.filter(id => id.startsWith("third_")), dmg: l.mods.third_ignition_break?.dmg ?? 0, spent: jobsLab.jobs.thirdState(c).spent };
   });
   assert.deepEqual(await power(), { learned: ["third_ignition_break"], dmg: 0, spent: 6 });
-  for (let i = 0; i < 3; i++) await at("s1b1").click();
+  for (let i = 0; i < 3; i++) await at("s1b1").click({ modifiers: ["Shift"] });
   const spent = await power();
   assert.ok(spent.dmg > 0.2 && spent.spent === 9, JSON.stringify(spent));
   await at("s1b1").hover();
@@ -71,12 +71,12 @@ try {
   await lab.shot(page, "jobs-ui-2-tree");
   await at("s1b1").click({ button: "right" });
   assert.equal((await power()).spent, 8);
-  await at("s1b1").click();
+  await at("s1b1").click({ modifiers: ["Shift"] });
   await page.click(".third-reset"); await yes(page);
   assert.equal((await power()).spent, 0);
   // 三個分支混搭：兩個分支的招式同時學會，推薦配點補滿剩下的點數。
-  await at("s1").click();
-  await page.locator('.talent[data-t="rune_knight.1.s1"]').click();
+  await at("s1").click({ modifiers: ["Shift"] });
+  await page.locator('.talent[data-t="rune_knight.1.s1"]').click({ modifiers: ["Shift"] });
   assert.equal((await power()).learned.length, 2);
   await page.click(".third-auto");
   const mixed = await power();

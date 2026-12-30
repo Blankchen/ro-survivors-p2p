@@ -198,7 +198,7 @@ try {
   await panelPage.locator('#charpanel .tab-btn[data-tab="talents"]').click();
   const talent=panelPage.locator('#cp-trees .talent.can').first();
   const talentId=await talent.getAttribute('data-t');
-  await talent.click();
+  await talent.click();await panelPage.locator('.talent-pop [data-d="1"]').click();
   const afterTalent=await panelPage.evaluate(()=>window.__townHarness.character());
   assert.equal(afterTalent.talents[talentId],(before.talents[talentId]??0)+1,'native skill editor saves allocated points');
   await panelPage.locator('#charpanel .tab-btn[data-tab="equip"]').click();

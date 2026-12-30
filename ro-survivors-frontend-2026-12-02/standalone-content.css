@@ -1136,16 +1136,6 @@ html.touch #picker:not(.again) .pk-slot:not(.chosen, .gone, .flip, .still) .pk-p
 /* 建立角色時收起右上角的連結與語言，不要蓋在視窗標題上。 */
 body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 /* 開場技能：天賦頁最上面一行、出發畫面的按鈕、選擇視窗。 */
-.opening-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid var(--ro-line); border-radius: 10px; background: var(--ro-panel-2); }
-.opening-row.hidden { display: none; }
-.opening-row img { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: middle; }
-.opening-row small { color: var(--ro-muted); }
-.opening-now, .opening-next { display: inline-flex; align-items: center; gap: 6px; }
-.opening-now em, .opening-list small { font-style: normal; font-size: var(--fs-xs); color: var(--ro-muted); }
-.opening-now em { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--ro-line); background: #fff; }
-.opening-now em.own { color: #fff; background: #2f7d46; border-color: #2f7d46; }
-.opening-next img { opacity: .8; }
-.opening-row .ro-btn { margin-left: auto; min-height: 36px; }
 #opening-popup { z-index: 14; }
 .opening-window { width: min(520px, calc(100vw - 20px)); display: flex; flex-direction: column; }
 .opening-window .ro-body { overflow-y: auto; min-height: 0; }
@@ -1213,3 +1203,105 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 #lobby-place #lobby-goal small { display: block; font-size: 11px; opacity: .8; color: inherit; } #lobby-place #lobby-goal span { overflow-wrap: anywhere; }
 @media (pointer: coarse) { #lobby-place #lobby-goal { min-height: 40px; } }
 .in-south-gate-town #lobby-goal { display: none !important; }
+
+/* 天賦頁：一轉、二轉、三轉同一套深藍底、同一個順序（1 帶進場的技能 → 2 加強 → 3 進階設定），點數列與按鈕都在同一個位置。 */
+#cp-tab-talents { --gold: #e9c46a; --line: #46567f; --ink: #e8eefc; --soft: #a9b7d6; box-sizing: border-box; padding: 10px; border: 1px solid #b08a3e; border-radius: 12px; background: linear-gradient(#1a2547, #0f1730); color: var(--ink); }
+#cp-tab-talents :is(.muted, .sk-tip) { color: var(--soft); }
+#cp-tab-talents :is(.star-panel, .tm) { max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); }
+#cp-tab-talents .ro-btn { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(#2c3b68, #1d294d); box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%); color: var(--ink); text-shadow: none; }
+#cp-tab-talents .ro-btn.active { border-color: #ffe3a0; background: linear-gradient(#6b5526, #3f3217); color: #ffe3a0; outline: 0; }
+#cp-tab-talents .ro-btn.primary { border-color: #ffe3a0; background: linear-gradient(#f3cf78, #c08a2c); color: #2b1c05; font-weight: 700; }
+#cp-tab-talents :is([data-build], .star-detail .btn-row .ro-btn) { min-height: 44px; }
+#cp-tab-talents .ro-btn:disabled { opacity: .45; }
+.sk-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; font-size: 15px; color: var(--gold); }
+.sk-h small { font-size: 12.5px; font-weight: 400; color: var(--soft); }
+.sk-h u, .sk-more > summary u { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #2b1c05; font-size: 13px; font-weight: 900; text-decoration: none; }
+.sk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sk-bar > .sk-h { margin: 0; }
+.sk-bar > :is(span, strong) { flex: 1 1 150px; margin: 0; font-size: 14px; font-weight: 600; }
+.sk-bar > :is(span, strong) > b, .sk-pick .star-head > span b { font-size: 22px; color: var(--gold); text-shadow: none; }
+.sk-bar > :is(span, strong) > b:is(:not(.has)):is(#cp-tree-left b, .tm-bar b) { color: #9fb0dc; }
+#cp-tab-talents .sk-tip { margin: 6px 0; font-size: 12.5px; line-height: 1.45; }
+.sk-pick { margin: 0 0 12px; padding: 10px; border: 1px solid #b08a3e; border-radius: 10px; background: rgb(10 16 34 / 55%); }
+.sk-more { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgb(10 16 34 / 45%); padding: 0 10px; }
+.sk-more[open] { padding-bottom: 10px; }
+.sk-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; cursor: pointer; color: var(--gold); list-style: none; }
+.sk-more > summary::-webkit-details-marker { display: none; }
+.sk-more > summary::after { content: "▾"; margin-left: auto; font-size: 18px; }
+.sk-more[open] > summary::after { content: "▴"; }
+.sk-more > summary small { color: var(--soft); font-size: 12.5px; }
+.sk-more > summary small em { font-style: normal; font-weight: 700; color: #ffb866; }
+.sk-more .tm-lit { margin: 6px 0; }
+.sk-more .star-start { margin: 8px 0; }
+.sk-split { min-width: 0; }
+#cp-tab-talents :is(.star-panel, .tm) .sk-split > .star-board { max-width: 560px; margin-left: auto; margin-right: auto; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .sk-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr); gap: 10px; align-items: start; }
+  .sk-split > .star-board { width: 100%; }
+  .star-panel .star-regions { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .star-regions img { display: none; }
+  .sk-split > :is(.star-detail, .tm-sheet) { position: sticky; top: 0; bottom: auto; max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; box-shadow: none; }
+  .sk-split .tm-ends { grid-template-columns: 1fr; }
+}
+/* 帶進場的技能 */
+.opening-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
+.opening-row .sk-h { margin: 0; }
+.opening-row .opening-chips { grid-row: 2; grid-column: 1 / -1; }
+.opening-row.hidden { display: none; }
+.opening-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.opening-chips li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 8px; border: 1px dashed var(--line); border-radius: 9px; background: rgb(10 16 34 / 55%); }
+.opening-chips li.opening-now { border: 2px solid var(--gold); }
+.opening-chips img { flex: none; width: 26px; height: 26px; image-rendering: pixelated; }
+.opening-chips span { display: grid; min-width: 0; }
+.opening-chips b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.opening-chips small { font-size: 12px; color: var(--soft); white-space: nowrap; }
+.opening-chips i { font-style: normal; }
+.opening-chips em { font-style: normal; color: #9fd8ff; }
+.opening-chips em.own { color: #8fe6a0; }
+.opening-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+#guild-war .sk-h, #guild-war .sk-bar b { color: var(--ro-blue-3); }
+/* 天賦樹套同一套底色 */
+#cp-tab-talents #cp-trees > .cp-reset-row { grid-column: 1 / -1; position: static; margin: 0; padding: 0; border: 0; background: none; }
+#cp-tab-talents .tree-col { border-color: var(--line); background: #131c3a; }
+#cp-tab-talents .tree-col.off-spec[class] { background: #10172e; border-color: #2c375c; }
+#cp-tab-talents .tree-head { background: linear-gradient(#33457c, #222f59); border-bottom-color: #46567f; }
+#cp-tab-talents .tree-desc { color: var(--soft); }
+#cp-tab-talents .tree-tabs { background: #0c1328; }
+#cp-tab-talents .tree-tab { min-height: 40px; color: var(--soft); }
+#cp-tab-talents .tree-tab.active { color: #ffe3a0; background: linear-gradient(#6b5526, #3f3217); text-shadow: none; box-shadow: none; }
+#cp-tab-talents .talent { background: #22305c; border-color: #55669a; }
+#cp-tab-talents .talent.maxed { background: linear-gradient(#54451c, #3a2f0c); border-color: #ffd873; box-shadow: 0 0 8px rgb(255 190 70 / 60%); }
+#cp-tab-talents .talent.maxed .rank { background: #ffd873; border-color: #ffe3a0; color: #2b1c05; }
+#cp-tab-talents .talent.advanced { border-color: #9364bd; }
+#cp-tab-talents .talent.locked { opacity: .5; }
+#cp-tab-talents .talent.picked { box-shadow: 0 0 0 3px #fff; }
+#cp-tab-talents .third-exp { background: #0c1328; }
+#cp-tab-talents :is(.third-offer, .tree-soon) { color: var(--ink); background: rgb(10 16 34 / 55%); border: 1px solid var(--line); border-radius: 10px; }
+#cp-tab-talents .third-paths > div { border-color: var(--line); }
+#cp-tab-talents .third-needs { color: #ffab9b; }
+#cp-tab-talents :is(.third-needs .met, .third-ready) { color: #8fe6a0; }
+@media (max-width: 720px) {
+  #cp-tab-talents { padding: 8px; }
+  .opening-row .sk-h small { display: none; }
+  .star-detail:not(:has(.btn-row)) { position: static; }
+  .opening-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .opening-chips li { gap: 5px; padding: 3px 5px; }
+  .opening-chips b { font-size: 12.5px; }
+  .opening-chips small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  #cp-tab-talents .sk-bar > :is(span, strong) { flex: 1 1 170px; font-size: 13px; }
+  .sk-bar > .ro-btn { flex: 1 1 28%; margin: 0; padding: 0 4px; }
+  .sk-bar:not(:has(.hidden)):has(> .ro-btn:nth-of-type(4):last-of-type) > .ro-btn { flex-basis: 40%; }
+  .opening-chips i { font-size: 0; } .opening-chips i::before { content: "1"; font-size: 11px; font-style: normal; }
+}
+/* 手機橫向：開場那一列縮成一排圖示，打開就看得到星盤主體，說明放在右邊。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .opening-row { grid-template-columns: auto minmax(0, 1fr) auto; margin-bottom: 4px; }
+  .opening-row .sk-h small, #cp-tab-talents .tm-head { display: none; }
+  .opening-row .opening-chips { grid-row: 1; grid-column: 2; display: flex; flex-wrap: nowrap; overflow-x: auto; }
+  .opening-row .opening-chips li { flex: none; } .opening-row .opening-next span { display: none; }
+  .opening-tools { flex-wrap: nowrap; }
+  #cp-tab-talents .tree-jobs, #cp-tab-talents .tree-job { margin: 0; }
+  #cp-tab-talents .tm-map.wheel { height: calc(100dvh - 130px); }
+  #charpanel .cp-foot { padding-block: 4px; }
+  #cp-tab-talents .sk-tip { display: none; }
+}

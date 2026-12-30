@@ -1,4 +1,4 @@
-// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊天賦在技能星圖帶著的招式都帶進場（開場一招，其他等著學），之前在角色上設定的放逐與自動選卡不再生效。
+// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊版天賦選好的技能都帶進場（開場一招，其他等著學），之前在角色上設定的放逐與自動選卡不再生效。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
@@ -30,7 +30,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     assert.equal(await page.locator("#picker").getByRole("button", { name: "自動選技能" }).count(), 1);
     await lab.shot(page, `run-skills-${size}-2-pick`);
 
-    // 一轉看不到技能星圖，之前存的開場技能不會卡在身上。
+    // 一轉不能更換技能，之前存的開場技能不會卡在身上。
     await page.evaluate(async () => { const c = { ...jobsLab.hero("guillotine_cross", { third: false }), job: "thief", advancedJob: undefined, runSkills: ["envenom"] }; await jobsLab.enter(c); await jobsLab.launch("jobs-lab", "payon"); });
     now = await state(); assert.ok(now.slots.length >= 3, "一轉也帶滿"); const star = await page.evaluate(async () => !!(await import(new URL("extensions/content/star/chart.js", document.baseURI))).starState(jobsLab.read()));
     assert.deepEqual(lab.errors, []);

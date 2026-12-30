@@ -36,7 +36,7 @@ try {
   assert.match(await page.locator(".build-list").innerText(), /打王[\s\S]*分支[\s\S]*昇華[\s\S]*星盤[\s\S]*輔助[\s\S]*清怪/);
   assert.match(await page.locator(".star-panel").innerText(), /職業平衡：這個職業目前傷害 \+\d+%/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "手機畫面不可左右捲動");
-  for (const box of await page.locator("[data-build], .star-modes button").all()) assert.ok((await box.boundingBox()).height >= 44);
+  for (const box of await page.locator("[data-build]").all()) assert.ok((await box.boundingBox()).height >= 44);
   await page.locator(".star-panel").evaluate(e => e.scrollIntoView()); await lab.shot(page, "builds");
   await page.locator('[data-build="0"]').click();
   assert.equal(await page.locator(".build-list article").first().getAttribute("class"), "on");

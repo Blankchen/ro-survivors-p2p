@@ -2,7 +2,7 @@
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], ["warlock", "comet", { width: 1180, height: 800 }], ["kagerou", "kunai", { width: 1180, height: 800 }]].map(async ([job, route, viewport]) => {
-  const lab = await openLab({ viewport }), free = job !== "kagerou"; // 影狼換回舊星盤，點亮哪些就帶哪些
+  const lab = await openLab({ viewport }), free = job !== "kagerou"; // 影狼切回舊版星盤，點亮哪些就帶哪些
   try {
     const page = await lab.person("jobs"); page.setDefaultTimeout(20000);
     await page.evaluate(async ([job, route]) => {
@@ -13,9 +13,9 @@ await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], [
     const lit = () => page.evaluate(() => jobsLab.tree.lit(jobsLab.read()));
     if (free) {
       await page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click(); });
-      const was = await lit(), stars = await page.evaluate(() => jobsLab.read().thirdJob.tree.style.nodes); assert.equal(was.length, 6); assert.equal(await page.locator("[data-kit-go]").count(), 6);
-      await page.locator(".tm-kit-row").evaluate(el => el.scrollIntoView({ block: "center" })); await lab.shot(page, `kit-${job}-1-row`);
-      await page.locator('[data-do="kit"]').click(); assert.ok(await page.locator("[data-kit-row]").count() >= 20); assert.equal(await page.locator("[data-kit-row].on").count(), 6);
+      const was = await lit(), stars = await page.evaluate(() => jobsLab.read().thirdJob.tree.style.nodes); assert.equal(was.length, 6); assert.equal(await page.locator("#cp-opening .opening-chips li").count(), 6);
+      await page.locator("#cp-opening").evaluate(el => el.scrollIntoView({ block: "center" })); await lab.shot(page, `kit-${job}-1-row`);
+      await page.locator("#cp-opening [data-pick]").click(); assert.ok(await page.locator("[data-kit-row]").count() >= 20); assert.equal(await page.locator("[data-kit-row].on").count(), 6);
       assert.ok(await page.locator("[data-kit-row]:not(.on) [data-kit]").first().isDisabled(), "帶滿就不能再加");
       for (const img of await page.locator("[data-kit-row] img").all()) assert.ok(await img.evaluate(async i => { await i.decode().catch(() => {}); return i.naturalWidth > 0; }));
       assert.ok(!/undefined|NaN/.test(await page.locator(".tm").innerText()));

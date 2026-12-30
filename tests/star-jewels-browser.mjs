@@ -12,7 +12,6 @@ try {
     await page.waitForFunction(() => window.jobsLab.plaza());
     await page.evaluate(() => { window.jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]')?.click(); });
     await page.locator(".star-tab").click();
-    await page.locator('[data-mode="chart"]').click();
   };
   const owned = () => page.evaluate(() => Object.entries(window.jobsLab.stash().materials).filter(([id]) => id.startsWith("star_jewel_")));
   const saved = () => page.evaluate(() => window.jobsLab.read().starChart), stats = () => page.evaluate(() => { const s = window.jobsLab.stats(window.jobsLab.read()); delete s.ext; return JSON.stringify(s); });
@@ -26,7 +25,7 @@ try {
   await finish(false); await page.waitForSelector("#go-stats .go-box"); assert.deepEqual(await owned(), []);
   await finish(true); await page.waitForSelector(".go-jewel");
   assert.equal((await owned()).length, 1);
-  assert.match(await page.locator(".go-jewel").innerText(), /獲得星盤珠寶[\s\S]*珠寶（1）[\s\S]*星位/);
+  assert.match(await page.locator(".go-jewel").innerText(), /獲得珠寶[\s\S]*珠寶（1）[\s\S]*星位/);
   await page.locator(".go-jewel").scrollIntoViewIfNeeded(); await fits("結算");
   await lab.shot(page, "jewel-drop");
 

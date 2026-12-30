@@ -69,7 +69,7 @@ try{
  await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>window.openUnlockTalents());
  await page.locator('#charpanel [data-tab="talents"]').click();const node=page.locator('[data-t="advanced_spiral.mastery"]');
  await node.hover();assert.match(await page.locator('.tooltip:visible').textContent(),/投入 1 點天賦/);
- await node.click();assert.deepEqual(await page.evaluate(()=>window.readUnlockTalents()),['advanced_spiral']);
+ await node.click({modifiers:['Shift']});assert.deepEqual(await page.evaluate(()=>window.readUnlockTalents()),['advanced_spiral']);
  await node.click({button:'right'});assert.deepEqual(await page.evaluate(()=>window.readUnlockTalents()),[]);
  assert.deepEqual(errors,[]);const output=new URL('test-results/advanced-skill-card-unlocks/',repo);await mkdir(output,{recursive:true});
  await writeFile(new URL('verification.json',output),JSON.stringify({passed:true,routes:rows},null,2)+'\n');
