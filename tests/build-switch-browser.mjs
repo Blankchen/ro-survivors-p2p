@@ -4,9 +4,9 @@ import { openStageLab } from "./helpers/stage-lab.mjs";
 
 await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, narrow: { width: 390, height: 844 }, phone: { width: 390, height: 844 }, wide: { width: 844, height: 390 } }).map(async ([size, viewport]) => {
   const lab = await openStageLab({ viewport, mobile: ["phone", "wide"].includes(size), hook: `
-window.sw={id:null,gone:null,async init(){const c=lab.hero("early",[],{job:"mage",promotion:"wizard",advancedJob:"high_wizard",level:99,jobLevel:70});const w=await import(new URL("extensions/content/tree/wheel.js",document.baseURI));this.w=w;c.thirdJob={id:"warlock",level:70,exp:0,talents:{}};thirdJobs.switchTree(c,true);thirdJobs.setStars(c,w.wheelNodes("warlock","comet",70),"comet");io(c);this.id=c.id;},
+window.sw={id:null,gone:null,init(){const c=lab.hero("early",[],{job:"mage",promotion:"wizard",advancedJob:"high_wizard",level:99,jobLevel:70});c.thirdJob={id:"warlock",level:70,exp:0,talents:{}};thirdJobs.setPath(c,"comet");io(c);this.id=c.id;},
  stages(){EG(st(this.id),s=>{this.gone=s},{canSkip:()=>false,onSkip(){},onClose(){}})},
- route(k){const c=st(this.id);thirdJobs.setStars(c,this.w.wheelNodes("warlock",k,70),k);io(c)},
+ route(k){const c=st(this.id);thirdJobs.setPath(c,k);io(c)},
  path(){return thirdJobs.chartState(st(this.id)).path}};` });
   const { page } = lab; page.setDefaultTimeout(15000);
   const shot = async n => (await page.waitForTimeout(500), page.screenshot({ path: `test-results/build-switch-${size}-${n}.png` }));

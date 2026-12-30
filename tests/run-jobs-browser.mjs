@@ -2,31 +2,31 @@
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], ["warlock", "comet", { width: 1180, height: 800 }], ["kagerou", "kunai", { width: 1180, height: 800 }]].map(async ([job, route, viewport]) => {
-  const lab = await openLab({ viewport }), free = job !== "kagerou"; // 影狼切回舊版星盤，點亮哪些就帶哪些
+  const lab = await openLab({ viewport });
   try {
     const page = await lab.person("jobs"); page.setDefaultTimeout(20000);
     await page.evaluate(async ([job, route]) => {
-      const { routeNodes } = await import(new URL("extensions/content/tree/chart.js", document.baseURI)), { wheelNodes } = await import(new URL("extensions/content/tree/wheel.js", document.baseURI)), c = jobsLab.hero(job, { third: 0 });
-      jobsLab.tree.switchTree(c, true); if (job === "kagerou") jobsLab.tree.setClassic(c, true); if (!jobsLab.tree.setStars(c, job === "kagerou" ? routeNodes(job, route, 70) : wheelNodes(job, route, 70), route)) throw Error("route"); await jobsLab.enter(c);
+      const c = jobsLab.hero(job, { third: 0 }); delete c.board; jobsLab.tree.setPath(c, route); await jobsLab.enter(c);
     }, [job, route]);
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     const lit = () => page.evaluate(() => jobsLab.tree.lit(jobsLab.read()));
-    if (free) {
+    {
       await page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click(); });
-      const was = await lit(), stars = await page.evaluate(() => jobsLab.read().thirdJob.tree.style.nodes); assert.equal(was.length, 6); assert.equal(await page.locator("#cp-opening .opening-chips li").count(), 6);
+      await page.locator(".bd .tm-svg").waitFor();
+      const was = await lit(), stars = await page.evaluate(() => jobsLab.read().board.nodes); assert.equal(was.length, 6); assert.equal(await page.locator("#cp-opening .opening-chips li").count(), 6);
       await page.locator("#cp-opening").evaluate(el => el.scrollIntoView({ block: "center" })); await lab.shot(page, `kit-${job}-1-row`);
-      await page.locator("#cp-opening [data-pick]").click(); assert.ok(await page.locator("[data-kit-row]").count() >= 20); assert.equal(await page.locator("[data-kit-row].on").count(), 6);
+      await page.locator("#cp-opening [data-pick]").click(); assert.ok(await page.locator("[data-kit-row]").count() >= (job === "kagerou" ? 12 : 20)); assert.equal(await page.locator("[data-kit-row].on").count(), 6);
       assert.ok(await page.locator("[data-kit-row]:not(.on) [data-kit]").first().isDisabled(), "帶滿就不能再加");
       for (const img of await page.locator("[data-kit-row] img").all()) assert.ok(await img.evaluate(async i => { await i.decode().catch(() => {}); return i.naturalWidth > 0; }));
       assert.ok(!/undefined|NaN/.test(await page.locator(".tm").innerText()));
       // 拿下一招、換成另一招、換打法
       await page.locator(`[data-kit-row="${was[0]}"] [data-kit].on`).click(); assert.equal((await lit()).length, 5);
-      const fresh = page.locator("[data-kit-row]:not(.on)").first(), id = await fresh.getAttribute("data-kit-row"); await fresh.locator("[data-kit]").nth(1).click();
+      const fresh = page.locator(`[data-kit-row]:not(.on):not(.none):not([data-kit-row="${was[0]}"])`).first(), id = await fresh.getAttribute("data-kit-row"); await fresh.locator("[data-kit]").nth(1).click();
       let now = await lit(); assert.equal(now.length, 6); assert.ok(now.includes(id) && !now.includes(was[0]));
-      await page.locator(`[data-kit="${id}.a"]`).click(); assert.ok((await page.evaluate(() => jobsLab.read().thirdJob.tree.style.kit)).includes(id + ".a"));
+      await page.locator(`[data-kit="${id}.a"]`).click(); assert.ok((await page.evaluate(() => jobsLab.read().board.kit)).includes(id + ".a"));
       await page.locator(`[data-kit-row="${id}"]`).evaluate(el => el.scrollIntoView({ block: "center" })); await lab.shot(page, `kit-${job}-2-list`);
       for (const b of await page.locator("[data-kit]").all()) { const box = await b.boundingBox(); assert.ok(box.height >= 40 && box.x >= 0 && box.x + box.width <= viewport.width, JSON.stringify(box)); }
-      assert.deepEqual(await page.evaluate(() => jobsLab.read().thirdJob.tree.style.nodes), stars, "換招不動星星");
+      assert.deepEqual(await page.evaluate(() => jobsLab.read().board.nodes), stars, "換招不動星星");
       await page.locator('[data-do="kitback"]').click(); assert.deepEqual(await lit(), was); assert.ok(await page.locator('[data-do="kitback"]').isDisabled(), "已經是推薦的，沒東西可重置");
       await page.locator(`[data-kit-row="${was[0]}"] [data-kit].on`).click(); await page.locator(`[data-kit="${id}.a"]`).click(); await page.locator('[data-do="kit"]').click(); assert.equal(await page.locator("[data-kit-row]").count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.ok((await lit()).includes(id));

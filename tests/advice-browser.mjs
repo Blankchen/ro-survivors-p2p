@@ -6,7 +6,7 @@ try {
   const page = await lab.person("advice"); page.setDefaultTimeout(15000);
   const ready = () => page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden")), wide = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const talents = () => page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click(); });
-  await page.evaluate(async () => { const c = jobsLab.hero("warlock", { third: 0 }); jobsLab.tree.switchTree(c, true); c.mvpsDefeated = jobsLab.cleared(); await jobsLab.enter(c); }); await ready();
+  await page.evaluate(async () => { const c = jobsLab.hero("warlock", { third: 0 }); delete c.board; c.mvpsDefeated = jobsLab.cleared(); await jobsLab.enter(c); }); await ready();
   const goal = page.locator("#lobby-goal"); await goal.waitFor(); const first = await goal.innerText(); console.log(first); assert.match(first, /下一個目標\s*(拿聖物|用「|範圍套卡)/); await wide(); await lab.shot(page, `advice-goal-${tag}`);
   await talents(); await openMore(page); await page.locator('[data-do="advice"]').scrollIntoViewIfNeeded(); assert.equal(await page.locator(".tm-advice").count(), 0, "平常只有一行");
   await page.locator('[data-do="advice"]').click(); const box = page.locator(".tm-advice"); console.log(await box.innerText());

@@ -195,7 +195,7 @@ function lab() {
 
 /** rules：覆寫 extensions/content/progress.js。這裡預設不看等級，只測功能本身；要測線上的轉職條件就傳 { openAll: false }。 */
 /** 天賦頁的「進階設定」預設收合；要按裡面的東西先打開。 */
-export const openMore = async page => { await page.evaluate(() => { const more = document.querySelector("#cp-trees .sk-more:not([open])"); if (more) more.open = true; }); await page.waitForTimeout(80); };
+export const openMore = async page => { await page.locator("#cp-trees .sk-more").waitFor({ state: "attached" }); await page.evaluate(() => { const more = document.querySelector("#cp-trees .sk-more:not([open])"); if (more) more.open = true; }); await page.waitForTimeout(80); };
 
 export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW", mobile = false, patch = source => source } = {}) {
   await mkdir(out, { recursive: true });

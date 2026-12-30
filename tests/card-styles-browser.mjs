@@ -1,34 +1,12 @@
-// 手機：星盤（刺客、巫師）退點、照流派點、切回舊版星盤；卡片頁的流派套卡、標籤篩選、一鍵裝上、MVP 卡限一張。
+// 手機：卡片頁的流派套卡、標籤篩選、一鍵裝上、一鍵群聚，MVP 卡不限張數。
 import { strict as assert } from "node:assert";
-import { openLab, openMore } from "./helpers/jobs-lab.mjs";
+import { openLab } from "./helpers/jobs-lab.mjs";
 await Promise.all([["guillotine_cross", "execute", "crit"], ["warlock", "frost", "freeze"]].map(async ([job, route, tag]) => {
   const lab = await openLab({ viewport: { width: 390, height: 844 } });
   try {
     const page = await lab.person("style"); page.setDefaultTimeout(15000);
-    const old = await page.evaluate(async job => {
-      const { routeNodes } = await import(new URL("extensions/content/tree/chart.js", document.baseURI)), c = jobsLab.hero(job, { third: 0 });
-      jobsLab.tree.switchTree(c, true);
-      const nodes = [...routeNodes(job, job === "warlock" ? "sphere" : "venom", 70), "core.glass"];
-      c.thirdJob.tree = { v: 1, on: true, nodes }; // 改版前的存檔
-      await jobsLab.enter(c); return nodes;
-    }, job);
+    await page.evaluate(([job, route]) => { const c = jobsLab.hero(job, { third: 0 }); delete c.board; jobsLab.tree.setPath(c, route); return jobsLab.enter(c); }, [job, route]);
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
-    const talents = () => page.evaluate(() => { jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click(); }), tree = () => page.evaluate(() => jobsLab.read().thirdJob.tree);
-    await talents(); await lab.shot(page, `style-${job}-new`);
-    assert.equal(await page.locator(".tm-new").count(), 1); assert.match(await page.locator(".tm-bar strong").innerText(), /0\/24/, "第一次打開就照原本的流派點好");
-    await openMore(page); assert.equal(await page.locator("[data-core-go='glass']").count(), 1, "核心星照舊");
-    await page.locator('[data-do="routes"]').click(); assert.equal(await page.locator(".tm-tags").count(), 4);
-    await page.locator(`[data-route="${route}"]`).click();
-    let now = await tree(); assert.deepEqual(now.nodes, old, "舊星盤原封不動"); assert.equal(now.style.path, route); assert.equal(now.style.nodes.length, 25);
-    await page.waitForTimeout(300); await page.locator(".tm").evaluate(el => el.scrollIntoView()); await lab.shot(page, `style-${job}-chart`);
-    await page.locator('[data-zoom="0"]').click(); await page.locator(`[data-star="${tag}.k"]`).click({ force: true }); await page.locator(".tm-map").evaluate(el => el.scrollIntoView()); await lab.shot(page, `style-${job}-all`);
-    assert.match(await page.locator(".tm-sheet").innerText(), /退掉・還 1 點/);
-    await page.locator(".tm-sheet [data-off]").click(); assert.match(await page.locator(".tm-bar strong").innerText(), /1\/24/);
-    await page.locator('[data-do="undo"]').click(); assert.match(await page.locator(".tm-bar strong").innerText(), /0\/24/);
-    await openMore(page); await page.locator('[data-do="classic"]').click(); assert.equal((await tree()).classic, true); assert.ok((await page.evaluate(() => jobsLab.tree.lit(jobsLab.read()))).length >= 4);
-    await openMore(page); await page.locator('[data-do="classic"]').click(); now = await tree(); assert.equal(now.classic, undefined); assert.equal(now.style.nodes.length, 25); assert.deepEqual(now.nodes, old);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-
     // 套卡：卡冊放足夠的卡與兩張 MVP
     await page.evaluate(async tag => {
       const { taggedCards, isMvpCard } = await import(new URL("extensions/content/data/card-tags.js", document.baseURI)), bag = jobsLab.stash(), c = jobsLab.read(), { items, make, usable } = jobsLab.gear;

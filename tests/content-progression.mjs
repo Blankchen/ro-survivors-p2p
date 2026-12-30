@@ -22,7 +22,7 @@ const REACT = ${Number(option("react", 6))};
 const KITE = ${Number(option("kite", 0))}, RANDOM_CARDS = ${args.includes("--random-cards")};
 const WAVES = ${args.includes("--waves")};
 const RANGE = ${Number(option("range", 150))};
-import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
+import { TREES } from "../extensions/content/tree/data.js";
 Object.assign(progress, { skipStory: true, gates: false, openAll: false });
 const MELEE = ["swordsman", "merchant", "thief"], CASTER = ["mage", "acolyte"];
 const pick = (list, prefer) => list.find(row => prefer.includes(row.id)) ?? list[0];
@@ -57,7 +57,7 @@ window.prog = {
     const open = activeAdvancedTalents(c);
     c.talents = PE(Object.values(It).filter(x => ao(c.job).includes(x.job) && (!x.advanced || open.has(x))).map(x => [x.id, x.maxRank]), c.job, c.jobLevel, Mv(c));
     io(c); c = st("prog");
-    if (c.thirdJob && thirdJobs.treeOn(c)) thirdJobs.setStars(c, PROG_ROUTE(c));
+    thirdJobs.setPath(c, TREES[thirdJobs.treeState(c).line.id].routes[0].key);
     }
     const wornBy = nu(c), plan = planEquipment(c, { slots: ua.map(s => s.id), define: id => Ae[id], usable: item => Lo(c, item) && Ao(c, Ae[item.itemId]) && !wornBy.has(item.uid),
       fits: (slot, d) => W5(c.job, d, slot), twoHanded: Vo, score: item => Xo(item, c.job, { ...c, equipped: {} }),
@@ -158,7 +158,7 @@ window.prog = {
     return out;
   },
 };
-const PROG_ROUTE = c => { const id = c.thirdJob.id, level = thirdJobs.thirdState(c).level, key = TREES[id].routes[0].key; return hasWheel(id) ? wheelNodes(id, key, level) : routeNodes(id, key, level); };
+
 `;
 const saved = file && await readFile(file, "utf8").then(JSON.parse, () => null);
 const lab = await openStageLab({ hook }); let end = Date.now() + minutes * 60000;

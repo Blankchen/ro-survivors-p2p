@@ -3,7 +3,7 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { startRelay } from "./fixtures/nostr-relay.mjs";
-import { openLab, openMore } from "./helpers/jobs-lab.mjs";
+import { openLab } from "./helpers/jobs-lab.mjs";
 
 const relay = await startRelay(), begun = Date.now();
 const say = (...text) => console.log(`[${((Date.now() - begun) / 1000).toFixed(1)}s]`, ...text);
@@ -16,14 +16,14 @@ try {
     await page.waitForFunction(() => jobsLab.plaza());
     await page.evaluate(() => jobsLab.openCharacter());
     await page.locator('[data-tab="talents"]').first().click();
-    await page.locator("#cp-trees .tree-job").first().waitFor();
+    await page.locator("#cp-trees .bd .tm-svg").waitFor();
   };
 
   if (!process.argv.includes("party")) {
   // ── 條件不足不能轉職，符合後由騎士轉成盧恩騎士 ──
   await page.evaluate(() => { const c = jobsLab.hero("rune_knight"); c.stagesCleared = ["prt_castle", "glast_heim"]; return jobsLab.enter(c); });
   await talents();
-  await page.click(".third-tab");
+  await page.locator(".bd-third > summary").click();
   assert.equal(await page.locator(".third-change").isDisabled(), true);
   assert.equal(await page.locator(".third-needs li:not(.met)").count(), 1);
   await lab.shot(page, "jobs-ui-1-locked");
@@ -34,15 +34,12 @@ try {
   assert.equal(await page.evaluate(() => jobsLab.name(jobsLab.read())), "騎士領主", "a save without the new field loads as before");
   await page.evaluate(() => jobsLab.enter(jobsLab.read()));
   await talents();
-  await page.click(".third-tab");
+  await page.locator(".bd-third > summary").click();
   await page.click(".third-change");
   await yes(page);
-  // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
-  await openMore(page); await page.locator('[data-do="old"]').click();
-  if (!await page.locator(".third-head").count()) await page.click(".third-tab");
-  await page.locator(".third-head").waitFor();
+  await page.locator(".bd .third-exp").waitFor();
   assert.match(await page.innerText("#cp-title"), /盧恩騎士/);
-  assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
+  assert.match(await page.innerText(".bd .tm-head"), /盧恩騎士 Lv 1/);
   say("a knight became a rune knight in the character panel");
 
   // 一轉直接轉三轉的角色，城堡結局不能再把他轉成二轉。
@@ -50,49 +47,25 @@ try {
 
   await page.evaluate(() => { const c = jobsLab.read(); c.thirdJob.level = 70; jobsLab.save(c); return jobsLab.enter(c); });
   await talents();
-  await page.click(".third-tab");
 
-  // ── 配點 ──
-  const at = key => page.locator(`.talent[data-t="rune_knight.0.${key}"]`);
-  await at("s1").click(); assert.equal(await page.locator('.talent-pop [data-d="1"]').count(), 1, "點一下先看說明，不直接加點"); await page.keyboard.press("Escape"); await at("s1").click({ modifiers: ["Shift"] });
-  await at("s1b1").click({ modifiers: ["Shift"] });
-  assert.match(await at("s1b1").innerText(), /^0\//, "row is still closed");
-  for (let i = 0; i < 5; i++) await at("p0").click({ modifiers: ["Shift"] });
-  const power = () => page.evaluate(async () => {
-    const c = jobsLab.read(), l = jobsLab.loadout(c), stats = { ext: {}, haste: 0 };
-    return { learned: l.learned.filter(id => id.startsWith("third_")), dmg: l.mods.third_ignition_break?.dmg ?? 0, spent: jobsLab.jobs.thirdState(c).spent };
-  });
-  assert.deepEqual(await power(), { learned: ["third_ignition_break"], dmg: 0, spent: 6 });
-  for (let i = 0; i < 3; i++) await at("s1b1").click({ modifiers: ["Shift"] });
-  const spent = await power();
-  assert.ok(spent.dmg > 0.2 && spent.spent === 9, JSON.stringify(spent));
-  await at("s1b1").hover();
-  assert.match(await page.locator("#tooltip, .tooltip").filter({ hasText: "點火爆破" }).first().innerText(), /傷害 \+/);
-  await lab.shot(page, "jobs-ui-2-tree");
-  await at("s1b1").click({ button: "right" });
-  assert.equal((await power()).spent, 8);
-  await at("s1b1").click({ modifiers: ["Shift"] });
-  await page.click(".third-reset"); await yes(page);
-  assert.equal((await power()).spent, 0);
-  // 三個分支混搭：兩個分支的招式同時學會，推薦配點補滿剩下的點數。
-  await at("s1").click({ modifiers: ["Shift"] });
-  await page.locator('.talent[data-t="rune_knight.1.s1"]').click({ modifiers: ["Shift"] });
-  assert.equal((await power()).learned.length, 2);
-  await page.click(".third-auto");
-  const mixed = await power();
-  assert.ok(mixed.spent === 70 && mixed.learned.length >= 3, JSON.stringify(mixed));
-  await lab.shot(page, "jobs-ui-2-mixed");
-  say("talents, tooltip, refund, reset, mixing trees and the suggested build work");
+  // ── 配點：換一條路線、重置、復原，點數與帶的招都對得上（逐項操作另有 board-browser） ──
+  const chart = () => page.evaluate(() => { const c = jobsLab.read(), s = jobsLab.jobs.chartState(c); return { spent: s.spent, left: s.left, path: s.path, learned: jobsLab.loadout(c).learned.filter(id => id.startsWith("third_")) }; });
+  if (!await page.locator("[data-route]").count()) await page.locator('.bd [data-do="routes"]').click();
+  await page.locator('[data-route="spear"]').click(); let now = await chart(); assert.deepEqual([now.spent, now.left, now.path], [50, 0, "spear"]); assert.ok(now.learned.length >= 2, now.learned.join());
+  await lab.shot(page, "jobs-ui-2-board");
+  await page.locator('.bd [data-do="reset"]').click(); assert.deepEqual([(await chart()).spent, (await chart()).left], [0, 50]);
+  await page.locator('.bd [data-do="undo"]').click(); assert.equal((await chart()).spent, 50);
+  say("suggested build, reset and undo work");
 
   // ── 配點真的改變傷害 ──
   const damage = await page.evaluate(async () => {
     const measure = async edit => {
       const c = jobsLab.hero("rune_knight", { third: 0 });
-      edit(c);
+      delete c.board; jobsLab.jobs.setKit(c, [["third_ignition_break", "a"]]); edit(c);
       const game = await jobsLab.battle(c, 6);
       return jobsLab.measure(game, ["third_ignition_break"], 90) - jobsLab.measure(game, [], 90);
     };
-    const full = await measure(() => {}), bare = await measure(c => { c.thirdJob.talents = { "rune_knight.0.s1": 1 }; });
+    const full = await measure(() => {}), bare = await measure(c => jobsLab.jobs.setStars(c, []));
     return { full, bare };
   });
   say("ignition break dps", damage);
@@ -122,22 +95,22 @@ try {
   // ── 匯出、改壞、匯入 ──
   await page.reload();
   await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled);
-  const saved = await page.evaluate(() => { const c = jobsLab.hero("rune_knight", { third: 0, name: "Rune" }); jobsLab.save(c); return jobsLab.read().thirdJob; });
-  assert.ok(Object.keys(saved.talents).length > 10);
+  const saved = await page.evaluate(() => { const c = jobsLab.hero("rune_knight", { third: 0, name: "Rune" }); delete c.board; jobsLab.jobs.setPath(c, "spear"); jobsLab.save(c); const { thirdJob, board } = jobsLab.read(); return { thirdJob, board }; });
+  assert.equal(saved.board.nodes.length, 50);
   await page.click("#sp-play");
   await page.locator("#charselect:not(.hidden)").waitFor();
   await page.locator("#save-export").evaluate(e => e.click());
   const [file] = await Promise.all([page.waitForEvent("download"), yes(page)]);
   const bytes = await readFile(await file.path());
-  await page.evaluate(() => { const c = jobsLab.read(); delete c.thirdJob; jobsLab.save(c); });
+  await page.evaluate(() => { const c = jobsLab.read(); delete c.thirdJob; delete c.board; jobsLab.save(c); });
   await page.locator("#save-import-file").setInputFiles({ name: "save.json", mimeType: "application/json", buffer: bytes });
   await yes(page);
   await page.locator("#npc-text").filter({ hasText: "存檔已匯入" }).waitFor();
-  assert.deepEqual(await page.evaluate(() => jobsLab.read().thirdJob), saved);
+  assert.deepEqual(await page.evaluate(() => { const { thirdJob, board } = jobsLab.read(); return { thirdJob, board }; }), saved);
   await page.click("#npc-options button:first-of-type");
   await lab.shot(page, "jobs-ui-3-select");
   assert.match(await page.innerText("#charselect"), /盧恩騎士/);
-  say("export and import kept the job, level and talents");
+  say("export and import kept the job, level and star chart");
 
   }
 

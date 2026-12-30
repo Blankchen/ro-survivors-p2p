@@ -17,7 +17,7 @@ for (const job of Object.keys(WHEELS).filter(id => !only.length || only.includes
 }
 async function inPage([job, tier, ids, end]) {
   const at = name => import(new URL("extensions/content/" + name, document.baseURI));
-  const { TREES, routeNodes } = await at("tree/chart.js"), { STYLES, give } = await at("tree/styles.js"), { wheelNodes } = await at("tree/wheel.js"), level = 70;
+  const { TREES } = await at("tree/data.js"), level = 70;
   const L = window.jobsLab, { items, cards, usable, twoHanded, make, cardType } = L.gear, magic = ["warlock", "arch_bishop", "sorcerer", "soul_reaper"].includes(job), bow = ["ranger", "minstrel", "rebellion"].includes(job), out = [];
   const dress = (c, main) => {
     const base = c.inventory.find(i => i.uid === c.equipped.weapon), type = items[base.itemId].wtype, two = twoHanded(items[base.itemId]);
@@ -45,8 +45,7 @@ async function inPage([job, tier, ids, end]) {
     return { total: rows.reduce((a, r) => a + r[1], 0), rows, skills };
   }
   const c = L.hero(job, { third: 0 }), route = TREES[job].routes[0].key; c.thirdJob.level = level;
-  L.tree.switchTree(c, true);
-  L.tree.setStars(c, [], route);
+  delete c.board; L.tree.setPath(c, route); L.tree.setStars(c, []);
   if (!L.tree.setKit(c, ids.map(id => [id, end]))) throw Error(`帶不了：${job} ${ids}`);
   dress(c);
   for (const i of c.inventory) i.cards = i.cards.map(id => id && L.gear.bossOf(id) === "mvp" ? null : id);

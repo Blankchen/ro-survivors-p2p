@@ -1,33 +1,12 @@
-// 手機與電腦：星盤嵌珠寶（自動嵌、換分支、拿下）、事蹟新選項、四張契約的版面。
-//   node tests/wheel-jewels-browser.mjs
+// 手機與電腦：事蹟新選項、四張契約的版面。
+//   node tests/perks-browser.mjs
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { openLab, openMore } from "./helpers/jobs-lab.mjs";
 import { openStageLab } from "./helpers/stage-lab.mjs";
 
 await mkdir(new URL("../test-results/", import.meta.url), { recursive: true });
 const SIZES = Object.entries({ phone: { width: 390, height: 844 }, desktop: { width: 1180, height: 800 } }), flat = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-async function chart([size, viewport]) {
-  const lab = await openLab({ viewport });
-  try {
-    const page = await lab.person("jewel"); page.setDefaultTimeout(15000);
-    await page.evaluate(async () => {
-      const { wheelNodes } = await import(new URL("extensions/content/tree/wheel.js", document.baseURI)), c = jobsLab.hero("warlock", { third: 0 });
-      jobsLab.tree.switchTree(c, true); jobsLab.tree.setStars(c, wheelNodes("warlock", "comet", 70), "comet"); await jobsLab.enter(c);
-      const bag = jobsLab.stash(); bag.materials = { ...bag.materials, star_jewel_bright: 6, star_jewel_focus: 3, star_jewel_stone: 1, star_jewel_void: 2 }; jobsLab.saveStash(bag);
-      jobsLab.openCharacter(); document.querySelector('[data-tab="talents"]').click();
-    });
-    const row = page.locator(".tm-jewel-row"), worn = () => page.evaluate(() => jobsLab.read().thirdJob.tree.jewels ?? {});
-    await openMore(page); assert.match(await row.innerText(), /0\/3/); await row.locator('[data-do="jewels"]').last().click();
-    await page.locator('[data-do="fit"]').click(); assert.equal(Object.keys(await worn()).length, 3); assert.match(await row.innerText(), /3\/3/); assert.equal(await page.locator(".tm-gem").count(), 3);
-    await page.locator(".tm-jewels").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await lab.shot(page, `jewels-${size}`);
-    const on = page.locator(".tm-jewels [data-jewel].on").first(), id = await on.getAttribute("data-jewel"); await on.click(); assert.ok(!Object.values(await worn()).includes(id));
-    await page.locator(`.tm-jewels [data-jewel="${id}"]`).first().click(); assert.ok(Object.values(await worn()).includes(id)); assert.ok(await flat(page));
-    await page.locator('.tm-map').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await lab.shot(page, `jewels-${size}-map`);
-    assert.deepEqual(lab.errors, []); console.log("PASS chart", size);
-  } finally { await lab.close(); }
-}
 async function run([size, viewport]) {
   const lab = await openStageLab({ viewport, mobile: size === "phone", hook: `
 window.pk={async start(){const c=lab.hero("perk",[],{job:"swordsman",promotion:undefined,advancedJob:undefined,level:20,jobLevel:30});const a=wa();a.perks={...a.perks,opener:2,altar:1,supply:2};ad(a);await Zi(st(c.id),undefined,{...An,pace:1},"payon");Es.ticker.stop();W.hurtPlayer=()=>{}},
@@ -49,4 +28,4 @@ window.pk={async start(){const c=lab.hero("perk",[],{job:"swordsman",promotion:u
     assert.deepEqual(lab.errors ?? [], []); console.log("PASS run", size);
   } catch (error) { await shot("failed"); throw error; } finally { await lab.close(); }
 }
-const done = await Promise.allSettled(SIZES.flatMap(s => [chart(s), run(s)])); const bad = done.filter(r => r.status === "rejected"); for (const r of bad) console.error(r.reason); if (bad.length) process.exit(1);
+const done = await Promise.allSettled(SIZES.map(run)); const bad = done.filter(r => r.status === "rejected"); for (const r of bad) console.error(r.reason); if (bad.length) process.exit(1);

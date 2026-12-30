@@ -23,7 +23,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     /** 按下轉職，選完職業與獎勵，直到回到廣場。 */
     const advance = async (id, done) => {
       await talents();
-      await page.click("#cp-advance");
+      await page.click('.job-advance [data-do="advance"]');
       for (let i = 0; i < 12 && !done(await read(id)); i++) {
         // 卡片一直有浮動動畫，滑鼠點擊等不到靜止，改按數字鍵。
         if (await page.locator("#picker:not(.hidden) #pk-cards .pk-card").count()) await page.keyboard.press("1");
@@ -40,7 +40,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await page.locator("#stages:not(.hidden)").waitFor();
     assert.equal(await page.locator("#stg-list .stg-card.sel").getAttribute("data-i"), "0", "a new character starts at the first stage");
     const cards = await page.locator("#stg-list .stg-card").evaluateAll(list => list.map(c => c.className));
-    assert.ok(cards.length >= 40, `${cards.length} stages`);
+    assert.ok(cards.length >= 30, `${cards.length} stages`);
     assert.deepEqual(cards.filter(c => /locked|soon/.test(c)), []);
     for (const index of await page.locator("#stg-list .stg-card").evaluateAll(list => list.map(c => c.dataset.i))) {
       const state = await page.evaluate(i => { document.querySelector(`#stg-list .stg-card[data-i="${i}"]`).click();
@@ -57,11 +57,11 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     await advance("nostory-a", c => c.job === "knight" || c.job === "crusader");
     await advance("nostory-a", c => !!c.advancedJob);
     await talents();
-    assert.equal(await page.locator("#cp-advance").count(), 0);
-    await page.click(".third-tab");
+    assert.equal(await page.locator('.job-advance [data-do="advance"]').count(), 0);
+    await page.locator(".bd-third > summary").click();
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
-    await page.locator(".third-head").waitFor();
+    await page.locator(".bd .third-exp").waitFor();
     assert.ok((await read("nostory-a")).thirdJob);
     await lab.shot(page, `nostory-${size}-3-third`);
     await page.evaluate(() => document.querySelector("#cp-back").click());

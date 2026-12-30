@@ -40,18 +40,16 @@ try {
 
   // 兩個同職業角色：第一個存好流派、產生代碼，第二個貼上並載入。
   await page.evaluate(async () => {
-    const chart = await import(new URL("extensions/content/star/chart.js", document.baseURI));
-    const { toggleAscend } = await import(new URL("extensions/content/jobs/ascend.js", document.baseURI));
     const L = window.jobsLab, a = L.hero("rune_knight", { third: 0, name: "Alpha" }), b = L.hero("rune_knight", { third: 1, name: "Beta" });
     a.id = "build-a"; b.id = "build-b"; b.slot = 1;
-    a.starChart = { v: 1, main: "bash", supports: ["heavy"] }; chart.applyPlan(a, chart.plans(a)[0].id);
-    toggleAscend(a, "runes", true); a.runSkills = ["bash", "pierce"];
+    delete a.board; delete b.board; L.tree.setPath(a, "spear"); 
+    L.tree.setPath(b, "wind"); L.tree.setKit(a, [["bash", "a"], ["pierce", "b"]]);
     L.save(a); L.save(b);
     L.presets("build-a");
   });
   await page.locator('#ps-list [data-save="0"]').click();
   await page.locator('#ps-list [data-share="0"]:not([disabled])').waitFor();
-  assert.match(await page.locator("#ps-list .ps-build").innerText(), /主修 .+ · 星盤 30.+ · 輔助 蓄力重擊 · 昇華 符文連鎖/);
+  assert.match(await page.locator("#ps-list .ps-build").innerText(), /星盤 百槍 · /);
   await lab.shot(page, "build-presets");
   await page.locator('#ps-list [data-share="0"]').click();
   await page.locator("#ps-code").waitFor();
@@ -68,9 +66,9 @@ try {
   await paste(code);
   await page.locator('#ps-list [data-load="1"]:not([disabled])').click();
   const [a, b] = await page.evaluate(() => ["build-a", "build-b"].map(id => jobsLab.find(id)));
-  for (const key of ["nodes", "main", "supports"]) assert.deepEqual(b.starChart[key], a.starChart[key], key);
-  for (const key of ["runSkills", "talents", "stats"]) assert.deepEqual(b[key], a[key], key);
-  assert.deepEqual(b.thirdJob.talents, a.thirdJob.talents); assert.deepEqual(b.thirdJob.ascend, ["runes"]);
+  for (const key of ["nodes", "path", "kit"]) assert.deepEqual(b.board[key], a.board[key], key);
+  for (const key of ["stats"]) assert.deepEqual(b[key], a[key], key);
+  assert.deepEqual(b.thirdJob.talents, a.thirdJob.talents);
   assert.deepEqual(b.equipped, before, "裝備沒有被動到");
   await lab.shot(page, "build-loaded");
   assert.deepEqual(lab.errors, []);

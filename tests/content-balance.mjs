@@ -4,10 +4,7 @@
 //   --packs=off 關掉「怪少而強」、--still 站著不動、--ignore 會走位但不理場內事件、--calm 整場沒有事件、--cards=mvp|aide|swarm|tag|all 插滿 MVP 卡／兩張 MVP 配小王／只有小怪／沒有 MVP／全部挑最好的，用來比較走位與事件有沒有用
 //   --arrive 用「一路打上來剛到這一關」的等級、職業階段與剛過裝分門檻的裝備，看實際遊玩的難度
 //   --grown  同上，但等級是練到要離開這一關時、裝備精良 +7，看練過之後過不過得了關
-//   --built --route=blade  改用職業星盤的推薦路線（tree/data.js）
-//   --classic  改用舊的職業星盤
-//   --cores=blood,glass  加點核心星（要配 --route）
-//   --built  套用推薦流派（--use=boss|clear|alt）並升星 5；--short 只印一行重點
+//   --built [--route=blade]  套用大星盤的推薦路線並升星 5，省略 --route 就是第一條；--bare 同樣的裝備但一顆星都不點；--short 只印一行重點
 //   --level=0..3  普通、困難、惡夢、地獄；省略就是沒有分級的原始強度
 //   --seed=N  固定亂數，用來比對兩次量測；多數關卡會打出一模一樣的結果，少數（例如 c5_rift）受素材載入時機影響，仍會有小差異
 // 一次量很多場：
@@ -25,7 +22,7 @@ const ARRIVE = { prontera: [1, 1, 1], sewer: [9, 14, 1], sunken: [12, 22, 1], by
   biolab_b1: [63, 82, 3], gl_knt01: [66, 86, 3], gl_prison1: [70, 92, 3], abyss_03: [72, 95, 3], c2_glast: [80, 100, 3, 1], c3_thor: [83, 100, 3, 31], c4_juperos: [96, 100, 3, 56] };
 
 const hook = `
-window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, ignore, calm, deck, gems, arrive, grown, built, use, route, cores, wheel, abyss: deep, level: grade, seed }) => {
+window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch, packs, dodge, still, ignore, calm, deck, gems, arrive, grown, built, bare, route, abyss: deep, level: grade, seed }) => {
   if (seed) { let n = seed >>> 0; Math.random = () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const [level, jobLevel, rank, thirdLevel] = arrive ?? [99, 100, 3, 70];
   if (arrive && !thirdLevel) third = undefined;
@@ -72,14 +69,11 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
   if (built) { // 配好的角色：升星 5、一鍵推薦流派
     const at = name => import(new URL("extensions/content/" + name, document.baseURI));
     const bag = Pt(); for (const i of bag.inventory) if (i.owner === "bal") i.star = 5; Yo(bag);
-    const h = st("bal"), { recommendedBuilds, applyRecommended } = await at("star/recommended.js"); thirdJobs.switchTree(h, false);
-    const list = recommendedBuilds(h);
-    applyRecommended(h, list.find(b => b.use === use) ?? list[0], c => nativeTowerSkills(c, []).pool);
-    if (route && wheel) { const { wheelNodes } = await at("tree/wheel.js"); thirdJobs.switchTree(h, true); thirdJobs.setStars(h, [...wheelNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])], route); }
-    else if (route) { const { routeNodes } = await at("tree/chart.js"), nodes = [...routeNodes(h.thirdJob.id, route, thirdJobs.thirdState(h).level), ...(cores ?? [])]; thirdJobs.switchTree(h, true); thirdJobs.setClassic(h, true); if (!nodes || !thirdJobs.setStars(h, nodes)) throw Error("沒有這條路線：" + route); }
-    const main = route ? thirdJobs.lit(h)[0] : h.starChart.main;
+    const h = st("bal"), { TREES } = await at("tree/data.js"); delete h.board;
+    if (!thirdJobs.setPath(h, route ?? TREES[thirdJobs.treeState(h).line.id].routes[0].key)) throw Error("沒有這條路線：" + route);
+    if (bare) thirdJobs.setStars(h, []);
     io(h); score = Math.round(hl(st("bal")));
-    window.builtAs = { route, main, gems: h.starChart.supports, nodes: h.starChart.nodes?.length, ascend: h.thirdJob?.ascend };
+    window.builtAs = { route: h.board.path, main: thirdJobs.lit(h)[0], stars: thirdJobs.chartState(h).spent };
   }
   if (deck) { // 每種卡一張，依星盤前兩條分支一鍵裝上
     const bag = Pt(), { routeTags } = await import(new URL("extensions/content/tree/card-panel.js", document.baseURI));
@@ -90,9 +84,9 @@ window.balance = async (stageId, { job, power, ilvl, refine, tier, third, branch
     applyPlan(hero, plan); io(hero); window.deckOf = Object.values(plan.cards).flat().filter(Boolean).reduce((n, id) => (n[isMvpCard(id) ? 0 : isMiniCard(id) ? 1 : 2]++, n), [0, 0, 0]);
   }
   if (gems) { // 滿階珠寶照「自動嵌好」；gems 是 all 或指定的幾種
-    const { fitJewels, wornJewels } = await import(new URL("extensions/content/tree/wheel-jewels.js", document.baseURI)), { JEWELS } = await import(new URL("extensions/content/star/jewels.js", document.baseURI));
+    const { fitJewels, wornJewels } = await import(new URL("extensions/content/board/jewels.js", document.baseURI)), { JEWELS } = await import(new URL("extensions/content/star/jewels.js", document.baseURI));
     const bag = Pt(); for (const { id } of JEWELS) if (gems === "all" || gems.split(",").includes(id)) bag.materials = { ...bag.materials, ["star_jewel_" + id]: 6 }; Yo(bag);
-    const hero = st("bal"); fitJewels(hero, true); io(hero); window.gemsOf = wornJewels(st("bal")).map(row => row.tag + ":" + row.id).join(" ");
+    const hero = st("bal"); fitJewels(hero, true); io(hero); window.gemsOf = wornJewels(st("bal")).map(row => row.gem + ":" + row.id).join(" ");
   }
   await Zi(st("bal"), undefined, { ...An, bank: 0, ...(deep ? { abyss: deep } : {}), ...(grade === undefined ? {} : { level: grade }) }, stageId);
   const g = W; await g.world3d.whenReady();
@@ -195,7 +189,7 @@ function gamesOf(args) {
     const names = Object.keys(ARRIVE), leaving = ARRIVE[names[names.indexOf(id) + 1]] ?? [99, 100, 3, 70];
     const now = ARRIVE[id], arrive = grown && now ? [leaving[0], leaving[2] > now[2] ? 50 : leaving[1], now[2], leaving[3]] : has("arrive") ? now : undefined;
     if ((grown || has("arrive")) && !arrive) throw Error(`${id} 沒有到達等級`);
-    return [id, { job: option("job", "knight"), power: Number(option("power", 1)), third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: has("dodge"), still: has("still"), ignore: has("ignore"), calm: has("calm"), deck: option("cards"), gems: option("jewels"), built: has("built"), wheel: !has("classic"), cores: option("cores", "").split(",").filter(Boolean).map(k => "core." + k), use: option("use", "boss"), route: option("route"), abyss, arrive, grown, level: level && Number(level), seed: Number(option("seed", 0)) || undefined, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }];
+    return [id, { job: option("job", "knight"), power: Number(option("power", 1)), third: option("third"), branch: Number(option("branch", 0)), packs: option("packs"), dodge: has("dodge"), still: has("still"), ignore: has("ignore"), calm: has("calm"), deck: option("cards"), gems: option("jewels"), built: has("built"), bare: has("bare"), route: option("route"), abyss, arrive, grown, level: level && Number(level), seed: Number(option("seed", 0)) || undefined, ilvl: Number(option("ilvl", arrive?.[0] ?? 98)), refine: Number(option("refine", 7)), tier: Number(option("tier", 7)) }];
   });
 }
 /** 打一關並印出結果；label 是清單裡的那一行，讓平行跑完的結果認得出是哪一場。 */

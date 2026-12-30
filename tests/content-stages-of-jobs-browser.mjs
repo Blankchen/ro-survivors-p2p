@@ -6,20 +6,20 @@ import { openStageLab } from "./helpers/stage-lab.mjs";
 const lab = await openStageLab({ hook: `
 Object.assign(progress, { skipStory: true, gates: false, openAll: false });
 import { STAGED_SINCE } from "../extensions/content/progress.js";
-import { earnedPoints, MAX_POINTS } from "../extensions/content/star/chart.js";
+import { CAPS } from "../extensions/content/board/board.js";
 window.staged = {
   since: STAGED_SINCE,
   make(createdAt, extra = {}) { io({ ...OI("swordsman", false), id: "staged", slot: 0, name: "Staged", job: "swordsman", look: { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, record: II(), createdAt, ...extra }); js(); },
   set(change) { const c = st("staged"); Object.assign(c, change); io(c); },
   open() { lab.hide(); LG("staged", { onBack() {}, backLabel: "back", onAdvance: stage => aW("staged", stage, () => this.open(), true) }); document.querySelector('[data-tab="talents"]').click(); },
-  read() { const c = st("staged"), beaten = c.mvpsDefeated ?? []; return { job: c.job, advanced: c.advancedJob, third: c.thirdJob?.id, level: c.jobLevel, dark: beaten.includes("dark_lord"), stars: earnedPoints(c).total,
+  read() { const c = st("staged"), beaten = c.mvpsDefeated ?? []; return { job: c.job, advanced: c.advancedJob, third: c.thirdJob?.id, level: c.jobLevel, dark: beaten.includes("dark_lord"), stars: thirdJobs.chartState(c).points,
     open: ["prontera", "sewer", "geffen", "glast_heim", "geffen_dungeon", "c3_amatsu"].filter(id => expeditionStageRequirements(c, We.findIndex(s => s.id === id)).unlocked) }; },
-  third() { const c = st("staged"), def = thirdJobs.thirdOptions(c)[0]; const ok = thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th }); if (ok) io(c); return ok; }, MAX_POINTS,
+  third() { const c = st("staged"), def = thirdJobs.thirdOptions(c)[0]; const ok = thirdJobs.changeToThird(c, def, { cap: h => Wi(h), stageName: Th }); if (ok) io(c); return ok; }, CAPS,
   clear(ids) { this.set({ mvpsDefeated: ids.map(id => We.find(s => s.id === id).mvp.id) }); },
 };` });
 try {
   const { page } = lab, read = () => page.evaluate(() => staged.read()), set = change => page.evaluate(c => staged.set(c), change);
-  const open = () => page.evaluate(() => staged.open()), button = page.locator("#cp-advance");
+  const open = () => page.evaluate(() => staged.open()), button = page.locator('.job-advance [data-do="advance"]');
   // 選職業、再選通關獎勵；卡片一直在動，用數字鍵選到視窗關掉為止。
   const choose = async done => {
     for (let i = 0; i < 40; i++) {
@@ -29,7 +29,7 @@ try {
     }
     throw Error("轉職沒有完成");
   };
-  const since = await page.evaluate(() => staged.since), max = await page.evaluate(() => staged.MAX_POINTS);
+  const since = await page.evaluate(() => staged.since), caps = await page.evaluate(() => staged.CAPS);
 
   // 新角色：Lv 1 不能轉職，點數照等級給；裝備分數 0 也能照順序進場。
   await page.evaluate(at => staged.make(at), since);
@@ -64,12 +64,12 @@ try {
   await set({ jobLevel: 100 });
   assert.equal(await page.evaluate(() => staged.third()), true);
   now = await read();
-  assert.ok(now.third && now.stars < max, `${now.third} ${now.stars}`);
+  assert.ok(now.third && now.stars >= caps[2] && now.stars < caps[3], `${now.third} ${now.stars}`);
 
-  // 分段以前的角色：低等三轉保留，點數照舊全開。
+  // 分段以前的角色：低等三轉保留，星盤點數照三轉等級給。
   await page.evaluate(at => staged.make(at, { job: "knight", promotion: "knight", advancedJob: "lord_knight", glastRescued: true, jobLevel: 5, level: 8, thirdJob: { id: "rune_knight", level: 1, exp: 0, talents: {} } }), since - 1);
   now = await read();
-  assert.deepEqual([now.job, now.advanced, now.third, now.stars], ["knight", "lord_knight", "rune_knight", max]);
+  assert.deepEqual([now.job, now.advanced, now.third, now.stars], ["knight", "lord_knight", "rune_knight", caps[2]]);
   assert.deepEqual(lab.errors, []);
   console.log("PASS");
 } catch (error) { await lab.page.screenshot({ path: "test-results/staged-failed.png" }).catch(() => {}); throw error; } finally { await lab.close(); }

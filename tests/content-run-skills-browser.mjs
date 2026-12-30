@@ -1,4 +1,4 @@
-// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊版天賦選好的技能都帶進場（開場一招，其他等著學），之前在角色上設定的放逐與自動選卡不再生效。
+// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；改版前選好的技能都帶進場（開場一招，其他等著學），之前在角色上設定的放逐與自動選卡不再生效。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
@@ -22,7 +22,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     const full = await state(); assert.equal(new Set(full.slots).size, full.max); assert.equal(full.open, 1); assert.deepEqual([full.auto, full.pending, full.state, full.banned], [false, 0, "playing", 0]);
 
     // 舊存檔：帶著的照樣帶，放逐與自動選卡的設定不理。
-    const own = await page.evaluate(() => { const c = jobsLab.read(), own = jobsLab.pool(c).slice(0, 3); Object.assign(c, { runSkills: own, runBans: [own[0]], runAuto: true }); jobsLab.save(c); return own; });
+    const own = await page.evaluate(() => { const c = jobsLab.read(), own = jobsLab.pool(c).slice(0, 3); delete c.board; Object.assign(c, { runSkills: own, runBans: [own[0]], runAuto: true }); jobsLab.save(c); return own; });
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
     let now = await state(); assert.ok(own.every(id => now.slots.includes(id))); assert.deepEqual([now.slots.length, now.auto, now.banned], [now.max, false, 0]);
     await page.evaluate(() => { const g = jobsLab.world(); g.pendingLevelUps += 1; g.openLevelUp(); });
@@ -32,8 +32,8 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
 
     // 一轉不能更換技能，之前存的開場技能不會卡在身上。
     await page.evaluate(async () => { const c = { ...jobsLab.hero("guillotine_cross", { third: false }), job: "thief", advancedJob: undefined, runSkills: ["envenom"] }; await jobsLab.enter(c); await jobsLab.launch("jobs-lab", "payon"); });
-    now = await state(); assert.ok(now.slots.length >= 3, "一轉也帶滿"); const star = await page.evaluate(async () => !!(await import(new URL("extensions/content/star/chart.js", document.baseURI))).starState(jobsLab.read()));
+    now = await state(); assert.ok(now.slots.length >= 3, "一轉也帶滿");
     assert.deepEqual(lab.errors, []);
-    console.log(size, "PASS", JSON.stringify({ own, star }));
+    console.log(size, "PASS", JSON.stringify({ own }));
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `run-skills-${size}-failed`); throw error; } finally { await lab.close(); }
 }));
