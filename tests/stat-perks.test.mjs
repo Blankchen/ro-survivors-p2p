@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { PERKS, STEPS, applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, reached, starterHp, THIEF_HEAVY, THIEF_HP } from "../ro-survivors-frontend-2026-12-02/extensions/content/stat-perks.js";
+import { PERKS, STEPS, applyStatPerks, installStatPerks, perkCooldown, perkDodge, perkHtml, perkSpeed, purpleDodge, reached, starterHp, AGI_FLEE, THIEF_HEAVY, THIEF_HP } from "../ro-survivors-frontend-2026-12-02/extensions/content/stat-perks.js";
 const base = () => ({ maxHp: 1000, speedMult: 1, flee: 0, damageReduction: 0, reachMult: 1, areaMult: 1, projSpeedMult: 1, pierceChance: 0, doubleChance: 0, critMult: 1.6, discovery: 0, ext: {} });
 const none = { str: 99, agi: 29, vit: 29, int: 99, dex: 29, luk: 29 };
 const stand = (points, random = () => 1) => { const stats = base(), listeners = { hurt: [], tick: [] }; applyStatPerks(stats, { ...none, ...points }); installStatPerks(listeners, { random }); return { game: { time: 0, hp: 1000, stats, player: { x: 0, y: 0 } }, ...listeners }; };
@@ -39,4 +39,12 @@ test("素質頁列出三個門檻，拿到的亮起來；STR、INT 沒有", () =
 test("只有一轉盜賊多一點開局血量、被小怪衝撞只受一半", () => {
   for (const job of ["swordsman", "archer", "assassin", "rogue"]) { const stats = base(); starterHp(stats, job); assert.deepEqual(stats, base()); }
   const stats = base(); starterHp(stats, "thief"); assert.equal(stats.maxHp, base().maxHp + THIEF_HP); assert.equal(stats.ext.heavyTaken, THIEF_HEAVY); assert.equal(THIEF_HEAVY, .5);
+});
+test("AGI 每點 0.35% 迴避；紫色招式迴避成功減半，對戰、公會戰與即死招不算", () => {
+  assert.equal(AGI_FLEE, .0035);
+  const game = (more = {}) => ({ stats: { flee: .5 }, player: { dead: false }, buffValue: () => 0, ...more }), low = () => .49, high = () => .51;
+  assert.equal(purpleDodge(game(), .3, low), true); assert.equal(purpleDodge(game(), .3, high), false);
+  assert.equal(purpleDodge(game({ buffValue: () => .5 }), .3, high), true, "招式給的迴避也算");
+  for (const more of [{ pvp: true }, { guildWar: {} }, { player: { dead: true } }, { stats: { flee: 0 } }]) assert.equal(purpleDodge(game(more), .3, () => 0), false);
+  assert.equal(purpleDodge(game(), 1, () => 0), false);
 });

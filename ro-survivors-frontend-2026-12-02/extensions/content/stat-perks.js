@@ -31,6 +31,15 @@ export const THIEF_HP = 25;
 export const THIEF_HEAVY = .5;
 export const starterHp = (stats, job) => { if (job === "thief") { stats.maxHp += THIEF_HP; stats.ext.heavyTaken = THIEF_HEAVY; } };
 
+/** AGI 每點的迴避。對戰與公會戰沒有套用，那邊維持原本的 0.2%。 */
+export const AGI_FLEE = .0035;
+/** 紫色招式不能完全閃掉，但迴避成功只受一半；一下就倒的即死招不算。 */
+export function purpleDodge(game, part, random = Math.random) {
+  if (game.pvp || game.guildWar || game.player.dead || !(part < 1)) return false;
+  const buff = game.buffValue("flee"), flee = 1 - (1 - game.stats.flee) * (1 - Math.max(0, buff));
+  return flee > 0 && random() < flee;
+}
+
 /** 開到第幾個門檻：0～3。 */
 export const reached = points => STEPS.filter(step => (points ?? 0) >= step).length;
 /** 把點數達到的效果加進能力；觸發型的記在 ext.perks。 */
