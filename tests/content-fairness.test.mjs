@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime, runPace, levelPace, jobRate, followPace, FOLLOW_PACE, FULL_LEVELS, EARLY_LEVELS, TOUGH, stageRank, installToughness, PRESSURE, pressureAt, pressureOf, pressureOn, pressureVs } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
+import { SWING, GRACE, TURN, swing, afterGrace, waitsTurn, tookTurn, damageEase, jobPace, STARTER, bossHpEase, bossTime, runPace, levelPace, jobRate, followPace, FOLLOW_PACE, FULL_LEVELS, EARLY_LEVELS, TOUGH, stageRank, installToughness, PRESSURE, GATE, pressureAt, pressureOf, pressureOn, pressureVs } from "../ro-survivors-frontend-2026-12-02/extensions/content/fairness.js";
 import { CHAPTERS, ORDER } from "../ro-survivors-frontend-2026-12-02/extensions/content/stages/chapters.js";
 
 function arena() {
@@ -121,10 +121,16 @@ test("第三章起敵人依難度與關卡順序平順變強，第一、二章�
   const all = game => ["mvp", "mini", null].flatMap(boss => [0, 270, 540].flatMap(time => Object.values(pressureOn({ ...game, time }, boss))));
   for (const level of [0, 1, 2, 3]) late.forEach((stage, i) => {
     const now = all(run(stage, level));
-    if (i) all(run(late[i - 1], level)).forEach((before, k) => assert.ok(now[k] >= before - 1e-9 && now[k] / before < 1.15, `${stage} 難度 ${level} 一次只多一點`));
+    if (i) all(run(late[i - 1], level)).forEach((before, k) => k < 6 && k % 2 === 0 && !level && (stage in GATE || late[i - 1] in GATE) || assert.ok(now[k] >= before - 1e-9 && now[k] / before < 1.15, `${stage} 難度 ${level} 一次只多一點`));
     if (level) all(run(stage, level - 1)).forEach((easier, k) => assert.ok(now[k] >= easier - 1e-9, `${stage} 難度 ${level} 不比前一級弱`));
   });
   for (let i = 1; i < PRESSURE.length; i++) for (const k of [0, 1]) assert.ok(PRESSURE[i].tough[k] < PRESSURE[i - 1].tough[k], "越高級減傷越少");
+});
+test("第三章起過關主王的血量；天津維持原樣，生體研究所六隻一起所以少加，之後的波次不打折", () => {
+  const hp = (stage, level = 0) => pressureOn(run(stage, level), "mvp").hp, near = (a, b) => assert.ok(Math.abs(a - b) < .05, `${a} ${b}`);
+  near(hp("geffen_dungeon"), 3.7); near(hp("c3_thanatos"), 7); near(hp("bd1_relic_b"), 7);
+  near(hp("c3_amatsu"), 1.96); near(hp("biolab_b1"), 2.56);
+  for (const stage of Object.keys(GATE)) assert.ok(hp(stage, 1) > hp(stage) * 1.9, stage);
 });
 test("小怪在一場裡越後面越強，第 9 分鐘後不再加", () => {
   const at = time => pressureOn(run("bd1_relic_b", 3, { time }), null);

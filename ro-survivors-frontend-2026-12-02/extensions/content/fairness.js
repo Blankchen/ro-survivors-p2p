@@ -77,15 +77,15 @@ export const bossHpEase = (gsMin, stage, mini = false) => powerOf(stage)?.[mini 
 /**
  * 第三章起，敵人的強度跟著打到第幾波與主線進度往上爬，配裝才有差。乘在上面那些原本的數值上。
  * 每一格是 [第三章第一關, 最後一關]，或 [第三章第一關, 第四章最後一關, 最後一關]，中間按關卡順序等比例推算，章節之間不會突然跳一段。
- *   mvp、mini 頭目血量；boss 頭目傷害；mobHp、mob 小怪的血量與傷害，各有 open 開場、late 第 9 分鐘兩組，中間慢慢上升。
+ *   mvp、mini 頭目血量（mvp 以一般裝備 40～90 秒打完過關主王為準，再高裝備普通的人就打不完）；boss 頭目傷害；mobHp、mob 小怪的血量與傷害，各有 open 開場、late 第 9 分鐘兩組，中間慢慢上升。
  *   tough 首領韌性的秒數 [主王, 小頭目]：越後面的波減傷越少，輸出高低的差距越看得出來。
  * 過關前要讓只穿自己打到的裝備、照主線走的角色過得去；第 3 波要配好才過得去。用 tests/content-balance.mjs 與 tests/content-progression.mjs 量。
  */
 export const PRESSURE = Object.freeze([
-  { mvp: [1.5, 4], mini: [1.3, 2], boss: [1.05, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.4, 2], late: [1.65, 2.5] }, tough: [80, 30] },
-  { mvp: [2.8, 8], mini: [2, 4], boss: [1.08, 1.6], mobHp: { open: [1.2, 1.3], late: [1.8, 2.7] }, mob: { open: [1.45, 2], late: [1.72, 2.5] }, tough: [60, 22] },
-  { mvp: [3.8, 15], mini: [2.5, 6.5], boss: [1.1, 1.7], mobHp: { open: [1.2, 1.4], late: [2, 3.3] }, mob: { open: [1.48, 2.1], late: [1.76, 2.7] }, tough: [50, 18] },
-  { mvp: [5, 14, 25], mini: [3, 7, 10], boss: [1.1, 1.65, 1.8], mobHp: { open: [1.2, 1.5, 1.5], late: [2.1, 3.4, 4.4] }, mob: { open: [1.5, 2.1, 2.2], late: [1.8, 2.7, 2.9] }, tough: [40, 15] },
+  { mvp: [3.7, 7, 7], mini: [1.3, 2], boss: [1.05, 1.6], mobHp: { open: [1.1, 1.2], late: [1.5, 2] }, mob: { open: [1.4, 2], late: [1.65, 2.5] }, tough: [80, 30] },
+  { mvp: [4.3, 8, 9], mini: [2, 4], boss: [1.08, 1.6], mobHp: { open: [1.2, 1.3], late: [1.8, 2.7] }, mob: { open: [1.45, 2], late: [1.72, 2.5] }, tough: [60, 22] },
+  { mvp: [5, 9.5, 15], mini: [2.5, 6.5], boss: [1.1, 1.7], mobHp: { open: [1.2, 1.4], late: [2, 3.3] }, mob: { open: [1.48, 2.1], late: [1.76, 2.7] }, tough: [50, 18] },
+  { mvp: [5.6, 14, 25], mini: [3, 7, 10], boss: [1.1, 1.65, 1.8], mobHp: { open: [1.2, 1.5, 1.5], late: [2.1, 3.4, 4.4] }, mob: { open: [1.5, 2.1, 2.2], late: [1.8, 2.7, 2.9] }, tough: [40, 15] },
 ].map(Object.freeze));
 const FROM = ORDER.indexOf(CHAPTERS[2].stages[0]), LATE = 540;
 const TURNING = (ORDER.indexOf(CHAPTERS[3].stages.at(-1)) - FROM) / (ORDER.length - 1 - FROM);
@@ -102,16 +102,19 @@ export function pressureAt(stage) {
 export function pressureOf(game) {
   const { level, easy } = game.difficulty ?? {}, at = pressureAt(game.stageId);
   if (at === null || easy === 1 || !PRESSURE[level] || game.coop || game.challenge || game.endless || game.isStory || game.glastStory || game.raid || game.pvp || game.script?.arena) return null;
-  return { at, row: PRESSURE[level] };
+  return { at, level, row: PRESSURE[level] };
 }
+/** 過關那次主王血量另外打折的關卡：天津常常是還沒三轉就要打，血量維持原樣；生體研究所一次有六隻主王。之後的波次照表。 */
+export const GATE = Object.freeze({ c3_amatsu: .345, biolab_b1: .6 });
+const mvpHp = (stage, level, at) => climb(PRESSURE[level].mvp, at) * (level ? 1 : GATE[stage] ?? 1);
 const during = ({ open, late }, at, time) => { const from = climb(open, at); return from + (climb(late, at) - from) * Math.min(1, time / LATE); };
 /** 這隻敵人現在出場的倍率：{ hp, damage }。 */
 export function pressureOn(game, boss) {
   const now = pressureOf(game);
   if (!now) return { hp: 1, damage: 1 };
   // 過關後的每一波都照最晚的時候算，提早叫主王也一樣。
-  const { at, row } = now, time = game.waveNo > 0 ? LATE : game.time;
-  return boss ? { hp: climb(boss === "mvp" ? row.mvp : row.mini, at), damage: climb(row.boss, at) }
+  const { at, level, row } = now, time = game.waveNo > 0 ? LATE : game.time;
+  return boss ? { hp: boss === "mvp" ? mvpHp(game.stageId, level, at) : climb(row.mini, at), damage: climb(row.boss, at) }
     : { hp: during(row.mobHp, at, time), damage: during(row.mob, at, time) };
 }
 
@@ -120,7 +123,7 @@ export function pressureVs(stage, level) {
   const at = pressureAt(stage), row = PRESSURE[level], base = PRESSURE[0];
   if (at === null || !row) return { mvp: 1, mini: 1, hp: 1, damage: 1 };
   const ratio = pick => climb(pick(row), at) / climb(pick(base), at);
-  return { mvp: ratio(r => r.mvp), mini: ratio(r => r.mini), hp: ratio(r => r.mobHp.late), damage: ratio(r => r.mob.late) };
+  return { mvp: mvpHp(stage, level, at) / mvpHp(stage, 0, at), mini: ratio(r => r.mini), hp: ratio(r => r.mobHp.late), damage: ratio(r => r.mob.late) };
 }
 
 /**
