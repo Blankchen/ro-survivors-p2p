@@ -221,6 +221,7 @@
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-chests.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-events.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-jobs.js" />
+    <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-opening.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-perks.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/run-skills.js" />
     <link data-startup-module rel="modulepreload" crossorigin href="./extensions/content/sets/bridge.js" />
@@ -836,6 +837,7 @@
             <div class="btn-row cp-reset-row"><span class="muted desktop-only">+: subir · Clic derecho en +: subir 10 · −: bajar</span><span class="muted touch-only">+: subir · −: bajar</span><span class="spacer"></span><button class="ro-btn small" id="cp-stat-reset">Reiniciar estadísticas</button></div>
           </div>
           <div id="cp-tab-talents" class="tab hidden">
+            <div id="cp-opening" class="opening-row hidden"></div>
             <div id="cp-trees" class="talent-trees"></div>
             <div class="btn-row cp-reset-row"><span class="muted desktop-only">Clic: añadir punto · Clic derecho: quitar</span><span class="muted touch-only">Toca un talento para ver su ficha y subirlo o bajarlo</span><span class="spacer"></span><button class="ro-btn small hidden" id="cp-spec-reset">Reiniciar especialización</button><button class="ro-btn small" id="cp-reset">Reiniciar talentos</button></div>
           </div>
@@ -888,6 +890,7 @@
           <button class="ro-btn" id="stg-close">Cerrar</button>
           <button class="ro-btn hidden" id="stg-weekly"></button>
           <button class="ro-btn hidden" id="stg-build"></button>
+          <button class="ro-btn hidden" id="stg-opening"></button>
           <span class="spacer"></span>
           <button class="ro-btn stg-go hidden" id="stg-skip">Saltar historia</button>
           <button class="ro-btn stg-go hidden" id="stg-story">Historia</button>

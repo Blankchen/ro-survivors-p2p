@@ -27,7 +27,7 @@ await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], [
       await page.locator(`[data-kit-row="${id}"]`).evaluate(el => el.scrollIntoView({ block: "center" })); await lab.shot(page, `kit-${job}-2-list`);
       for (const b of await page.locator("[data-kit]").all()) { const box = await b.boundingBox(); assert.ok(box.height >= 40 && box.x >= 0 && box.x + box.width <= viewport.width, JSON.stringify(box)); }
       assert.deepEqual(await page.evaluate(() => jobsLab.read().thirdJob.tree.style.nodes), stars, "換招不動星星");
-      await page.locator('[data-do="kitback"]').click(); assert.deepEqual(await lit(), was); assert.equal(await page.locator('[data-do="kitback"]').count(), 0);
+      await page.locator('[data-do="kitback"]').click(); assert.deepEqual(await lit(), was); assert.ok(await page.locator('[data-do="kitback"]').isDisabled(), "已經是推薦的，沒東西可重置");
       await page.locator(`[data-kit-row="${was[0]}"] [data-kit].on`).click(); await page.locator(`[data-kit="${id}.a"]`).click(); await page.locator('[data-do="kit"]').click(); assert.equal(await page.locator("[data-kit-row]").count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.ok((await lit()).includes(id));
     }

@@ -238,8 +238,8 @@ export function createWikiLibrary(data) {
     t("選一個職業，配一套流派，再換下一套重玩。三轉後用職業星盤決定帶哪些招、怎麼打，用聖物和卡片讓主招變強，再去打更難的章節與深淵。",
       "Pick a job, put together a build, then try another. After your third job the star chart decides which skills you bring and how they play; relics and cards strengthen the main one for harder chapters and the Abyss.",
         "Escolha uma classe, monte uma build e depois experimente outra. Após a terceira classe, o mapa estelar define as habilidades e o estilo; relíquias e cartas fortalecem a principal para capítulos difíceis e o Abismo."),
-    t("要帶的招式在出發前配好，開場先用一招，其他在場內升級時一招一招學會；另外還會挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","You choose your skills before you leave. A run starts with one of them and you learn the rest as you level, along with battle cards, which grow faster when they match your chart, cards, stats and element.",
-      "As habilidades são definidas antes de partir. A partida começa com uma e você aprende as outras ao subir de nível, junto com cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
+    t("要帶的招式在出發前配好，開場先用一招，其他在場內升級時一招一招學會，開場那招和順序在職業頁或出發畫面的「開場」改；另外還會挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","You choose your skills before you leave. A run starts with one of them and you learn the rest as you level; change the opening skill and the order on the Job tab or the departure screen. You also pick battle cards, which grow faster when they match your chart, cards, stats and element.",
+      "As habilidades são definidas antes de partir. A partida começa com uma e você aprende as outras ao subir de nível; mude a inicial e a ordem na aba da classe ou na tela de partida. Você também escolhe cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
   appendGuide("run",()=>
     `<div data-wk-key="difficulty">` +
     article(t("越打越難，過關後可以留下","Harder by the minute, stay for more", "Cada vez mais difícil, fique para mais"),
@@ -280,7 +280,7 @@ export function createWikiLibrary(data) {
         "About a minute into a solo expedition, random events start to appear nearby, with an arrow at the top and a purple dot on the minimap. Each run also has a random omen with an upside and a price.",
           "Cerca de um minuto após o início, eventos aleatórios surgem por perto, com uma seta no topo e um ponto roxo no minimapa. Cada partida também tem um presságio."),
       ...Object.values(EVENTS).map(e => t(`${e.zh}：${e.hint[0]}。`,`${e.en}: ${e.hint[1]}.`,`${e.en}: ${e.hint[1]}.`)),
-      t(`祭壇給的「契約」都有代價，也可以選擇離開並回復 HP。放著事件不管會累積魔氣：每層怪物傷害 +${Math.round(RAGE.hurt * 100)}%、你的傷害 −${Math.round(RAGE.weak * 100)}%，最多 ${RAGE.max} 層；完成一件事件消掉一層。站著不動也會一直被流星砸中。`,
+      t(`祭壇給的「契約」都有代價，也可以選擇離開並回復 HP。放著事件不管會累積魔氣：每層怪物傷害 +${Math.round(RAGE.hurt * 100)}%、你的傷害 −${Math.round(RAGE.weak * 100)}%，最多 ${RAGE.max} 層；完成一件事件消掉一層。`,
         `Altar pacts always cost something, and you may walk away and heal instead. Ignored events add miasma: each layer gives monsters +${Math.round(RAGE.hurt * 100)}% damage and you −${Math.round(RAGE.weak * 100)}%, up to ${RAGE.max} layers. Finishing an event removes one.`,
           `Os pactos do altar têm um preço. Eventos ignorados acumulam miasma: monstros +${Math.round(RAGE.hurt * 100)}% de dano e você −${Math.round(RAGE.weak * 100)}%, até ${RAGE.max} camadas. Concluir um evento remove uma.`),
       t("組隊、對戰與無盡沒有這些。","Parties, duels and endless runs have none of this.","Grupos, duelos e o modo infinito não têm isso.")) +

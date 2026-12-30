@@ -9,6 +9,7 @@ import { ASCENDANCIES } from "./jobs/ascend.js";
 import { TREES, routeOf, routeNodes, makeState, litSkills } from "./tree/chart.js";
 import { NODES, starState } from "./star/chart.js";
 import { supportOf } from "./star/supports.js";
+import { savedOrder } from "./run-opening.js";
 
 const plain = value => !!value && typeof value === "object" && !Array.isArray(value);
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -25,6 +26,7 @@ export function snapshotBuild(character) {
   if (plain(third)) out.third = { id: third.id, talents: copy(third.talents ?? {}), ascend: copy(third.ascend ?? []), ...stars(character) };
   if (plain(character.starChart)) out.star = copy(character.starChart);
   if (character.runSkills?.length) out.skills = [...character.runSkills];
+  if (savedOrder(character).length) out.open = savedOrder(character);
   return out;
 }
 
@@ -54,6 +56,7 @@ export function restoreBuild(character, build, text) {
   const put = (key, value) => { if (value === undefined) delete character[key]; else character[key] = value; };
   put("starChart", build.star && copy(build.star));
   put("runSkills", build.skills && [...build.skills]);
+  put("runOrder", build.open && [...build.open]);
   // 用職業星盤時原本的星盤與三轉配點不生效，只是留著，不必檢查點不點得亮。
   if (treeOn(character)) { const short = build.third?.tree ? (hasWheel(build.third.id) && !build.third.path && !build.third.classic ? 0 : build.third.tree.length - (chartState(character).owned.size - 1)) : 0; return short > 0 ? [text(`${short} stars could not be lit.`, `星盤有 ${short} 點沒點亮（點數不夠或連不到）。`)] : []; }
   const want = new Set((build.star?.nodes ?? []).filter(id => NODES.has(id))), state = starState(character);
@@ -128,6 +131,8 @@ export function cleanBuild(raw) {
   }
   const skills = ids(k.skills, 20);
   if (skills.length) build.skills = skills;
+  const open = ids(k.open, 20);
+  if (open.length) build.open = open;
   const out = { v: 1, j: raw.j, s: [...raw.s], t: table(raw.t, rank, 300), g: table(raw.g, item, 12), k: build };
   for (const key of ["sp", "sp2"]) if (Number.isInteger(raw[key]) && raw[key] >= 0 && raw[key] < 10) out[key] = raw[key];
   return out;

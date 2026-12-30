@@ -53,6 +53,8 @@ test("還沒解鎖的招先給兩張，學完才全是戰場卡；自動選卡�
   const old = make2(); old.addWeapon("a"); C.restoreRunCards(old, { ranks: { ward: 1 } }); J.resumeRun(old); assert.equal(old.slots.length, 5, "改版前的進度照舊帶齊");
   const early = make2(); J.lockSkills(early, start, attack); early.addWeapon("a"); C.restoreRunCards(early, undefined); J.resumeRun(early); assert.equal(early.slots.length, 5, "改版前剛開場就存的也帶齊");
   for (const id of ["c", "d", "aura"]) J.learnSkill(g, id); assert.ok(C.rollRunCards(g).every(c => !c.isNew)); assert.ok(!C.captureRunCards(g).battleCards?.locked);
+  const mine = make2(); assert.deepEqual(J.lockSkills(mine, start, attack, ["d", "aura"]), ["d"], "玩家指定的先給"); assert.deepEqual(J.lockedSkills(mine), ["aura", "a", "b", "c"]);
+  const gift = make2(); gift.addWeapon("b"); assert.deepEqual(J.lockSkills(gift, start, attack, ["c"]), ["c"], "天賦送了別招，指定的照給"); gift.addWeapon("c"); assert.deepEqual(J.lockSkills(gift, start, attack, ["b"]), []);
   const given = make2(); given.addWeapon("b"); assert.deepEqual(J.lockSkills(given, start, attack), [], "天賦已經送一招就不再多給"); assert.deepEqual(J.lockedSkills(given), ["a", "c", "d", "aura"]);
 });
 test("和配裝搭配：星盤、套卡、MVP 卡、最高素質、招式屬性；搭配的一次升 2 階，而且手上一定有", () => {

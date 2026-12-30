@@ -267,7 +267,7 @@ export function createPanel(ui) {
     on("[data-act=take]", () => change(target => take(target, view.node)));
     on("[data-act=drop]", () => change(target => drop(target, view.node)));
     on("[data-act=auto]", () => { view.node = null; change(target => toggleAuto(target, "stars")); });
-    on("[data-act=reset]", () => { view.node = null; change(target => reset(target)); });
+    on("[data-act=reset]", () => { view.node = null; change(target => { delete target.runOrder; return reset(target); }); });
     on("[data-act=undo]", () => { const { nodes, jewels } = view.undo; change(target => restore(target, nodes, jewels)); });
     on("[data-jewel]", data => { view.open = null; change(target => setJewel(target, view.node, data.jewel || null)); });
     const sum = root.querySelector(".star-sum");

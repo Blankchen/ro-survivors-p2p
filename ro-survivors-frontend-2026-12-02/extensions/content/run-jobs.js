@@ -19,12 +19,13 @@ export const runSlots = game => game.loadout?.lit?.length ?? 0;
 const locks = new WeakMap();
 /** 還沒解鎖的招式，照解鎖順序。 */
 export const lockedSkills = game => locks.get(game) ?? [];
-/** 進場：只留一招會攻擊的，其餘先鎖著，攻擊招排前面。天賦送的招已經在身上，就不再多給。傳回開場要給的。 */
-export function lockSkills(game, start, attack = () => true) {
-  const owned = carried(game), rest = start.filter(id => !owned.includes(id)), order = [...rest.filter(attack), ...rest.filter(id => !attack(id))];
-  const first = owned.some(attack) ? [] : order.splice(0, 1);
+/** 進場：只留一招會攻擊的，其餘先鎖著，攻擊招排前面。天賦送的招已經在身上，就不再多給。own 是玩家指定的順序，照給不換。傳回開場要給的。 */
+export function lockSkills(game, start, attack = () => true, own = []) {
+  const owned = carried(game), rest = start.filter(id => !owned.includes(id)), auto = rest.filter(id => !own.includes(id)), order = [...own.filter(id => rest.includes(id)), ...auto.filter(attack), ...auto.filter(id => !attack(id))];
+  const first = own.length ? owned.includes(own[0]) : owned.some(attack);
+  const given = first ? [] : order.splice(0, 1);
   locks.set(game, order);
-  return first;
+  return given;
 }
 /** 學會一招：強化程度跟上身上其他招的平均，太晚學也用得上。 */
 export function learnSkill(game, id) {

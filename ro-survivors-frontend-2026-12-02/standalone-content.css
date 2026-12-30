@@ -1106,6 +1106,36 @@ html.touch #picker:not(.again) .pk-slot:not(.chosen, .gone, .flip, .still) .pk-p
 @media (max-height: 500px) and (orientation: landscape) { body:not(.in-standalone-party-battle) .pk-slot { width: min(190px, calc((100vw - 60px) / var(--ui, 1) / var(--n, 3) - 16px)); } }
 /* 建立角色時收起右上角的連結與語言，不要蓋在視窗標題上。 */
 body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
+/* 開場技能：天賦頁最上面一行、出發畫面的按鈕、選擇視窗。 */
+.opening-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid var(--ro-line); border-radius: 10px; background: var(--ro-panel-2); }
+.opening-row.hidden { display: none; }
+.opening-row img { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: middle; }
+.opening-row small { color: var(--ro-muted); }
+.opening-now, .opening-next { display: inline-flex; align-items: center; gap: 6px; }
+.opening-now em, .opening-list small { font-style: normal; font-size: var(--fs-xs); color: var(--ro-muted); }
+.opening-now em { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--ro-line); background: #fff; }
+.opening-now em.own { color: #fff; background: #2f7d46; border-color: #2f7d46; }
+.opening-next img { opacity: .8; }
+.opening-row .ro-btn { margin-left: auto; min-height: 36px; }
+#opening-popup { z-index: 14; }
+.opening-window { width: min(520px, calc(100vw - 20px)); display: flex; flex-direction: column; }
+.opening-window .ro-body { overflow-y: auto; min-height: 0; }
+.opening-window p { margin: 0 0 8px; line-height: 1.5; }
+.opening-window h4 { margin: 12px 0 6px; }
+.opening-window img { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+.opening-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.opening-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--ro-line); border-radius: 10px; background: #fff; }
+.opening-list li.first { border-color: var(--ro-blue-1); box-shadow: inset 0 0 0 1px var(--ro-blue-1); }
+.opening-list u { min-width: 30px; text-align: center; text-decoration: none; font-weight: 900; color: var(--ro-blue-2); }
+.opening-list li > span { flex: 1; min-width: 0; display: grid; }
+.opening-list li.own small { color: #2f7d46; font-weight: 700; }
+.opening-window .ro-btn { min-height: 40px; min-width: 40px; }
+.opening-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.opening-more button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; font: inherit; text-align: left; cursor: pointer; color: var(--ro-text); background: var(--ro-panel-2); border: 1px solid var(--ro-line); border-radius: 10px; }
+.opening-more button:hover { border-color: var(--ro-blue-1); }
+.opening-window > .btn-row { padding: 8px 12px 12px; }
+#stg-opening { min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { #stages .btn-row #stg-opening { flex: 1 1 100%; max-width: none; } }
 /* 還沒解鎖的招式：看得到是哪一招，但是暗的。 */
 .skill-slot.locked img { opacity: .38; filter: grayscale(1); }
 /* 場內事件提示列（extensions/content/run-events.js） */
