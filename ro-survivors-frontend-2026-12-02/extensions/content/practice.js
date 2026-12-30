@@ -1,5 +1,6 @@
 // 自由練習：帶著一整條流派（或自己挑的招式）打不會死的目標，沒有時間限制，隨時看每秒傷害與各技能占比。
 // 建立在 standalone-skill-test.js 的測試場上：同一套「不存檔、不給經驗與掉落」的戰鬥，只改技能、目標與計時。
+import { openBoard } from "./jobs/state.js";
 import { button, element, panel, practiceChoices } from "../../standalone-skill-test.js";
 
 export const COUNTS = [1, 12, 40], CARDS = [0, 5, 15], WINDOW = 10;
@@ -12,7 +13,11 @@ export const WITHOUT = ["", "cards", "affixes", "tree"];
 export function stripped(hero, what) {
   if (what === "cards") return { ...hero, cards: {}, inventory: hero.inventory.map(item => ({ ...item, cards: (item.cards ?? []).map(() => null) })) };
   if (what === "affixes") return { ...hero, inventory: hero.inventory.map(item => ({ ...item, affixes: [] })) };
-  if (what === "tree" && hero.board) return { ...hero, board: { ...hero.board, nodes: [] } };
+  if (what === "tree") {
+    const copy = { ...hero };
+    openBoard(copy, false); // 剛建立的角色存檔裡還沒有 board
+    return copy.board ? { ...copy, board: { ...copy.board, nodes: [] } } : hero;
+  }
   return hero;
 }
 /** 全部帶著時的平均每秒傷害，招式、目標與升級卡都一樣才比。 */

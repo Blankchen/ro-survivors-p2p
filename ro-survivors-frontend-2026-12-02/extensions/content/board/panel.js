@@ -130,7 +130,7 @@ export function createBoardPanel(ui, view) {
     const change = !third && !locked && thirdOptions(hero).length ? ui.third.html(hero) : "";
     board.innerHTML = `<div class="tm bd">
       ${advance ? `<div class="btn-row job-advance"><button class="ro-btn primary" data-do="advance"${advance.ready ? "" : " disabled"}>${escape(advance.label)}</button>${advance.note ? `<span class="muted">${escape(advance.note)}</span>` : ""}</div>` : ""}
-      ${change ? `<details class="bd-third"><summary>${text("Third job", "三轉轉職")}</summary>${change}</details>` : ""}
+      ${change ? `<details class="bd-third"${/third-change" data-third="\d+">/.test(change) ? " open" : ""}><summary>${text("Third job", "三轉轉職")}</summary>${change}</details>` : ""}
       ${news ? `<section class="tm-offer bd-news"><b>${text("One star chart for every job", "星盤換新了：從一轉到三轉同一張")}</b><p>${text(`Talents and the old star charts are now one big chart. Your old points were returned and put into the closest suggested build${now ? `, ${name(now)}` : ""}. Levels, gear, cards and jewels are unchanged, and the old points stay saved.`, `天賦和舊星盤合成一張大星盤。舊點數已全部退回，並照最像的推薦路線${now ? `「${name(now)}」` : ""}點好。等級、裝備、卡片、珠寶都沒變，舊的配點也留著備份。`)}</p><button class="ro-btn primary" data-do="seen">${text("Got it", "知道了")}</button></section>` : ""}
       <div class="tm-head"><b>${escape(title)} Lv ${line.level}</b>${third ? `<span class="third-exp"><i style="width:${need ? Math.min(100, third.exp / need * 100) : 100}%"></i></span>` : ""}${now ? `<em>${escape(name(now))}</em>` : ""}</div>
       ${view.kit ? kitList(whole, hero) : ""}

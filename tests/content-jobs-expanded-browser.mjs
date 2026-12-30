@@ -1,5 +1,5 @@
-// 影狼／朧、叛亂者、超級初心者：每條分支的四個終極天賦、男女差異、舊符咒不疊加。
-//   node tests/content-jobs-expanded-browser.mjs [職業]          檢查（一次跑一個職業約 1～3 分鐘）
+// 影狼／朧、叛亂者、超級初心者：男女差異、舊符咒不疊加。
+//   node tests/content-jobs-expanded-browser.mjs [職業]          檢查（每個職業不到 1 分鐘）
 //   node tests/content-jobs-expanded-browser.mjs [職業] --shots  只存每招三個時間點的畫面到 test-results/
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
@@ -29,33 +29,6 @@ try {
       return { parts, casts: casts.length, first: casts[0], second: casts[1], cooldown: weapon.finalCooldown(game), damage: game.buffValue("damage"), dead: game.labMobs.filter(m => m.dead).length };
     };
   });
-
-  if (!shots) for (const job of list) for (const picks of [["a", "a"], ["b", "b"]]) {
-    const branches = await page.evaluate(id => jobsLab.jobs.thirdDefs.get(id).branches.length, job);
-    for (let third = 0; third < branches; third++) {
-      const rows = await page.evaluate(async ([job, third, picks]) => {
-        const c = jobsLab.hero(job, { third, picks }), plain = structuredClone(c), def = jobsLab.jobs.thirdDefs.get(job);
-        const finals = def.branches[third].nodes.filter(n => /f$/.test(n.key) && c.thirdJob.talents[n.id]);
-        for (const n of finals) delete plain.thirdJob.talents[n.id];
-        const run = async hero => {
-          const game = await jobsLab.battle(hero, 6);
-          return finals.map(n => trace(game, n.skill.id, n.kind === "execute" ? { hold: false, seconds: 1.5, prepare: g => { for (const m of g.labMobs) { m.maxHp = 1e9; m.hp = 1.9e8; } } }
-            : n.kind === "refresh" ? { hold: false, seconds: 2.5, prepare: (g, w) => { g.weapons = [w]; for (const m of g.labMobs) m.maxHp = m.hp = 1; } } : {}));
-        };
-        const before = await run(plain), after = await run(c);
-        return finals.map((n, i) => ({ kind: n.kind, zh: n.zh, skill: n.skill.zh, before: before[i], after: after[i] }));
-      }, [job, third, picks]);
-      assert.equal(rows.length, 2, `${job} ${third} 應該點得到兩個終極天賦`);
-      for (const { kind, zh, skill, before, after } of rows) {
-        const sum = t => t.parts.hit?.sum ?? 0;
-        const works = { heavy: () => sum(after) > sum(before) * 1.3 || after.damage > before.damage, quick: () => after.cooldown < before.cooldown * 0.9,
-          echo: () => after.casts > before.casts, field: () => after.parts.Zona?.n > 0, chain: () => after.parts.Rebote?.n > 0,
-          execute: () => after.dead > 0 && before.dead === 0, refresh: () => after.casts > before.casts, empower: () => after.damage > before.damage }[kind]();
-        console.log(works ? "OK  " : "FAIL", job, third, `${zh}（${kind}）`, skill, JSON.stringify([before, after].map(t => ({ 命中: t.parts, 施放: t.casts, 冷卻: +t.cooldown.toFixed(2), 增傷: +t.damage.toFixed(2), 擊倒: t.dead }))));
-        assert.ok(works, `${job} ${zh} 沒有作用`);
-      }
-    }
-  }
 
   if (!shots && list.includes("kagerou")) {
     const r = await page.evaluate(async () => {

@@ -97,10 +97,9 @@ try{
   await page.setViewportSize({width:1280,height:900});
 
   await page.locator('#tk-nav [data-tab="skills"]').click();
-  const tile=page.locator('#tk-detail .tk-tile[data-skill]').first();
-  const skill=await tile.getAttribute('data-skill');
-  assert.ok(skill);await tile.click();
-  await page.waitForFunction(()=>window.__towerTest.Xn(window.__towerTest.st('tower-browser')).skills.length===1);
+  // 招式在「天賦」頁挑，這裡只列出來。
+  const tile=page.locator('#tk-detail .tk-tile[data-fixed]').first(),skill=await tile.getAttribute('data-fixed');
+  assert.ok(skill);assert.match(await tile.innerText(),/帶進場|Brought/);assert.equal(await page.locator('#tk-detail .tk-tile[data-skill]').count(),0);
   report.skill=skill;
   await page.locator('#tk-nav [data-tab="tower"]').click();await page.locator('#tk-new').click();
   if(await page.locator('#npc-dialog').isVisible())await page.locator('#npc-options button').first().click();
@@ -244,10 +243,7 @@ try{
     assert.equal(await openTower({...options,castle:true,mvps:1}),10,job);
     await page.locator('#tk-nav [data-tab="skills"]').click();
     assert.equal(await page.locator('#tk-detail .tk-slot').count(),5,job);
-    if(awakened){
-      for(let i=0;i<5;i++)await page.locator('#tk-detail .tk-tile[data-skill]:not(.on)').first().click();
-      assert.equal(await page.locator('#tk-detail .tk-slot.on').count(),5,job);
-    }
+    await page.locator('#tk-detail .tk-slot.on').nth(4).waitFor();assert.equal(await page.locator('#tk-detail .tk-slot.on').count(),5,job);
     await page.locator('#tk-nav [data-tab="floors"]').click();
     assert.equal(await page.locator('#tk-floor').isEnabled(),true,job);
     const floors=job==='gunslinger'||job==='soul_linker';

@@ -88,13 +88,14 @@ for (const [size, viewport] of Object.entries({ desktop: { width: 1180, height: 
     assert.equal(await page.locator(".free-bar").count(), 0);
     assert.deepEqual(await saved(), before);
 
-    // 用星盤的職業：每條流派帶的招式不同，也能在練習中換；練完一般遠征照常。warlock 是場內選招，rune_knight 是職業星盤。
+    // 用星盤的職業：每條流派帶的招式不同，也能在練習中換；練完一般遠征照常。兩個職業的招式數不同。
     for (const job of ["warlock", "rune_knight"]) {
-      await page.evaluate(async job => { let c = jobsLab.hero(job, { third: 0 }); jobsLab.tree.switchTree(c, true); if (job === "rune_knight") c = jobsLab.tree.tryPath(c, jobsLab.tree.paths(c).list[0].key); await jobsLab.enter(c); }, job);
+      await page.evaluate(async job => { const c = jobsLab.hero(job, { third: 0 }); delete c.board; await jobsLab.enter(c); }, job);
       await plaza();
       const kept = await saved();
       await page.evaluate(() => jobsLab.plaza().npcs.find(n => n.id === "skilltest").onTalk());
       const paths = page.locator('.free-setup [data-free="path"] button'), icons = () => page.locator(".free-skills img").evaluateAll(list => list.map(i => i.title).join());
+      await paths.first().waitFor();
       const count = await paths.count(), kits = [];
       assert.ok(count >= 3, `${job} ${count}`);
       for (let i = 0; i < count; i++) { await paths.nth(i).click(); kits.push(await icons()); }

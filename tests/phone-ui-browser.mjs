@@ -210,7 +210,7 @@ try {
   assert.match(field,/stages\/prontera\.jpg/);
   assert.equal(await page.evaluate(()=>window.phoneFixture.track()),"title");
   assert.equal(await page.evaluate(()=>window.phoneFixture.playing()),false);
-  const links=["#sp-lang","#wiki-btn","#talents-btn","#news-btn","#sp-top .discord"];
+  const links=["#sp-lang","#wiki-btn","#news-btn","#sp-top .discord"];
   for (const size of [dims(320,568),dims(568,320),dims(844,390),dims(440,956),dims(390,844)]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(120);

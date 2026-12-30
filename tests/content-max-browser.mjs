@@ -1,6 +1,6 @@
 // 真瀏覽器（電腦與手機尺寸）：新角色從 Lv 1 開始，打關卡升級，依序二轉、三轉；早先補滿等的角色不會被降級。
 import { strict as assert } from "node:assert";
-import { openLab, openMore } from "./helpers/jobs-lab.mjs";
+import { openLab } from "./helpers/jobs-lab.mjs";
 
 await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone: { width: 390, height: 844 } }).map(async ([size, viewport]) => {
   const lab = await openLab({ viewport, rules: { openAll: false } });
@@ -44,26 +44,22 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
       await page.waitForFunction(() => jobsLab.plaza());
       await page.evaluate(() => jobsLab.openCharacter());
       await page.locator('[data-tab="talents"]').first().click();
-      await page.click(".third-tab");
+      await page.locator("#cp-trees .tm").waitFor();
     };
     await open({});
+    await page.locator(".bd-third > summary").click();
     assert.ok(await page.locator(".third-change").first().isDisabled());
     assert.ok(await page.locator(".third-needs li:not(.met)").count() >= 2);
     await lab.shot(page, `level-${size}-2-locked`);
     await open({ advancedJob: "lord_knight", jobLevel: 100, stagesCleared: ["prt_castle", "glast_heim", "geffen_dungeon"] });
     await page.locator(".third-change:not([disabled])").first().click();
     await page.click("#npc-options button.primary");
-    // 新轉職直接進職業星盤；之後測的是換回去的天賦頁。
-    await openMore(page); await page.locator('[data-do="old"]').click();
-    if (!await page.locator(".third-head").count()) await page.click(".third-tab");
-    await page.locator(".third-head").waitFor();
-    assert.match(await page.innerText(".third-head"), /Lv 1\/70/);
+    await page.waitForFunction(id => jobsLab.all().find(c => c.id === id).thirdJob?.level === 1, id);
     const grown = await page.evaluate(id => jobsLab.settle(id, { charExp: { base: 0, job: 60000 } }), id);
     assert.ok(grown.thirdJob.level > 1 && grown.thirdJob.level < 70 && grown.jobLevel === 100, JSON.stringify(grown.thirdJob));
     await open({});
-    await page.click(".third-auto");
-    const spent = await page.evaluate(id => { const s = jobsLab.jobs.thirdState(jobsLab.all().find(c => c.id === id)); return [s.spent, s.level, s.exp]; }, id);
-    assert.deepEqual(spent, [grown.thirdJob.level, grown.thirdJob.level, grown.thirdJob.exp], "the suggested build spends only earned points");
+    const [spent, points, left] = await page.evaluate(id => { const s = jobsLab.jobs.treeState(jobsLab.all().find(c => c.id === id)); return [s.spent, s.points, s.left]; }, id);
+    assert.ok(points > 32 && points < 50 && spent === points && !left, "升級後自動往下點，只花賺到的點數 " + [spent, points, left]);
     await lab.shot(page, `level-${size}-3-third`);
     // 推薦屬性只用目前等級的點數。
     await page.locator('[data-tab="stats"]').first().click().catch(() => {});

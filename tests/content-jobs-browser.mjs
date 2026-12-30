@@ -33,8 +33,7 @@ try {
   await page.waitForFunction(() => window.jobsLab && !document.querySelector("#sp-play")?.disabled);
   assert.equal(await page.evaluate(() => jobsLab.name(jobsLab.read())), "騎士領主", "a save without the new field loads as before");
   await page.evaluate(() => jobsLab.enter(jobsLab.read()));
-  await talents();
-  await page.locator(".bd-third > summary").click();
+  await talents(); // 可以轉職時這一區自己打開
   await page.click(".third-change");
   await yes(page);
   await page.locator(".bd .third-exp").waitFor();

@@ -249,7 +249,10 @@ try {
   await choose();
   await page.reload({waitUntil:"domcontentloaded"});
   await ready();
-  assert.deepEqual(await snapshot(),before);
+  // 重新開啟時會替沒有星盤的角色建一張（board、autoBuild），其餘一個字都不能動。
+  const reopened = await snapshot(), roster = JSON.parse(reopened["ro-survivors.characters.v1"]);
+  for (const hero of roster) { assert.ok(hero.board.nodes.length); delete hero.board; delete hero.autoBuild; }
+  assert.deepEqual({...reopened, "ro-survivors.characters.v1": JSON.stringify(roster)},before);
   // Leaving practice must not disable the next ordinary expedition.
   await page.evaluate(()=>window.practiceTest.normal());
   assert.equal(await page.evaluate(()=>window.practiceTest.save()),true);

@@ -9,7 +9,7 @@ for (const [title, viewport, rank] of CASES) {
     await page.evaluate(async rank => {
       const c = jobsLab.hero("guillotine_cross", { third: rank === 3 ? 0 : false });
       if (rank === 1) Object.assign(c, { job: "swordsman", advancedJob: undefined, promotion: undefined, thirdJob: undefined, talents: { bash: 1 } }); if (rank === 2) Object.assign(c, { advancedJob: undefined, thirdJob: undefined });
-      if (rank === 3) jobsLab.tree.switchTree(c, true);
+      delete c.board;
       await jobsLab.enter(c);
     }, rank);
     const ready = () => page.waitForFunction(() => window.jobsLab && jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
@@ -26,8 +26,7 @@ for (const [title, viewport, rank] of CASES) {
 
     // 重置：回到推薦並說清楚；進行中的那一場不變
     await talents();
-    if (rank === 3) { await page.locator('[data-do="reset"]').click(); assert.deepEqual(await order(), [a], "重置星盤不動技能"); assert.match(await page.locator('[data-do="reset"]').innerText(), /重置星盤/); await page.locator("#cp-opening [data-pick]").click(); await page.locator('[data-do="kitback"]').click(); }
-    else { await page.evaluate(() => document.querySelector("#cp-reset").offsetParent && document.querySelector("#cp-reset").click()); if (await page.locator('[data-act="reset"]').count()) { assert.ok(await page.locator('[data-act="reset"]').isVisible()); await page.evaluate(() => { const b = document.querySelector('[data-act="reset"]'); b.disabled = false; b.click(); }); } else await page.locator(".overlay:not(.hidden) button", { hasText: /^重置$|^重設$|^重新/ }).last().click(); }
+    await page.locator('[data-do="reset"]').click(); assert.deepEqual(await order(), [a], "重置星盤不動技能"); assert.match(await page.locator('[data-do="reset"]').innerText(), /重置星盤/); await page.locator("#cp-opening [data-pick]").click(); await page.locator('[data-do="kitback"]').click();
     await page.waitForFunction(() => /系統推薦/.test(document.querySelector("#cp-opening .opening-now").innerText)); assert.deepEqual(await order(), []);
     assert.equal(await page.evaluate(() => { const g = jobsLab.world(); return g ? JSON.stringify({ have: g.weapons.map(w => w.id).filter(id => id !== g.basicAttack), next: g.snapshot().battleCards?.locked ?? [] }) : null; }) ?? running, running);
     assert.deepEqual((await begin()).have, suggested.have);

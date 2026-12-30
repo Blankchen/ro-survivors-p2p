@@ -11,9 +11,8 @@ await Promise.all(Object.entries({ phone: { width: 390, height: 844 }, desktop: 
     const page = await lab.person(size);
     page.setDefaultTimeout(20000);
     await page.evaluate(async () => {
-      const { routeNodes } = await import(new URL("extensions/content/tree/chart.js", document.baseURI));
       const c = jobsLab.hero("guillotine_cross", { third: 0 });
-      jobsLab.tree.switchTree(c, true); if (!jobsLab.tree.setStars(c, routeNodes("guillotine_cross", "blade", 70))) throw Error("route");
+      delete c.board; if (!jobsLab.tree.setPath(c, "blade")) throw Error("route");
       c.runAuto = true; // 舊的自動選卡設定不影響戰場卡
       await jobsLab.enter(c);
     });

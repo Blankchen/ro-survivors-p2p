@@ -108,6 +108,7 @@ async function testKnuckles() {
     if (enemy === target) impact = damage * W.damageMultiplier();
   };
   const samples = [];
+  const kicks = {}; // 招式自己的強化也算在內，所以是 2.5 倍多一點；重點是換什麼拳套都一樣
   for (const [id,tier] of [[0,0],[1801,0],[1806,1],[1809,2],[1813,3],[1813,4]]) {
     delete c.equipped.weapon;
     const quality = tier ? reward.quality : 0;
@@ -122,7 +123,8 @@ async function testKnuckles() {
     for (const key of ["tornado_kick","heel_drop","roundhouse","counter_kick"]) {
       const skill = we[key].create();
       const scale = 1 + skill.mod(W).dmg;
-      check(Math.abs(scale / skill.power(W) / skill.dmgScale - 2.5) < 1e-6, "Unexpected kick multiplier " + key);
+      const kick = scale / skill.power(W) / skill.dmgScale;
+      check(kick >= 2.5 - 1e-6 && kick < 3 && Math.abs(kick - (kicks[key] ??= kick)) < 1e-6, "Unexpected kick multiplier " + key + " " + kick);
       row[key] = Math.round(skill.cfg.dmg(skill.level) * scale * W.damageMultiplier() * 100) / 100;
       check(row[key] > 0, "Invalid kick damage " + key);
       if (key === "tornado_kick") {
