@@ -46,9 +46,10 @@ async function one([tier, job, jl, isNew]) {
     const g = await L.battle(c, count), skills = L.tree.lit(c) ?? B.fillSkills(c, B.nativeTowerSkills(c, B.savedSkills(c)));
     L.reset(g, skills, step > 3 ? 6 : 3);
     for (const r of g.stats.ext.rules ?? []) if (r[0] === "hurt") r.splice(0, 2, "every", Math.max(1.5, r[1]) * 1.3); else if (r[0] === "kill") r.splice(0, 3, "every", r[1] * 1.5);
-    const sum = () => [...g.dmgLog].reduce((n, [, rows]) => n + [...rows.values()].reduce((a, b) => a + b, 0), 0), before = sum(), x = g.origin.x;
+    const each = () => new Map([...g.dmgLog].map(([src, rows]) => [src, [...rows.values()].reduce((a, b) => a + b, 0)])), before = each(), x = g.origin.x;
     for (let i = 0; i < seconds * 20; i++) { if (i % 30 === 0) for (const w of g.weapons) w.onPlayerHit?.(g, g.labMobs[0]); g.origin.x = x + Math.abs(i % 40 - 20) * 5 - 50; g.stillTime = Math.min(g.stillTime, 2.5); L.run(g, .05); }
-    return { dps: (sum() - before) / seconds, hp: Math.round(g.stats.maxHp / (1 - g.stats.damageReduction)), skills };
+    const gain = [...each()].map(([src, v]) => [src, v - (before.get(src) ?? 0)]), total = gain.reduce((n, [, v]) => n + v, 0);
+    return { dps: total / seconds, share: Object.fromEntries(gain.map(([src, v]) => [src, +(v / Math.max(1, total)).toFixed(3)]).filter(row => row[1] > .01)), hp: Math.round(g.stats.maxHp / (1 - g.stats.damageReduction)), skills };
   }
   const probe = build(), rows = [], keys = isNew ? T.treeState(probe).graph.data.routes.map(r => r.key) : tier === "t3" ? TREES[job].routes.map(r => r.key) : [...new Set(B.recommendedBuilds((() => { const c = build(); c.autoBuild = { stats: true, talents: true, stars: true }; B.fillBuild(c); return c; })()).map(b => b.plan))].slice(0, 3);
   for (const key of keys.length ? keys : [""]) {
@@ -58,7 +59,7 @@ async function one([tier, job, jl, isNew]) {
     else { c.autoBuild = { stats: true, talents: true, stars: true, plan: key }; B.fillBuild(c); }
     dress(c);
     const a = await fight(c, 1, 20), b = await fight(c, 8, 20);
-    rows.push({ tier, job, jl, key, one: Math.round(a.dps), eight: Math.round(b.dps), hp: a.hp, skills: a.skills.join(" ") });
+    rows.push({ tier, job, jl, key, one: Math.round(a.dps), eight: Math.round(b.dps), hp: a.hp, skills: a.skills.join(" "), share: [a.share, b.share] });
   }
   return rows;
 }

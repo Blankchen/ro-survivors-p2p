@@ -6,7 +6,7 @@ import { POWER } from "./power.js";
 import { give, linesOf } from "./styles.js";
 import { boardThemes } from "../board/board.js";
 import { boardParts } from "../board/jewels.js";
-import { tuneOf } from "../board/tune.js";
+import { skillTune, tuneOf } from "../board/tune.js";
 import { WHEEL_POWER } from "./wheel-power.js";
 
 const pct = v => `${v < 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
@@ -42,7 +42,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   add(Object.fromEntries(Object.entries(graph.data.base).map(([k, v]) => [k, v * grow])));
   const skills = battleSkills(state), cores = new Set(coresIn(owned));
   learned.push(...skills);
-  for (const id of skills) more.set(id, (powerOf(state, id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune);
+  for (const id of skills) more.set(id, (powerOf(state, id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune * skillTune(state.line, id));
   for (const id of owned) {
     const node = graph.nodes.get(id);
     if (!node) continue; // 天賦星盤專屬的核心星
@@ -58,7 +58,7 @@ export function applyTree(state, { mods, texts, stats, learned, emptyMod, text }
   }
   { const { wheel } = state, { spent, points } = wheel, arms = Object.fromEntries(boardThemes(wheel)), gains = boardParts(wheel, jewels); stats.push(s => { for (const gain of gains) give(s, gain); s.ext.arms = arms; s.ext.stars = { spent, points }; }); }
   // 沒帶但會被追加出來的招式，照它自己的底子算，不跟著出招的那一招放大。
-  for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, (fullPower(id, "a", graph.id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune);
+  for (const id of new Set(live.flatMap(rule => skillsInRule(rule)))) if (!more.has(id)) more.set(id, (fullPower(id, "a", graph.id) * wheelPower(graph.id, id, endOf(state, id))) ** grow * tune * skillTune(state.line, id));
   live.push(...coreRules(cores));
   // 病毒散撥的傷害全部來自中毒，不經過命中倍率，威力直接加在招式上。
   if (more.has("venom_dust")) { const mod = mods.venom_dust ??= emptyMod(); mod.dmg = (1 + mod.dmg) * more.get("venom_dust") - 1; }
