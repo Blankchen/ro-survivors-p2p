@@ -7,10 +7,10 @@ const only = process.argv.find(a => a.startsWith("--size="))?.slice(7), bad = []
 const TALKS = ["presets", "vendor", "smith", "jeweler", "petkeeper", "chronicle", "event", "stylist", "librarian", "captain", "festival", "tower", "xmas", "skilltest"], TABS = ["equip", "inv", "cards", "pets", "cos", "stats", "talents"];
 for (const [size, viewport] of Object.entries(sizes)) {
   if (only && only !== size) continue;
-  const lab = await openLab({ viewport, mobile: true });
+  const lab = await openLab({ viewport, mobile: true, patch: source => source + "\nwindow.oneCapsule = () => { const s = Pt(); s.materials = { ...s.materials, 25761: 1, 22682: 40 }; Yo(s); };" });
   try {
     const page = await lab.person("touch"); page.setDefaultTimeout(15000);
-    await page.evaluate(async () => { const c = jobsLab.hero("rune_knight", { third: 0 }); jobsLab.tree.switchTree(c, true); await jobsLab.enter(c); });
+    await page.evaluate(async () => { oneCapsule(); const c = jobsLab.hero("rune_knight", { third: 0 }); jobsLab.tree.switchTree(c, true); await jobsLab.enter(c); });
     await page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
     const small = async where => {
       await page.waitForTimeout(350);

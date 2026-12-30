@@ -71,7 +71,7 @@ export function validPartyJewels(rows) {
     && /^g\.(str|agi|vit|int|dex|luk)\.[0-4]$/.test(row[0])
     && row.slice(1).every(n => Number.isSafeInteger(n) && Math.abs(n) <= 1000000));
 }
-export const PARTY_STAGES = Object.freeze(["prontera","sewer","sunken","byalan","payon","payon_cave","prt_castle","geffen","goblin_camp","goblin_throne","louyang","xmas",...extraExpeditions]);
+export const PARTY_STAGES = Object.freeze(["prontera","sewer","sunken","byalan","payon","payon_cave","prt_castle","geffen","goblin_camp","goblin_throne","xmas",...extraExpeditions]);
 const partyStages = new Set(PARTY_STAGES);
 const challengeStages = new Set(["geffen","goblin_camp","goblin_throne",...extraExpeditions]);
 const challengeKeys = ["bossUp","revenge","totem","caster"];

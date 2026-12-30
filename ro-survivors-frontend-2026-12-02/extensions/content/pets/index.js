@@ -1,6 +1,7 @@
 // 漢斯 wiki 有、本遊戲原本沒有的寵物、首領 200 殺成就與高塔頭飾。
 // 資料由 scripts/wiki/pets.mjs 產生；這裡只負責登錄到引擎的既有表格。
 import { HUNTS, PETS } from "../data/pets.js";
+import { LANTERN_STAGE } from "../lantern-end.js";
 
 // 稀有寵物的蛋比一般的難掉。wiki 是 0.1 倍，本遊戲基礎機率只有 0.1%，改用 0.3 倍。
 export const RARE_EGG = .3;
@@ -69,11 +70,12 @@ export function createContentPets(engine) {
       festivalStage: festival,
       bonuses: rows.map(([stat, value]) => bonuses[stat](value)),
       get petName() { return label(); },
-      // 怪物還沒登錄前不列在寵物清單，也不會掉蛋；存檔裡已經有的照樣讀得到。
-      get secret() { return !pet.available; },
+      // 怪物還沒登錄前、或活動已經結束的，不列在寵物清單；存檔裡已經有的照樣讀得到。
+      get secret() { return !pet.available || festival === LANTERN_STAGE; },
       canDrop: () => !rare || Math.random() < RARE_EGG,
       hint(text) {
         if (!pet.available) return text("Todavía no se puede conseguir.", "Not obtainable yet.", "目前還沒有取得方式。", "Ainda não pode ser obtido.", "まだ入手できません。");
+        if (festival === LANTERN_STAGE) return text("Era del Festival de los Faroles, que ya ha terminado.", "From the Lantern Festival, which is over.", "燈籠節限定，活動已結束。", "Era do Festival das Lanternas, que já acabou.", "灯籠祭の限定品です。イベントは終了しました。");
         const sources = monsterIds(wanted, definitions, stages);
         const names = [...new Set(sources.map(source => engine.translate(definitions[source].name)))].join(", ");
         const places = [...new Set(Object.keys(stages).filter(stage => !stages[stage].story &&

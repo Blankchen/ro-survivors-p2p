@@ -57,10 +57,10 @@ const PANELS={
   vendor:['#shop','#shop-close'],smith:['#smith','#smith-close'],
   jeweler:['#jeweler','#jw-close'],chronicle:['#chronicle','#chr-close'],petkeeper:['#petkeeper','#pk-close'],
   presets:['#presets','#ps-close'],stylist:['#stylist','#st-close'],librarian:['#wiki','#wk-close'],
-  festival:['#festival','#festival-close'],event:['#special-dungeons','#sd-close'],
+  event:['#special-dungeons','#sd-close'],
 };
 // The battle NPCs start their stage from here and their settlement comes back here.
-const BATTLES={festival:['#festival','#festival-play'],event:['#special-dungeons','#sd-go']};
+const BATTLES={event:['#special-dungeons','#sd-go']};
 async function verifySmith(page){
   const rows=page.locator('#smith-list .cand'),go=page.locator('#smith-go');
   const save=()=>page.evaluate(()=>window.__servicesTest.smithSave());
@@ -214,7 +214,7 @@ try{
   }
   await page.evaluate(()=>window.__servicesTest.arrive(0,0));await page.waitForTimeout(300);
   report.npcs=await page.evaluate(()=>window.__servicesTest.npcs());
-  assert.deepEqual(report.npcs.map(npc=>npc.id).sort(),['captain','chronicle','event','festival','jeweler','librarian','petkeeper','presets','smith','stylist','vendor','xmas']);
+  assert.deepEqual(report.npcs.map(npc=>npc.id).sort(),['captain','chronicle','event','jeweler','librarian','petkeeper','presets','smith','stylist','vendor','xmas']);
   // East and west arcs mirror each other across the gate path.
   const at=Object.fromEntries(report.npcs.map(npc=>[npc.id,npc])),axis=(at.chronicle.x+at.captain.x)/2;
   for(const [west,east]of [['chronicle','captain'],['petkeeper','smith'],['stylist','jeweler'],['presets','vendor']]){
@@ -225,11 +225,11 @@ try{
   for(const [id,[panel,close]]of Object.entries(PANELS)){
     if(id==='smith')await page.evaluate(()=>window.__servicesTest.seedSmith());
     if(id==='event'){
-      // Approach the dungeon from the gate path, past the festival host.
+      // Approach the dungeon from the gate path, past Santa.
       await page.evaluate(([x,y])=>{
         const lobby=window.__servicesTest.lobby();
         lobby.player.x=x;lobby.player.y=y;lobby.movePath=null;
-      },[axis,at.festival.y]);
+      },[axis,at.xmas.y]);
       await page.waitForTimeout(300);
       await page.screenshot({path:fileURLToPath(new URL('south-gate-wall.png',results)),animations:'disabled'});
     }else{
@@ -261,23 +261,12 @@ try{
   }
   for(const [id,[panel,go]]of Object.entries(BATTLES)){
     await page.evaluate(id=>window.__servicesTest.near(id),id);await page.waitForTimeout(150);
-    if(id==='festival'){
-      await page.evaluate(()=>window.__servicesTest.gs=299);
-      await page.locator('[data-town-service="festival"]').click();
-      await page.locator(go).click();
-      assert.match(await page.locator('#npc-dialog:not(.hidden) #npc-text').textContent(),/300.*299/);
-      assert.equal(await page.locator('#npc-dialog .diff').count(),0);
-      await page.locator('#npc-options button.primary').click();
-      await page.evaluate(()=>window.__servicesTest.gs=300);
-    }
     await page.locator(`[data-town-service="${id}"]`).click();await page.locator(`${panel}:not(.hidden)`).waitFor({timeout:20000});
     await page.locator(go).click();
-    // Louyang asks for a difficulty first; the arena starts straight away.
     const started=page.waitForFunction(()=>window.__servicesTest.world()?.southGateReturn,null,{timeout:60000});
     const dialog=page.locator('#npc-dialog:not(.hidden) #npc-options button.primary');
     await Promise.race([started,dialog.waitFor({timeout:60000}).then(()=>dialog.click())]);
     await started;report[`${id}Stage`]=await page.evaluate(()=>window.__servicesTest.world().stage?.id??window.__servicesTest.world().stageId??null);
-    if(id==='festival')assert.equal(report.festivalStage,'louyang','GS 300 can enter at level 1');
     await page.evaluate(()=>window.__servicesTest.freeze());await page.evaluate(()=>window.__servicesTest.end(false));
     await page.locator('#gameover:not(.hidden)').waitFor();assert.equal(await page.locator('#btn-restart').textContent(),'返回南門');
     await page.locator('#btn-restart').click();

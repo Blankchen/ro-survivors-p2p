@@ -5,8 +5,11 @@ import {existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 import {createPartyServer} from "../server/party-server.mjs";
+import {allowPartyStages} from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 import {townRealtimeFixture} from "./fixtures/town-realtime.mjs";
 
+// The festival is over and no longer offered. This keeps covering its party sync and
+// capsule ledger by putting the stage back on the menu inside the test only.
 // Evil Snake Lord in a party Lantern Festival: three players quick-party into
 // the festival with the solo chance set to 0 and lit incense in their stash.
 // The party must still always get Evil Snake Lord, nobody's incense is used,
@@ -16,6 +19,9 @@ import {townRealtimeFixture} from "./fixtures/town-realtime.mjs";
 // deaths, and the final packet must repair a missed ledger before settlement.
 const root=new URL("../",import.meta.url),results=new URL("../test-results/party-snake/",import.meta.url);
 await mkdir(results,{recursive:true});
+allowPartyStages(["louyang"]);
+const protocol=(await readFile(new URL("../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js",import.meta.url),"utf8")).replace('"goblin_throne","xmas"','"goblin_throne","louyang","xmas"');
+assert.ok(protocol.includes('"louyang","xmas"'));
 const battle=createPartyServer(),battleURL=await battle.listen();
 const server=spawn("python3",["serve_local.py","--no-browser","--port","0","--party-server",battleURL],{cwd:fileURLToPath(root)});
 const url=await new Promise((resolve,reject)=>{
@@ -42,6 +48,7 @@ async function person(name,job,{mobile=false,central=false}={}){
   const page=await context.newPage();
   page.on("pageerror",error=>{report.errors.push(`${name}: ${error.message}`);console.error(name,error.stack);});
   await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+hook}));
+  await page.route("**/standalone-party-protocol.js",r=>r.fulfill({contentType:"text/javascript",body:protocol}));
   await page.route("**/standalone-town-config.json",r=>r.fulfill({json:town}));
   await page.route("**/vendor/supabase-client.js",r=>r.fulfill({contentType:"text/javascript",body:townBus.vendorSource}));
   await page.route(url,async route=>{const response=await route.fetch();const headers={...response.headers()};headers['content-security-policy']=headers['content-security-policy'].replace("connect-src 'self'",`connect-src 'self' ${townBus.address}`);await route.fulfill({response,headers});});

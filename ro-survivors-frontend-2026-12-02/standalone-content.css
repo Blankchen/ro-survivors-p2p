@@ -947,6 +947,8 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
   gap: 2px 12px;
 }
 
+/* 燈籠節收尾：下面沒有「開始遊戲」，把留給它的空間還給清單。 */
+.festival-window.closing .fe-card { padding-bottom: 4px; }
 /* Santa's panel (Snow Festival): the festival gacha window over a Lutie Field backdrop. */
 .festival-window.xmas .fe-splash {
   background: url(assets/stages/xmas.jpg) 50% 40% / cover no-repeat, #5d7ea8;

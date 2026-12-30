@@ -8,7 +8,7 @@ import {createPartyServer} from "../server/party-server.mjs";
 import {townRealtimeFixture} from "./fixtures/town-realtime.mjs";
 
 // Garm in a party Snow Festival, like Evil Snake Lord in the Lantern Festival:
-// Santa stands at the south gate beside the festival host and opens his panel
+// Santa stands at the south gate and opens his panel
 // there. Three players quick-party into the festival with the solo chance set
 // to 0 and a hung wish stocking in their stash. The party must still always get
 // Garm, nobody's stocking is used, every member has him in its boss list with
@@ -85,11 +85,11 @@ try{
   browser=await chromium.launch({...(existsSync(chrome)?{executablePath:chrome}:{}),headless:true,args:["--enable-unsafe-swiftshader","--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"]});
 
   const people=[await person("聖誕測試甲","swordsman"),await person("聖誕測試乙","mage"),await person("聖誕測試丙","acolyte")];
-  // Santa stands at the south gate to the festival host's right and opens his own panel there.
+  // The Lantern Festival is over: without leftovers its host is gone, and Santa keeps his own panel.
   const first=people[0].page;
   report.southGate=await first.evaluate(()=>{const npcs=window.__qpTest.lobby().npcs,santa=npcs.find(n=>n.id==="xmas"),host=npcs.find(n=>n.id==="festival");
-    return{santa:!!santa,label:santa?.label?.textContent??null,right:!!santa&&!!host&&santa.x>host.x};});
-  assert.ok(report.southGate.santa&&report.southGate.right,JSON.stringify(report.southGate));
+    return{santa:!!santa,label:santa?.label?.textContent??null,alone:!!santa&&!host};});
+  assert.ok(report.southGate.santa&&report.southGate.alone,JSON.stringify(report.southGate));
   await first.screenshot({path:fileURLToPath(new URL("south-gate.png",results))});
   await first.evaluate(()=>{const lobby=window.__qpTest.lobby(),santa=lobby.npcs.find(n=>n.id==="xmas");lobby.moveTo(santa.x-90,santa.y+60);});
   await first.waitForTimeout(6000);

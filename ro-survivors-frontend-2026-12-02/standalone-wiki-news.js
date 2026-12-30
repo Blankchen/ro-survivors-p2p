@@ -1,5 +1,13 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["燈籠節結束了", "The Lantern Festival is over", "O Festival das Lanternas acabou"], lines: [
+    ["不能再進燈籠節。已經拿到的造型、裝備、卡片與寵物都留著，照常能用。",
+      "You can no longer enter the Lantern Festival. Cosmetics, gear, cards and pets you already have are yours to keep and still work.",
+      "Não é mais possível entrar no Festival das Lanternas. Visuais, equipamentos, cartas e mascotes que você já tem continuam seus e funcionam."],
+    ["還有沒開的扭蛋、碎片或香的人，節慶主持人會留在廣場：可以打開扭蛋，也能把碎片（節慶 20、白素貞 10、蛇王 5）或 1 支香做回扭蛋。用完她就不再出現。",
+      "If you still have capsules, fragments or incense, the Festival Host stays in the plaza. Open your capsules, or turn fragments (20 Festival, 10 White Lady, 5 Evil Snake Lord) or 1 incense back into capsules. Once you run out, she leaves.",
+      "Se você ainda tem cápsulas, fragmentos ou incenso, a Anfitriã fica na praça. Abra as cápsulas ou transforme fragmentos (20, 10 ou 5) ou 1 incenso em cápsulas. Quando acabarem, ela vai embora."],
+  ] },
   { date: "2026-12-30", title: ["暴擊率堆太高，換到的傷害變少", "Stacking critical chance now gives less", "Acumular crítico agora rende menos"], lines: [
     ["暴擊率超過 100% 的部分改成兩段：前 50% 每 1% 換 3% 暴擊傷害，再多的每 1% 換 1%。原本一律換 5%。例如暴擊率 200%，換到的暴擊傷害從 +500% 變成 +200%。對戰與公會戰一樣減半，雙重施放、穿透、不用等冷卻不變。",
       "Critical chance above 100% now converts in two steps: the first 50% gives 3% critical damage per 1%, and anything beyond gives 1% per 1%. It used to be 5% throughout. At 200% critical chance you now get +200% critical damage instead of +500%. Still halved in duels and guild wars. Double cast, pierce and instant recharge are unchanged.",

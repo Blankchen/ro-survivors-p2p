@@ -92,7 +92,6 @@ export function createWikiLibrary(data) {
         "Venda equipamentos e cartas por pontos Kafra. Leve armas iniciais e itens da Coleção. Medalhas e orbes não são vendidos. Também disponível na seleção de personagens."),"gear") +
       npc("npc_smith",t("鐵匠忽克連","Hollgrehenn", "Hollgrehenn"),t("強化到 +8 必定成功，之後越高越難。裝備不會壞，+10 以後失敗會掉 1 級。","Upgrading can’t fail up to +8. After that it gets harder. Gear never breaks, but past +10 a failure costs one level.", "Até +8 a melhoria não falha. Depois fica mais difícil: o equipamento nunca quebra, mas após +10 uma falha custa um nível."),"gear") +
       npc("npc_jeweler",t("珠寶商","Jeweler", "Joalheiro"),t("粉碎、製作與鑲嵌 T3 以上裝備的寶石。","Break, craft and socket jewels for T3+ gear.", "Triture, crie e encaixe gemas em equipamentos T3 ou superiores."),"jewels") +
-      npc("npc_lantern_girl",t("節慶主持人","Festival Host", "Anfitriã do Festival"),t("燈籠節與扭蛋。","Lantern Festival and capsules.", "Festival das Lanternas e cápsulas."),"festival") +
       npc(data.santa,t("聖誕老人","Santa Claus", "Papai Noel"),t("開禮物、製作許願襪或前往薑餅城。","Open gifts, craft stockings or visit Lutie.", "Abra presentes, crie meias ou visite Lutie."),"festival") + "</div>") +
     box(t("角色服務","Character services", "Serviços para personagens"),'<div class="wk-npcs">' +
       npc("npc_minister",t("事蹟記錄者","Chronicler", "Cronista de Feitos"),t("查成就，花事蹟點數解鎖重抽、不再出現、更常出現與復活。","View achievements and spend points on rerolls, banish, focus and revival.", "Veja as conquistas e use os pontos para sortear de novo, banir, focar ou reviver."),"more") +
@@ -181,7 +180,7 @@ export function createWikiLibrary(data) {
       "Derrote a Ilusão das Trevas na Cavalaria de Glast Heim 1F. Saia do cone antes da chicotada de Zealotus e fique entre as correntes da Dança das Correntes."),
     [ABYSS_ID]:t("從特殊副本出發，沒有入場門檻。每層先清 3 分鐘小怪再打頭目，10 秒內擊破護盾可讓牠暈眩。會掉寶，陣亡也能保留。龍蛋約 8 秒後孵化成諾博斯，先打破。迪塔勒泰晤勒斯噴火時離開扇形，暗黑吐息時往側邊走，龍之恐懼會把靠近的人震退。","Depart from the Special Dungeon. There is no entry requirement. Each floor is 3 minutes of monsters, then a boss. Break its shield within 10 seconds to stun it. Loot is kept even after a defeat. Dragon Eggs hatch into Novus after about 8 seconds, so break them first. Leave the fire wedge, sidestep the dark lane, and keep away from Dragon Fear, which throws you back.",
       "Parta da Masmorra Especial. Não há requisito de entrada. Cada andar tem 3 minutos de monstros e depois um chefe. Quebre o escudo em até 10 segundos para atordoá-lo. O saque é mantido mesmo após uma derrota. Ovos de Dragão viram Novus após cerca de 8 segundos, então quebre-os primeiro. Saia do cone de fogo, desvie de lado do sopro sombrio e afaste-se do Medo do Dragão, que empurra você para trás."),
-    louyang:t("向節慶主持人出發。擊敗白素貞後有機會遇到稀有頭目。","Depart with the Festival Host. A rare boss can appear after White Lady.", "Parta com a Anfitriã do Festival. Um chefe raro pode aparecer após a Dama Branca."),
+    louyang:t("活動已結束，不能再進場。","This festival is over and can no longer be entered.", "Este festival acabou e não pode mais ser jogado."),
     xmas:t("向聖誕老人出發。冰面會滑行，雪盲時靠近亮著的聖誕樹或花圈。","Depart with Santa. Watch for slippery ice. Approach lit trees or wreaths to clear snow blindness.",
       "Parta com o Papai Noel. Cuidado com o gelo escorregadio. Aproxime-se das árvores ou guirlandas iluminadas para recuperar a visão."),
   };
@@ -432,14 +431,17 @@ export function createWikiLibrary(data) {
         "Quando leal, Aliza dá +2 de armadura, −2% de dano recebido e +6% de cura por habilidades e carne. O bônus de quem lança a cura vale para si e para os aliados. Regeneração e roubo de vida não mudam.")) +
     `<div class="wk-links">${wikiLink("pets",mob(alice.id).name,alice.id)}${wikiLink("pets",t("愛麗莎","Aliza", "Aliza"),"aliza")}</div>`) + "</div>");
 
-  add("festival",t("季節活動","Festivals", "Festivais"),t("燈籠節與薑餅城雪夜祭","Lantern & Snow Festivals", "Festivais das Lanternas e da Neve"),data.santa,"xmas",()=>
-    p(t("節慶 NPC 在噴泉廣場。組隊從隊伍選關出發，必定出現稀有頭目，不耗香或許願襪。單人可用同一種碎片製作保證出現的道具，出發前記得啟用。",
-      "Both festivals have NPCs in the plaza. Choose the map in a party to guarantee the rare boss without spending incense or stockings. Solo players can craft and activate an item using one type of fragment.",
-        "Os NPCs dos dois festivais ficam na praça. Selecione o mapa em grupo para garantir o chefe raro sem gastar incenso ou meias. A sós, crie e ative um item usando um tipo de fragmento.")) +
+  add("festival",t("季節活動","Festivals", "Festivais"),t("薑餅城雪夜祭","Snow Festival", "Festival da Neve"),data.santa,"xmas",()=>
+    p(t("聖誕老人在噴泉廣場。組隊從隊伍選關出發，必定出現稀有頭目，不耗許願襪。單人可用同一種碎片製作保證出現的道具，出發前記得啟用。",
+      "Santa is in the fountain plaza. Choose the map in a party to guarantee the rare boss without spending stockings. Solo players can craft and activate one using one type of fragment.",
+        "O Papai Noel fica na praça. Selecione o mapa em grupo para garantir o chefe raro sem gastar meias. A sós, crie e ative uma usando um tipo de fragmento.")) +
     stages.filter(s=>s.season).map(s=>{
       const snow = s.id==="xmas";
       const balls = s.balls.map(data.ball);
       const rareBoss = mob(s.rare.id).name;
+      if (!snow) return box(s.name, p(t("燈籠節已結束，不能再進場。已經拿到的造型、裝備、卡片與寵物照常能用。還有扭蛋、香或湊得滿一顆的碎片時，節慶主持人會留在廣場，可以打開扭蛋，也能把碎片（節慶 20、白素貞 10、蛇王 5）或 1 支香做回扭蛋；用完就不再出現。",
+        "The Lantern Festival is over and can no longer be entered. Cosmetics, gear, cards and pets you already have still work. While you have capsules, incense or enough fragments for a capsule, the Festival Host stays in the plaza to open them and to turn fragments (20 Festival, 10 White Lady, 5 Evil Snake Lord) or 1 incense back into capsules. Then she leaves.",
+          "O Festival das Lanternas acabou e não pode mais ser jogado. Visuais, equipamentos, cartas e mascotes que você já tem continuam valendo. Enquanto houver cápsulas, incenso ou fragmentos suficientes para uma cápsula, a Anfitriã fica na praça para abri-las e transformar fragmentos (20, 10 ou 5) ou 1 incenso em cápsulas. Depois ela vai embora.")));
       return box(s.name, p(snow ?
         t("找聖誕老人開禮物或掛上許願襪。遇到卡崙先處理會自爆的幼犬。冰面會延長滑行距離，提早轉向。","Open gifts and hang a wish stocking with Santa. Kill Garm’s exploding pups first. Turn early on ice.",
           "Abra presentes e pendure uma meia dos desejos com o Papai Noel. Derrote primeiro os filhotes explosivos de Garm. Antecipe as curvas no gelo.") :
