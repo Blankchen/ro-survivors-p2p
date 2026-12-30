@@ -17,8 +17,8 @@ window.ev={async start(auto){const c=lab.hero("early",[],{job:"swordsman",promot
  go(i=0){const p=eventPoints(W)[i];W.player.x=p.x;W.player.y=p.y},
  pacts(){return Object.keys(W.snapshot().battleCards?.ranks??{}).filter(k=>k.startsWith("pact/"))},
  pref(v){writeBattlePrefs({autoPact:v},undefined,Ue.length)},
- state(){const s=eventState(W);return{now:s.now?.kind??null,rage:s.rage,done:s.done,omen:s.omen,state:W.state,pending:W.pendingLevelUps,hp:W.hp,points:eventPoints(W).length}},
- resume(){const kept=JSON.parse(JSON.stringify(W.snapshot()));W.restore(kept);return kept.runEvents}};` });
+ state(){const s=eventState(W);return{now:s.now?.kind??null,done:s.done,omen:s.omen,state:W.state,pending:W.pendingLevelUps,hp:W.hp,points:eventPoints(W).length}},
+ resume(){const kept=JSON.parse(JSON.stringify(W.snapshot()));kept.runEvents.rage=4;W.restore(kept);return kept.runEvents}};` });
   const { page } = lab, state = () => page.evaluate(() => window.ev.state()), shot = name => page.screenshot({ path: fileURLToPath(new URL(`../test-results/run-events-${size}-${name}.png`, import.meta.url)) }), settle = () => page.evaluate(() => { window.ev.tick(); return new Promise(r => setTimeout(r, 700)); });
   try {
     page.setDefaultTimeout(20000);
@@ -33,10 +33,10 @@ window.ev={async start(auto){const c=lab.hero("early",[],{job:"swordsman",promot
     for (const card of await page.locator(CARD).all()) { const b = await card.boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= viewport.width); }
     for (let i = 0; i < 15 && (await state()).pending; i++) { await page.keyboard.press("1"); await page.waitForTimeout(300); } let now = await state(); assert.deepEqual([now.pending, now.done, now.now], [0, 1, null]);
 
-    // 錯過一件：魔氣留在提示列；續玩後接著算
+    // 錯過一件：提示列直接消失，沒有懲罰；續玩正常，帶著魔氣的舊存檔也一樣
     await page.evaluate(() => { window.ev.begin("shards"); }); await settle(); assert.equal((await state()).points, 4); for (let i = 0; i < 60 && (await state()).now; i++) { await page.evaluate(() => window.ev.run(1)); if ((await state()).state !== "playing") await settle(); }
-    now = await state(); assert.equal(now.rage, now.omen === "restless" ? 2 : 1); await settle(); await page.waitForFunction(() => /魔氣/.test(document.querySelector("#run-event").innerText)); await shot("3-miasma");
-    const kept = await page.evaluate(() => window.ev.resume()); assert.equal(kept.rage, now.rage); assert.deepEqual([(await state()).rage, (await state()).omen], [now.rage, now.omen]);
+    now = await state(); await settle(); await bar.waitFor({ state: "hidden" }); await shot("3-gone"); assert.equal(now.done, 1);
+    await page.evaluate(() => window.ev.resume()); assert.deepEqual([(await state()).done, (await state()).omen], [now.done, now.omen]);
 
     await page.evaluate(async () => { await window.ev.start(false); window.ev.begin("hold"); window.ev.run(2.4); }); await settle(); await shot("4-hold"); assert.match(await bar.innerText(), /守住陣地/);
     // 中間的大字只寫事件名稱，不和提示列疊在一起

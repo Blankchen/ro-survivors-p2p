@@ -16,7 +16,7 @@ import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
 import { EVERY, LEARN, MAX_RANK, PICKS } from "./extensions/content/run-cards.js";
-import { EVENTS, RAGE } from "./extensions/content/run-events.js";
+import { EVENTS } from "./extensions/content/run-events.js";
 import { KIT_SIZE } from "./extensions/content/tree/wheel.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
 import { AIDE, SWARM, STYLES, linesOf } from "./extensions/content/tree/styles.js";
@@ -275,14 +275,14 @@ export function createWikiLibrary(data) {
       t(`沒買事蹟也有基本次數：重抽全部 ${CHART_PERKS.reroll} 次、重抽單張 ${CHART_PERKS.reroll_card} 次、不再出現 ${CHART_PERKS.banish} 次、更常出現 ${CHART_PERKS.focus} 次，買了更高的以事蹟為準。「不再出現」是這一場不會再抽到那張，「排除這種強化」只排除那一種加成，「更常出現」是這一場更容易抽到。決鬥維持原本的升級卡。`,
         `Without any deeds you still get ${CHART_PERKS.reroll} rerolls, ${CHART_PERKS.reroll_card} card rerolls, ${CHART_PERKS.banish} banish and ${CHART_PERKS.focus} focus; higher deed levels replace these. Duels keep the regular cards.`,
           `Mesmo sem feitos há ${CHART_PERKS.reroll} sorteios, ${CHART_PERKS.reroll_card} de carta, ${CHART_PERKS.banish} banimento e ${CHART_PERKS.focus} foco. Duelos mantêm as cartas normais.`)) +
-    article(t("場內事件、異象與魔氣","Events, omens and miasma","Eventos, presságios e miasma"),
+    article(t("場內事件與異象","Events and omens","Eventos e presságios"),
       t("單人遠征開場約一分鐘後，附近會隨機冒出事件，畫面上方有箭頭、小地圖有紫點。每一場還會隨機一個異象，有好有壞，例如血月讓你和怪物的傷害都 +20%。",
         "About a minute into a solo expedition, random events start to appear nearby, with an arrow at the top and a purple dot on the minimap. Each run also has a random omen with an upside and a price.",
           "Cerca de um minuto após o início, eventos aleatórios surgem por perto, com uma seta no topo e um ponto roxo no minimapa. Cada partida também tem um presságio."),
       ...Object.values(EVENTS).map(e => t(`${e.zh}：${e.hint[0]}。`,`${e.en}: ${e.hint[1]}.`,`${e.en}: ${e.hint[1]}.`)),
-      t(`祭壇給的「契約」都有代價，也可以選擇離開並回復 HP。放著事件不管會累積魔氣：每層怪物傷害 +${Math.round(RAGE.hurt * 100)}%、你的傷害 −${Math.round(RAGE.weak * 100)}%，最多 ${RAGE.max} 層；完成一件事件消掉一層。`,
-        `Altar pacts always cost something, and you may walk away and heal instead. Ignored events add miasma: each layer gives monsters +${Math.round(RAGE.hurt * 100)}% damage and you −${Math.round(RAGE.weak * 100)}%, up to ${RAGE.max} layers. Finishing an event removes one.`,
-          `Os pactos do altar têm um preço. Eventos ignorados acumulam miasma: monstros +${Math.round(RAGE.hurt * 100)}% de dano e você −${Math.round(RAGE.weak * 100)}%, até ${RAGE.max} camadas. Concluir um evento remove uma.`),
+      t("祭壇給的「契約」都有代價，也可以選擇離開並回復 HP。事件會出現在你走的方向附近；不想去就放著，時間到自己消失，沒有懲罰。",
+        "Altar pacts always cost something, and you may walk away and heal instead. Events appear near where you are heading. Skip any you like: they fade away with no penalty.",
+          "Os pactos do altar têm um preço. Os eventos surgem perto de onde você está indo e, se ignorados, somem sem punição."),
       t("組隊、對戰與無盡沒有這些。","Parties, duels and endless runs have none of this.","Grupos, duelos e o modo infinito não têm isso.")) +
     article(t("戰鬥工具列","Battle toolbar", "Barra de batalha"),
       t("單人遠征可隨時切換速度。組隊的速度由隊長決定。開啟「略過掉落展示」會以短提示取代掉落展示，獎勵照常入袋。",

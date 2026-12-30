@@ -447,9 +447,9 @@ function paintRunEvent(game) {
   if (!root) return;
   root.classList.toggle("hidden", !view);
   if (!view) return;
-  const { player } = game, near = eventPoints(game).reduce((best, p) => { const d = Math.hypot(p.x - player.x, p.y - player.y); return !best || d < best.d ? { p, d } : best; }, null), [arrow, title, left, hint, bar, miasma] = root.querySelectorAll("[data-e]");
-  const key = [view.title, view.hint, view.left, view.miasma, !!near].join("|");
-  if (root.dataset.key !== key) { root.dataset.key = key; title.textContent = view.title; hint.textContent = view.hint; left.textContent = view.title ? `${view.left}` : ""; miasma.textContent = view.miasma; root.classList.toggle("idle", !view.title); root.classList.toggle("late", view.left <= 6); arrow.classList.toggle("hidden", !near); placeToasts(); }
+  const { player } = game, near = eventPoints(game).reduce((best, p) => { const d = Math.hypot(p.x - player.x, p.y - player.y); return !best || d < best.d ? { p, d } : best; }, null), [arrow, title, left, hint, bar] = root.querySelectorAll("[data-e]");
+  const key = [view.title, view.hint, view.left, !!near].join("|");
+  if (root.dataset.key !== key) { root.dataset.key = key; title.textContent = view.title; hint.textContent = view.hint; left.textContent = `${view.left}`; root.classList.toggle("late", view.left <= 6); arrow.classList.toggle("hidden", !near); placeToasts(); }
   bar.style.width = `${Math.round(view.progress * 100)}%`;
   if (near) { const a = game.world3d.project(player.x, player.y), b = game.world3d.project(near.p.x, near.p.y); arrow.style.rotate = `${Math.atan2(b.y - a.y, b.x - a.x)}rad`; }
 }

@@ -1145,11 +1145,11 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 #hud:has(#boss-bar:not(.hidden)) #run-event { top: 170px; }
 .phone-ui #hud:has(#boss-bar:not(.hidden)) #run-event { top: calc(var(--ph-top) + 205px); }
 /* 提示列顯示時，畫面中間的大字往下讓開，不要疊在一起。 */
-#hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(30%, 176px); }
-#hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(30%, 250px); }
-@media (max-width: 720px) { html:not(.phone-ui) #hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, 285px); } html:not(.phone-ui) #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, 350px); } }
-.phone-ui #hud:has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, calc(var(--ph-top) + 235px)); }
-.phone-ui #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden, .idle)) #announce { top: max(28%, calc(var(--ph-top) + 290px)); }
+#hud:has(#run-event:not(.hidden)) #announce { top: max(30%, 176px); }
+#hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden)) #announce { top: max(30%, 250px); }
+@media (max-width: 720px) { html:not(.phone-ui) #hud:has(#run-event:not(.hidden)) #announce { top: max(28%, 285px); } html:not(.phone-ui) #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden)) #announce { top: max(28%, 350px); } }
+.phone-ui #hud:has(#run-event:not(.hidden)) #announce { top: max(28%, calc(var(--ph-top) + 235px)); }
+.phone-ui #hud:has(#boss-bar:not(.hidden)):has(#run-event:not(.hidden)) #announce { top: max(28%, calc(var(--ph-top) + 290px)); }
 #run-event.hidden { display: none; }
 #run-event > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; font-size: 20px; color: #ffd75a; }
 #run-event > i.hidden { display: none; }
@@ -1159,10 +1159,6 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 #run-event small { display: block; color: #e2d8ff; }
 #run-event .re-bar { height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
 #run-event .re-bar u { display: block; height: 100%; width: 0; background: #ffd75a; }
-#run-event em { flex: none; font-style: normal; font-size: 12px; color: #ff9f8f; }
-#run-event em:empty { display: none; }
-#run-event.idle > div { display: none; }
-#run-event.idle { padding: 3px 10px; border-color: #ff9f8f; }
 .cs-pair { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255, 207, 90, .16); }
 .cs-pair ul { margin: 6px 0 0; padding-left: 18px; }
 .cs-pair .off { opacity: .55; }

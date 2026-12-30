@@ -225,7 +225,7 @@ export function runCardSlot(game, extra = "") {
   return total || extra ? `<div class="run-slot r4" data-item="${RUN_CARD_SLOT}"><img src="${iconOf(SLOT_ICON)}" alt="">${total ? `<span class="lvl">${total}</span>` : ""}</div>` : "";
 }
 export const runCardSig = game => [...runCardRanks(game)].join("|");
-/** extra 是場內事件的異象與魔氣。 */
+/** extra 是場內事件的異象。 */
 export function runCardTip(game, extra = "") {
   const rows = [extra, ...[...stateOf(game).ranks].map(([key, rank]) => `<li><b>${say(infoOf(key).zh, infoOf(key).en)}${pactOf(key) ? "" : ` ${ROMAN[rank]}`}</b> ${lineOf(key, rank)}</li>`)].filter(Boolean);
   return rows.length ? `<div class="st-head"><img src="${iconOf(SLOT_ICON)}"><div><b>${say("戰場卡", "Battle cards")}</b><small>${say("只在這一場有效", "This run only")}</small></div></div><ul class="st-hist st-item">${rows.join("")}</ul>` : "";

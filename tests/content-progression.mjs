@@ -4,6 +4,7 @@
 //   --auto 改用遊戲的自動配點（素質、天賦、星盤都照新角色的預設）
 //   --fresh=N 不連續打：每場都用全新的 Lv 1 角色打第一關，共 N 場，列出選卡次數、招式解鎖時間、存活時間
 //   --react=N 每 N 格才重新決定往哪走（預設 6 格＝0.1 秒；45 大約是手慢的新手）
+//   --waves 過關後一直留下來打，看撐到第幾波
 //   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
 // 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
 // 腳本不喝水、不精煉、不花點數，走位也比真人差，所以結果是「最慢也不過如此」的下限，不是斷言測試。
@@ -17,6 +18,7 @@ const job = option("job", "swordsman"), file = option("save"), until = option("u
 const hook = `
 const AUTO = ${args.includes("--auto")};
 const REACT = ${Number(option("react", 6))};
+const WAVES = ${args.includes("--waves")};
 const RANGE = ${Number(option("range", 150))};
 import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
 Object.assign(progress, { skipStory: true, gates: false, openAll: false });
@@ -66,7 +68,7 @@ window.prog = {
     await Zi(st("prog"), undefined, { ...Nr(), waves: 1, bank: 0, pace: 1 }, stageId);
     const g = W; await g.world3d.whenReady(); Es.ticker.stop();
     const range = RANGE, melee = MELEE.includes(ao(g.jobId ?? st("prog").job)[0]), dodge = true, before = this.info(), out = { stage: stageId, hits: {} };
-    let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; }; g.events.onStay = () => g.leaveNow(); // 過關就走，只看過不過得了
+    let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; }; g.events.onStay = () => WAVES ? g.stayOn() : g.leaveNow(); // 過關就走，只看過不過得了
     const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
     out.picks = []; out.skills = {}; const chosen = g.choose; g.choose = function (card) { out.picks.push([Math.round(this.time), card.id, card.rank]); return chosen.call(this, card); };
     const learned = () => { for (const id of [...g.weapons.map(w => w.id), ...g.passives.keys()]) if (id !== g.basicAttack) out.skills[id] ??= Math.round(g.time); };
@@ -108,7 +110,7 @@ window.prog = {
       g.touchMove.x = move[0]; g.touchMove.y = move[1];
     };
     const started = performance.now(), seen = new Map(); out.bosses = {}; out.lost = { boss: 0, mobs: 0 };
-    for (let i = 0; i < 60 * 960 && ended === null; i++) {
+    for (let i = 0; i < 60 * (WAVES ? 2400 : 960) && ended === null; i++) {
       if (g.state === "levelup" && g.hand?.chest?.length) g.chooseChest(g.hand.chest[0]); // 寶箱也要拿，跟真人一樣
     if (g.state === "levelup") {
         const cards = offer ?? g.rollChoices(); offer = null;
@@ -121,10 +123,10 @@ window.prog = {
       for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, g.time); out.bosses[b.def.id] = { mvp: b.def.boss === "mvp", hp: b.maxHp }; }
       for (const [b, at] of seen) if (b.dead && out.bosses[b.def.id].took === undefined) out.bosses[b.def.id].took = Math.round(g.time - at);
       if (i % 240 === 0) await new Promise(r => setTimeout(r));
-      if (performance.now() - started > 90000) { out.slow = true; break; }
+      if (performance.now() - started > (WAVES ? 240000 : 90000)) { out.slow = true; break; }
     }
     const c = st("prog");
-    out.win = ended === true; out.time = Math.round(g.time); out.runLevel = g.level; out.gear = g.runLoot.length; out.cards = g.runCards.length;
+    out.win = ended === true; out.time = Math.round(g.time); out.runLevel = g.level; out.wave = g.waveNo ?? 0; out.cleared = !!g.waves?.cleared; out.events = eventState(g)?.done ?? 0; out.rage = eventState(g)?.rage ?? 0; out.gear = g.runLoot.length; out.cards = g.runCards.length;
     out.boss = g.bosses.filter(b => !b.dead).map(b => b.def.id + " " + Math.round(b.hp / b.maxHp * 100) + "%");
     g.perksLeft.revive = 0; await Pc(out.win);
     out.after = this.info(); out.before = before;

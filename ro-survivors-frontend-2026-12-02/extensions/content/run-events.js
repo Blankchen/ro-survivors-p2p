@@ -1,13 +1,14 @@
-// 場內隨機事件：每隔一陣子在附近冒出一件事，走過去才拿得到好處；放著不管，魔氣就會讓怪物變強。每一場還有一個隨機異象。
+// 場內隨機事件：每隔一陣子在附近冒出一件事，走過去做就有好處；放著不管只是消失，沒有懲罰。每一場還有一個隨機異象。
 // 只在單人的一般遠征與深淵出現；組隊、對戰、公會戰、世界王、討伐與無盡維持原樣。純邏輯與掛鉤，不匯入主程式。
 import { keyChoices } from "./run-jobs.js";
 import { offerCard, offerPact, hasPact } from "./run-cards.js";
-import { LINGER, runPerk } from "./run-perks.js";
+import { LINGER, LIVELY, runPerk } from "./run-perks.js";
 
 export const FIRST = [45, 60], GAP = [38, 55];
-/** 魔氣：每層怪物傷害加成、自己傷害減成、最多幾層。 */
-export const RAGE = Object.freeze({ hurt: .12, weak: .06, max: 6 });
-const MAP = { reach: [260, 430], margin: 60 };
+/** 地點離玩家多遠；玩家在走的話，先找前方左右各約 50 度，找不到再慢慢放寬。 */
+const MAP = { reach: [200, 340], margin: 60, ahead: .9 };
+/** 躁動之地：間隔乘多少、每完成幾件多一個寶箱。 */
+export const RESTLESS = Object.freeze({ gap: .65, every: 2 });
 
 /** life 幾秒內要完成；points 幾個地點；radius 站進多近；need 累積幾秒；圈子外 near 以內擊倒一隻怪也算 kill 秒，衝來衝去的近戰才不必站著不動。 */
 export const EVENTS = Object.freeze({
@@ -20,7 +21,7 @@ export const EVENTS = Object.freeze({
 export const OMENS = Object.freeze({
   blood: { zh: "血月", en: "Blood moon", line: ["你和怪物的傷害都 +20%", "you and the monsters both deal 20% more damage"], deal: 1.2, take: 1.2 },
   gold: { zh: "黃金潮", en: "Gold rush", line: ["zeny +60%，怪物傷害 +10%", "+60% zeny, monsters deal 10% more damage"], take: 1.1, stats: { zenyMult: .6 } },
-  restless: { zh: "躁動之地", en: "Restless land", line: ["事件來得更快，魔氣一次漲兩層", "events come faster, but ignoring one adds two layers of miasma"] },
+  restless: { zh: "躁動之地", en: "Restless land", line: ["事件來得更快，每完成兩件多一個寶箱", "events come faster, and every second one you finish adds a chest"] },
   insight: { zh: "先祖啟示", en: "Ancestral insight", line: ["開場先拿一張戰場卡，怪物傷害 +10%", "start with a battle card, monsters deal 10% more damage"], take: 1.1 },
   thin: { zh: "稀薄空氣", en: "Thin air", line: ["冷卻加速 +15%，最大 HP −15%", "+15% haste, −15% max HP"], stats: { haste: .15, maxHpPct: -.15 } },
 });
@@ -29,16 +30,24 @@ let kit = null;
 const memory = new WeakMap(), say = ([zh, en]) => kit ? kit.text(en, zh) : zh, nameOf = def => say([def.zh, def.en]);
 const rnd = () => (kit?.random ?? Math.random)(), between = ([a, b]) => a + rnd() * (b - a);
 export const hasEvents = game => keyChoices(game) && !game.coop && !game.arena && !game.script?.arena;
-const stateOf = game => { if (!memory.has(game)) memory.set(game, { next: null, now: null, last: null, rage: 0, done: 0, omen: null, met: false }); return memory.get(game); };
+const stateOf = game => { if (!memory.has(game)) memory.set(game, { next: null, now: null, last: null, done: 0, omen: null, met: false }); return memory.get(game); };
 export const eventState = game => memory.get(game) ?? null;
 
 // ───── 開始與結束 ─────
 /** 從玩家直直走得到，迷宮地圖不會把事件放在牆的另一邊。 */
 const straight = (game, from, x, y) => { const n = Math.ceil(Math.hypot(x - from.x, y - from.y) / 24); for (let i = 1; i < n; i++) if (game.walk && !game.walk.walkable(from.x + (x - from.x) * i / n, from.y + (y - from.y) * i / n)) return false; return true; };
-function spot(game, [near, far] = MAP.reach, from = game.player, apart = []) {
+/** 最近一秒多往哪裡走；站著不動或來回閃躲就沒有方向。 */
+const walking = new WeakMap();
+function follow(game, dt) {
+  const { x, y } = game.player, w = walking.get(game) ?? { x, y, dx: 0, dy: 0 }, keep = Math.exp(-dt / 1.2);
+  walking.set(game, { x, y, dx: w.dx * keep + x - w.x, dy: w.dy * keep + y - w.y });
+}
+const heading = game => { const w = walking.get(game); return w && Math.hypot(w.dx, w.dy) > 30 ? Math.atan2(w.dy, w.dx) : null; };
+function spot(game, [near, far] = MAP.reach, from = game.player, apart = [], gap = 170) {
+  const ahead = heading(game);
   for (let i = 0; i < 90; i++) {
-    const a = rnd() * Math.PI * 2, d = near + rnd() * (far - near) - Math.min(i, 60) * 3, x = from.x + Math.cos(a) * d, y = from.y + Math.sin(a) * d;
-    if (game.spawnable(x, y) && [[MAP.margin, 0], [-MAP.margin, 0], [0, MAP.margin], [0, -MAP.margin]].every(([dx, dy]) => game.spawnable(x + dx, y + dy)) && apart.every(p => Math.hypot(p.x - x, p.y - y) > 170) && (i > 70 || straight(game, from, x, y))) return { x, y };
+    const a = ahead === null ? rnd() * Math.PI * 2 : ahead + (rnd() * 2 - 1) * Math.min(Math.PI, MAP.ahead + i * .04), d = near + rnd() * (far - near) - Math.min(i, 60) * 3, x = from.x + Math.cos(a) * d, y = from.y + Math.sin(a) * d;
+    if (game.spawnable(x, y) && [[MAP.margin, 0], [-MAP.margin, 0], [0, MAP.margin], [0, -MAP.margin]].every(([dx, dy]) => game.spawnable(x + dx, y + dy)) && apart.every(p => Math.hypot(p.x - x, p.y - y) > gap) && (i > 70 || straight(game, from, x, y))) return { x, y };
   }
   return null;
 }
@@ -54,7 +63,7 @@ function clear(game, point) {
 /** 開始一件事；地圖太窄找不到地點時傳回 false。 */
 export function startEvent(game, kind) {
   const state = stateOf(game), def = EVENTS[kind], now = { kind, until: game.time + def.life * (1 + LINGER * runPerk(game, "linger")), points: [], stood: 0, met: false };
-  for (let i = 0; i < def.points; i++) { const at = spot(game, kind === "hunt" ? [360, 480] : kind === "shards" ? [170, 380] : undefined, game.player, now.points); if (!at) return false; now.points.push(at); }
+  for (let i = 0; i < def.points; i++) { const at = spot(game, kind === "hunt" ? [300, 400] : kind === "shards" ? [130, 320] : undefined, game.player, now.points, kind === "shards" ? 120 : undefined); if (!at) return false; now.points.push(at); }
   if (kind === "hunt") {
     const ids = mobIds(game), [at] = now.points, foe = ids.length && game.spawnElite(ids[Math.floor(rnd() * ids.length)], at.x, at.y);
     if (!foe) return false;
@@ -70,19 +79,16 @@ function finish(game, won) {
   const state = stateOf(game), { now } = state, omen = state.omen;
   for (const point of now.points) clear(game, point);
   if (now.foe && !now.foe.dead) game.vanishEnemy?.(now.foe);
-  state.now = null; state.next = game.time + between(GAP) * (omen === "restless" ? .65 : 1);
+  state.now = null; state.next = game.time + between(GAP) * (omen === "restless" ? RESTLESS.gap : 1) * (1 - LIVELY * runPerk(game, "calm"));
   if (won) {
-    state.done++; state.rage = Math.max(0, state.rage - 1);
-    const greedy = hasPact(game, "greed") ? 1 : 0;
+    state.done++;
+    const more = (hasPact(game, "greed") ? 1 : 0) + (omen === "restless" && state.done % RESTLESS.every === 0 ? 1 : 0);
     if (now.kind === "altar") offerPact(game);
     if (now.kind === "hold") offerCard(game);
-    chests(game, (now.kind === "shards" || now.kind === "hunt" ? 2 : 0) + greedy);
+    chests(game, (now.kind === "shards" || now.kind === "hunt" ? 2 : 0) + more);
     kit?.sound?.("won");
-  } else {
-    state.rage = Math.min(RAGE.max - runPerk(game, "calm"), state.rage + (omen === "restless" ? 2 : 1));
-    game.events?.onAnnounce?.(say([`錯過了${EVENTS[now.kind].zh}，魔氣 ${state.rage} 層：怪物傷害 +${Math.round(state.rage * RAGE.hurt * 100)}%`, `Missed: miasma ${state.rage}, monsters deal +${Math.round(state.rage * RAGE.hurt * 100)}% damage`]));
+    game.events?.onLoot?.(say([`${EVENTS[now.kind].zh}完成！`, `${EVENTS[now.kind].en} complete!`]), 3);
   }
-  game.events?.onLoot?.(won ? say([`${EVENTS[now.kind].zh}完成！`, `${EVENTS[now.kind].en} complete!`]) : "", 3);
 }
 /** 免費寶箱：錢先補給玩家，箱子掉在腳邊。 */
 function chests(game, n) {
@@ -128,15 +134,16 @@ export function installRunEvents(listeners, parts) {
   listeners.tick.push((game, dt = 0) => {
     if (!hasEvents(game) || game.state !== "playing" || game.player.dead) return;
     const state = stateOf(game);
+    follow(game, dt);
     if (!state.omen) { state.omen = Object.keys(OMENS)[Math.floor(rnd() * Object.keys(OMENS).length)]; state.next ??= game.time + between(FIRST); if (OMENS[state.omen].stats) game.recomputeStats(); }
     if (!state.met && game.time >= 4) { state.met = true; const omen = OMENS[state.omen]; game.events?.onAnnounce?.(`${say(["本場異象", "Omen"])}${say(["：", ": "])}${nameOf(omen)}${say(["，", ", "])}${say(omen.line)}`); const first = runPerk(game, "opener") + (state.omen === "insight" ? 1 : 0); if (first) offerCard(game, first); chests(game, runPerk(game, "supply")); }
     if (state.now) return run(game, state, dt);
     if (game.time >= state.next) mvpTime(game) ? state.next = game.time + 10 : choose(game, state);
   });
-  listeners.damageMult.push((game, _enemy, hit) => { const state = live(game); return state && !hit?.final ? (1 - state.rage * RAGE.weak) * (OMENS[state.omen]?.deal ?? 1) : 1; });
+  listeners.damageMult.push((game, _enemy, hit) => { const state = live(game); return state && !hit?.final ? OMENS[state.omen]?.deal ?? 1 : 1; });
   listeners.kill?.push(holdKill);
   // 排在最前面：免死、擋傷這些要看加過的傷害。
-  listeners.hurt.unshift((game, damage, from) => { const state = live(game); return state && from && damage > 0 ? damage * (1 + state.rage * RAGE.hurt) * (OMENS[state.omen]?.take ?? 1) : damage; });
+  listeners.hurt.unshift((game, damage, from) => { const state = live(game); return state && from && damage > 0 ? damage * (OMENS[state.omen]?.take ?? 1) : damage; });
 }
 /** 守住陣地：在圈子附近擊倒怪物會加快進度。 */
 export function holdKill(game, enemy) {
@@ -152,28 +159,27 @@ export function applyRunEvents(game, stats) {
 // ───── 存檔與畫面 ─────
 export function captureRunEvents(game) {
   const state = memory.get(game);
-  return state?.omen ? { runEvents: { omen: state.omen, rage: state.rage, done: state.done, wait: Math.max(8, Math.round((state.now ? 15 : state.next - game.time))) } } : {};
+  return state?.omen ? { runEvents: { omen: state.omen, done: state.done, wait: Math.max(8, Math.round((state.now ? 15 : state.next - game.time))) } } : {};
 }
 export function restoreRunEvents(game, saved) {
   if (!saved || typeof saved !== "object" || !hasEvents(game)) return;
+  // 改版前的存檔可能帶著魔氣（rage），直接不用。
   const whole = (n, max) => Number.isInteger(n) && n > 0 ? Math.min(max, n) : 0, omen = Object.hasOwn(OMENS, saved.omen) ? saved.omen : saved.omen === "meteors" ? "gold" : null; // 流星夜已拿掉，打到一半的換成黃金潮
   if (!omen) return;
-  memory.set(game, { next: game.time + Math.max(8, whole(saved.wait, 90)), now: null, last: null, rage: whole(saved.rage, RAGE.max), done: whole(saved.done, 99), omen, met: true });
+  memory.set(game, { next: game.time + Math.max(8, whole(saved.wait, 90)), now: null, last: null, done: whole(saved.done, 99), omen, met: true });
   game.recomputeStats();
 }
 /** 目前要去的地點，小地圖與方向箭頭用。 */
 export const eventPoints = game => live(game)?.now?.points.filter(p => !p.got) ?? [];
-/** 畫面上的提示列；沒有事件時只剩魔氣，兩者都沒有是 null。 */
+/** 畫面上的提示列；沒有事件時是 null。 */
 export function eventView(game) {
-  const state = live(game);
-  if (!state?.omen) return null;
-  const { now, rage } = state, miasma = rage ? say([`魔氣 ${rage}`, `Miasma ${rage}`]) : "";
-  if (!now) return rage ? { title: "", hint: "", left: 0, progress: 0, miasma } : null;
+  const now = live(game)?.now;
+  if (!now) return null;
   const def = EVENTS[now.kind], progress = now.kind === "shards" ? now.points.filter(p => p.got).length / now.points.length : now.kind === "hunt" ? 1 - Math.max(0, now.foe.hp / now.foe.maxHp) : Math.min(1, now.stood / def.need);
-  return { kind: now.kind, title: nameOf(def), hint: say(def.hint), left: Math.max(0, Math.ceil(now.until - game.time)), progress, miasma };
+  return { kind: now.kind, title: nameOf(def), hint: say(def.hint), left: Math.max(0, Math.ceil(now.until - game.time)), progress };
 }
-/** 戰場卡說明上面加一行異象與魔氣。 */
+/** 戰場卡說明上面加一行異象。 */
 export function omenLine(game) {
-  const state = live(game), omen = OMENS[state?.omen];
-  return omen ? `<li><b>${say(["異象：", "Omen: "])}${nameOf(omen)}</b> ${say(omen.line)}</li>${state.rage ? `<li><b>${say(["魔氣", "Miasma"])} ${state.rage}</b> ${say([`怪物傷害 +${Math.round(state.rage * RAGE.hurt * 100)}%，你的傷害 −${Math.round(state.rage * RAGE.weak * 100)}%；完成事件會少一層`, `monsters deal +${Math.round(state.rage * RAGE.hurt * 100)}%, you deal −${Math.round(state.rage * RAGE.weak * 100)}%; each finished event removes a layer`])}</li>` : ""}` : "";
+  const omen = OMENS[live(game)?.omen];
+  return omen ? `<li><b>${say(["異象：", "Omen: "])}${nameOf(omen)}</b> ${say(omen.line)}</li>` : "";
 }
