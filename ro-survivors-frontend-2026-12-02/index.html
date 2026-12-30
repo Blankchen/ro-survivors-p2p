@@ -37,10 +37,106 @@
       // The game starts only after every module has arrived. Keep this inline and
       // above the modules: it must still work when one of them fails or stalls.
       window.roBoot = (() => {
-        const key = "ro-survivors.boot-retry", slow = 12000, stalled = 30000, grace = 3000;
+        const slow = 12000, stalled = 30000, grace = 3000;
         let language = navigator.language;
         try { language = JSON.parse(localStorage.getItem("ro-survivors:settings"))?.lang || language; } catch {}
         const pt = /^pt/i.test(language), zh = /^zh/i.test(language), arrived = new Set();
+        // 一次開站只有一段載入畫面：所有自動重整都要經過 leave()，合計最多一次，新頁面接著原來的進度。
+        // 載入畫面收掉以後就不再自己重整，改成顯示原因和按鈕（halt）。
+        const resumeKey = "ro-survivors.boot-resume", logKey = "ro-survivors.reload-log", openKey = "ro-survivors.boot-open";
+        const pause = ms => new Promise(done => setTimeout(done, ms));
+        const pick = (words, code = language.slice(0, 2).toLowerCase()) => words[code] ?? words.en;
+        let resumed = null, opened = false, leaving = false, settled = false, build = "", offerDrive;
+        const drive = new Promise(done => { offerDrive = done; });
+        const session = (key, value) => { try { if (value === undefined) return sessionStorage.getItem(key); value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value); return true; } catch { return null; } };
+        try { resumed = JSON.parse(session(resumeKey)); } catch {}
+        session(resumeKey, null);
+        if (!(Date.now() - resumed?.at < 60000)) resumed = null;
+        // 登入 Google 後跳回來的那一頁，也算已經重新載入過。
+        let used = !!resumed || /[#&]state=/.test(location.hash) && /[#&](access_token|error)=/.test(location.hash);
+        const log = () => { try { const list = JSON.parse(localStorage.getItem(logKey)); return Array.isArray(list) ? list : []; } catch { return []; } };
+        function note(reason, result) {
+          try { localStorage.setItem(logKey, JSON.stringify([...log(), { at: Date.now(), reason, result, version: build }].slice(-20))); } catch {}
+        }
+        // 上一頁沒有正常離開，就是瀏覽器自己重新載入的（多半是記憶體不足）。
+        if (session(openKey) && (document.wasDiscarded || performance.getEntriesByType("navigation")[0]?.type === "reload")) note("browser", "reload");
+        session(openKey, "1");
+        window.addEventListener("pagehide", () => session(openKey, null));
+        window.addEventListener("pageshow", () => session(openKey, "1"));
+        void globalThis.caches?.keys().then(keys => { build ||= keys.find(key => key.startsWith("ro-shell-"))?.slice(9) ?? ""; }).catch(() => {});
+        const may = () => !used && !opened && !leaving;
+        /** 自動重整。已經用掉一次、載入畫面已收掉，或存不了接續資料時回傳 false。go 可以換成別的離開方式。 */
+        function leave(reason, go = () => location.reload()) {
+          if (leaving) return true;
+          if (!may() || !session(resumeKey, JSON.stringify({ at: Date.now(), shown: boot.shown, text: boot.text }))) { note(reason, "blocked"); return false; }
+          used = leaving = true;
+          if (go() === false) { used = leaving = false; session(resumeKey, null); return false; }
+          clear();
+          note(reason, "reload");
+          return true;
+        }
+        const reasons = {
+          webgl: { zh: "顯示畫面中斷了。", pt: "Os gráficos foram perdidos.", ja: "画面の表示が中断されました。", es: "Se han perdido los gráficos.", en: "The graphics were lost." },
+          account: { zh: "登入的帳號已變更。", pt: "A conta conectada mudou.", ja: "ログイン中のアカウントが変わりました。", es: "La cuenta conectada ha cambiado.", en: "The signed-in account changed." },
+          other: { zh: "遊戲需要重新載入。", pt: "O jogo precisa ser recarregado.", ja: "ゲームの再読み込みが必要です。", es: "Hay que recargar el juego.", en: "The game needs to reload." },
+        };
+        /** 停在說明畫面，由玩家按「重試」。 */
+        function halt(reason) {
+          if (document.getElementById("boot-stop")) return;
+          const stop = document.createElement("div"), text = document.createElement("span"), button = document.createElement("button");
+          stop.id = "boot-stop";
+          stop.setAttribute("role", "alertdialog");
+          text.textContent = pick(reasons[reason] ?? reasons.other);
+          button.type = "button";
+          button.textContent = pick({ zh: "重試", pt: "Tentar de novo", ja: "再試行", es: "Reintentar", en: "Retry" });
+          button.onclick = () => location.reload();
+          stop.append(text, button);
+          for (const type of ["keydown", "pointerdown", "click"]) stop.addEventListener(type, event => event.stopPropagation());
+          (document.body ?? document.documentElement).append(stop);
+          button.focus();
+        }
+        // 載入遊戲時同時確認新版；有新版就蓋著畫面換好，再重整這唯一的一次。
+        async function renew() {
+          const workers = navigator.serviceWorker;
+          if (used || !workers?.controller) return false;
+          const registration = await Promise.race([workers.getRegistration(), pause(2500)]);
+          if (!registration) return false;
+          if (!registration.installing && !registration.waiting) await Promise.race([registration.update().catch(() => {}), pause(2500)]);
+          const worker = registration.installing ?? registration.waiting;
+          if (!worker || !may()) return false;
+          const received = event => { if (event.data?.t === "sw-progress") boot.update = Math.max(boot.update, event.data.p); };
+          workers.addEventListener("message", received);
+          workers.startMessages();
+          boot.update = 0;
+          boot.text = words.update;
+          // 太慢或中斷就先用現在的版本進遊戲，下次開站或進城後再換。
+          const until = async (states, ms) => { for (const end = Date.now() + ms; Date.now() < end && worker.state !== "redundant"; await pause(50)) if (states.includes(worker.state)) return true; return false; };
+          const ready = await until(["installed", "activating", "activated"], 20000) && may();
+          if (ready && worker.state === "installed") worker.postMessage("skip-waiting");
+          const active = ready && await until(["activated"], 5000);
+          workers.removeEventListener("message", received);
+          boot.update = -1;
+          if (!active) boot.text = words.load;
+          return active;
+        }
+        const words = {
+          load: pick({ zh: "載入中…", pt: "Carregando…", ja: "読み込み中…", es: "Cargando…", en: "Loading…" }),
+          update: pick({ zh: "更新中…", pt: "Atualizando…", ja: "更新中…", es: "Actualizando…", en: "Updating…" }),
+        };
+        // 接過 Google 雲端的人要先去 Google 換一次許可；有新版時和換版共用同一次離開。
+        const linked = () => { try { return JSON.parse(localStorage.getItem("ro-survivors.drive.v1"))?.used === true; } catch { return false; } };
+        async function settle() {
+          const renewed = await boot.ready;
+          if (linked() && may()) {
+            const go = await Promise.race([drive, pause(3500)]);
+            if (typeof go === "function" && leave("drive", go)) {
+              await pause(15000);
+              if (!renewed) { leaving = false; return; }
+              location.reload();
+            }
+          }
+          if (renewed) leave("update");
+        }
         let progress = Date.now(), tick = progress, failed = 0, waiting = true, finished = false, busy = false, notice, observer;
         function show(text, color) {
           if (!notice) {
@@ -77,22 +173,15 @@
           }));
           return results.every(Boolean);
         }
-        // One automatic reload every five minutes at most, so it can never loop.
-        function mayReload() {
-          try {
-            if (Date.now() - (Number(sessionStorage.getItem(key)) || 0) < 300000) return false;
-            sessionStorage.setItem(key, String(Date.now()));
-            return true;
-          } catch { return false; }
-        }
         async function recover(tries, automatic) {
-          if (busy) return;
+          if (busy || leaving) return;
           busy = true;
           show(pt ? "Conexão instável. Baixando o jogo novamente…" : zh ? "網路連線不穩，正在重新下載遊戲…" : "Unstable connection. Downloading the game again…", "#24407c");
           for (let i = 0; i < tries && !finished; i++) {
             if (i) await new Promise(resolve => setTimeout(resolve, 5000));
             if (!await refetch()) continue;
-            if (!finished && (!automatic || mayReload())) return location.reload();
+            if (!finished && !automatic) return location.reload();
+            if (!finished && leave("module")) return;
             break;
           }
           busy = false;
@@ -127,8 +216,17 @@
           observer = new PerformanceObserver(() => { progress = Date.now(); });
           observer.observe({ type: "resource", buffered: true });
         } catch { /* The time limits still apply. */ }
-        return {
+        const boot = {
           language,
+          shown: resumed?.shown ?? 0,
+          text: resumed?.text ?? words.load,
+          update: -1, // 新版的下載進度，-1＝沒有在更新
+          busy: () => leaving || !settled,
+          may, leave, halt, log, note,
+          /** 不該再用這一頁時：還蓋著載入畫面就重整，否則停下來說明。 */
+          restart(reason) { if (!leave(reason)) halt(reason); },
+          opened() { opened = true; },
+          drive: offerDrive,
           arrived: () => arrived.size,
           loaded() { waiting = false; if (!busy) clear(); },
           done() {
@@ -136,9 +234,11 @@
             stop();
             clear();
             document.removeEventListener("load", onLoad, true);
-            try { sessionStorage.removeItem(key); } catch {}
           },
         };
+        boot.ready = renew().catch(() => false);
+        void settle().catch(() => {}).then(() => { settled = true; });
+        return boot;
       })();
     </script>
     <script>
@@ -441,18 +541,25 @@
   <body>
     <!-- 開站載入畫面：樣式、背景、翻譯和按鈕陸續到齊，先整片蓋住，標題完全準備好才一次切過去。錯誤提示的層級比它高。 -->
     <style>
-      #boot-cover { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 18px; color: #24407c; background: linear-gradient(#8ec5f6, #dcedfb 62%, #b9d99a); font: 700 15px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; transition: opacity .25s ease-out; }
+      #boot-cover, #boot-stop { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 18px; color: #24407c; background: linear-gradient(#8ec5f6, #dcedfb 62%, #b9d99a); font: 700 15px/1.5 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; transition: opacity .25s ease-out; }
       #boot-cover b { font: 900 34px/1.2 Georgia, serif; letter-spacing: .06em; }
       #boot-cover div { width: min(260px, 64vw); height: 10px; border: 1px solid #5f86c9; border-radius: 6px; overflow: hidden; background: #fff9; }
       #boot-cover i { display: block; height: 100%; background: #3a6fd0; transform: scaleX(.04); transform-origin: left; transition: transform .3s linear; }
+      #boot-stop { background: #dcedfb; }
+      #boot-stop button { padding: 10px 28px; font: inherit; }
       #boot-cover.done { opacity: 0; pointer-events: none; }
     </style>
     <div id="boot-cover" role="status"><b>RO SURVIVORS</b><div><i></i></div><span></span></div>
     <script>
       (() => {
-        const cover = document.getElementById("boot-cover"), bar = cover.querySelector("i"), lang = window.roBoot?.language ?? "";
-        const words = { zh: "載入中…", pt: "Carregando…", ja: "読み込み中…", es: "Cargando…" };
-        cover.querySelector("span").textContent = words[lang.slice(0, 2).toLowerCase()] ?? "Loading…";
+        const cover = document.getElementById("boot-cover"), bar = cover.querySelector("i"), label = cover.querySelector("span"), boot = window.roBoot;
+        const draw = value => { bar.style.transform = `scaleX(${Math.max(.04, value)})`; };
+        // 自動重整後接著原來的進度，不從頭跑。
+        let base = boot.shown, updating = false;
+        bar.style.transition = "none";
+        draw(base);
+        label.textContent = boot.text;
+        requestAnimationFrame(() => { bar.style.transition = ""; });
         const limit = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
         // 標題上看得到的圖都解碼完，換過去才不會一塊一塊補上。
         const pictures = splash => {
@@ -463,18 +570,22 @@
           return Promise.allSettled([...urls].filter(Boolean).map(src => { const image = new Image(); image.src = src; return image.decode(); }));
         };
         const styled = async () => { while ([...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href.startsWith(location.origin) && !link.sheet)) await new Promise(done => setTimeout(done, 30)); };
-        let shown = 0;
         const timer = setInterval(async () => {
           const splash = document.getElementById("splash"), play = document.getElementById("sp-play");
           if (!splash || !play) return;
           const parts = document.querySelectorAll('link[rel="modulepreload"], script[type="module"][src]').length || 1;
           const game = Number(/(\d+)\s*%/.exec(play.textContent)?.[1] ?? 0) / 100;
-          shown = Math.max(shown, Math.min(.8, (window.roBoot?.arrived?.() ?? 0) / parts * .8) + game * .2);
-          bar.style.transform = `scaleX(${Math.max(.04, shown)})`;
-          // 可以開始、載入失敗、正在更新，或已經直接進到別的畫面，都不再遮。
-          if (play.disabled && !["sp-updating", "menu", "hidden", "leaving"].some(name => splash.classList.contains(name))) return;
+          if (boot.update >= 0 && !updating) base = boot.shown;
+          updating = boot.update >= 0;
+          const part = updating ? boot.update * .7 : Math.min(.8, boot.arrived() / parts * .8) + game * .2;
+          boot.shown = Math.max(boot.shown, base + (1 - base) * part);
+          draw(boot.shown);
+          label.textContent = boot.text;
+          // 可以開始、載入失敗，或已經直接進到別的畫面，都不再遮；還在確認新版或準備重整時繼續遮。
+          if (boot.busy() || play.disabled && !["menu", "hidden", "leaving"].some(name => splash.classList.contains(name))) return;
           clearInterval(timer);
-          bar.style.transform = "scaleX(1)";
+          boot.opened();
+          draw(1);
           await limit(styled().then(() => Promise.allSettled([pictures(splash), document.fonts.ready])), 1500);
           requestAnimationFrame(() => requestAnimationFrame(() => {
             cover.classList.add("done");

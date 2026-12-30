@@ -18,23 +18,34 @@ const onTitle = () => document.getElementById("splash")?.matches(":not(.hidden, 
 /** Nothing is open and no room is connected: leaving the page interrupts nobody. */
 export const undisturbed = () => !document.querySelector("dialog[open]") && !document.getElementById("mesh-shown")?.textContent;
 
-/** Goes to Google without a window. Resolves to false when it stays here. */
-export async function continueSilently(clientId, ready) {
+async function reachable(clientId) {
   if (!clientId || !navigator.onLine || !mayContinue(readState())) return false;
   // Without this check a player without a connection would end up on an error page.
   try { await fetch("https://accounts.google.com/gsi/client", {mode: "no-cors", cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(3000)}); }
   catch { return false; }
+  return true;
+}
+function leave(clientId) {
   const state = readState();
-  if (!mayContinue(state) || !await ready()) return false;
+  if (!mayContinue(state)) return false;
   try { localStorage.setItem(stateKey, JSON.stringify({...state, tries: (state.tries ?? 0) + 1})); }
   catch { return false; }
   leaveForGoogle(clientId, scope, "none", {hint: state.email, auto: true});
   return true;
 }
 
+/** Goes to Google without a window. Resolves to false when it stays here. */
+export async function continueSilently(clientId, ready) {
+  return await reachable(clientId) && await ready() && leave(clientId) && (globalThis.roBoot?.note("drive", "reload"), true);
+}
+
+// The page start-up decides when to go: a new version and this trip share one
+// departure, and nothing leaves once the loading screen is gone (index.html).
 async function begin() {
   const {clientId} = await (await fetch(new URL("../../google-drive-config.json", import.meta.url))).json();
-  await continueSilently(clientId, () => onTitle() && undisturbed());
+  return await reachable(clientId) && (() => onTitle() && undisturbed() && leave(clientId));
 }
+let hop = null;
 if (globalThis.window === globalThis && window.top === window && !returned && !location.search && !location.hash && mayContinue(readState()))
-  begin().catch(error => console.warn("[drive] auto", error.message));
+  hop = begin().catch(error => { console.warn("[drive] auto", error.message); return null; });
+globalThis.roBoot?.drive?.(hop);

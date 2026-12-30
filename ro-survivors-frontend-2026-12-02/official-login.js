@@ -123,7 +123,7 @@ export function createOfficialLogin(onExpired, onUnread) {
   // A restored page retains its JavaScript heap, but its game port was
   // closed on pagehide. Recreate it through the normal startup checks.
   window.addEventListener("pageshow", event => {
-    if (event.persisted && current) location.reload();
+    if (event.persisted && current) window.roBoot.restart("other");
   });
   function disconnect() {
     if (!current) return;

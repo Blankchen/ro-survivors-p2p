@@ -1166,7 +1166,7 @@ export async function installCloudSave({translate, canManage, canRestore, readLo
         user = undefined;
         authGeneration++;
         setPlayBlocked(true);
-        location.reload();
+        window.roBoot.restart("account");
         return;
       }
       if (user) guildReturn = undefined;
