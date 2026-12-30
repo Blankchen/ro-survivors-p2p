@@ -147,8 +147,8 @@ export function createWikiLibrary(data) {
 
   add("more",t("成就","Achievements", "Conquistas"),t("事蹟點數與獎勵","Deeds and rewards", "Feitos e recompensas"),"npc_minister","sunken",()=>
     article(t("不用打劇情","No story chapters", "Sem capítulos de história"),
-      t("這一版的關卡直接進遠征，轉職在角色的「天賦」頁就能完成。","Every stage goes straight to the expedition. Change jobs on the Talents page.",
-        "Todas as fases vão direto para a expedição. Mude de classe na página de Talentos.")) + links("stages","jobs") +
+      t("這一版的關卡直接進遠征，轉職在角色的「星盤」頁就能完成。","Every stage goes straight to the expedition. Change jobs on the Star chart page.",
+        "Todas as fases vão direto para a expedição. Mude de classe na página do Mapa estelar.")) + links("stages","jobs") +
     article(t("事蹟記錄者","Chronicler", "Cronista de Feitos"),
       t("同一存檔的角色共用成就。首次達成取得事蹟點數，用來強化抽卡特權。點開分類可查每項條件與點數。",
         "Achievements are shared across characters in the same save. Spend the points from each first completion on run perks. Expand a category for its objectives.",
@@ -239,7 +239,7 @@ export function createWikiLibrary(data) {
     t("選一個職業，配一套流派，再換下一套重玩。三轉後自己挑帶進場的技能，用星盤決定怎麼打，用聖物和卡片讓主招變強，再去打更難的章節與深淵。",
       "Pick a job, put together a build, then try another. After your third job the star chart decides which skills you bring and how they play; relics and cards strengthen the main one for harder chapters and the Abyss.",
         "Escolha uma classe, monte uma build e depois experimente outra. Após a terceira classe, o mapa estelar define as habilidades e o estilo; relíquias e cartas fortalecem a principal para capítulos difíceis e o Abismo."),
-    t("要帶進場的技能在出發前配好，開場先用一招，其他在場內升級時一招一招學會。在天賦頁最上面或出發畫面的「開場」可以改技能與順序；另外還會挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","You choose your skills before you leave. A run starts with one of them and you learn the rest as you level; change the skills and their order at the top of the Talents tab or on the departure screen. You also pick battle cards, which grow faster when they match your chart, cards, stats and element.",
+    t("要帶進場的技能在出發前配好，開場先用一招，其他在場內升級時一招一招學會。在星盤頁最上面或出發畫面的「開場」可以改技能與順序；另外還會挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","You choose your skills before you leave. A run starts with one of them and you learn the rest as you level; change the skills and their order at the top of the Star chart tab or on the departure screen. You also pick battle cards, which grow faster when they match your chart, cards, stats and element.",
       "As habilidades são definidas antes de partir. A partida começa com uma e você aprende as outras ao subir de nível; mude a inicial e a ordem na aba da classe ou na tela de partida. Você também escolhe cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
   appendGuide("run",()=>
     `<div data-wk-key="difficulty">` +
@@ -499,9 +499,9 @@ export function createWikiLibrary(data) {
   const routeName = job => [job.base,job.name,job.next].filter(Boolean).join(" → ");
   add("jobs",t("職業與轉職","Jobs & promotion", "Classes e evolução"),t("二轉、進階二轉與三轉","Second, advanced and third jobs", "Segunda, avançada e terceira classe"),"npc_knight","prt_castle",()=>
     article(t("怎麼轉職","How to change jobs", "Como mudar de classe"),
-      t(`在角色的「天賦」頁直接轉職，不用打劇情。${progress.openAll ? "測試期間不看等級。" : `二轉與進階二轉需要 Job Lv ${CHANGE_JOB_LEVEL}，三轉要把職業等級練滿。`}創角可直接選跆拳少年、忍者或神槍手。二轉、三轉保留前面學會的技能與星盤，新增職業技能、一格技能欄與外面一圈星盤。弓箭手轉職時，男性為吟遊詩人，女性為舞孃。`,
-        `Change jobs directly on the Talents page, with no story to clear.${progress.openAll ? " There is no level requirement while testing." : ` Second and advanced second jobs need Job Lv ${CHANGE_JOB_LEVEL}; the third job needs the maximum Job Lv.`} Taekwon, Ninja and Gunslinger are available at creation. Later jobs keep your skills and star chart and gain new skills, an extra slot and the next ring of the chart. Male performers become Bards and female performers become Dancers.`,
-          `Mude de classe na página de Talentos, sem história.${progress.openAll ? " Não há nível mínimo durante os testes." : ` A segunda classe e a avançada pedem Job Lv ${CHANGE_JOB_LEVEL}; a terceira pede o nível de classe máximo.`} Taekwon, Ninja e Justiceiro estão disponíveis na criação. As classes seguintes mantêm habilidades e mapa estelar e ganham habilidades, um espaço extra e o próximo anel do mapa. Artistas homens tornam-se Bardos e mulheres, Odaliscas.`),
+      t(`在角色的「星盤」頁直接轉職，不用打劇情。${progress.openAll ? "測試期間不看等級。" : `二轉與進階二轉需要 Job Lv ${CHANGE_JOB_LEVEL}，三轉要把職業等級練滿。`}創角可直接選跆拳少年、忍者或神槍手。二轉、三轉保留前面學會的技能與星盤，新增職業技能、一格技能欄與外面一圈星盤。弓箭手轉職時，男性為吟遊詩人，女性為舞孃。`,
+        `Change jobs directly on the Star chart page, with no story to clear.${progress.openAll ? " There is no level requirement while testing." : ` Second and advanced second jobs need Job Lv ${CHANGE_JOB_LEVEL}; the third job needs the maximum Job Lv.`} Taekwon, Ninja and Gunslinger are available at creation. Later jobs keep your skills and star chart and gain new skills, an extra slot and the next ring of the chart. Male performers become Bards and female performers become Dancers.`,
+          `Mude de classe na página do Mapa estelar, sem história.${progress.openAll ? " Não há nível mínimo durante os testes." : ` A segunda classe e a avançada pedem Job Lv ${CHANGE_JOB_LEVEL}; a terceira pede o nível de classe máximo.`} Taekwon, Ninja e Justiceiro estão disponíveis na criação. As classes seguintes mantêm habilidades e mapa estelar e ganham habilidades, um espaço extra e o próximo anel do mapa. Artistas homens tornam-se Bardos e mulheres, Odaliscas.`),
       t(`忍者與神槍手改為覺醒：基礎 HP ×${AWAKENING.hpMult}，套用二轉威力成長，多一格技能欄，Job Lv 上限 ${AWAKENING.jobCap}。`,
         `Ninja and Gunslinger awaken instead, gaining ×${AWAKENING.hpMult} base HP, second-job power scaling, one skill slot and a Job Lv cap of ${AWAKENING.jobCap}.`,
           `Ninjas e Justiceiros despertam. Ganham HP base ×${AWAKENING.hpMult}, crescimento de poder da segunda classe, um espaço de habilidade e nível de classe máximo de ${AWAKENING.jobCap}.`),
@@ -520,7 +520,7 @@ export function createWikiLibrary(data) {
     return `<div data-wk-entry="${name}" data-wk-key="${job.key}" id="wk-job-${job.key}">` + box(name,
       p(job.desc) + data.chips([[t("成長","Scaling", "Crescimento"),job.scaling],["HP",job.hp],[t("速度","Speed", "Velocidade"),job.speed],[t("護甲","Armor", "Armadura"),job.armor],[t("起始技能","Starting skill", "Habilidade inicial"),data.skill(job.start)?.name ?? "—"]]) +
       (next.length ? p(t("可轉職為","Promotion", "Mudança de classe") + " · " + next.join(" / ")) : "") +
-      (AWAKENING_JOBS.includes(job.id)?p(t("在天賦頁覺醒。","Awakens on the Talents page.", "Desperta na página de Talentos.")):"") +
+      (AWAKENING_JOBS.includes(job.id)?p(t("在星盤頁覺醒。","Awakens on the Star chart page.", "Desperta na página do Mapa estelar.")):"") +
       `<div class="wk-links">${skills.map(id=>wikiLink("skills",data.skill(id).name,(job.inherited.includes(id)?job.baseId:job.key)+"-"+id)).join("")}</div>`, "wk-job-box") + "</div>";
   });
   // Shared performer skills belong to both routes, but link to the first one.
@@ -598,9 +598,9 @@ export function createWikiLibrary(data) {
       ${gems.length ? `<small>${t("技能寶石","Jewels", "Gemas")} · ${gems.join(" / ")}</small>`:""}</div>`;
   }
   add("skills",t("技能圖鑑","Skill library", "Guia de habilidades"),t("技能效果與寶石配方","Effects and jewel recipes", "Efeitos e receitas de gemas"),"npc_jeweler","geffen_dungeon",()=>
-    p(t("點選職業查看技能。招式到了職業等級就自動學會，不用點；二轉、三轉後仍能使用前面學的招。帶哪幾招、每招用哪一種打法，在角色的「天賦」頁最上面選。",
-      "Select a job to browse its skills. You learn each one at its job level without spending points, and keep earlier skills after changing jobs. Choose what to bring, and how each skill plays, at the top of the Talents page.",
-        "Selecione uma classe para ver as habilidades. Você aprende cada uma no nível de classe certo, sem gastar pontos, e mantém as anteriores. Escolha quais levar, e como cada uma funciona, no topo da página de Talentos.")) +
+    p(t("點選職業查看技能。招式到了職業等級就自動學會，不用點；二轉、三轉後仍能使用前面學的招。帶哪幾招、每招用哪一種打法，在角色的「星盤」頁最上面選。",
+      "Select a job to browse its skills. You learn each one at its job level without spending points, and keep earlier skills after changing jobs. Choose what to bring, and how each skill plays, at the top of the Star chart page.",
+        "Selecione uma classe para ver as habilidades. Você aprende cada uma no nível de classe certo, sem gastar pontos, e mantém as anteriores. Escolha quais levar, e como cada uma funciona, no topo da página do Mapa estelar.")) +
     `<div class="wk-links">${wikiLink("damage",upgradeTitle,"skill-upgrades")}${links("jobs","talents","jewels","deity")}</div>`);
   jobPanes("skills",job=>{
     const list = cards=>`<div class="wk-skill-list">${cards.join("")}</div>`;

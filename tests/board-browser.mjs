@@ -52,6 +52,15 @@ await Promise.all(Object.entries(SIZES).filter(([size]) => !process.argv[2] || s
     const width = () => page.evaluate(() => +document.querySelector(".tm-svg").getAttribute("width")), wide = await width();
     await page.locator('[data-zoom="1.35"]').click(); assert.ok(await width() > wide); await page.locator('[data-zoom="0"]').click(); const all = await width(); assert.ok(all <= viewport.width); await page.locator('[data-zoom="home"]').click(); assert.ok(await width() > all);
 
+    // 四個縮放按鈕不蓋到圖；手機橫放看全圖也一樣。
+    const clear = () => page.evaluate(() => document.querySelector(".tm-zoom").getBoundingClientRect().top >= document.querySelector(".tm-map").getBoundingClientRect().bottom);
+    assert.ok(await clear(), "縮放按鈕擋到星星");
+    if (mobile) {
+      await page.setViewportSize({ width: viewport.height, height: viewport.width }); await page.locator('[data-zoom="0"]').click(); await page.locator(".tm-frame").scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+      assert.ok(await clear(), "橫放時縮放按鈕擋到星星"); await fits("橫放"); await lab.shot(page, `board-${size}-5b-landscape`); await page.setViewportSize(viewport); await page.locator('[data-zoom="home"]').click();
+    }
+    assert.equal(await page.locator('#charpanel [data-tab="talents"]').innerText(), "星盤");
+
     // 換一招、換打法、重置帶進場。
     const lit = () => page.evaluate(() => jobsLab.tree.lit(jobsLab.read())), was = await lit(); assert.equal(was.length, 6);
     await page.locator("#cp-opening [data-pick]").click(); await page.locator("[data-kit-row]").first().waitFor(); assert.equal(await page.locator("[data-kit-row].on").count(), 6);

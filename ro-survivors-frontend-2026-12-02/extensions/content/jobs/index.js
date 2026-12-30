@@ -94,6 +94,6 @@ export const thirdJobs = Object.freeze({
   chosen(character) { const s = state.treeState(character), base = s && defaultKit(s.line, s.wheel.path).map(([id]) => id); return s ? s.kit.map(([id]) => id).filter(id => !base.includes(id)) : []; },
   hasTab: tab => tab === THIRD_TAB,
   tabs: (character, active, html) => state.treeOn(character) ? "" : html,
-  /** 整個天賦頁只有這一張星盤。 */
+  /** 整個星盤頁只有這一張星盤。 */
   render: options => !!kit && state.treeOn(options.hero()) && (board ? board.render(options) : openPanel(options)),
 });

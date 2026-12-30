@@ -33,7 +33,7 @@ export function noteManual(before, after) {
   for (const [part, read] of Object.entries(view)) if (!(part === "stars" && followed.has(after)) && autoOn(before, part) && autoOn(after, part) && JSON.stringify(read(before)) !== JSON.stringify(read(after))) after.autoBuild = { ...after.autoBuild, [part]: false };
 }
 export const autoLabel = (hero, part) => autoOn(hero, part) ? kit.text("Auto points: on", "自動配點：開") : kit.text("Auto points: off", "自動配點：關");
-/** 素質與天賦頁的按鈕文字。 */
+/** 素質與星盤頁的按鈕文字。 */
 export function paintAuto(hero) {
   for (const [id, part] of [["cp-stat-reset-auto", "stats"], ["cp-reset-auto", "talents"]]) {
     const button = document.getElementById(id);
