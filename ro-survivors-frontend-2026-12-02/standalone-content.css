@@ -1147,6 +1147,8 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 /* 抽卡時留著戰場當背景，不要整個畫面一下全黑一下亮。 */
 #picker { background: radial-gradient(circle at 50% 45%, rgba(16, 24, 52, .72), rgba(8, 12, 28, .62) 72%); }
 /* 手機選卡：卡片算進介面縮放、不超出可捲動的框，飛入時也不旋轉放大，右邊才不會被切掉。 */
+/* 選卡的捲動框會裁掉超出的內容；左右各多留 120px（外距抵回來，版面不變），翻牌時最外側兩張才不會被切角。 */
+body:not(.in-standalone-party-battle) #picker .pk-inner { box-sizing: content-box; padding-left: 120px; padding-right: 120px; margin-left: -120px; margin-right: -120px; }
 @keyframes pk-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 html.touch #picker:not(.again) .pk-slot:not(.chosen, .gone, .flip, .still) .pk-pop { animation: pk-rise .35s calc(.05s + var(--i) * .08s) ease-out both; }
 @media (max-width: 720px) and (orientation: portrait) { body:not(.in-standalone-party-battle) #pk-cards { box-sizing: border-box; width: min(420px, 100%); padding-left: 8px; padding-right: 8px; } }
