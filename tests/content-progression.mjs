@@ -146,7 +146,7 @@ try {
     for (let run = 0; run < Number(option("fresh")); run++) {
       await lab.page.evaluate(job => { prog.create(job); prog.prepare(); }, job);
       const r = await lab.page.evaluate(async id => prog.run(id ?? prog.next()), option("stage"));
-      console.log("FRESH " + JSON.stringify({ job, win: r.win, time: r.time, level: r.runLevel, picks: r.picks, skills: r.skills, levels: r.levels, slow: r.slow, bosses: r.bosses, lost: r.lost, kills: r.kills, hits: r.hits }));
+      console.log("FRESH " + JSON.stringify({ job, win: r.win, time: r.time, level: r.runLevel, picks: r.picks, skills: r.skills, levels: r.levels, slow: r.slow, bosses: r.bosses, lost: r.lost, kills: r.kills, hits: r.hits, wave: r.wave, cleared: r.cleared, events: r.events, rage: r.rage }));
       if (r.slow) console.log("逾時"); await open();
     }
     process.exitCode = lab.errors.length ? 1 : 0; end = 0;

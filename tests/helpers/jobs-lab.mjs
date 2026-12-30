@@ -194,7 +194,7 @@ function lab() {
 }
 
 /** rules：覆寫 extensions/content/progress.js。這裡預設不看等級，只測功能本身；要測線上的轉職條件就傳 { openAll: false }。 */
-export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW" } = {}) {
+export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW", mobile = false } = {}) {
   await mkdir(out, { recursive: true });
   const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo), stdio: ["ignore", "pipe", "ignore"] });
   const browsers = [], pages = [], errors = [];
@@ -206,7 +206,7 @@ export async function openLab({ rules, route, viewport = { width: 1180, height: 
     const person = async (name = "Lab") => {
       const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
       browsers.push(browser);
-      const page = await (await browser.newContext({ serviceWorkers: "block", locale, bypassCSP: true, viewport })).newPage();
+      const page = await (await browser.newContext({ serviceWorkers: "block", locale, bypassCSP: true, viewport, ...mobile ? { isMobile: true, hasTouch: true, screen: viewport } : {} })).newPage();
       page.name = name;
       pages.push(page);
       page.setDefaultTimeout(60000);

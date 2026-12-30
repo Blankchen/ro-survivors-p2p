@@ -811,6 +811,30 @@ html.phone-ui #hud #timer-box {
 .phone-ui #run-stats .rs-grid { grid-template-columns: minmax(6em, 1fr) auto auto; }
 .phone-ui #run-stats .rs-grid > .rs-k.o { border-left: 0; padding-left: 5px; }
 @media (orientation: landscape) { .phone-ui #hud #run-stats { max-width: calc(50vw - 64px); max-height: calc(100dvh - var(--ph-top) - 184px); } }
+/* 本局傷害的手機版：按鈕在暫停鍵正下方，面板放在本局素質的同一個位置，兩個不會同時開。 */
+.phone-ui #hud > :is(#dps,#dps-toggle) { zoom:1; }
+.phone-ui #hud #dps-toggle {
+  display:grid; place-items:center; position:absolute; left:auto; bottom:auto; width:44px; height:44px; padding:0; border:1px solid #526b9d; border-radius:50%;
+  right:calc(var(--ph-right) + var(--ph-map) + 8px); top:calc(var(--ph-top) + 52px); color:#203d7f; background:var(--ph-chrome); box-shadow:var(--ph-shadow); opacity:1; pointer-events:auto;
+}
+.phone-ui #hud #dps-toggle svg { width:20px; height:20px; }
+.phone-ui #hud #dps-toggle.on { background:var(--ph-blue); color:#fff; }
+.phone-ui #hud:has(#minimap-body[hidden]) #dps-toggle { right:calc(var(--ph-right) + 52px); }
+.phone-ui #hud:has(#minimap.phone-expanded) #dps-toggle { right:calc(var(--ph-right) + var(--ph-large-map) + 8px); }
+@media (orientation:portrait) { .phone-ui #hud:has(#minimap.phone-expanded) #dps-toggle { right:calc(var(--ph-right) + var(--ph-map) + 8px); } }
+.phone-ui #hud #dps:not(.hidden) { display:flex; z-index:10; left:var(--ph-left); right:auto; top:calc(var(--ph-top) + 104px); width:236px; max-width:calc(100vw - 132px); max-height:calc(50dvh - var(--ph-top) - 162px); opacity:.94; }
+@media (orientation:landscape) { .phone-ui #hud #dps:not(.hidden) { max-width:calc(50vw - 64px); max-height:calc(100dvh - var(--ph-top) - 184px); } }
+/* 橫向時聊天鈕剛好壓在面板上，開著就先收起來。 */
+@media (orientation:landscape) { .phone-ui body:has(#hud:not(.hidden) :is(#dps,#run-stats):not(.hidden)) #world-button { display:none; } }
+.phone-ui #dps .dps-list { padding:2px 4px; gap:1px; }
+.phone-ui #dps .ro-title { padding:2px 10px; }
+.phone-ui #dps .dmg-rows { gap:2px; }
+.phone-ui #dps :is(.dmg-head, .dmg-row, .dmg-more) { grid-template-columns:24px minmax(0,1fr) 44px 50px; padding:0 6px; }
+.phone-ui #dps :is(.dmg-row, .dmg-head) .dmg-dps { display:none; }
+.phone-ui :is(#dps, .go-dps) .dmg-row { min-height:40px; }
+.phone-ui #dps .dps-mode { min-height:40px; }
+.phone-ui #dps .dmg-total { padding:3px 8px; font-size:12px; }
+.phone-ui #dps .dmg-total b { margin-left:4px; font-size:13px; }
 .phone-ui #hud .phone-hint {
   position:absolute; left:50%; transform:translateX(-50%); bottom:var(--ph-controls-y);
   background:#1a3152ef; border-radius:8px; color:white; padding:6px 10px; font-size:13px;

@@ -155,9 +155,9 @@ export function freeSetup(free, close) {
   return box;
 }
 
-/** 戰鬥中的面板。kit：{ t, short(n) 數字縮寫, shares(game) 各技能占比的 HTML, paths 可選的流派或 null } */
+/** 戰鬥中的面板。kit：{ t, short(n) 數字縮寫, shares(元素) 放上「本局傷害」的列表，傳回有 render() 的物件, paths 可選的流派或 null } */
 export function mountFree(game, kit, exit) {
-  const { t, short } = kit, bar = element("div", "practice-readout free-bar"), text = element("span"), list = element("div", "free-shares"), note = element("div", "free-gap");
+  const { t, short } = kit, bar = element("div", "practice-readout free-bar"), text = element("span"), list = element("div", "free-shares"), note = element("div", "free-gap"), shares = kit.shares(list);
   let modal, open = true;
   const toggle = button("", () => { open = !open; draw(); }, "ro-btn small free-toggle");
   const setup = button(t("Settings", "設定", "Ajustes"), () => change(), "ro-btn small free-change");
@@ -179,7 +179,7 @@ export function mountFree(game, kit, exit) {
     toggle.textContent = open ? t("Hide shares", "收起占比", "Ocultar") : t("Skill shares", "技能占比", "Participação");
     toggle.setAttribute("aria-expanded", String(open));
     list.hidden = !open;
-    if (open) list.innerHTML = kit.shares(game);
+    if (open) shares.render();
   }
   function resume() { modal?.close(); modal = undefined; game.releaseKeys(); game.state = "playing"; }
   function change() {

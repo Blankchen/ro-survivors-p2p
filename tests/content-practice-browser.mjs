@@ -44,9 +44,9 @@ for (const [size, viewport] of Object.entries({ desktop: { width: 1180, height: 
     assert.ok(run.total > 0 && Math.abs(run.total - run.logged) < 1, JSON.stringify(run));
     assert.ok(run.ranks.every(rank => rank >= 2), "每招都帶了升級卡");
     assert.match(await page.locator(".free-bar > span").innerText(), /^DPS [\d.]+[kM]?.*平均 [\d.]+.*總傷害 [\d.]+/);
-    const rows = page.locator(".free-shares .dps-row");
+    const rows = page.locator(".free-shares .dmg-row");
     assert.ok(await rows.count() >= 2);
-    const percent = (await rows.locator(".dps-val").allInnerTexts()).map(text => Number(/([\d.,]+)%/.exec(text)[1].replace(",", "."))).reduce((a, b) => a + b, 0);
+    const percent = (await rows.locator(".dmg-share").allInnerTexts()).map(text => Number(/([\d.,]+)%/.exec(text)[1].replace(",", "."))).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(percent - 100) < 5, `${percent}`);
     for (const id of [".free-toggle", ".free-reset", ".free-change"]) await inside(id);
     await lab.shot(page, `practice-${size}-3-battle`);
