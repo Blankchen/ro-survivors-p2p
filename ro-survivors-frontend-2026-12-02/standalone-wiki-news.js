@@ -1,9 +1,9 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
   { date: "2026-12-30", title: ["燈籠節的東西都還拿得到", "Lantern Festival rewards are back", "As recompensas do Festival das Lanternas voltaram"], lines: [
-    ["裝備、卡片與寵物蛋（小青、邪骸浪人、蛇王）改由柏伊亞嵐島、斐揚森林與斐揚洞穴的魔物掉落，每件在哪裡掉可以查圖鑑。",
-      "Gear, cards and pet eggs (Green Maiden, Wanderer, Evil Snake Lord) now drop from monsters on Byalan Island, in Payon Forest and in Payon Cave. The wiki lists where each one drops.",
-      "Equipamentos, cartas e ovos (Green Maiden, Wanderer, Evil Snake Lord) agora caem de monstros na Ilha de Byalan, na Floresta de Payon e na Caverna de Payon. O guia mostra onde cada um cai."],
+    ["裝備、卡片與寵物蛋（小青、邪骸浪人、蛇王）改由柏伊亞嵐島、斐揚森林與斐揚洞穴的魔物掉落，數值較高的生存斗篷由迷宮森林的雪熊掉落。每件在哪裡掉可以查圖鑑。",
+      "Gear, cards and pet eggs (Green Maiden, Wanderer, Evil Snake Lord) now drop from monsters on Byalan Island, in Payon Forest and in Payon Cave. The stronger Manteau of Survival drops from Sasquatch in the Labyrinth Forest. The wiki lists where each one drops.",
+      "Equipamentos, cartas e ovos (Green Maiden, Wanderer, Evil Snake Lord) agora caem de monstros na Ilha de Byalan, na Floresta de Payon e na Caverna de Payon. A Capa do Sobrevivente, mais forte, cai do Sasquatch na Floresta Labirinto. O guia mostra onde cada um cai."],
     ["造型改成擊殺頭目 200 次的成就獎勵，以前的擊殺數也算。Shadow 染色改為通過高塔 40 層取得。",
       "Cosmetics are now rewards for defeating a boss 200 times, and past kills count. The Shadow dye comes from clearing Endless Tower floor 40.",
       "Os visuais agora são prêmios por derrotar um chefe 200 vezes, e as vitórias anteriores contam. A tintura Shadow vem ao concluir o andar 40 da torre."],

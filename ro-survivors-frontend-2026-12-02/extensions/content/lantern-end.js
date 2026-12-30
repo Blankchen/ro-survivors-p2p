@@ -22,7 +22,7 @@ export function makeBalls(materials, row, count) {
 }
 
 // 燈籠節結束後，限定品改在一般關卡取得，沒有絕版品。只用現有的管道：
-//   裝備、卡片、寵物蛋 → 由同階（第 2 階）一般關卡的怪物掉落；造型 → 擊殺 200 次成就；Shadow 染色 → 高塔樓層。
+//   裝備、卡片、寵物蛋 → 由同階（第 2 階）一般關卡的怪物掉落，太強的一件放第 3 階；造型 → 擊殺 200 次成就；Shadow 染色 → 高塔樓層。
 // 掉落率沿用原本那幾列，不另外訂。純資料與登錄，不匯入主程式。
 
 /** 燈籠節怪物 → 接手牠掉落的怪物（柏伊亞嵐島、斐揚森林、斐揚洞穴）。小怪對小怪、小王對小王、主王對主王。 */
@@ -36,8 +36,8 @@ export const HOSTS = Object.freeze({
 export const BOSS_CARDS = Object.freeze({ live_peach_tree: 4217, wanderer: 4210, wooden_golem: 4259, spring_rabbit: 4227, bacsojin: 4372, dark_snake_lord: 4330 });
 /** 寵物 → 掉蛋的怪物。一隻怪只能掉一種蛋，所以挑本來沒有寵物的。 */
 export const EGG_HOSTS = Object.freeze({ green_maiden: "snake", wanderer: "vagabond_wolf", dark_snake_lord: "eddga" });
-/** 數值明顯高過同階的裝備，先不放進掉落：20813 生存斗篷固定多 40 HP 與每秒 0.3 回血，評分是同階披肩的 1.5 倍。 */
-export const HELD = Object.freeze([20813]);
+/** 數值明顯高過第 2 階的裝備改放第 3 階小王：20813 生存斗篷固定多 40 HP 與每秒 0.3 回血，評分是同階披肩的 1.5 倍。掉落率比照雪熊的伯爵斗篷。 */
+export const LATE = Object.freeze({ 20813: { host: "sasquatch", rate: 120 } });
 /** 造型 → 擊殺 200 次的頭目。節慶扭蛋的給小王，白素貞與蛇王扭蛋的給主王；5464 素貞娃娃頭飾本來就能靠打白素貞取得。 */
 export const HATS = Object.freeze({
   2270: "leib_olmai", 5062: "gef_argiope", 5064: "kobold_axe", 5126: "kobold_hammer", 5177: "kobold_mace", 5213: "orc_village_kobold_leader",
@@ -56,12 +56,16 @@ export function installLanternDrops({ gearDrops, cardDrops, extraCards, cosmetic
   for (const [from, host] of Object.entries(HOSTS)) {
     const has = new Set((gearDrops[host] ?? []).map(row => row.id));
     // 頭目用 extra：另外判定一次，不會稀釋牠原本的掉落。小怪每件本來就各自判定。moved：沒記階級的舊裝備推算階級時不看這幾列，數值才不會變。
-    const added = (gearDrops[from] ?? []).filter(row => !row.extra && !HELD.includes(row.id) && equipment[row.id]?.season && !has.has(row.id))
+    const added = (gearDrops[from] ?? []).filter(row => !row.extra && !LATE[row.id] && equipment[row.id]?.season && !has.has(row.id))
       .map(({ id, rate }) => ({ id, rate, moved: true, ...monsters[host].boss ? { extra: true } : {} }));
     gearDrops[host] = [...gearDrops[host] ?? [], ...added];
     for (const { id } of added) if (cosmetics[id]?.drop && !cosmetics[id].drop.includes(host)) cosmetics[id].drop.push(host);
     const card = BOSS_CARDS[from] ?? cardDrops[from], cards = extraCards.get(host) ?? [];
     if (card && !cards.some(row => row.id === card)) extraCards.set(host, [...cards, { id: card }]);
+  }
+  for (const [id, { host, rate }] of Object.entries(LATE)) {
+    if (gearDrops[host].some(row => row.id === Number(id))) continue;
+    gearDrops[host] = [...gearDrops[host], { id: Number(id), rate, moved: true, extra: true }];
   }
   for (const [id, host] of Object.entries(HATS)) {
     if (cosmetics[id].kills) continue;
