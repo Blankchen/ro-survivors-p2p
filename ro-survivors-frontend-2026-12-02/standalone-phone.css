@@ -804,8 +804,13 @@ html.phone-ui #hud #timer-box {
 }
 .phone-ui #runitems #run-stats-btn svg { width:22px; height:22px; }
 .phone-ui #runitems #run-stats-btn.on { background:var(--ph-blue); color:white; }
-.phone-ui #hud #run-stats { z-index:10; top:var(--ph-top); max-height:calc(100dvh - var(--ph-top) - var(--ph-bottom)); left:var(--ph-left); }
 .phone-ui #hud #run-stats .rs-close { min-height:40px; min-width:40px; }
+/* 開著時戰鬥照跑：手機縮成左上角一小塊（名稱、這一場加了多少、合計），留出畫面中央的角色和下半部的搖桿。 */
+.phone-ui #hud #run-stats { z-index:10; left:var(--ph-left); top: calc(var(--ph-top) + 104px); width: 256px; min-width: 0; max-width: calc(100vw - 132px); max-height: calc(50dvh - var(--ph-top) - 172px); opacity: .94; }
+.phone-ui #run-stats :is(.rs-note, .rs-base, .rs-h2, .rs-h:nth-child(2)) { display: none; }
+.phone-ui #run-stats .rs-grid { grid-template-columns: minmax(6em, 1fr) auto auto; }
+.phone-ui #run-stats .rs-grid > .rs-k.o { border-left: 0; padding-left: 5px; }
+@media (orientation: landscape) { .phone-ui #hud #run-stats { max-width: calc(50vw - 64px); max-height: calc(100dvh - var(--ph-top) - 184px); } }
 .phone-ui #hud .phone-hint {
   position:absolute; left:50%; transform:translateX(-50%); bottom:var(--ph-controls-y);
   background:#1a3152ef; border-radius:8px; color:white; padding:6px 10px; font-size:13px;
