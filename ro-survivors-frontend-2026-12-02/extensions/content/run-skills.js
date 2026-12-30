@@ -1,4 +1,6 @@
-// 場內技能：舊天賦在「技能星圖」點亮的招式（存檔欄位 runSkills，依選擇順序）一開場就帶著，空格自動補滿（run-jobs.js 的 fullStart）。
+// 場內技能：舊天賦在「技能星圖」點亮的招式（存檔欄位 runSkills，依選擇順序）就是這一場要帶的招，空格自動補滿（run-jobs.js 的 fullStart）。
+
+import { lockedSkills } from "./run-jobs.js";
 
 /** 三轉比其他階段多帶兩招。 */
 export const THIRD_SLOTS = 2;
@@ -13,7 +15,7 @@ export const runStart = plan => plan.chosen.length || plan.lit ? plan.equipped :
 export function pickLevelCard(cards, focused, random = Math.random) {
   const wanted = cards.find(card => focused.has(card.id));
   if (wanted) return wanted;
-  const worth = card => card.isNew ? 100 : card.rarity ?? 0;
+  const worth = card => (card.isNew ? 100 : 0) + (card.rarity ?? 0);
   const top = Math.max(...cards.map(worth)), best = cards.filter(card => worth(card) === top);
   return best[Math.floor(random() * best.length)];
 }
@@ -25,8 +27,8 @@ export const CHART_PERKS = Object.freeze({ reroll: 3, reroll_card: 3, banish: 1,
 export const chartPerks = (perks, lit, enabled = () => true) => lit?.length ? Object.fromEntries(Object.entries(perks).map(([id, n]) => [id, enabled(id) ? Math.max(n, CHART_PERKS[id] ?? 0) : n])) : perks;
 /** 普通攻擊不佔升級卡。 */
 export const skipsCard = (game, id) => !!game.loadout.lit?.length && id === game.basicAttack;
-/** 至少留兩招還能升級，才不會放逐到沒卡可選。 */
-export const canBanishSkill = (game, id) => !game.loadout.lit?.length || id.startsWith("battle:") || game.weapons.some(w => w.id === id) && (!game.loadout.lit.includes(id) || game.weapons.filter(w => game.loadout.lit.includes(w.id) && !game.banished.has(w.id)).length > 2);
+/** 至少留兩招還能升級，才不會放逐到沒卡可選；還沒解鎖的招不能放逐。 */
+export const canBanishSkill = (game, id) => !lockedSkills(game).includes(id) && (!game.loadout.lit?.length || id.startsWith("battle:") || game.weapons.some(w => w.id === id) && (!game.loadout.lit.includes(id) || game.weapons.filter(w => game.loadout.lit.includes(w.id) && !game.banished.has(w.id)).length > 2));
 /** 招式太少湊不滿三張時，同一招給不同的強化。 */
 export function fillCards(game, cards, size = 3) {
   if (!game.loadout.lit?.length) return cards;

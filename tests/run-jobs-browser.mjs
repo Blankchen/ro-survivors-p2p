@@ -1,4 +1,4 @@
-// 真瀏覽器（手機與電腦）：星盤頁挑帶進場的招式、一進場就全部帶著也是三轉外觀、升級不再停下來選招、改版前的進度續玩。
+// 真瀏覽器（手機與電腦）：星盤頁挑帶進場的招式、開場只有一招、其他在場內學會也是三轉外觀、續玩不會一次全學會、改版前的進度續玩照舊帶齊。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], ["warlock", "comet", { width: 1180, height: 800 }], ["kagerou", "kunai", { width: 1180, height: 800 }]].map(async ([job, route, viewport]) => {
@@ -32,15 +32,21 @@ await Promise.all([["guillotine_cross", "blade", { width: 390, height: 844 }], [
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.ok((await lit()).includes(id));
     }
     const enter = () => page.evaluate(async () => { await jobsLab.launch("jobs-lab", "payon"); jobsLab.world().hurtPlayer = () => {}; }).then(() => page.locator("#loading").waitFor({ state: "hidden" }));
-    const state = () => page.evaluate(() => { const g = jobsLab.world(); return { level: g.level, pending: g.pendingLevelUps, state: g.state, have: g.weapons.map(w => w.id).filter(id => id !== g.basicAttack), name: document.querySelector("#hud-name small").textContent, max: g.maxSkills, ups: g.weapons.reduce((n, w) => n + w.rank, 0) }; });
+    const state = () => page.evaluate(() => { const g = jobsLab.world(); return { level: g.level, pending: g.pendingLevelUps, state: g.state, have: g.weapons.map(w => w.id).filter(id => id !== g.basicAttack), name: document.querySelector("#hud-name small").textContent, max: g.maxSkills, locked: g.snapshot().battleCards?.locked ?? [], ups: g.weapons.reduce((n, w) => n + w.rank, 0) }; });
     const kit = await lit(); await enter(); let now = await state(); const start = now;
-    assert.deepEqual(new Set(now.have), new Set(kit), "一進場就帶齊"); assert.deepEqual([now.pending, now.state, now.max], [0, "playing", kit.length]); assert.match(now.name, /十字斬首者|咒術士|影狼/);
+    assert.equal(now.have.length, 1, "開場只有一招"); assert.deepEqual(new Set([...now.have, ...now.locked]), new Set(kit), "其他都還能學"); assert.equal(await page.locator("#skillbar .skill-slot.locked, .skill-slot.locked").count(), kit.length - 1); assert.deepEqual([now.pending, now.state, now.max], [0, "playing", kit.length]); assert.match(now.name, /十字斬首者|咒術士|影狼/);
     await page.waitForTimeout(1500); await lab.shot(page, `run-jobs-${job}-start`);
     await page.evaluate(() => { const g = jobsLab.world(); g.gainExp((g.expNext - g.exp) / g.stats.expMult + .01); }); await page.waitForTimeout(700);
-    now = await state(); assert.deepEqual([now.level, now.pending, now.state, now.ups], [2, 0, "playing", start.ups + 1]);
+    now = await state(); assert.deepEqual([now.level, now.pending], [2, 1]);
+    const CARD = "#picker:not(.hidden) .pk-slot:not([aria-hidden]) .pk-card"; await page.locator(CARD).first().waitFor(); await page.waitForTimeout(700); await lab.shot(page, `run-jobs-${job}-learn`);
+    for (let i = 0; i < 15 && (await state()).pending; i++) { await page.keyboard.press("1"); await page.waitForTimeout(300); }
+    now = await state(); assert.deepEqual([now.have.length, now.locked.length, now.pending], [2, kit.length - 2, 0], "選一招學一招"); assert.deepEqual(now.have, [start.have[0], start.locked[0]]);
+    await page.evaluate(() => { window.mid = JSON.parse(JSON.stringify(jobsLab.world().snapshot())); }); await enter();
+    await page.evaluate(async () => { const { resumeRun } = await import(new URL("extensions/content/run-jobs.js", document.baseURI)); jobsLab.world().restore(window.mid); resumeRun(jobsLab.world()); });
+    const mid = await state(); assert.deepEqual([mid.have, mid.locked], [now.have, now.locked], "續玩接著學，不會一次全學會");
     // 改版前存的進度：身上只有兩招一轉技能，續玩時換成現在帶的
     await page.evaluate(() => { const g = jobsLab.world(); window.kept = JSON.parse(JSON.stringify(g.snapshot())); }); await enter();
-    await page.evaluate(async () => { const { resumeRun } = await import(new URL("extensions/content/run-jobs.js", document.baseURI)), own = Object.keys(window.kept).find(k => Array.isArray(window.kept[k]) && window.kept[k].some(w => w?.id && w.rank)); window.kept[own] = window.kept[own].slice(0, 2); jobsLab.world().restore(window.kept); resumeRun(jobsLab.world()); /* 進場流程續玩時會補招 */ });
+    await page.evaluate(async () => { const { resumeRun } = await import(new URL("extensions/content/run-jobs.js", document.baseURI)), own = Object.keys(window.kept).find(k => Array.isArray(window.kept[k]) && window.kept[k].some(w => w?.id && w.rank)); window.kept[own] = window.kept[own].slice(0, 2); delete window.kept.battleCards; jobsLab.world().restore(window.kept); resumeRun(jobsLab.world()); /* 進場流程續玩時會補招 */ });
     now = await state(); assert.deepEqual(new Set(now.have), new Set(kit), "續玩也帶齊"); assert.equal(now.level, 2);
     assert.deepEqual(lab.errors, []); console.log("PASS", job, now.have.join());
   } catch (error) { if (lab.pages[0]) await lab.shot(lab.pages[0], `run-jobs-${job}-failed`); throw error; } finally { await lab.close(); }

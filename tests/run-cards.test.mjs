@@ -2,6 +2,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import * as C from "../ro-survivors-frontend-2026-12-02/extensions/content/run-cards.js";
+import * as J from "../ro-survivors-frontend-2026-12-02/extensions/content/run-jobs.js";
+import { canBanishSkill, pickLevelCard } from "../ro-survivors-frontend-2026-12-02/extensions/content/run-skills.js";
 import { STYLES, TAGS } from "../ro-survivors-frontend-2026-12-02/extensions/content/tree/styles.js";
 
 const def = (id, type) => ({ name: id, icon: id, type, create: () => ({}) }), skills = { a: def("a", "nova"), b: def("b", "melee"), aura: def("aura", "buff") };
@@ -24,12 +26,12 @@ const mob = (more = {}) => ({ x: 200, y: 0, hp: 5, maxHp: 10, def: {}, ...more }
 const kill = (game, enemy = { x: 0, y: 0, maxHp: 10, def: {} }) => { for (const f of L.kill) f(game, enemy); }, hurt = (game, n) => L.hurt.reduce((d, f) => f(game, d), n), tick = (game, dt = .1) => { for (const f of L.tick) f(game, dt); };
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why ?? ""} ${a} ≠ ${b}`), rank = (game, key) => C.runCardRanks(game).get(key);
 
-test("一般等級自動強化，每 8 級才停下來挑卡；一轉、二轉也一樣", () => {
+test("一般等級自動強化，固定幾級停下來挑卡：前 16 級 6 次、主王前 10 次；一轉、二轉也一樣", () => {
   for (const lit of [["aura", "a", "b"], null]) {
     const game = make({ loadout: { lit }, weapons: [{ id: "a" }], level: 12, pendingLevelUps: 11 }); C.growLevels(game, 11, () => 0);
-    assert.equal(game.pendingLevelUps, 2); assert.deepEqual(new Set(game.grown), new Set(["b"])); assert.equal(game.grown.length, 9); assert.equal(C.rollRunCards(game).length, 3);
+    assert.equal(game.pendingLevelUps, 5); assert.deepEqual(new Set(game.grown), new Set(["b"])); assert.equal(game.grown.length, 6); assert.equal(C.rollRunCards(game).length, 3);
   }
-  assert.deepEqual([3, 7, 11, 19].map(C.isPick), [true, false, true, true]);
+  const count = last => Array.from({ length: last }, (_, i) => i + 1).filter(C.isPick).length; assert.deepEqual([16, 32, 36, 60].map(count), [6, 10, 11, 14]); assert.equal(C.isPick(1), false);
   for (const mode of ["pvp", "guildWar", "endless", "wbRun", "raid", "isStory", "isSkillTest"]) { const g = make({ [mode]: {}, level: 5, pendingLevelUps: 4 }); C.growLevels(g, 4); take(g, "ward"); assert.deepEqual([g.pendingLevelUps, C.runCardRanks(g).size], [4, 0], mode); }
 });
 test("三張各給一種方向、不重複；滿階與放逐的不再出現；沒有一張綁在招式上", () => {
@@ -39,6 +41,19 @@ test("三張各給一種方向、不重複；滿階與放逐的不再出現；�
   take(game, "still", 5); assert.equal(rank(game, "still"), C.MAX_RANK); game.banished.add("battle:ward");
   const left = C.rollRunCards(game, 99).map(c => c.id); assert.ok(!left.includes("battle:still") && !left.includes("battle:ward")); assert.equal(left.length, all.length - 2);
   for (const id of all) for (const rank of [1, 2, 3]) { const v = C.runCardView(make(), { id, rank }); assert.ok(v.icon && v.name && v.lines[0] && !/undefined|NaN|\[object/.test(JSON.stringify(v)), id); }
+});
+test("還沒解鎖的招先給兩張，學完才全是戰場卡；自動選卡學下一招；鎖著的不能放逐；存讀檔與續玩不會一次全學會", () => {
+  const start = ["aura", "a", "b", "c", "d"], attack = id => id !== "aura", weapon = id => ({ id, rank: 1, rollUpgrade: () => ({}), applyUpgrade() { this.rank++; } });
+  const make2 = () => { const g = make({ loadout: { lit: start }, basicAttack: "atk", weapons: [weapon("atk")], slots: [], skillDef: id => start.includes(id) }); g.addWeapon = id => { g.weapons.push(weapon(id)); g.slots.push(id); }; return g; };
+  const g = make2(); assert.deepEqual(J.lockSkills(g, start, attack), ["a"]); assert.deepEqual(J.lockedSkills(g), ["b", "c", "d", "aura"]); g.addWeapon("a"); g.weapons[1].rank = 9;
+  assert.ok(C.rollRunCards(g).every(c => !c.isNew), "還沒到學招的等級只給戰場卡"); g.level = 5; g.pendingLevelUps = 4; C.growLevels(g, 4); assert.equal(C.captureRunCards(g).battleCards.learn, 2);
+  const hand = C.rollRunCards(g); assert.deepEqual(hand.map(c => c.isNew), [true, true, false]); assert.equal(pickLevelCard(hand, new Set(), () => .99).id, "b"); assert.equal(canBanishSkill(g, "b"), false);
+  g.addWeapon("b"); J.learnSkill(g, "b"); C.usedLearn(g); assert.equal(g.weapons[2].rank, 9, "晚學的跟上其他招"); assert.deepEqual(J.lockedSkills(g), ["c", "d", "aura"]);
+  const next = make2(); next.addWeapon("a"); next.addWeapon("b"); C.restoreRunCards(next, JSON.parse(JSON.stringify(C.captureRunCards(g).battleCards))); assert.deepEqual(J.lockedSkills(next), ["c", "d", "aura"]); assert.ok(C.rollRunCards(next)[0].isNew); take(next, "ward"); assert.ok(C.rollRunCards(next).every(c => !c.isNew), "一次機會只用一次"); J.resumeRun(next); assert.deepEqual(next.slots, ["a", "b"]);
+  const old = make2(); old.addWeapon("a"); C.restoreRunCards(old, { ranks: { ward: 1 } }); J.resumeRun(old); assert.equal(old.slots.length, 5, "改版前的進度照舊帶齊");
+  const early = make2(); J.lockSkills(early, start, attack); early.addWeapon("a"); C.restoreRunCards(early, undefined); J.resumeRun(early); assert.equal(early.slots.length, 5, "改版前剛開場就存的也帶齊");
+  for (const id of ["c", "d", "aura"]) J.learnSkill(g, id); assert.ok(C.rollRunCards(g).every(c => !c.isNew)); assert.ok(!C.captureRunCards(g).battleCards?.locked);
+  const given = make2(); given.addWeapon("b"); assert.deepEqual(J.lockSkills(given, start, attack), [], "天賦已經送一招就不再多給"); assert.deepEqual(J.lockedSkills(given), ["a", "c", "d", "aura"]);
 });
 test("和配裝搭配：星盤、套卡、MVP 卡、最高素質、招式屬性；搭配的一次升 2 階，而且手上一定有", () => {
   const build = { ext: { arms: { crit: 7, double: 5, area: 2 }, cardTags: { sets: { dot: 6 }, mvp: ["dot"] } } }, game = make(build);

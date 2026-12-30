@@ -1099,6 +1099,15 @@ body.in-shared-hunt #hud.has-battle-controls #speed-btn { display: none; }
 
 /* 抽卡時留著戰場當背景，不要整個畫面一下全黑一下亮。 */
 #picker { background: radial-gradient(circle at 50% 45%, rgba(16, 24, 52, .72), rgba(8, 12, 28, .62) 72%); }
+/* 手機選卡：卡片算進介面縮放、不超出可捲動的框，飛入時也不旋轉放大，右邊才不會被切掉。 */
+@keyframes pk-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+html.touch #picker:not(.again) .pk-slot:not(.chosen, .gone, .flip, .still) .pk-pop { animation: pk-rise .35s calc(.05s + var(--i) * .08s) ease-out both; }
+@media (max-width: 720px) and (orientation: portrait) { body:not(.in-standalone-party-battle) #pk-cards { box-sizing: border-box; width: min(420px, 100%); padding-left: 8px; padding-right: 8px; } }
+@media (max-height: 500px) and (orientation: landscape) { body:not(.in-standalone-party-battle) .pk-slot { width: min(190px, calc((100vw - 60px) / var(--ui, 1) / var(--n, 3) - 16px)); } }
+/* 建立角色時收起右上角的連結與語言，不要蓋在視窗標題上。 */
+body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
+/* 還沒解鎖的招式：看得到是哪一招，但是暗的。 */
+.skill-slot.locked img { opacity: .38; filter: grayscale(1); }
 /* 場內事件提示列（extensions/content/run-events.js） */
 #run-event { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: min(340px, 78vw); padding: 6px 12px; border: 1px solid #b99cff; border-radius: 10px; background: rgba(28, 20, 52, .86); color: #fff; font-size: 13px; line-height: 1.35; pointer-events: none; }
 @media (max-width: 720px) { html:not(.phone-ui) #hud #run-event { left: 72px; top: 196px; transform: none; max-width: calc(100vw - 220px); } html:not(.phone-ui) #hud:has(#boss-bar:not(.hidden)) #run-event { top: 270px; max-width: calc(100vw - 16px); } }

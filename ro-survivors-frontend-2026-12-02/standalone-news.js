@@ -19,6 +19,25 @@ export function standaloneTodayReleases() {
   return todayReleases;
 }
 
+// This edition's own notes live in standalone-wiki-news.js. When they are newer
+// than release.json, the title screen lists that day's entries instead.
+const dayOf = text => (/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(text ?? "") ?? []).slice(1).map(n => n.padStart(2, "0")).join("-");
+export function editionReleases(entries, after = "") {
+  const day = entries?.[0]?.date;
+  if (!day || day <= dayOf(after)) return [];
+  const [y, m, d] = day.split("-").map(Number), row = (entry, i) => `${entry.title[i] ?? entry.title[1]}${i ? ": " : "："}${entry.lines[0][i] ?? entry.lines[0][1]}`;
+  return entries.filter(entry => entry.date === day).map(entry => ({ version: "", date: `${y} 年 ${m} 月 ${d} 日`, changes: [row(entry, 0)], translations: { "pt-BR": [row(entry, 2)] } }));
+}
+
+// The news window gets the same day in full, as its first tab.
+export function editionNotes(entries, after = "") {
+  const day = entries?.[0]?.date;
+  if (!day || day <= dayOf(after)) return null;
+  const [y, m, d] = day.split("-").map(Number), all = i => entries.filter(entry => entry.date === day).flatMap(entry => entry.lines.map((line, n) =>
+    n ? line[i] ?? line[1] : `${entry.title[i] ?? entry.title[1]}${i ? ": " : "："}${line[i] ?? line[1]}`));
+  return { version: day.replaceAll("-", "."), date: `${y} 年 ${m} 月 ${d} 日`, changes: all(0), translations: { "pt-BR": all(2) } };
+}
+
 function localizedRelease(entry, language) {
   if (language !== "pt-BR") return entry;
   const changes = entry.translations?.[language];
@@ -48,8 +67,8 @@ export function renderSplashRelease(release, root = globalThis.document?.getElem
     return;
   }
   const entries = releases.map(entry => localizedRelease(entry, language));
-  const versions = entries.map(entry => entry.version).join(pt ? ", " : "、");
-  metadata.textContent = entries[0].date ? `${versions} — ${entries[0].date}` : versions;
+  const versions = entries.map(entry => entry.version).filter(Boolean).join(pt ? ", " : "、");
+  metadata.textContent = [versions, entries[0].date].filter(Boolean).join(" — ");
   const document = root.ownerDocument;
   for (const change of entries.flatMap(entry => entry.changes)) {
     const item = document.createElement("li");
@@ -84,7 +103,8 @@ function releaseBlock(release, heading = "更新內容") {
   return `## ${title}\n\n### ${heading}\n\n${changes.map(change => `- ${change}`).join("\n")}\n\n`;
 }
 
-export async function loadStandaloneReleaseNotes() {
+// `edition` loads this edition's own entries; without it the title screen shows release.json.
+export async function loadStandaloneReleaseNotes(edition) {
   try {
     const response = await fetch(new URL("./release.json", import.meta.url));
     if (!response.ok) return "";
@@ -112,6 +132,9 @@ export async function loadStandaloneReleaseNotes() {
     });
     notes = current + previous.join("");
     brazilianNotes = entries.map(entry => releaseBlock(localizedRelease(entry, "pt-BR"), "Novidades")).join("");
+    const own = await edition?.().catch(() => []), newer = editionReleases(own, latestRelease.date), full = editionNotes(own, latestRelease.date);
+    if (newer.length) todayReleases = newer;
+    if (full) { notes = releaseBlock(full) + notes; brazilianNotes = releaseBlock(localizedRelease(full, "pt-BR"), "Novidades") + brazilianNotes; }
     return notes;
   } catch {
     // A missing or invalid announcement must not prevent opening the game

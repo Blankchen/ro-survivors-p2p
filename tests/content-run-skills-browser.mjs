@@ -1,4 +1,4 @@
-// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊天賦在技能星圖帶著的招式一開場就有，之前在角色上設定的放逐與自動選卡不再生效。
+// 真瀏覽器（電腦與手機尺寸）：出發前沒有開場技能視窗；舊天賦在技能星圖帶著的招式都帶進場（開場一招，其他等著學），之前在角色上設定的放逐與自動選卡不再生效。
 import { strict as assert } from "node:assert";
 import { openLab } from "./helpers/jobs-lab.mjs";
 
@@ -8,7 +8,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
     const page = await lab.person(size);
     page.setDefaultTimeout(20000);
     const plaza = () => page.waitForFunction(() => jobsLab.plaza() && document.querySelector("#loading").classList.contains("hidden"));
-    const state = () => page.evaluate(() => { const g = jobsLab.world(); return { slots: [...g.slots], max: g.maxSkills, auto: g.autoPick, pending: g.pendingLevelUps, state: g.state, banned: g.banished.size }; });
+    const state = () => page.evaluate(() => { const g = jobsLab.world(); return { slots: [...g.slots, ...g.snapshot().battleCards?.locked ?? []], open: g.slots.length, max: g.maxSkills, auto: g.autoPick, pending: g.pendingLevelUps, state: g.state, banned: g.banished.size }; });
     await page.evaluate(async () => jobsLab.enter(jobsLab.hero("guillotine_cross", { third: 0 })));
     await plaza();
     await page.evaluate(() => jobsLab.captain());
@@ -19,7 +19,7 @@ await Promise.all(Object.entries({ desktop: { width: 1180, height: 800 }, phone:
 
     // 什麼都沒帶：進場自動補滿，不從空格子開始。
     await page.evaluate(() => jobsLab.launch("jobs-lab", "payon"));
-    const full = await state(); assert.equal(new Set(full.slots).size, full.max); assert.deepEqual([full.auto, full.pending, full.state, full.banned], [false, 0, "playing", 0]);
+    const full = await state(); assert.equal(new Set(full.slots).size, full.max); assert.equal(full.open, 1); assert.deepEqual([full.auto, full.pending, full.state, full.banned], [false, 0, "playing", 0]);
 
     // 舊存檔：帶著的照樣帶，放逐與自動選卡的設定不理。
     const own = await page.evaluate(() => { const c = jobsLab.read(), own = jobsLab.pool(c).slice(0, 3); Object.assign(c, { runSkills: own, runBans: [own[0]], runAuto: true }); jobsLab.save(c); return own; });

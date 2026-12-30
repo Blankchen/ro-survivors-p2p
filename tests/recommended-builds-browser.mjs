@@ -49,10 +49,10 @@ try {
   assert.deepEqual([undone.star.main, undone.star.supports, undone.star.nodes, undone.skills, undone.third.talents], [before.star.main, before.star.supports, before.star.nodes, before.skills, before.third.talents]);
   assert.equal(await page.locator('[data-act="unbuild"]').count(), 0);
 
-  // 套用後真的進場：開場就帶著推薦的技能。
+  // 套用後真的進場：推薦的技能都帶進場。
   await page.locator('[data-build="1"]').click();
-  const carried = await page.evaluate(async () => { const c = window.jobsLab.read(); await window.jobsLab.launch(c.id, "prontera"); return [c.runSkills, window.jobsLab.world().weapons.map(w => w.id)]; });
-  for (const id of carried[0]) assert.ok(carried[1].includes(id), `開場有 ${id}`);
+  const carried = await page.evaluate(async () => { const c = window.jobsLab.read(); await window.jobsLab.launch(c.id, "prontera"); const g = window.jobsLab.world(); return [c.runSkills, [...g.weapons.map(w => w.id), ...g.snapshot().battleCards?.locked ?? []]]; });
+  for (const id of carried[0]) assert.ok(carried[1].includes(id), `帶著 ${id}`);
   assert.deepEqual(lab.errors, []);
   console.log("ok recommended builds");
 } finally { await lab.close(); }

@@ -1,5 +1,16 @@
 // 這一版的改動，新的放最前面。每個字串是 [中, 英, 葡]。
 export const EDITION_NEWS = [
+  { date: "2026-12-30", title: ["場內從一招開始，邊打邊學", "Start with one skill and learn the rest as you fight", "Comece com uma habilidade e aprenda as outras lutando"], lines: [
+    ["一般遠征開場只有普攻和一招，其他帶進場的招式在升到第 2、5、11、17、24 級時一招一招學會。升級挑卡也從一場 4 次左右變成 10 次，前 3 分鐘最密。",
+      "Expeditions now start with your basic attack and one skill. You learn the others at levels 2, 5, 11, 17 and 24. Level-up picks go from about 4 per run to 10, most of them in the first three minutes.",
+      "As expedições começam com o ataque básico e uma habilidade. As outras são aprendidas nos níveis 2, 5, 11, 17 e 24. As escolhas passam de cerca de 4 para 10 por partida, a maioria nos três primeiros minutos."],
+    ["只改場內。你的角色、裝備、卡片、星盤和選好的招式都沒有動，打到一半的對局照舊帶齊全部招式。無盡之塔、決鬥、公會戰與特殊討伐維持原樣。",
+      "Only the run itself changes. Your character, gear, cards, star chart and chosen skills stay as they are, and unfinished runs keep all their skills. The tower, duels, guild wars and raids are unchanged.",
+      "Só a partida muda. Personagem, equipamento, cartas, mapa e habilidades continuam iguais, e partidas em andamento mantêm tudo. Torre, duelos, guerras e incursões não mudam."],
+    ["手機選卡不再被切到右邊，戰鬥中的大字和小提示不會疊在一起，建立角色的標題也不再被按鈕蓋住。",
+      "Cards no longer get cut off on phones, battle messages no longer overlap, and buttons no longer cover the Create character title.",
+      "As cartas não são mais cortadas no celular, as mensagens de batalha não se sobrepõem e os botões não cobrem mais o título de criação."],
+  ] },
   { date: "2026-12-29", title: ["選好招式，遊戲會告訴你該配什麼、去哪打", "Pick your skills and see what to wear and where to get it", "Escolha as habilidades e veja o que usar e onde conseguir"], lines: [
     ["天賦頁「帶進場」下面多了一行「這組招式該配」：照你選的 6 招列出適合的兩種套卡和核心聖物。點「看怎麼配」會寫還缺幾張、哪一關最容易補到、聖物去哪打、裝備找什麼詞條，按「去這關」就直接選好那一關。",
       "Under In battle on the Talents page there is a new line, Fits these skills: two card sets and a core relic that suit the six skills you picked. Open it to see how many cards you still need, which stage fills the gap fastest, where the relic drops and which gear bonuses to look for. Go there opens the stage list on that stage.",

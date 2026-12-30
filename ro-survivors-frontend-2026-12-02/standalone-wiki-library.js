@@ -15,7 +15,7 @@ import { thirdDefs } from "./extensions/content/jobs/state.js";
 import { TREES, BASE_POINTS, LEVELS_PER_POINT, SKILL_LIMIT } from "./extensions/content/tree/data.js";
 import { bondOf } from "./extensions/content/tree/bonds.js";
 import { CHART_PERKS } from "./extensions/content/run-skills.js";
-import { EVERY, FIRST, MAX_RANK } from "./extensions/content/run-cards.js";
+import { EVERY, LEARN, MAX_RANK, PICKS } from "./extensions/content/run-cards.js";
 import { EVENTS, RAGE } from "./extensions/content/run-events.js";
 import { KIT_SIZE } from "./extensions/content/tree/wheel.js";
 import { CORES, CORE_LIMIT, TRAITS } from "./extensions/content/tree/cores.js";
@@ -238,8 +238,8 @@ export function createWikiLibrary(data) {
     t("選一個職業，配一套流派，再換下一套重玩。三轉後用職業星盤決定帶哪些招、怎麼打，用聖物和卡片讓主招變強，再去打更難的章節與深淵。",
       "Pick a job, put together a build, then try another. After your third job the star chart decides which skills you bring and how they play; relics and cards strengthen the main one for harder chapters and the Abyss.",
         "Escolha uma classe, monte uma build e depois experimente outra. Após a terceira classe, o mapa estelar define as habilidades e o estilo; relíquias e cartas fortalecem a principal para capítulos difíceis e o Abismo."),
-    t("招式都在出發前配好，場內只挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","Skills are set before you leave. During a run you only pick battle cards, which grow faster when they match your chart, cards, stats and element.",
-      "As habilidades são definidas antes de partir. Na partida você só escolhe cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
+    t("要帶的招式在出發前配好，開場先用一招，其他在場內升級時一招一招學會；另外還會挑「戰場卡」：什麼情況下變強，和星盤、卡片、素質、屬性搭配得上就升得更快。","You choose your skills before you leave. A run starts with one of them and you learn the rest as you level, along with battle cards, which grow faster when they match your chart, cards, stats and element.",
+      "As habilidades são definidas antes de partir. A partida começa com uma e você aprende as outras ao subir de nível, junto com cartas de batalha, que crescem mais rápido quando combinam com seu conjunto.")) + links("gear","jobs","stages"));
   appendGuide("run",()=>
     `<div data-wk-key="difficulty">` +
     article(t("越打越難，過關後可以留下","Harder by the minute, stay for more", "Cada vez mais difícil, fique para mais"),
@@ -259,16 +259,16 @@ export function createWikiLibrary(data) {
           `Ao chegar à metade do HP, minichefes e MVPs interrompem os ataques e ficam imunes por ${FURY_SECONDS} s. Dano, movimento e frequência de ataque sobem para ${BOSS_FURY_MULTIPLIER}×; os avisos duram o mesmo. Afaste-se durante a explosão.`)) +
     "</div>" +
     article(t("招式在出發前配好","Set your skills before you leave","Escolha as habilidades antes de partir"),
-      t(`三轉的天賦星盤頁最上面是「帶進場」的 ${KIT_SIZE} 招：從這個職業一轉到三轉的全部招式裡挑，每招選一種打法。沒動過就用流派推薦的。一進場就全部帶著，場內不用再選招。三轉招式底子最強，二轉次之，一轉最低；同一轉的招式，各職業強度接近。`,
-        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. You have them all from the first second. Third-class skills have the strongest base, then second-class, then first-class; skills of the same tier are close across jobs.`,
-          `No topo do mapa de estilo ficam as ${KIT_SIZE} habilidades que você leva: escolha entre todas as da classe e o modo de cada uma. Você já começa com todas.`),
+      t(`三轉的天賦星盤頁最上面是「帶進場」的 ${KIT_SIZE} 招：從這個職業一轉到三轉的全部招式裡挑，每招選一種打法。沒動過就用流派推薦的。開場先用第一招，其他在場內升級時學會。三轉招式底子最強，二轉次之，一轉最低；同一轉的招式，各職業強度接近。`,
+        `The top of the third-job style chart shows the ${KIT_SIZE} skills you bring: choose from every skill of your job and pick how each one plays. Untouched, it uses your build's suggestion. A run starts with one of them and you learn the rest as you level. Third-class skills have the strongest base, then second-class, then first-class; skills of the same tier are close across jobs.`,
+          `No topo do mapa de estilo ficam as ${KIT_SIZE} habilidades que você leva: escolha entre todas as da classe e o modo de cada uma. A partida começa com uma e você aprende as outras ao subir de nível.`),
       t("二轉在「技能星圖」點亮要帶的招；沒帶滿的空格，進場時自動補上推薦的。一轉會用的招式直接全部帶滿。換回舊星盤的，點亮哪些就帶哪些。",
         "Second jobs light the skills they want in the skill chart, and empty slots are filled for you when a run starts. First jobs simply bring what they know. On the old star chart you bring whatever is lit.",
           "A segunda classe acende as habilidades no mapa de habilidades; espaços vazios são preenchidos ao começar. A primeira classe leva tudo o que sabe.")) +
     article(t("場內升級：戰場卡","Level-ups: battle cards","Melhorias: cartas de batalha"),
-      t(`升級時招式自動強化，不會停下來；第 ${FIRST} 級起每 ${EVERY} 級選一張「戰場卡」。戰場卡不綁招式，看的是你怎麼打：站定、移動、貼身、拉開距離、滿血、殘血、剛受傷、打怕你屬性的敵人……條件成立就變強。每次三張各是一種方向：風格、條件、保命。同一張最多 ${MAX_RANK} 階，打完就消失。`,
-        `Skills grow on their own as you level; from level ${FIRST} on, every ${EVERY} levels you pick a battle card. Cards are not tied to skills but to how you fight: standing still, moving, up close, far away, at full health, badly hurt, or striking a weak element. Each hand offers a style, a condition and a guard card. Cards have up to ${MAX_RANK} ranks and are gone when the run ends.`,
-          `As habilidades melhoram sozinhas. A partir do nível ${FIRST}, a cada ${EVERY} níveis você escolhe uma carta de batalha, ligada ao seu jeito de lutar e não a uma habilidade: parado, em movimento, perto, longe, com HP cheio ou baixo. Até ${MAX_RANK} graus, só nesta partida.`),
+      t(`升級時招式自動強化，到第 ${PICKS.join("、")} 級會停下來讓你選，之後每 ${EVERY} 級一次。其中第 ${LEARN.join("、")} 級可以學一招你帶進場的招式，晚學的招會直接跟上其他招的強化；其他是「戰場卡」。先拿戰場卡也行，沒學的招之後還會再給。戰場卡不綁招式，看的是你怎麼打：站定、移動、貼身、拉開距離、滿血、殘血、剛受傷、打怕你屬性的敵人……條件成立就變強。每次三張各是一種方向：風格、條件、保命。同一張最多 ${MAX_RANK} 階，打完就消失。`,
+        `Skills grow on their own as you level. You pick at levels ${PICKS.join(", ")}, then every ${EVERY} levels. Levels ${LEARN.join(", ")} offer a skill you brought, which catches up with your other skills; the others offer battle cards. A skill you pass on is offered again later. Cards are not tied to skills but to how you fight: standing still, moving, up close, far away, at full health, badly hurt, or striking a weak element. Each hand offers a style, a condition and a guard card. Cards have up to ${MAX_RANK} ranks and are gone when the run ends.`,
+          `As habilidades melhoram sozinhas. Você escolhe nos níveis ${PICKS.join(", ")} e depois a cada ${EVERY}. Os níveis ${LEARN.join(", ")} oferecem uma habilidade que você levou; os outros, uma carta de batalha, ligada ao seu jeito de lutar e não a uma habilidade: parado, em movimento, perto, longe, com HP cheio ou baixo. Até ${MAX_RANK} graus, só nesta partida.`),
       t("卡片會看你的配裝：天賦星盤點最多的兩種風格、湊到的套卡、MVP 卡、最高的素質、招式的屬性。對得上的卡標著「搭配」，比較常出現，而且一次升 2 階。風格卡給的就是那條星盤分支的效果，已經點了也會再疊上去。",
         "Cards read your setup: your two main styles from the star chart, card sets and MVP card, your highest stat and the element of your skills. Matching cards are marked, show up more often and gain two ranks at once. Style cards grant the effects of that chart branch and stack with yours.",
           "As cartas consideram seu conjunto: os dois estilos principais, o atributo mais alto e o elemento das habilidades. As que combinam aparecem mais e sobem dois graus de uma vez."),
@@ -354,9 +354,9 @@ export function createWikiLibrary(data) {
       "Star jewels work on both charts. The Skill sky, Powers chart, support gems and ascendancy below are only for second jobs and for third jobs that switch back to the old talents. New heroes get the Powers chart at the second job and the rest at the advanced second job. The job star chart already covers what they do, so they are switched off, not deleted, while it is in use.",
         "As joias funcionam nos dois mapas. O Céu de habilidades, o mapa de poderes, as gemas de suporte e a ascensão abaixo servem às segundas classes e aos talentos antigos. Novos heróis abrem o mapa de poderes na segunda classe e o resto na avançada. Ficam desligados, sem serem apagados, enquanto um mapa de classe está em uso.")) +
     article(t("技能星圖","Skill sky","Céu de habilidades"),
-      t("「天賦」頁的「星盤」裡有「技能星圖」：全部職業的主動技能都排成星座，點亮就會帶進場，不限自己的職業，一開場就能用。外職技能不需要對應的武器或盾牌，傷害用你最高的一種攻擊力計算。能帶幾招就是場內的技能格數。帶著的任何一招都能設為主修，再用「能力星盤」加強。",
-        "The Star chart tab includes the Skill sky: every active skill of every class. Light one to bring it from the start of a run, whatever your class. Skills of other classes need no matching weapon or shield and use your highest attack. You can carry as many as your skill slots. Any carried skill can be your main skill and be improved in the Powers chart.",
-          "A aba Mapa estelar inclui o Céu de habilidades: todas as habilidades ativas de todas as classes. Acenda uma para levá-la desde o início da partida, seja qual for sua classe. Habilidades de outras classes não exigem arma nem escudo e usam seu maior ataque. O limite é o número de espaços de habilidade. Qualquer uma pode ser a principal e ser melhorada no mapa de poderes.")) +
+      t("「天賦」頁的「星盤」裡有「技能星圖」：全部職業的主動技能都排成星座，點亮就會帶進場，不限自己的職業。外職技能不需要對應的武器或盾牌，傷害用你最高的一種攻擊力計算。能帶幾招就是場內的技能格數。帶著的任何一招都能設為主修，再用「能力星盤」加強。",
+        "The Star chart tab includes the Skill sky: every active skill of every class. Light one to bring it into a run, whatever your class. Skills of other classes need no matching weapon or shield and use your highest attack. You can carry as many as your skill slots. Any carried skill can be your main skill and be improved in the Powers chart.",
+          "A aba Mapa estelar inclui o Céu de habilidades: todas as habilidades ativas de todas as classes. Acenda uma para levá-la à partida, seja qual for sua classe. Habilidades de outras classes não exigem arma nem escudo e usam seu maior ataque. O limite é o número de espaços de habilidade. Qualquer uma pode ser a principal e ser melhorada no mapa de poderes.")) +
     article(t("星盤與主修技能","Star chart and main skill","Mapa estelar e habilidade principal"),
       t("角色的「天賦」頁有「星盤」分頁：120 顆星分成劍士、服事、法師、盜賊、弓箭手、商人六區，每個角色最多 30 點，從自己職業的起點連出去，也可以走到隔壁區。職業等級最多給 22 點，打倒不同的關卡頭目最多給 8 點。小點會跟著你的裝備、卡片、帶著的技能或等級變強；大點多半加強你選的主修技能；基石威力最大但有代價，最多同時點 2 個。星位可以放一張卡冊裡的卡片，效果直接生效、卡片不會消耗，最多 2 個，和裝備上同名的卡不重複計算。點錯可以單獨退掉，全部重置也免費，下一場開始生效。",
         "The Talents page has a Star chart tab: 120 stars in six class regions. Each character has up to 30 points, starts from their own class and can walk into the neighbouring regions. Job levels give up to 22 points and defeating different stage bosses up to 8. Minor stars grow with your gear, cards, carried skills or level; major stars mostly improve your chosen main skill; keystones are the strongest but have a cost, 2 at most. A card star holds one card from your album without using it up, 2 at most, and a card already in your gear does not count twice. Refunding one star or resetting everything is free and applies from the next run.",

@@ -2,14 +2,16 @@
 // 三種卡：風格卡（和天賦星盤、套卡同一套效果，見 tree/styles.js）、條件卡（站位、血量、擊倒數、屬性…）、保命卡。都不綁特定招式。
 // 和自己的配裝對得上（星盤主要分支、套卡、MVP 卡、最高的素質、招式屬性）的卡一次升 2 階，也比較常出現。純邏輯與掛鉤，不匯入主程式。
 import { pickLevelCard } from "./run-skills.js";
-import { keyChoices, ownSkills } from "./run-jobs.js";
+import { keyChoices, lockedSkills, ownSkills, restoreLocks } from "./run-jobs.js";
 import { runPerk } from "./run-perks.js";
 import { give, linesOf, STYLES, TAGS } from "./tree/styles.js";
 
 export const MAX_RANK = 3;
-/** 第 3 級起每 8 級挑一張，一場大約 7 次：次數少、每張都要有感。 */
-export const FIRST = 3, EVERY = 8;
-export const isPick = level => level >= FIRST && (level - FIRST) % EVERY === 0;
+/** 停下來挑卡的等級：前 3 分鐘（大約 16 級）最密，主王前一共 10 次；之後每 8 級一次。 */
+export const PICKS = Object.freeze([2, 3, 5, 8, 11, 14, 17, 20, 24, 28]), EVERY = 8;
+/** 這幾級挑的是新招式，其他是戰場卡；三轉的最後一招大約在第 6 分鐘學會。跳過沒學的，之後每次都再給。 */
+export const LEARN = Object.freeze([2, 5, 11, 17, 24]);
+export const isPick = level => PICKS.includes(level) || level > PICKS.at(-1) && (level - PICKS.at(-1)) % EVERY === 0;
 
 const PREFIX = "battle:", ROMAN = ["", "I", "II", "III"];
 const pct = v => `${Math.round(v * 100)}%`;
@@ -90,7 +92,7 @@ function matchOf(game, key, lean = leaning(game)) {
 
 // ───── 這一場的狀態 ─────
 const memory = new WeakMap();
-const fresh = () => ({ ranks: new Map(), kills: 0, bosses: 0, recent: [], frenzy: -1, hurt: -9, since: null, moved: 0, pact: false, next: {} });
+const fresh = () => ({ ranks: new Map(), kills: 0, bosses: 0, recent: [], frenzy: -1, hurt: -9, since: null, moved: 0, pact: false, next: {}, learn: 0 });
 const stateOf = game => { if (!memory.has(game)) memory.set(game, fresh()); return memory.get(game); };
 const value = (state, key) => { const rank = state.ranks.get(key); return rank ? CARDS[key].v[rank - 1] : 0; };
 export const runCardRanks = game => memory.get(game)?.ranks ?? new Map();
@@ -106,6 +108,7 @@ export function applyRunCards(game, stats) {
 export function growLevels(game, n, random) {
   if (!keyChoices(game)) return;
   for (let level = game.level - n + 1; level <= game.level; level++) {
+    if (isPick(level) && lockedSkills(game).length && (LEARN.includes(level) || level > LEARN.at(-1))) stateOf(game).learn++;
     if (isPick(level) || game.pendingLevelUps <= 0) continue;
     game.pendingLevelUps--;
     const all = game.upgradeChoices(), cards = [];
@@ -139,6 +142,12 @@ export function autoPact(hand, mode) {
   const find = key => hand.find(card => card.id === `${PREFIX}${PACT}${key}`);
   return mode === 1 ? find("leave") ?? null : mode === 2 ? MILD_PACTS.map(find).find(Boolean) ?? find("leave") ?? null : null;
 }
+/** 輪到學新招時，手上先給兩招（下一招與隨機一招），剩下一張是戰場卡；自動選卡會學下一招。 */
+function unlockCards(game) {
+  if (!(stateOf(game).learn > 0)) return [];
+  const left = [...lockedSkills(game)].map((id, i) => ({ id, rank: 1, isNew: true, rarity: i ? 0 : 1, power: 1 }));
+  return left.length > 1 ? [left.shift(), game.takeChoice(left)] : left;
+}
 /** 三張各給一種方向：風格、條件、保命，至少一張對得上自己的配裝。 */
 export function rollRunCards(game, n = 3) {
   if (stateOf(game).pact) { // 兩張契約（事蹟可多一張）加上不立約
@@ -146,22 +155,26 @@ export function rollRunCards(game, n = 3) {
     while (left.length && out.length < 2 + runPerk(game, "altar")) { const card = game.takeChoice([...left]); left.splice(left.findIndex(row => row.id === card.id), 1); out.push(card); }
     return [...out, { id: `${PREFIX}${PACT}leave`, rank: 1, isNew: false, rarity: 0 }];
   }
+  const learn = unlockCards(game), room = n - learn.length;
   const all = available(game), out = [], take = list => { const card = draw(game, list); all.splice(all.indexOf(card), 1); out.push(card); };
   const of = group => all.filter(card => groupOf(card.id.slice(PREFIX.length)) === group);
-  for (let group = 0; group < GROUPS.length && out.length < n; group++) if (of(group).length) take(of(group));
+  for (let group = 0; group < GROUPS.length && out.length < room; group++) if (of(group).length) take(of(group));
   const fits = all.filter(card => card.rarity === 3);
   if (out.length && fits.length && !out.some(card => card.rarity === 3)) { const same = fits.filter(card => groupOf(card.id.slice(PREFIX.length)) === 0); out.shift(); take(same.length ? same : fits); out.unshift(out.pop()); }
-  while (all.length && out.length < n) take(all);
-  return out;
+  while (all.length && out.length < room) take(all);
+  return [...learn, ...out];
 }
 /** 換成一張不在手上的卡（單張重抽、放逐後補位）；沒有就傳回 null。 */
 export function spareRunCard(game, hand = []) {
   const all = available(game, hand);
   return all.length ? draw(game, all) : null;
 }
+/** 這次學新招的機會用掉了。 */
+export function usedLearn(game) { const state = memory.get(game); if (state?.learn > 0) state.learn--; }
 export function takeRunCard(game, card) {
   const key = card.id.slice(PREFIX.length);
   if (!keyChoices(game)) return;
+  if (!pactOf(key)) usedLearn(game);
   if (pactOf(key)) stateOf(game).pact = false;
   if (key === `${PACT}leave`) return void game.healPlayer(game.stats.maxHp * .3);
   if (!known(key)) return;
@@ -174,15 +187,19 @@ export function takeRunCard(game, card) {
 // ───── 存檔：重新整理後接著打 ─────
 export function captureRunCards(game) {
   const state = memory.get(game) ?? fresh();
-  return state.ranks.size || state.kills || state.pact ? { battleCards: { ...state.pact ? { pact: true } : {}, ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses } } : {};
+  const locked = lockedSkills(game);
+  return state.ranks.size || state.kills || state.pact || locked.length ? { battleCards: { ...locked.length ? { locked, learn: state.learn } : {}, ...state.pact ? { pact: true } : {}, ranks: Object.fromEntries(state.ranks), kills: state.kills, bosses: state.bosses } } : {};
 }
 export function restoreRunCards(game, saved) {
-  if (!saved || typeof saved !== "object" || !keyChoices(game)) return;
+  if (!keyChoices(game)) return;
+  // 沒有這一欄：改版前剛開場就存的進度，或全部學完又還沒拿卡，都算已經解鎖。
+  if (!saved || typeof saved !== "object") return restoreLocks(game);
   const state = fresh(), whole = n => Number.isInteger(n) && n > 0 ? n : 0;
+  restoreLocks(game, saved.locked);
   // 改版前欠的選招不用選了；那時跟招式綁在一起的卡，每一階換成一次重新挑卡。
   game.pendingLevelUps = Math.max(0, (game.pendingLevelUps ?? 0) - whole(saved.owed));
   for (const [key, rank] of Object.entries(saved.ranks ?? {})) if (!whole(rank)) continue; else if (known(key)) state.ranks.set(key, Math.min(MAX_RANK, rank)); else if (RETIRED.test(key)) game.pendingLevelUps += Math.min(MAX_RANK, rank);
-  state.kills = whole(saved.kills); state.bosses = whole(saved.bosses); state.pact = saved.pact === true && game.pendingLevelUps > 0; state.since = game.time;
+  state.kills = whole(saved.kills); state.bosses = whole(saved.bosses); state.learn = lockedSkills(game).length ? whole(saved.learn) : 0; state.pact = saved.pact === true && game.pendingLevelUps > 0; state.since = game.time;
   memory.set(game, state);
   game.recomputeStats();
 }

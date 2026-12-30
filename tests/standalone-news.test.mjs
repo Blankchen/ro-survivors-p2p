@@ -123,3 +123,11 @@ test("the title screen reports unavailable notes when there is no release", asyn
   assert.equal(splash.parts.meta.hidden, true);
   assert.match(splash.parts.status.textContent, /重新整理/);
 });
+
+test("this edition's newer notes replace the old release on the title screen, only when newer", async () => {
+  const { editionReleases } = await import("../ro-survivors-frontend-2026-12-02/standalone-news.js");
+  const row = (date, name) => ({ date, title: [name, "en", "pt"], lines: [["一", "one", "um"], ["二", "two", "dois"]] }), rows = [row("2026-12-30", "甲"), row("2026-12-30", "乙"), row("2026-12-29", "丙")];
+  assert.deepEqual(editionReleases(rows, "2026 年 12 月 23 日").map(r => [r.date, r.changes[0], r.translations["pt-BR"][0]]), [["2026 年 12 月 30 日", "甲：一", "pt: um"], ["2026 年 12 月 30 日", "乙：一", "pt: um"]]);
+  assert.deepEqual(editionReleases(rows, "2026 年 12 月 30 日"), []); assert.deepEqual(editionReleases([], ""), []); assert.deepEqual(editionReleases(undefined), []);
+  const { editionNotes } = await import("../ro-survivors-frontend-2026-12-02/standalone-news.js"), full = editionNotes(rows, "2026 年 12 月 23 日"); assert.equal(full.version, "2026.12.30"); assert.deepEqual(full.changes, ["甲：一", "二", "乙：一", "二"]); assert.equal(editionNotes(rows, "2026 年 12 月 30 日"), null);
+});

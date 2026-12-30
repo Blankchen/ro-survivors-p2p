@@ -2,6 +2,8 @@
 //   --second 帳號裡已經有一隻三轉角色，量第二隻的升級速度
 //   --jump=N 不照主線，每場打建議等級不超過自己 N 級的最高關卡（第二隻角色共用過關紀錄時的打法）
 //   --auto 改用遊戲的自動配點（素質、天賦、星盤都照新角色的預設）
+//   --fresh=N 不連續打：每場都用全新的 Lv 1 角色打第一關，共 N 場，列出選卡次數、招式解鎖時間、存活時間
+//   --react=N 每 N 格才重新決定往哪走（預設 6 格＝0.1 秒；45 大約是手慢的新手）
 //   node tests/content-progression.mjs --job=swordsman [--save=檔案] [--minutes=9] [--until=c3_thor]
 // 每場結束走遊戲真正的結算（經驗、掉落、過關紀錄）。輸了就回上一張打贏的圖練一場再挑戰。--save 會接著上次的進度跑。
 // 腳本不喝水、不精煉、不花點數，走位也比真人差，所以結果是「最慢也不過如此」的下限，不是斷言測試。
@@ -14,6 +16,7 @@ const job = option("job", "swordsman"), file = option("save"), until = option("u
 
 const hook = `
 const AUTO = ${args.includes("--auto")};
+const REACT = ${Number(option("react", 6))};
 const RANGE = ${Number(option("range", 150))};
 import { TREES } from "../extensions/content/tree/data.js"; import { routeNodes } from "../extensions/content/tree/chart.js"; import { hasWheel, wheelNodes } from "../extensions/content/tree/wheel.js";
 Object.assign(progress, { skipStory: true, gates: false, openAll: false });
@@ -65,6 +68,8 @@ window.prog = {
     const range = RANGE, melee = MELEE.includes(ao(g.jobId ?? st("prog").job)[0]), dodge = true, before = this.info(), out = { stage: stageId, hits: {} };
     let offer = null, ended = null; g.events.onLevelUp = cards => { offer = cards; }; g.events.onGameOver = win => { ended = win; }; g.events.onStay = () => g.leaveNow(); // 過關就走，只看過不過得了
     const value = card => (card.isNew ? (we[card.id]?.kind === "weapon" ? 20 : 6) : (we[card.id]?.kind === "weapon" ? 8 : 5)) + (card.rarity ?? 0) * 2;
+    out.picks = []; out.skills = {}; const chosen = g.choose; g.choose = function (card) { out.picks.push([Math.round(this.time), card.id, card.rank]); return chosen.call(this, card); };
+    const learned = () => { for (const id of [...g.weapons.map(w => w.id), ...g.passives.keys()]) if (id !== g.basicAttack) out.skills[id] ??= Math.round(g.time); };
     g.autoChest = true; g.autoDeity = true; g.events.onDrop = () => { g.state = "playing"; };
     const hurt = g.hurtPlayer; g.hurtPlayer = function (n, from, ...rest) { const hp = this.hp; hurt.call(this, n, from, ...rest); const key = from?.def?.id ?? "ground"; if (hp > this.hp) { out.hits[key] = (out.hits[key] ?? 0) + Math.round((hp - this.hp) / this.stats.maxHp * 100); out.lost[from?.def?.boss ? "boss" : "mobs"] += (hp - this.hp) / this.stats.maxHp * 100; } };
     // 危險區：記下每個預警貼花，結束就移除。
@@ -110,8 +115,9 @@ window.prog = {
         if (g.pendingLevelUps > 0) g.choose(cards.reduce((a, b) => value(b) > value(a) ? b : a)); else g.state = "playing";
       } else if (g.state !== "playing" && g.state !== "over") g.state = "playing";
       if (g.needsSkillDeity?.()) { const s = g.skillDeitySkills?.()[0]; if (s) try { g.chooseSkillDeity(s); } catch {} }
-      if ((think -= 1) <= 0) { think = 6; steer(); }
+      if ((think -= 1) <= 0) { think = REACT; steer(); }
       g.step(1 / 60);
+      if (i % 30 === 0) { learned(); (out.levels ??= {})[g.level] ??= Math.round(g.time); }
       for (const b of g.bosses) if (!seen.has(b)) { seen.set(b, g.time); out.bosses[b.def.id] = { mvp: b.def.boss === "mvp", hp: b.maxHp }; }
       for (const [b, at] of seen) if (b.dead && out.bosses[b.def.id].took === undefined) out.bosses[b.def.id].took = Math.round(g.time - at);
       if (i % 240 === 0) await new Promise(r => setTimeout(r));
@@ -129,12 +135,20 @@ window.prog = {
 const PROG_ROUTE = c => { const id = c.thirdJob.id, level = thirdJobs.thirdState(c).level, key = TREES[id].routes[0].key; return hasWheel(id) ? wheelNodes(id, key, level) : routeNodes(id, key, level); };
 `;
 const saved = file && await readFile(file, "utf8").then(JSON.parse, () => null);
-const lab = await openStageLab({ hook }), end = Date.now() + minutes * 60000;
+const lab = await openStageLab({ hook }); let end = Date.now() + minutes * 60000;
 let log = saved?.log ?? [];
 // 存檔寫進 IndexedDB 要幾十毫秒，寫完才能重新整理，否則這一場的經驗會不見。
 const open = async () => { assert.equal(await lab.page.evaluate(() => progressSaved()), true); await lab.page.reload(); await lab.page.waitForFunction(() => window.lab && document.querySelector("#sp-play")?.disabled === false, null, { timeout: 120000 }); await lab.page.evaluate(() => lab.hide()); };
 try {
-  if (saved) await lab.page.evaluate(hero => prog.load(hero), saved.hero);
+  if (option("fresh")) {
+    for (let run = 0; run < Number(option("fresh")); run++) {
+      await lab.page.evaluate(job => { prog.create(job); prog.prepare(); }, job);
+      const r = await lab.page.evaluate(async id => prog.run(id ?? prog.next()), option("stage"));
+      console.log("FRESH " + JSON.stringify({ job, win: r.win, time: r.time, level: r.runLevel, picks: r.picks, skills: r.skills, levels: r.levels, slow: r.slow, bosses: r.bosses, lost: r.lost, kills: r.kills, hits: r.hits }));
+      if (r.slow) console.log("逾時"); await open();
+    }
+    process.exitCode = lab.errors.length ? 1 : 0; end = 0;
+  } else if (saved) await lab.page.evaluate(hero => prog.load(hero), saved.hero);
   else await lab.page.evaluate(job => prog.create(job), job);
   while (Date.now() < end) {
     const changed = await lab.page.evaluate(() => prog.prepare()), next = await lab.page.evaluate(() => prog.next());

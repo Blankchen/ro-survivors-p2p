@@ -18,6 +18,11 @@ for (const entry of release.history ?? []) {
   if (!release.date || entry.date !== release.date) break;
   today.push(entry);
 }
+// This edition's own notes take over when they are newer than release.json.
+const { editionReleases, editionNotes } = await import(new URL("../ro-survivors-frontend-2026-12-02/standalone-news.js", import.meta.url)), { EDITION_NEWS } = await import(new URL("../ro-survivors-frontend-2026-12-02/standalone-wiki-news.js", import.meta.url));
+const own = editionReleases(EDITION_NEWS, release.date), first = editionNotes(EDITION_NEWS, release.date) ?? release;
+if (own.length) today.splice(0, today.length, ...own);
+const meta = [today.map(entry => entry.version).filter(Boolean).join("、"), today[0].date].filter(Boolean).join(" — ");
 const prefix = "/ro-survivors-github-page/";
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff": "font/woff", ".woff2": "font/woff2", ".ogg": "audio/ogg", ".mp3": "audio/mpeg" };
 const server = createServer(async (request, response) => {
@@ -114,7 +119,7 @@ try {
     assert.ok(new URL(route.request().url()).pathname === prefix + "release.json");
     if (mode === "delayed") await gate;
     if (mode === "missing") return route.fulfill({ status: 404, body: "" });
-    const metadata = mode === "long" ? { ...release, version: "1.2.0-" + "long".repeat(15), changes: Array.from({ length: 12 }, (_, index) => `[新增] 長篇更新 ${index + 1}：` + "這段更新內容需要換行並能用鍵盤捲動閱讀。".repeat(5)) }
+    const metadata = mode === "long" ? { ...release, date: "2099 年 1 月 1 日", version: "1.2.0-" + "long".repeat(15), changes: Array.from({ length: 12 }, (_, index) => `[新增] 長篇更新 ${index + 1}：` + "這段更新內容需要換行並能用鍵盤捲動閱讀。".repeat(5)) }
       : mode === "empty" ? { ...release, changes: [] } : release;
     return route.fulfill({ contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(metadata) });
   });
@@ -126,7 +131,7 @@ try {
   await ready(page);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(800);
-  assert.equal(await page.locator("[data-sp-today-meta]").innerText(), `${today.map(entry => entry.version).join("、")} — ${release.date}`);
+  assert.equal(await page.locator("[data-sp-today-meta]").innerText(), meta);
   assert.equal(await page.locator(".sp-today-list li").count(), today.reduce((count, entry) => count + entry.changes.length, 0));
   assert.equal(requests, 1, "the preview and full history share one release request");
   const contrast = await page.evaluate(() => {
@@ -156,7 +161,7 @@ try {
   await page.locator("#sp-today-more").focus();
   await page.keyboard.press("Enter");
   await page.locator("#news-popup:not(.hidden)").waitFor();
-  assert.equal(await page.locator("#news-body h2").innerText(), `${release.version} — ${release.date}`);
+  assert.equal(await page.locator("#news-body h2").innerText(), `${first.version} — ${first.date}`);
   assert.equal(requests, 1);
   await page.keyboard.press("Escape");
   assert.ok(await page.locator("#news-popup").evaluate(node => node.classList.contains("hidden")));
@@ -172,12 +177,12 @@ try {
   assert.equal(await page.locator("#sp-today").getAttribute("lang"), "pt-BR");
   assert.equal(await page.locator("#sp-today-title").innerText(), "Novidades de hoje");
   assert.equal(await page.locator("#sp-town").textContent(), "Portão Sul");
-  if (release.translations?.["pt-BR"]) {
+  if (first.translations?.["pt-BR"]) {
     assert.doesNotMatch(await page.locator("#sp-today").innerText(), /\p{Script=Han}/u);
     await page.locator("#sp-today-more").click();
     assert.equal(await page.locator("#news-body h3").innerText(), "Novidades");
     assert.doesNotMatch(await page.locator("#news-body").innerText(), /\p{Script=Han}/u);
-    assert.equal(await page.locator("#news-body li").count(), release.changes.length);
+    assert.equal(await page.locator("#news-body li").count(), first.changes.length);
     await page.keyboard.press("Escape");
   }
   await chooseLanguage("繁體中文");
@@ -222,7 +227,7 @@ try {
   await phone.screenshot({ path: path.join(output, "after-mobile-updates.png") });
   await phone.locator("#sp-today-more").tap();
   await phone.locator("#news-popup:not(.hidden)").waitFor();
-  assert.equal(await phone.locator("#news-body h2").innerText(), `${release.version} — ${release.date}`);
+  assert.equal(await phone.locator("#news-body h2").innerText(), `${first.version} — ${first.date}`);
   report.completeHistoryOpensByTouch = true;
   await phone.keyboard.press("Escape");
   await phone.locator("#sp-play").scrollIntoViewIfNeeded();

@@ -54,10 +54,11 @@ try {
   now = await read(); assert.deepEqual(now.run, [...want.filter(id => id !== "roundhouse"), ...added]);
   const fight = await page.evaluate(async () => {
     await jobsLab.enter(jobsLab.read()); await jobsLab.launch("jobs-lab", "prontera");
-    const game = jobsLab.world(), carried = game.weapons.map(w => w.id), snap = game.snapshot(), lost = snap.weapons.map(w => w.id).filter(id => !carried.includes(id));
-    return { carried, lost, free: [...game.stats.ext.starFree], power: game.weapons.find(w => w.id === "meteor_storm").power(game) >= Math.max(game.stats.powerMelee, game.stats.powerMagic) };
+    const game = jobsLab.world(), { learnSkill } = await import(new URL("extensions/content/run-jobs.js", document.baseURI)), open = game.slots.length; for (const id of game.snapshot().battleCards?.locked ?? []) { game.addWeapon(id); learnSkill(game, id); }
+    const carried = game.weapons.map(w => w.id), snap = game.snapshot(), lost = snap.weapons.map(w => w.id).filter(id => !carried.includes(id));
+    return { open, carried, lost, free: [...game.stats.ext.starFree], power: game.weapons.find(w => w.id === "meteor_storm").power(game) >= Math.max(game.stats.powerMelee, game.stats.powerMagic) };
   });
-  for (const id of ["meteor_storm", "axe_tornado", "shield_bash", "third_comet"]) assert.ok(fight.carried.includes(id), `${id} 開場就帶著`);
+  for (const id of ["meteor_storm", "axe_tornado", "shield_bash", "third_comet"]) assert.ok(fight.carried.includes(id), `${id} 帶進場`); assert.equal(fight.open, 1);
   assert.ok(fight.free.includes("meteor_storm") && fight.power); assert.deepEqual(fight.lost, []);
   assert.deepEqual(lab.errors, []);
   console.log("PASS skill sky");
