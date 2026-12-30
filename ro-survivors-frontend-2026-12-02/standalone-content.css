@@ -1260,6 +1260,11 @@ body:has(#charcreate:not(.hidden)) .sp-top { display: none; }
 .opening-chips em.own { color: #8fe6a0; }
 .opening-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 #guild-war .sk-h, #guild-war .sk-bar b { color: var(--ro-blue-3); }
+/* 公會戰配點頁：點數列排在職業分頁下面、三棵樹上面；這頁沒有步驟編號。 */
+#guild-war .talent-trees > .cp-reset-row.cp-reset-row { grid-column: 1 / -1; position: static; margin: 0; padding: 0; border: 0; background: none; }
+#guild-war .sk-h u { display: none; }
+#guild-war .cp-reset-row .sk-tip { margin: 6px 0 0; font-size: 12.5px; }
+#guild-war .cp-reset-row .ro-btn { min-height: 40px; }
 /* 天賦樹套同一套底色 */
 #cp-tab-talents #cp-trees > .cp-reset-row { grid-column: 1 / -1; position: static; margin: 0; padding: 0; border: 0; background: none; }
 #cp-tab-talents .tree-col { border-color: var(--line); background: #131c3a; }

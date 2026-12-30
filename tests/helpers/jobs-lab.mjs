@@ -197,7 +197,7 @@ function lab() {
 /** 天賦頁的「進階設定」預設收合；要按裡面的東西先打開。 */
 export const openMore = async page => { await page.evaluate(() => { const more = document.querySelector("#cp-trees .sk-more:not([open])"); if (more) more.open = true; }); await page.waitForTimeout(80); };
 
-export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW", mobile = false } = {}) {
+export async function openLab({ rules, route, viewport = { width: 1180, height: 800 }, locale = "zh-TW", mobile = false, patch = source => source } = {}) {
   await mkdir(out, { recursive: true });
   const server = spawn(process.env.PYTHON ?? "python3", ["serve_local.py", "--no-browser", "--port", "0"], { cwd: fileURLToPath(repo), stdio: ["ignore", "pipe", "ignore"] });
   const browsers = [], pages = [], errors = [];
@@ -205,7 +205,7 @@ export async function openLab({ rules, route, viewport = { width: 1180, height: 
   try {
     const [line] = await once(server.stdout, "data", { signal: AbortSignal.timeout(15000) });
     const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
-    const main = await readFile(new URL(GAME + "build/main-B5fPZH1M.js", repo), "utf8");
+    const main = patch(await readFile(new URL(GAME + "build/main-B5fPZH1M.js", repo), "utf8"));
     const person = async (name = "Lab") => {
       const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"], executablePath: process.env.CHROME_PATH });
       browsers.push(browser);
